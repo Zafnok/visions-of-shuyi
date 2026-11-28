@@ -456,6 +456,10 @@ impl Guide {
     /// Gives `action` to the box at the end of the lessons. Cancel does
     /// nothing: the box asks for an answer.
     fn lessons_end_key(&mut self, ctx: &mut Ctx, action: Action) -> Took {
+        // Its answers are a column: left and right move nothing.
+        if matches!(action, Action::CursorLeft | Action::CursorRight) {
+            return Took::Yes;
+        }
         let ask = self.end.get_or_insert_with(EndAnswer::ask);
         let Some(answer) = ask.handle(action, &mut ctx.audio) else {
             return Took::Yes;

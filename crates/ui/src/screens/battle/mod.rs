@@ -2236,7 +2236,10 @@ impl BattleScreen {
                     notes: under,
                 }))
             }
-            Mode::EndTurnPrompt { ready } => self.prompt_view(ctx, &[("ready", ready)]),
+            Mode::EndTurnPrompt { ready } => {
+                // check-text: not player text (the question's placeholder)
+                self.prompt_view(ctx, &[("ready", ready)])
+            }
             Mode::RestartPrompt | Mode::SuspendPrompt => self.prompt_view(ctx, &[]),
             _ => None,
         }
