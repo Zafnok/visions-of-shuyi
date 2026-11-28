@@ -44,9 +44,10 @@ pub const LIST_ROWS: i32 = AREA.h - 4;
 /// last row. The text above it has [`PICTURE_TEXT_ROWS`] rows.
 pub const PICTURE: Rect = Rect::new(TEXT_X, TOP_ROW + LIST_ROWS - 1 - 12, 32, 12);
 
-/// Rows the text has above the picture's frame, after its heading and a
-/// blank row, and with a blank row between it and the frame.
-pub const PICTURE_TEXT_ROWS: i32 = PICTURE.y - 2 - (TOP_ROW + 2);
+/// Rows the text has above the picture's frame: from the heading's row
+/// to the frame's, less 4 (the heading, a blank row, a blank row before
+/// the frame, the frame).
+pub const PICTURE_TEXT_ROWS: i32 = PICTURE.y - TOP_ROW - 4;
 
 /// Paints the whole Guides screen `view`: the list and the help row.
 pub fn paint(ctx: &Ctx, view: &GuidesScreenView, buf: &mut GlyphBuffer) {

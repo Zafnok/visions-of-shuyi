@@ -152,3 +152,20 @@ fn show_moves_the_crop_until_the_loop_starts_again() {
     p.tick(0.1);
     assert_eq!(crop(&p), at(&p, 4, 8));
 }
+
+/// A loop that opens with an action plays it at once, before any time
+/// passes, and again at once when it starts over.
+#[test]
+fn an_action_at_the_start_plays_before_any_time_passes() {
+    let ctx = crate::screen::tests::ctx();
+    let start = cursor(&Picture::new(&ctx, &def()).unwrap()).unwrap();
+    let def = GuidePicture {
+        steps: vec![Step::Act(Action::CursorUp), Step::Wait(100)],
+        ..def()
+    };
+    let up = Some(trpg_core::Pos::new(start.x, start.y - 1));
+    let mut p = Picture::new(&ctx, &def).unwrap();
+    assert_eq!(cursor(&p), up);
+    p.tick(0.1);
+    assert_eq!(cursor(&p), up);
+}
