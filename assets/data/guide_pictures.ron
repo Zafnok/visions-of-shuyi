@@ -1,0 +1,24 @@
+// The public stand-in of Guides' pictures (ticket 0469, ADR-0121): none.
+// The game's own file is in the private repository's content/, laid over
+// this one by every build that has it checked out; its pictures are staged
+// in the game's battles, which are private too. A build without it (a
+// fork) shows Guides with no pictures.
+//
+// The file (docs/design/tutorial.md, "A picture of each topic"; ADR-0136):
+// each topic's picture is a short loop of the real game, staged in one of
+// the battles and painted by the game's own skins.
+//
+//   topic    Lesson("<id in lessons.ron>") or Tip("<id in tips.ron>"); one
+//            picture a topic.
+//   battle   the battle it is staged in (battles/<id>.ron), started afresh
+//            every loop, with no chapter, tips or lessons around it.
+//   centre   (column, row): the cell of the game's screen the picture is
+//            centred on; Guides shows 32 x 12 cells around it.
+//   steps    in order, then it starts again: Wait(seconds); Act("<an
+//            action of keymap.ron>"), as if its key were pressed; or
+//            Show((column, row)), the crop centred there from then on (the
+//            forecast, a fight). The loop lasts more than 0 and at most 8
+//            seconds.
+(
+    pictures: [],
+)
