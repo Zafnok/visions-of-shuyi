@@ -668,6 +668,19 @@ impl BattleScreen {
         self.queue.front() == Some(&Queued::Notes)
     }
 
+    /// Whether the map takes the player's keys now: browsing ([`Mode::Idle`],
+    /// past the `Objective` page), nothing waiting in front of it (notes,
+    /// banners, a flight), no EXP shown, and no tip or lesson box up. What
+    /// tests wait for after a battle's start panels (ticket 1289).
+    pub fn takes_map_input(&self) -> bool {
+        matches!(self.mode, Mode::Idle { .. })
+            && self.queue.is_empty()
+            && !self.playing()
+            && self.progress.is_none()
+            && self.shown_tip().is_none()
+            && self.shown_lesson().is_none()
+    }
+
     /// Whether the battle's notes are on screen, in their box or on the
     /// `Objective` page: the units they are about blink.
     fn notes_shown(&self) -> bool {

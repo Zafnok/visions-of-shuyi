@@ -146,24 +146,3 @@ pub struct TotalView {
     /// How many there are.
     pub strikes: usize,
 }
-
-#[cfg(test)]
-impl ForecastView {
-    /// Every line of text the forecast shows, for tests.
-    pub fn texts(&self) -> Vec<String> {
-        let mut texts = vec![self.title.clone(), self.total_name.clone()];
-        texts.extend(self.skill.as_ref().map(|s| s.name.clone()));
-        for side in &self.sides {
-            texts.extend([side.name.clone(), side.weapon.clone()]);
-            texts.extend(side.affinity.clone());
-            if let Some(LeftView::Broken(b)) = &side.left {
-                texts.push(b.clone());
-            }
-        }
-        texts.extend(self.strikes.iter().map(|s| s.text.clone()));
-        texts.extend(self.no_counter.clone());
-        texts.extend(self.struck.iter().map(|s| s.name.clone()));
-        texts.extend(self.notes.iter().cloned());
-        texts
-    }
-}

@@ -6,7 +6,6 @@
 
 use trpg_core::Pos;
 use trpg_ui::harness::Harness;
-use trpg_ui::input::RIGHT_HANDED;
 
 /// What the scene shows of the walking lord: its tile and its offset
 /// towards the next.
@@ -15,9 +14,8 @@ type Seen = Option<(Pos, (f32, f32))>;
 /// The Quick Battle from the title with the debug tools on or off, the
 /// lord picked and its path drawn three tiles right and one up.
 fn before_the_walk(tools: bool) -> Harness {
-    let mut h = Harness::with_layout(RIGHT_HANDED);
-    h.keys("Down f Left f f f f Right Right Right Up");
-    assert_eq!(h.screens(), ["title", "game_flow", "battle"]);
+    let mut h = Harness::quick_battle();
+    h.keys("f Right Right Right Up");
     h.ctx_mut().debug_tools = tools;
     h
 }

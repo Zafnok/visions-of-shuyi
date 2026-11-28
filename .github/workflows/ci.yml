@@ -110,6 +110,12 @@ jobs:
         # A draft runs Ubuntu only; "Ready for review" runs all three (ticket 0174).
         os: ${{ github.event.pull_request.draft && fromJSON('["ubuntu-latest"]') || fromJSON('["windows-latest","ubuntu-latest","macos-latest"]') }}
     runs-on: ${{ matrix.os }}
+    # The tests never reach the network (ticket 0145): `gh` finds no login
+    # here, as under `cargo xtask gates`. A test that needs `gh` puts a fake
+    # on PATH, or is network-only and run apart (the run-gates skill).
+    env:
+      GH_TOKEN: ""
+      GH_CONFIG_DIR: ${{ github.workspace }}/target/gates/gh-empty
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -179,8 +185,12 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code != 'true' && needs.changes.outputs.doc_crates != ''
     runs-on: ubuntu-latest
+    # The tests never reach the network (ticket 0145): `gh` finds no login
+    # here, as under `cargo xtask gates`.
     env:
       DOC_CRATES: ${{ needs.changes.outputs.doc_crates }}
+      GH_TOKEN: ""
+      GH_CONFIG_DIR: ${{ github.workspace }}/target/gates/gh-empty
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

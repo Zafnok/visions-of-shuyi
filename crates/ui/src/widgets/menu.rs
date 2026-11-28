@@ -16,7 +16,7 @@ pub(crate) fn text_of(label: &Label) -> &str {
 }
 
 /// What `label` says in English: for the tests of a menu.
-#[cfg(test)]
+#[cfg(any(test, feature = "harness"))]
 pub(crate) fn english(label: &Label) -> String {
     match label {
         Label::Text(text) => text.clone(),

@@ -32,7 +32,9 @@ type Step = (&'static str, f32);
 
 /// The Quick Battle from the title: the lord walks up to the brigand and
 /// attacks it, the fight is rewound, the turn ends, the enemy phase plays,
-/// and turn 2 starts.
+/// and turn 2 starts. Its first steps keep their keys (ticket 1289): each
+/// step is a timed row whose state is recorded and compared between
+/// skins, and `Harness::to_quick_battle` presses a whole flow at once.
 const SCRIPT: [Step; 16] = [
     ("Down f Left f f", 0.0),
     ("f", 0.0),
@@ -161,8 +163,7 @@ fn quick_battle_at_dusk_shades_the_ground_only() {
         if let Some(light) = light {
             light_quick_battle(&mut h, light);
         }
-        h.keys("Down f Left f f f f");
-        assert_eq!(h.screens(), ["title", "game_flow", "battle"]);
+        h.to_quick_battle().dismiss_battle_start().keys("f");
         h
     };
     let noon = start("test_auto", None);
@@ -220,11 +221,10 @@ fn quick_battle_with_layers_between_tiles() {
     let mut h = Harness::with_layout(RIGHT_HANDED);
     at_zoom(&mut h, MapZoom::X1);
     h.with_map_skin("test_auto");
-    // Past Preparations (Fight!) and the battle's notes; then the lord.
-    h.keys("Down f Left f f f f");
-    assert_eq!(h.screens(), ["title", "game_flow", "battle"]);
-    let mut glyphs = Harness::with_layout(RIGHT_HANDED);
-    glyphs.keys("Down f Left f f f f");
+    // Past Preparations (Fight!) and the battle's start; then the lord.
+    h.to_quick_battle().dismiss_battle_start().keys("f");
+    let mut glyphs = Harness::quick_battle();
+    glyphs.keys("f");
     // What is shown is what the glyph skin shows.
     assert_eq!(h.map_text(), glyphs.map_text());
     let scene = h.map_scene().unwrap();
@@ -241,10 +241,8 @@ fn quick_battle_with_layers_between_tiles() {
 fn quick_battle_with_sprite_units_on_glyph_terrain() {
     let mut h = Harness::with_layout(RIGHT_HANDED);
     h.with_map_skin("sprite_units");
-    h.keys("Down f Left f f f");
-    assert_eq!(h.screens(), ["title", "game_flow", "battle"]);
-    let mut glyphs = Harness::with_layout(RIGHT_HANDED);
-    glyphs.keys("Down f Left f f f");
+    h.to_quick_battle().dismiss_battle_start();
+    let glyphs = Harness::quick_battle();
     // What is shown is what the glyph skin shows.
     assert_eq!(h.map_text(), glyphs.map_text());
     assert_snapshot!(h.snapshot_of(MAP_VIEW));
@@ -259,7 +257,7 @@ fn quick_battle_with_sprite_units_on_glyph_terrain() {
 fn quick_battle_with_sprite_units_after_two_actions() {
     let mut h = Harness::with_layout(RIGHT_HANDED);
     h.with_map_skin("sprite_units");
-    h.keys("Down f Left f f f");
+    h.to_quick_battle().dismiss_battle_start();
     // The knight, at (4, 6): Skill, Brace.
     h.keys("Right Down f f Up Up Up f f").wait(1.0);
     // The archer, at (2, 4): to (5, 4), Arts, Pinning Shot.
@@ -295,7 +293,8 @@ type Seen = Vec<(Pos, Facing, (f32, f32), u8)>;
 fn lord_walk(skin: &str) -> (Vec<Pos>, Seen) {
     let mut h = Harness::with_layout(RIGHT_HANDED);
     h.with_map_skin(skin);
-    h.keys("Down f Left f f f f Right Right Right Up");
+    h.to_quick_battle().dismiss_battle_start();
+    h.keys("f Right Right Right Up");
     let path = h.path();
     let lord = h.battle().map(|b| b.state().units()[0].id);
     h.keys("f");
