@@ -65,24 +65,3 @@ pub struct ShopLineView {
     /// Whether it can be chosen; dimmed if not.
     pub enabled: bool,
 }
-
-#[cfg(test)]
-impl ShopScreenView {
-    /// Every line of text the screen shows, for tests.
-    pub fn texts(&self) -> Vec<String> {
-        let mut texts = vec![self.shop.clone(), self.gold.clone(), self.unit.clone()];
-        texts.extend(self.tabs.iter().cloned());
-        for l in &self.lines {
-            texts.extend([l.name.clone(), l.gold.clone(), l.detail.clone()]);
-        }
-        if let Some(sell) = &self.selling {
-            texts.extend([sell.question.clone(), sell.gold.clone()]);
-        }
-        if let Some(ask) = &self.special {
-            texts.push(ask.text.clone());
-            texts.extend(ask.answers.iter().map(|a| a.label.clone()));
-        }
-        texts.push(self.help.plain());
-        texts
-    }
-}

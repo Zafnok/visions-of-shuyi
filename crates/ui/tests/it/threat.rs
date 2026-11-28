@@ -3,7 +3,7 @@
 //! stands on or is about to move to. What they look like is each map
 //! skin's (`crates/ui/src/map_view/threat.rs`).
 
-use crate::support::{self, skip_scenes};
+use crate::support::skip_scenes;
 use trpg_core::ai::AiBehavior;
 use trpg_core::{Phase, Pos};
 use trpg_ui::harness::Harness;
@@ -54,14 +54,6 @@ fn chapter_1() -> Harness {
     h
 }
 
-/// The Quick Battle on turn 1, its banners closed: the cursor on the lord
-/// at (3, 5).
-fn quick_battle() -> Harness {
-    let h = support::quick_battle();
-    assert_eq!(h.cursor_tile(), Some(p(3, 5)));
-    h
-}
-
 /// The example of `turn-structure.md`: on turn 1 of Chapter 1 the
 /// `sergeant` proposes the road tile 5 east of it. The Brigand beside it,
 /// the Brigand to the east, the Archer and the Raider north of the road
@@ -108,7 +100,7 @@ fn chapter_1_names_who_can_attack_the_tile_the_sergeant_proposes() {
 /// shows who could attack it where it stands; any other tile shows nothing.
 #[test]
 fn the_cursor_on_a_unit_of_the_players_shows_who_can_attack_it() {
-    let mut h = quick_battle();
+    let mut h = Harness::quick_battle();
     // The lord at (3, 5): the brigand at (7, 4) reaches him.
     assert_eq!(threat(&h), Some(arrows(p(3, 5), &[p(7, 4)])));
     // An empty tile.
@@ -134,7 +126,7 @@ fn the_cursor_on_a_unit_of_the_players_shows_who_can_attack_it() {
 /// through the walk and the action menu, and go when the forecast opens.
 #[test]
 fn the_arrows_follow_the_proposed_tile_and_stay_until_the_forecast() {
-    let mut h = quick_battle();
+    let mut h = Harness::quick_battle();
     h.keys("f");
     assert_eq!(threat(&h), Some(arrows(p(3, 5), &[p(7, 4)])));
     // The mage's tile below him: he can pass through it, not stop there.
@@ -176,7 +168,7 @@ fn the_arrows_follow_the_proposed_tile_and_stay_until_the_forecast() {
 /// tile it will attack from: the arrows are for that tile.
 #[test]
 fn pointing_at_an_enemy_shows_the_arrows_of_the_tile_attacked_from() {
-    let mut h = quick_battle();
+    let mut h = Harness::quick_battle();
     h.keys("f");
     go(&mut h, p(7, 4));
     let path = h.path();
@@ -193,7 +185,7 @@ fn pointing_at_an_enemy_shows_the_arrows_of_the_tile_attacked_from() {
 /// Nothing shows in the enemy's phase.
 #[test]
 fn no_arrows_outside_the_players_phase() {
-    let mut h = quick_battle();
+    let mut h = Harness::quick_battle();
     assert!(threat(&h).is_some());
     // End turn, twice to confirm with units ready.
     h.keys("Space Space");

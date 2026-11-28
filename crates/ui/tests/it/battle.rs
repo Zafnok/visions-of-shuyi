@@ -16,9 +16,7 @@ use trpg_ui::screens::battle::layout::MAP_VIEW;
 /// under its objective's banner (0481).
 fn quick_battle_objective() -> Harness {
     let mut h = Harness::with_layout(RIGHT_HANDED);
-    // Quick Battle, then Preparations: Left wraps to `Fight!`.
-    h.keys("Down f Left f");
-    assert_eq!(h.screens(), ["title", "game_flow", "battle"]);
+    h.to_quick_battle();
     h
 }
 
@@ -27,14 +25,6 @@ fn quick_battle_objective() -> Harness {
 fn quick_battle_banner() -> Harness {
     let mut h = quick_battle_objective();
     h.keys("f");
-    h
-}
-
-/// [`quick_battle_banner`], and the banner closed.
-fn quick_battle() -> Harness {
-    let mut h = quick_battle_banner();
-    h.keys("f");
-    assert!(!banner(&h).contains("PHASE"));
     h
 }
 
@@ -92,7 +82,7 @@ fn quick_battle_opens_on_the_player_phase_banner() {
 /// its tile (its help bar is `key_caps`' look test).
 #[test]
 fn quick_battle_renders() {
-    let h = quick_battle();
+    let h = Harness::quick_battle();
     assert_eq!(h.screens(), ["title", "game_flow", "battle"]);
     // The whole screen but its help bar, whose look is `key_caps`' (1290).
     assert_snapshot!(h.snapshot());
@@ -106,8 +96,7 @@ fn quick_battle_in_every_theme() {
     for theme in Theme::ALL {
         let mut h = Harness::with_layout(RIGHT_HANDED);
         h.ctx_mut().change_settings(|s| s.theme = theme).unwrap();
-        h.keys("Down f Left f f f");
-        assert_eq!(h.screens(), ["title", "game_flow", "battle"]);
+        h.to_quick_battle().dismiss_battle_start();
         let snapshot = h.snapshot();
         let legend = snapshot.split("--- overlays ---").next().unwrap_or("");
         assert!(!legend.contains('#'), "{theme:?} has a colour with no name");
@@ -133,7 +122,7 @@ fn quick_battle_in_every_theme() {
 /// nothing else.
 #[test]
 fn quick_battle_map_text() {
-    let mut h = quick_battle();
+    let mut h = Harness::quick_battle();
     let start = h.map_text();
     assert_snapshot!(start);
     // The brigand that could attack the lord (0448).
@@ -156,7 +145,7 @@ fn quick_battle_map_text() {
 
 #[test]
 fn back_opens_the_map_menu() {
-    let mut h = quick_battle();
+    let mut h = Harness::quick_battle();
     // With the lord selected, back only drops the selection.
     h.keys("f Up d");
     assert_eq!(
@@ -234,7 +223,7 @@ fn wait_all(h: &mut Harness, units: usize) {
 
 #[test]
 fn a_full_turn_of_waits_ends_with_auto_end_and_starts_turn_two() {
-    let mut h = quick_battle();
+    let mut h = Harness::quick_battle();
     // Auto-end on (off by default): a note over the map says so.
     h.keys("Shift+Space");
     assert!(row(&h, 29).starts_with("Auto-end: ON"), "{}", row(&h, 29));
@@ -264,7 +253,7 @@ fn a_full_turn_of_waits_ends_with_auto_end_and_starts_turn_two() {
 
 #[test]
 fn a_full_turn_of_waits_then_space_ends_the_turn() {
-    let mut h = quick_battle();
+    let mut h = Harness::quick_battle();
     // Auto-end is off by default (ticket 0420).
     assert!(row(&h, 30).ends_with("Shift+Space auto-end: OFF"));
     wait_all(&mut h, 4);
@@ -284,14 +273,14 @@ fn a_full_turn_of_waits_then_space_ends_the_turn() {
 
 #[test]
 fn space_twice_ends_the_turn_with_units_ready() {
-    let mut h = quick_battle();
+    let mut h = Harness::quick_battle();
     wait_all(&mut h, 1);
     h.keys("Space");
-    assert!(shows(&h, "End turn with 3 units ready?"));
-    assert!(shows(&h, "f yes / d no"));
+    assert!(h.battle_shows("End turn with 3 units ready?"));
+    assert!(h.battle_shows("f yes / d no"));
     // No: back to the map.
     h.keys("d");
-    assert!(!shows(&h, "units ready?"));
+    assert!(!h.battle_shows("units ready?"));
     // Double-tap Space.
     h.keys("Space Space");
     assert!(banner(&h).contains("ENEMY PHASE"));
@@ -301,20 +290,20 @@ fn space_twice_ends_the_turn_with_units_ready() {
     assert!(!banner(&h).contains("PHASE"));
     // Turn 2: the objective says so.
     h.keys("d Down f");
-    assert!(shows(&h, "Rout the enemy"));
-    assert!(shows(&h, "Turn 2"));
+    assert!(h.battle_shows("Rout the enemy"));
+    assert!(h.battle_shows("Turn 2"));
 }
 
 #[test]
 fn info_and_danger_zone_keys() {
-    let mut h = quick_battle();
+    let mut h = Harness::quick_battle();
     h.keys("e");
-    assert!(shows(&h, "Weapon ranks"));
-    assert!(shows(&h, "Test Lord"));
+    assert!(h.battle_shows("Weapon ranks"));
+    assert!(h.battle_shows("Test Lord"));
     h.keys("s");
-    assert!(shows(&h, "Test Mage"));
+    assert!(h.battle_shows("Test Mage"));
     h.keys("d");
-    assert!(!shows(&h, "Weapon ranks"));
+    assert!(!h.battle_shows("Weapon ranks"));
     let toggles = |h: &Harness| crate::unpadded(&row(h, 30));
     assert_eq!(
         toggles(&h),
@@ -331,7 +320,7 @@ fn info_and_danger_zone_keys() {
 fn the_frost_elemental_threatens_only_from_its_tile() {
     use trpg_core::ai::AiBehavior;
     use trpg_core::{threat_area, threat_tiles};
-    let mut h = quick_battle();
+    let mut h = Harness::quick_battle();
     h.keys("w");
     let state = h.battle().unwrap().state().clone();
     let elemental = state
@@ -394,7 +383,7 @@ fn new_boxes_draw_only_glyphs_in_the_font() {
             assert!(font.glyph_rect(g).is_some(), "{g:?} missing from the font");
         }
     };
-    let mut h = quick_battle();
+    let mut h = Harness::quick_battle();
     for keys in ["e", "d d", "f", "d d", "d Down f", "d d Space", "Space"] {
         h.keys(keys);
         check(&h);
@@ -405,7 +394,7 @@ fn new_boxes_draw_only_glyphs_in_the_font() {
 #[test]
 fn every_glyph_drawn_is_in_the_font() {
     let font = trpg_content::font::load().unwrap_or_default();
-    let snap = quick_battle().snapshot();
+    let snap = Harness::quick_battle().snapshot();
     let glyphs = snap.split("\n--- colours ---").next().unwrap_or("");
     for g in glyphs.chars().filter(|&c| c != '\n') {
         assert!(font.glyph_rect(g).is_some(), "{g:?} missing from the font");
@@ -442,7 +431,7 @@ fn shown(label: &str, acted: bool) -> (String, bool) {
 
 #[test]
 fn arrows_move_the_cursor_and_the_panel_follows() {
-    let mut h = quick_battle();
+    let mut h = Harness::quick_battle();
     // The cursor on the lord at (3, 5).
     assert_eq!(h.cursor_tile(), Some(LORD));
     assert_eq!(panel(&h)[4], "Test Lord");
@@ -462,7 +451,7 @@ fn arrows_move_the_cursor_and_the_panel_follows() {
 
 #[test]
 fn next_unit_jumps_between_ready_units() {
-    let mut h = quick_battle();
+    let mut h = Harness::quick_battle();
     // Reading order: archer (2, 4), lord (3, 5), mage (3, 6), knight (4, 6).
     h.keys("s");
     assert_eq!(panel(&h)[4], "Test Mage");
@@ -477,6 +466,17 @@ fn next_unit_jumps_between_ready_units() {
 }
 
 /// The key-help line, read from the battle's view.
+/// The text after the battle menu's line `label` (its cost or why it
+/// can't be chosen), read from the view; `None` with no such line.
+fn suffix(h: &Harness, label: &str) -> Option<String> {
+    let menu = h.battle_view()?.menu?.menu;
+    let line = menu.items.into_iter().find(|i| match &i.label {
+        trpg_ui::widgets::menu::Label::Text(t) => t == label,
+        trpg_ui::widgets::menu::Label::Key { .. } => false,
+    });
+    line?.suffix.map(|(text, _)| text.trim().to_owned())
+}
+
 fn help(h: &Harness) -> String {
     crate::unpadded(&support::battle(h).view(h.game().ctx()).help.plain())
 }
@@ -484,7 +484,7 @@ fn help(h: &Harness) -> String {
 /// The lord (at (3, 5)) selected, the path steered two tiles right onto
 /// the fort at (5, 5).
 fn lord_path() -> Harness {
-    let mut h = quick_battle();
+    let mut h = Harness::quick_battle();
     h.keys("f Right Right");
     h
 }
@@ -544,10 +544,10 @@ fn info_with_a_unit_selected_opens_its_info_and_cancel_returns() {
     let mut h = lord_path();
     let selected = h.snapshot_of(MAP_VIEW);
     h.keys("e");
-    assert!(shows(&h, "Weapon ranks"));
-    assert!(shows(&h, "Test Lord"));
+    assert!(h.battle_shows("Weapon ranks"));
+    assert!(h.battle_shows("Test Lord"));
     h.keys("d");
-    assert!(!shows(&h, "Weapon ranks"));
+    assert!(!h.battle_shows("Weapon ranks"));
     assert_eq!(
         help(&h),
         "arrows move · f move here · d cancel · e Test Lord's info"
@@ -560,9 +560,9 @@ fn info_with_a_unit_selected_opens_its_info_and_cancel_returns() {
         "arrows move · f attack · d cancel · e Brigand's info"
     );
     h.keys("e");
-    assert!(shows(&h, "Weapon ranks"));
-    assert!(shows(&h, "Brigand"));
-    assert!(!shows(&h, "Test Lord"));
+    assert!(h.battle_shows("Weapon ranks"));
+    assert!(h.battle_shows("Brigand"));
+    assert!(!h.battle_shows("Test Lord"));
     h.keys("d");
     assert_eq!(
         help(&h),
@@ -571,7 +571,7 @@ fn info_with_a_unit_selected_opens_its_info_and_cancel_returns() {
     h.keys("Down Left Left");
     // In the action menu too, back to the menu.
     h.keys("f").wait(0.5).keys("e");
-    assert!(shows(&h, "Weapon ranks"));
+    assert!(h.battle_shows("Weapon ranks"));
     h.keys("d");
     assert_eq!(
         help(&h),
@@ -581,7 +581,7 @@ fn info_with_a_unit_selected_opens_its_info_and_cancel_returns() {
 
 #[test]
 fn cancelling_the_menu_then_the_selection_restores_the_unit() {
-    let mut h = quick_battle();
+    let mut h = Harness::quick_battle();
     // (Select and back: the cursor's pulse restarts, which the banner's
     // time had moved on.)
     h.keys("f d");
@@ -610,7 +610,7 @@ fn cancelling_the_menu_then_the_selection_restores_the_unit() {
 
 #[test]
 fn confirm_on_an_enemy_toggles_its_range() {
-    let mut h = quick_battle();
+    let mut h = Harness::quick_battle();
     // To the brigand at (8, 2).
     h.keys("Right Right Right Right Right Up Up Up");
     assert_eq!(panel(&h)[4], "Brigand");
@@ -632,7 +632,7 @@ fn confirm_on_an_enemy_toggles_its_range() {
 
 #[test]
 fn the_lord_fights_the_near_brigand_on_turn_one() {
-    let mut h = quick_battle();
+    let mut h = Harness::quick_battle();
     // The lord to (6, 4), beside the brigand at (7, 4).
     h.keys("f Right Right Right Up f").wait(0.5);
     // Attack: the forecast against the brigand with the equipped iron
@@ -649,7 +649,7 @@ fn the_lord_fights_the_near_brigand_on_turn_one() {
     h.keys("d");
     // The lord's EXP bar; Confirm finishes it and it closes.
     assert_eq!(help(&h), "f skip · hold f fast");
-    assert!(shows(&h, "EXP"));
+    assert!(h.battle_shows("EXP"));
     h.keys("f");
     // The lord has acted, at (6, 4).
     assert_eq!(unit(&h, 6, 4), Some(shown("Lo", true)));
@@ -686,7 +686,7 @@ fn go(h: &mut Harness, to: Pos) {
 fn an_art_from_the_arts_menu_and_a_spell_active_from_the_spell_list() {
     use trpg_core::{ArtId, SkillId, SpellId, UnitId};
 
-    let mut h = quick_battle();
+    let mut h = Harness::quick_battle();
     let state = |h: &Harness| h.battle().unwrap().state().clone();
     let (lord, mage) = (UnitId(1), UnitId(8));
     // The lord points at the brigand at (7, 4): it walks beside it and the
@@ -699,29 +699,32 @@ fn an_art_from_the_arts_menu_and_a_spell_active_from_the_spell_list() {
         help(&h),
         "Left/Right swap · Up/Down target · f attack · d back"
     );
-    assert!(!shows(&h, "Guard Break"));
+    assert!(!h.battle_shows("Guard Break"));
     // Cancel: the action menu, on Attack. Arts is the next line.
     h.keys("d");
     assert_eq!(
         help(&h),
         "arrows choose · f confirm · d back · e Test Lord's info"
     );
-    assert!(shows(&h, "Arts"));
+    assert!(h.battle_shows("Arts"));
     h.keys("Down f");
-    assert!(shows(&h, "Iron Sword 20/20"));
-    assert!(shows(&h, "Flowing Cut     −2 dur  E"));
-    assert!(shows(&h, "Guard Break     −4 dur  D"));
+    // The menu's header: the sword and its uses.
+    let header = h.battle_view().and_then(|v| v.menu?.header);
+    let header = header.map(|h| (h.name, h.uses.map(|u| u.text)));
+    assert_eq!(header, Some(("Iron Sword".into(), Some("20/20".into()))));
+    assert!(h.battle_shows("Flowing Cut     −2 dur  E"));
+    assert!(h.battle_shows("Guard Break     −4 dur  D"));
     // Guard Break: its forecast on the brigand, which can't counter.
     h.keys("Down f");
     assert_eq!(panel(&h)[0], "Guard Break");
     assert_eq!(panel(&h)[1], "Test Lord     Brigand");
     // The uses it spends under the sword (0480).
     assert_eq!(panel(&h)[3], "20 → 16");
-    assert!(shows(&h, "no counter"));
-    assert!(!shows(&h, "Flowing Cut"));
+    assert!(h.battle_shows("no counter"));
+    assert!(!h.battle_shows("Flowing Cut"));
     // Cancel goes back to the arts menu, on Guard Break; Confirm again.
     h.keys("d");
-    assert!(shows(&h, "Flowing Cut     −2 dur  E"));
+    assert!(h.battle_shows("Flowing Cut     −2 dur  E"));
     h.keys("f f");
     assert_eq!(help(&h), "d skip · hold f fast");
     h.keys("d f");
@@ -742,7 +745,7 @@ fn an_art_from_the_arts_menu_and_a_spell_active_from_the_spell_list() {
     go(&mut h, Pos::new(7, 4));
     h.keys("f").wait(0.5);
     assert_eq!(panel(&h)[1], "Test Mage     Brigand");
-    assert!(!shows(&h, "Overcast"));
+    assert!(!h.battle_shows("Overcast"));
     h.keys("d");
     assert_eq!(
         help(&h),
@@ -751,8 +754,8 @@ fn an_art_from_the_arts_menu_and_a_spell_active_from_the_spell_list() {
     // Magic: the spell list, with a line for Overcast after each attack
     // spell.
     h.keys("f");
-    assert!(shows(&h, "Fire + Overcast  +1 use"));
-    assert!(shows(&h, "Frost + Overcast  +1 use"));
+    assert_eq!(suffix(&h, "Fire + Overcast").as_deref(), Some("+1 use"));
+    assert_eq!(suffix(&h, "Frost + Overcast").as_deref(), Some("+1 use"));
     h.keys("Down f");
     assert_eq!(panel(&h)[0], "Overcast");
     assert_eq!(panel(&h)[1], "Test Mage     Brigand");
@@ -777,18 +780,18 @@ fn an_art_from_the_arts_menu_and_a_spell_active_from_the_spell_list() {
 #[test]
 fn tips_show_when_switched_on() {
     let mut h = Harness::with_layout(RIGHT_HANDED);
-    h.with_tips().keys("Down f Left f");
+    h.with_tips().to_quick_battle();
     // The start tip waits for the objective's and `PLAYER PHASE` banners.
     assert!(banner(&h).contains("OBJECTIVE"));
-    assert!(!shows(&h, "Your move"));
+    assert!(!h.battle_shows("Your move"));
     h.keys("f");
     assert!(banner(&h).contains("PLAYER PHASE"));
-    assert!(!shows(&h, "Your move"));
+    assert!(!h.battle_shows("Your move"));
     h.keys("f");
-    assert!(shows(&h, "Your move"));
+    assert!(h.battle_shows("Your move"));
     assert_eq!(help(&h), "f close");
     h.keys("f");
-    assert!(!shows(&h, "Your move"));
+    assert!(!h.battle_shows("Your move"));
 }
 
 /// Ticket 0455: the first battle's start tip waits for a scene on its
@@ -826,12 +829,13 @@ fn the_start_tip_waits_for_the_first_turn_scene() {
     h.wait(1.0);
     let tip = |h: &Harness| h.battle().and_then(BattleScreen::shown_tip);
     assert_eq!(tip(&h), None);
+    // Cells: the scene is on top, and the battle's view isn't what shows.
     assert!(!shows(&h, "Your move"));
     skip_scenes(&mut h);
     assert_eq!(h.screens(), ["title", "game_flow", "battle"]);
     assert_eq!(tip(&h), Some(TipTrigger::FirstBattleStart));
-    assert!(shows(&h, "Your move"));
-    assert!(shows(&h, " Vix "));
+    assert!(h.battle_shows("Your move"));
+    assert!(h.battle_shows("Vix"));
 }
 
 /// The Quick Battle's dialogue triggers (0705): its rogue arrives on the
@@ -839,7 +843,7 @@ fn the_start_tip_waits_for_the_first_turn_scene() {
 /// banner is closed.
 #[test]
 fn the_rogue_arrives_and_turn_three_opens_with_a_scene() {
-    let mut h = quick_battle();
+    let mut h = Harness::quick_battle();
     // The fort at (12, 3), empty.
     assert_eq!(unit(&h, 12, 3), None);
     // Turn 1 ends with everyone ready; both banners skipped.
@@ -858,6 +862,7 @@ fn the_rogue_arrives_and_turn_three_opens_with_a_scene() {
     h.keys("f");
     assert_eq!(h.screens(), ["title", "game_flow", "battle", "dialogue"]);
     h.wait(2.0);
+    // Cells: the scene's line, over the battle, isn't the battle's view.
     assert!(shows(
         &h,
         "Turn 3. A rogue has slipped into the fort to the east."
@@ -904,7 +909,7 @@ fn nothing_changes_the_music(h: &mut Harness) {
 fn quick_battle_keeps_one_skirmish_track() {
     let content = trpg_content::load_embedded().unwrap();
     let pool = &content.audio.pools["skirmish"];
-    let mut h = quick_battle();
+    let mut h = Harness::quick_battle();
     let cues = music(&h);
     assert_eq!(cues.len(), 2, "{cues:?}");
     assert_eq!(cues[0], "title");
@@ -946,7 +951,11 @@ fn play_into_turn_two(h: &mut Harness) {
     // Rewind the fight (the hurt lord would fall in the enemy phase), then
     // end the turn through the enemy phase.
     h.keys("r").wait(0.5).keys("f f");
-    assert!(!shows(h, "Rewind"), "{}", h.snapshot());
+    assert_eq!(
+        h.screens(),
+        ["title", "game_flow", "battle"],
+        "the rewind list closed"
+    );
     h.keys("Space Space");
     assert!(banner(h).contains("ENEMY PHASE"), "{}", h.snapshot());
     h.keys("f");
@@ -954,14 +963,14 @@ fn play_into_turn_two(h: &mut Harness) {
     h.keys("f");
     assert!(!banner(h).contains("PHASE"));
     h.keys("d Down f");
-    assert!(shows(h, "Turn 2"));
+    assert!(h.battle_shows("Turn 2"));
     assert_eq!(h.screens(), ["title", "game_flow", "battle"]);
 }
 
 /// The move loop's menus sound like every other menu (ticket 0425).
 #[test]
 fn battle_menus_sound() {
-    let mut h = quick_battle();
+    let mut h = Harness::quick_battle();
     h.clear_audio();
     // Select the lord, keep it where it stands: the action menu opens.
     h.keys("f f");
@@ -1001,8 +1010,8 @@ fn a_foot_unit_beside_a_river_shows_the_wading_tip_once() {
                 return seen;
             };
             if tip == TipTrigger::FirstWadeInReach {
-                assert!(shows(h, "Wading"));
-                assert!(shows(h, "Foot units can wade a river"));
+                assert!(h.battle_shows("Wading"));
+                assert!(h.battle_shows("Foot units can wade a river"));
             }
             seen.push(tip);
             h.keys("f");
@@ -1098,9 +1107,7 @@ fn a_tip_with_a_new_trigger_name_shows_from_its_row() {
     for with_row in [false, true] {
         let mut h = Harness::with_layout(RIGHT_HANDED);
         h.ctx_mut().game.content.tips.tips.extend(tips.tips.clone());
-        h.with_tips();
-        h.keys("Down f Left f f f");
-        assert_eq!(h.screens(), ["title", "game_flow", "battle"]);
+        h.with_tips().to_quick_battle().dismiss_battle_start();
         if with_row {
             let picked_up = |s: &BattleScreen| matches!(s.mode(), Mode::Selected(_));
             let row = Row {

@@ -13,10 +13,9 @@ use trpg_ui::screens::battle::mode::Mode;
 const MEADOW: &str = "bed_summer_meadow";
 
 /// The Quick Battle from the title, its banners closed.
-fn quick_battle(setup: impl FnOnce(&mut trpg_ui::screen::Ctx)) -> Harness {
+fn quick_battle_with(setup: impl FnOnce(&mut trpg_ui::screen::Ctx)) -> Harness {
     let mut h = Harness::with_layout_and(RIGHT_HANDED, setup);
-    h.keys("Down f Left f").keys("f f");
-    assert_eq!(h.screens(), ["title", "game_flow", "battle"]);
+    h.to_quick_battle().dismiss_battle_start();
     h
 }
 
@@ -48,7 +47,7 @@ fn bed_volumes(h: &Harness) -> Vec<f32> {
 /// over half a second, and fades out with it as it closes.
 #[test]
 fn the_bed_starts_with_the_battle_and_fades_out_with_it() {
-    let mut h = quick_battle(|_| {});
+    let mut h = quick_battle_with(|_| {});
     assert!(playing(&h));
     let started = h.audio_log().into_iter().find_map(|(_, r)| match r {
         AudioRequest::StartSound { cue, volume, .. } if cue == MEADOW => Some(*volume),
@@ -72,7 +71,7 @@ fn the_bed_starts_with_the_battle_and_fades_out_with_it() {
 /// comes back after it, the same sound all along (its loop goes on).
 #[test]
 fn the_bed_stops_while_the_fight_shows_and_is_back_after_it() {
-    let mut h = quick_battle(|_| {});
+    let mut h = quick_battle_with(|_| {});
     h.wait(1.0);
     let bed = bed_id(&h);
     assert!(bed.is_some());
@@ -98,7 +97,7 @@ fn the_ambience_volume_starts_10_under_the_music_and_at_0_starts_nothing() {
     let h = Harness::with_layout(RIGHT_HANDED);
     let ctx = h.game().ctx();
     assert_eq!(ctx.volume(AMBIENCE) + 10, ctx.volume(MUSIC));
-    let h = quick_battle(|ctx| {
+    let h = quick_battle_with(|ctx| {
         let set = ctx.change_settings(|s| s.volumes.set(AMBIENCE, 0));
         assert!(set.is_ok(), "{set:?}");
     });
