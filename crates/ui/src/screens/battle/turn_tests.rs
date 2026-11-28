@@ -442,7 +442,7 @@ fn objective_shows_the_goal_and_the_turn() {
         assert_eq!(menu.focus(), focus);
     }
     press(&mut s, &mut c, &[Action::CursorDown, Action::Confirm]);
-    assert_eq!(s.mode(), &Mode::EndTurnPrompt { ready: 4 });
+    assert_eq!(s.mode(), &Mode::end_turn_prompt(4));
 }
 
 /// Ticket 0805: `Options` in the map menu opens the Options screen over
@@ -495,7 +495,7 @@ fn suspend_asks_first() {
         Action::Confirm,
     ];
     assert_eq!(press(&mut s, &mut c, &to_suspend), "None");
-    assert_eq!(s.mode(), &Mode::SuspendPrompt);
+    assert_eq!(s.mode(), &Mode::suspend_prompt());
     assert_eq!(s.help(&c), "f suspend · d back");
     assert!(
         s.view(&c)
@@ -564,7 +564,7 @@ fn end_turn_asks_while_units_are_ready_and_space_again_ends_it() {
     let mut s = quick();
     wait_unit(&mut s, 2);
     press(&mut s, &mut c, &[Action::EndTurn]);
-    assert_eq!(s.mode(), &Mode::EndTurnPrompt { ready: 3 });
+    assert_eq!(s.mode(), &Mode::end_turn_prompt(3));
     assert!(s.view(&c).shows("End turn with 3 units ready?"));
     assert!(s.view(&c).shows("f yes / d no"));
     assert_eq!(s.help(&c), "Space yes · f yes · d no");

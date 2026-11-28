@@ -381,6 +381,83 @@ impl Harness {
         self.map_scene().map_or_default(|s| s.path)
     }
 
+    /// The title, with Nick's right-handed keys, to the debug Quick
+    /// Battle on its first panel: Quick Battle (`Down f`), then
+    /// Preparations' `Fight!` (`Left f`, Left wraps to it). The keys are
+    /// [`RIGHT_HANDED`]'s, which every caller uses (ticket 1289).
+    ///
+    /// # Panics
+    ///
+    /// If the title isn't on top, or a screen on the way isn't the one
+    /// expected.
+    pub fn to_quick_battle(&mut self) -> &mut Self {
+        assert_eq!(self.top_screen(), "title", "{:?}", self.screens());
+        self.0.keys("Down f");
+        assert_eq!(self.screens(), ["title", "game_flow", "preparations"]);
+        self.0.keys("Left f");
+        assert_eq!(self.screens(), ["title", "game_flow", "battle"]);
+        self
+    }
+
+    /// Presses Confirm through the battle's start panels (its objective,
+    /// its notes, the phase banner, a tip or lesson) until the map takes
+    /// input ([`BattleScreen::takes_map_input`]). It never counts the
+    /// panels, so a new one changes no caller.
+    ///
+    /// # Panics
+    ///
+    /// If no battle is on top, or the map still waits after 8 presses.
+    pub fn dismiss_battle_start(&mut self) -> &mut Self {
+        for _ in 0..8 {
+            let ready = self.top_screen() == "battle"
+                && self.battle().is_some_and(BattleScreen::takes_map_input);
+            if ready {
+                return self;
+            }
+            self.0.keys("f");
+        }
+        panic!(
+            "the battle never takes map input: {:?}\n{}",
+            self.screens(),
+            self.snapshot()
+        );
+    }
+
+    /// The debug Quick Battle, with the map taking input: the title with
+    /// [`RIGHT_HANDED`], [`to_quick_battle`](Self::to_quick_battle), then
+    /// [`dismiss_battle_start`](Self::dismiss_battle_start).
+    pub fn quick_battle() -> Self {
+        let mut h = Self::with_layout(RIGHT_HANDED);
+        h.to_quick_battle().dismiss_battle_start();
+        h
+    }
+
+    /// The battle on the stack's view, as its skin paints it; `None` with
+    /// no battle.
+    pub fn battle_view(&self) -> Option<crate::screens::battle::view::BattleView> {
+        Some(self.battle()?.view(self.game().ctx()))
+    }
+
+    /// Whether the battle's view ([`battle_view`](Self::battle_view))
+    /// shows `text` in one of its lines (`BattleView::shows`); false with
+    /// no battle. Read this, not cells, for text the battle carries
+    /// (AGENTS.md rule 8).
+    ///
+    /// # Panics
+    ///
+    /// If another screen is over the battle (a scene, the rewind list):
+    /// the battle's view isn't what is on screen then, and a "doesn't
+    /// show" would pass for nothing.
+    #[track_caller]
+    pub fn battle_shows(&self, text: &str) -> bool {
+        let Some(view) = self.battle_view() else {
+            return false;
+        };
+        let top = self.top_screen();
+        assert_eq!(top, "battle", "{top} is over the battle: read its own text");
+        view.shows(text)
+    }
+
     /// Draws a hint's keys as key caps, as the game does (they are words
     /// in tests by default, ticket 0254).
     pub fn with_key_caps(&mut self) -> &mut Self {
@@ -548,6 +625,7 @@ mod tests {
     use crate::input::LEFT_HANDED;
     use crate::map_view::range;
     use crate::screen::KeyPrompt;
+    use crate::screens::battle::mode::Mode;
     use std::time::Duration;
 
     /// Ticket 1304: the tests' tips go where the game had them, after
@@ -790,7 +868,7 @@ def
     fn the_map_skin_can_be_switched_by_name() {
         let mut h = Harness::with_layout(RIGHT_HANDED);
         assert!(h.battle().is_none());
-        h.keys("Down f Left f");
+        h.to_quick_battle();
         assert_eq!(h.battle().map(|b| b.state().units().len()), Some(8));
         h.with_map_skin("sprite").wait(FRAME_DT);
         assert_eq!(h.game().ctx().game.map_skin.name(), "sprite");
@@ -813,7 +891,7 @@ def
     fn map_scene_in_is_sized_for_the_area() {
         let mut h = Harness::with_layout(RIGHT_HANDED);
         assert_eq!(h.map_scene_in(Rect::new(0, 0, 10, 4)), None);
-        h.keys("Down f Left f f f");
+        h.to_quick_battle().dismiss_battle_start();
         let lord = Pos::new(3, 5);
         let small = h.map_scene_in(Rect::new(0, 0, 10, 4)).unwrap();
         assert_eq!(small.size, (5, 4));
@@ -842,7 +920,7 @@ def
         );
         assert_eq!(h.path(), [] as [trpg_core::Pos; 0]);
         // The Quick Battle: the cursor on the lord, nothing selected.
-        h.keys("Down f Left f f f");
+        h.to_quick_battle().dismiss_battle_start();
         let (lord, plain, fort) = (Pos::new(3, 5), Pos::new(4, 5), Pos::new(5, 5));
         assert_eq!(h.cursor_tile(), Some(lord));
         let unit = h.unit_at(lord).unwrap();
@@ -867,8 +945,7 @@ def
     /// still) they show at once.
     #[test]
     fn the_scene_says_where_the_ranges_opened() {
-        let mut h = Harness::with_layout(RIGHT_HANDED);
-        h.keys("Down f Left f f f");
+        let mut h = Harness::quick_battle();
         let lord = Pos::new(3, 5);
         let shown = |h: &Harness| h.map_scene().and_then(|s| s.ranges_shown);
         h.keys("f");
@@ -884,6 +961,74 @@ def
         assert_eq!(shown(&h), Some(opened));
         h.keys("d");
         assert_eq!(shown(&h), None);
+    }
+
+    /// Ticket 1289: `dismiss_battle_start` closes whatever start panels
+    /// are left, the objective page and the `PLAYER PHASE` banner or the
+    /// banner alone, to the map browsing with the cursor on the lord.
+    #[test]
+    fn dismiss_battle_start_reaches_the_map_from_any_start_panel() {
+        let lord = Pos::new(3, 5);
+        let mut h = Harness::with_layout(RIGHT_HANDED);
+        h.to_quick_battle();
+        let battle = |h: &Harness| h.battle().map(|b| (b.mode().clone(), b.takes_map_input()));
+        assert!(h.battle_shows("OBJECTIVE"));
+        assert_eq!(battle(&h).map(|(_, t)| t), Some(false));
+        h.dismiss_battle_start();
+        assert!(!h.battle_shows("OBJECTIVE"));
+        assert!(!h.battle_shows("PLAYER PHASE"));
+        assert!(matches!(battle(&h), Some((Mode::Idle { .. }, true))));
+        assert_eq!(h.cursor_tile(), Some(lord));
+        // From the banner: the objective closed by hand first.
+        let mut h = Harness::with_layout(RIGHT_HANDED);
+        h.to_quick_battle().keys("f");
+        assert!(h.battle_shows("PLAYER PHASE"));
+        assert_eq!(battle(&h).map(|(_, t)| t), Some(false));
+        h.dismiss_battle_start();
+        assert!(!h.battle_shows("PLAYER PHASE"));
+        assert!(matches!(battle(&h), Some((Mode::Idle { .. }, true))));
+        assert_eq!(h.cursor_tile(), Some(lord));
+        // Already there: no press, so the lord isn't selected.
+        h.dismiss_battle_start();
+        assert!(matches!(battle(&h), Some((Mode::Idle { .. }, true))));
+        assert_eq!(Harness::quick_battle().cursor_tile(), Some(lord));
+    }
+
+    /// A selected unit isn't the map browsing: `takes_map_input` is false.
+    #[test]
+    fn takes_map_input_is_false_once_a_unit_is_selected() {
+        let mut h = Harness::quick_battle();
+        assert!(h.battle().is_some_and(BattleScreen::takes_map_input));
+        h.keys("f");
+        assert!(!h.battle().is_some_and(BattleScreen::takes_map_input));
+    }
+
+    #[test]
+    #[should_panic(expected = "the battle never takes map input")]
+    fn dismiss_battle_start_panics_with_no_battle() {
+        Harness::with_layout(RIGHT_HANDED).dismiss_battle_start();
+    }
+
+    /// `battle_shows` reads the battle's view, and is false with none.
+    #[test]
+    fn battle_shows_reads_the_view() {
+        let mut h = Harness::with_layout(RIGHT_HANDED);
+        assert!(h.battle_view().is_none());
+        assert!(!h.battle_shows("OBJECTIVE"));
+        h.to_quick_battle();
+        assert!(h.battle_shows("OBJECTIVE"));
+        assert!(!h.battle_shows("no such text"));
+    }
+
+    /// A scene over the battle: its view isn't on screen, so asking it
+    /// panics rather than answer for what the frame doesn't show.
+    #[test]
+    #[should_panic(expected = "dialogue is over the battle")]
+    fn battle_shows_panics_under_another_screen() {
+        let mut h = Harness::quick_battle();
+        h.keys("F2 Down Down Down f");
+        assert_eq!(h.top_screen(), "dialogue");
+        h.battle_shows("Vix");
     }
 
     #[test]

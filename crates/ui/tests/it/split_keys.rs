@@ -18,8 +18,7 @@ fn quick_battle_with(action: Action, key: &str) -> Harness {
     if let Err(e) = h.ctx_mut().set_layout_bindings(RIGHT_HANDED, b) {
         panic!("saving key bindings: {e}");
     }
-    h.keys("Down f Left f f f");
-    assert_eq!(h.screens(), ["title", "game_flow", "battle"]);
+    h.to_quick_battle().dismiss_battle_start();
     h
 }
 
@@ -30,17 +29,6 @@ fn help(h: &Harness) -> String {
         .map(|x| buf.get(x, 31).map_or(' ', |c| c.glyph))
         .collect::<String>();
     crate::unpadded(&row)
-}
-
-/// Whether some row of the screen contains `text`.
-fn shows(h: &Harness, text: &str) -> bool {
-    let buf = h.game().buffer();
-    (0..32).any(|y| {
-        (0..100)
-            .map(|x| buf.get(x, y).map_or(' ', |c| c.glyph))
-            .collect::<String>()
-            .contains(text)
-    })
 }
 
 #[test]
@@ -129,17 +117,17 @@ fn confirm_end_turn_accepts_the_prompt_instead_of_end_turn_again() {
     one_wait(&mut h);
     // End turn opens the prompt; End turn again does nothing.
     h.keys("Space");
-    assert!(shows(&h, "End turn with 3 units ready?"));
+    assert!(h.battle_shows("End turn with 3 units ready?"));
     assert_eq!(help(&h), "Enter yes · f yes · d no");
     h.keys("Space");
-    assert!(shows(&h, "End turn with 3 units ready?"));
-    assert!(!shows(&h, "ENEMY PHASE"));
+    assert!(h.battle_shows("End turn with 3 units ready?"));
+    assert!(!h.battle_shows("ENEMY PHASE"));
     // Cancel backs out.
     h.keys("d");
-    assert!(!shows(&h, "units ready?"));
+    assert!(!h.battle_shows("units ready?"));
     // Confirm end turn ends the turn.
     h.keys("Space Enter");
-    assert!(shows(&h, "ENEMY PHASE"), "{}", h.snapshot());
+    assert!(h.battle_shows("ENEMY PHASE"), "{}", h.snapshot());
 }
 
 #[test]
@@ -147,16 +135,15 @@ fn confirm_still_accepts_the_prompt_with_confirm_end_turn_bound() {
     let mut h = quick_battle_with(Action::ConfirmEndTurn, "Enter");
     one_wait(&mut h);
     h.keys("Space f");
-    assert!(shows(&h, "ENEMY PHASE"), "{}", h.snapshot());
+    assert!(h.battle_shows("ENEMY PHASE"), "{}", h.snapshot());
 }
 
 #[test]
 fn without_split_keys_end_turn_again_accepts_the_prompt() {
-    let mut h = Harness::with_layout(RIGHT_HANDED);
-    h.keys("Down f Left f f f");
+    let mut h = Harness::quick_battle();
     one_wait(&mut h);
     h.keys("Space");
     assert_eq!(help(&h), "Space yes · f yes · d no");
     h.keys("Space");
-    assert!(shows(&h, "ENEMY PHASE"));
+    assert!(h.battle_shows("ENEMY PHASE"));
 }

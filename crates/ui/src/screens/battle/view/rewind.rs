@@ -51,15 +51,3 @@ pub struct RewindView {
     /// The question before a rewind, while it is asked.
     pub prompt: Option<String>,
 }
-
-#[cfg(test)]
-impl RewindView {
-    /// Every line of text the screen shows, for tests.
-    pub fn texts(&self) -> Vec<String> {
-        let mut texts = vec![self.title.clone(), self.charges.clone()];
-        texts.extend(self.entries.iter().cloned());
-        texts.extend(self.nothing.clone());
-        texts.extend(self.prompt.clone());
-        texts
-    }
-}

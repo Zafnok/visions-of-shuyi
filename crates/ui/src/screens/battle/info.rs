@@ -31,6 +31,7 @@ use super::view::{
 };
 use crate::input::Action;
 use crate::tips::view::FaceView;
+use crate::widgets::wrap_step;
 use crate::words::Words;
 use trpg_content::Names;
 
@@ -286,12 +287,8 @@ pub fn turn_page(action: Action, page: u8, pages: u8) -> Option<u8> {
         _ => return None,
     };
     (pages > 1).then(|| {
-        let page = page.min(pages - 1);
-        if forward {
-            (page + 1) % pages
-        } else {
-            page.checked_sub(1).unwrap_or(pages - 1)
-        }
+        let page = wrap_step(usize::from(page), usize::from(pages), forward);
+        u8::try_from(page).unwrap_or(0)
     })
 }
 
@@ -377,6 +374,19 @@ fn spells(state: &BattleState, words: Words<'_>, unit: &Unit) -> Vec<InfoSpellVi
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Ticket 1185: Left and Right turn the pages, wrapping at both ends;
+    /// other keys and a single page turn none.
+    #[test]
+    fn turn_page_wraps_at_both_ends() {
+        use Action::{Confirm, CursorLeft, CursorRight};
+        assert_eq!(turn_page(CursorRight, 0, 3), Some(1));
+        assert_eq!(turn_page(CursorRight, 2, 3), Some(0), "last to first");
+        assert_eq!(turn_page(CursorLeft, 0, 3), Some(2), "first to last");
+        assert_eq!(turn_page(CursorLeft, 2, 3), Some(1));
+        assert_eq!(turn_page(Confirm, 1, 3), None);
+        assert_eq!(turn_page(CursorRight, 0, 1), None);
+    }
 
     #[test]
     fn a_named_characters_face_is_its_portraits_neutral_one() {

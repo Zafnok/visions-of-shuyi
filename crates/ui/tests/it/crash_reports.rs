@@ -29,10 +29,8 @@ fn there_is_no_record_outside_a_battle() {
 /// history, nothing being applied between frames.
 #[test]
 fn the_record_in_a_battle_holds_its_history() {
-    let mut h = Harness::with_layout(RIGHT_HANDED);
-    // Quick Battle, then Preparations: Left wraps to `Fight!`; Confirm
-    // closes the turn's banner. The lord moves one tile right and waits.
-    h.keys("Down f Left f f f");
+    // The lord moves one tile right and waits.
+    let mut h = Harness::quick_battle();
     h.keys("f Right f").wait(1.0).keys("f").wait(1.0);
     let text = crash_record(h.game()).unwrap();
     let record: BattleRecord = ron::from_str(&text).unwrap();

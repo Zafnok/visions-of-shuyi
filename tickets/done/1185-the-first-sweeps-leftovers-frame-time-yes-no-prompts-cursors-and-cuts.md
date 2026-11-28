@@ -5,10 +5,10 @@ type: infra
 milestone: "Engine: carve"
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: ["1039"]
 nick_input: none
-completed:
+completed: 2026-11-28
 ---
 
 # 1185 — The first sweep's leftovers
@@ -154,22 +154,22 @@ and the throwaway queue is gone: skip that item. If not, change
 
 ## Acceptance criteria
 
-- [ ] `grep -rn "dt().is_finite()" crates/` finds nothing.
-- [ ] The four prompts are `Ask`s (a test per prompt: Confirm says yes,
+- [x] `grep -rn "dt().is_finite()" crates/` finds nothing.
+- [x] The four prompts are `Ask`s (a test per prompt: Confirm says yes,
       Cancel says no, End turn's own action says yes).
-- [ ] One painter draws a sized yes/no box in the game, or none.
-- [ ] `grep -rn "saturating_sub(1)" crates/ui/src/screens/dialogue.rs`
+- [x] One painter draws a sized yes/no box in the game, or none.
+- [x] `grep -rn "saturating_sub(1)" crates/ui/src/screens/dialogue.rs`
       finds no cursor step; `lead_select.rs` and `preparations.rs` step
       their `ALL` arrays with `stepped`.
-- [ ] `grep -rn "chars().take(" crates/ui/src/screens` finds no label
+- [x] `grep -rn "chars().take(" crates/ui/src/screens` finds no label
       cut outside the helpers.
-- [ ] A test centres a label with a two-byte character by cells.
-- [ ] `grep -rn "end_focus\|unwrap_or(pages - 1)" crates/ui/src/screens/battle`
+- [x] A test centres a label with a two-byte character by cells.
+- [x] `grep -rn "end_focus\|unwrap_or(pages - 1)" crates/ui/src/screens/battle`
       and `grep -rn "AudioQueue::new" crates/ui/src/screens` find
       nothing outside tests.
-- [ ] A test: the lessons-end box wraps from its last answer to its
+- [x] A test: the lessons-end box wraps from its last answer to its
       first, and Cancel answers nothing.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -180,5 +180,77 @@ and the throwaway queue is gone: skip that item. If not, change
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+Done 2026-11-28, at engine pin `230080d`. 1238 was done and 1216 was
+not, so the cuts changed only inside 1238's panels and the battle shop's
+`step_special` changed here.
+
+1. **Frame time.** The five guards are gone: `input.dt()` as it is
+   (battle, results, title twice, debug cinematic).
+2. **Prompts on `Ask`.** End turn, Restart and Suspend are
+   `Ask::yes_no`s inside their `Mode` variants (`Mode::end_turn_prompt`,
+   `restart_prompt`, `suspend_prompt`), shown through `view_with_keys`.
+   End turn answers yes to `Action::EndTurn` before the key goes to the
+   `Ask`; `Mode::route`'s split keys are unchanged. `mode::step_with`
+   now takes the screen's `AudioQueue` for them. A yes/no never moves, so
+   nothing new plays, and the battle's menu sounds are still read off the
+   step (`sounds::step_sound`). `mode::step` is test-only now. The
+   rewind's "Use 1 of N charges?" is an `Option<Ask<bool>>`, and
+   `RewindScreen::handle` plays its sounds on the queue it is given.
+   - **One painter for a sized box:** the battle's `draw_dialog_at` is
+     now `glyph::paint_text_box` (an area, a top row and a `PanelLook`),
+     and class change's question paints through it with its own look
+     (the focus border, no picture frame), so its cells are unchanged.
+     The engine's Ask painter stays for the screens that already used it.
+   - **One answer line:** `ask.yes_no` (`screens::YES_NO`) replaces
+     `save.overwrite_answers`, `battle.yes_no` and `class_change.yes_no`
+     (all three read "{Confirm} yes / {Cancel} no") in `en` and the
+     `test` pack.
+   - `map_menu::end_turn_question` went with the old view; its plural
+     test now reads the message straight from the pack.
+3. **Cursors.** The dialogue log steps a `ListCursor` without wrap. Lead
+   select's rows and the Preparations' tabs use the engine's `stepped`.
+   The Preparations' slot and stock rows are `ListCursor`s, so the clamp
+   after a unit change is `set_len`. The portrait viewer uses
+   `wrap_step`, and its own `wrap` and that function's test are gone.
+4. **Cuts and centring.** Later tickets had already moved the inline
+   `chars().take(w)` cuts onto the cell-measured `screens::clip`, and
+   the two placeholders onto cell widths. Here, the clip-then-print sites
+   the ticket names go through `print_clipped`: `Pen::cut` in the info
+   screen, class change's columns, and the level-up and class pages. Both
+   placeholders are on the engine's `GlyphBuffer::print_centred`, given
+   the one-row rect through the box's middle. The box itself is an even
+   number of rows tall, and `print_centred` centres on row `(h-1)/2`, so
+   the whole box would have moved the label up a row. A new test centres
+   `Éclair` (six cells, seven bytes) by cells. `clip`, a hard cut, is
+   still the one place 0068 changes.
+   - **Kept:** `world_map/glyph.rs`'s `army_label.chars().take(2)` is the
+     army marker's two glyphs, put one per cell, not a printed label. The
+     remaining `clip` calls that only measure (the stage's label box) or
+     print with their own background stay as they are.
+5. **Lessons-end box, `turn_page`, the shop.**
+   - The box at the end of the lessons holds an `Ask<EndAnswer>`
+     (`EndAnswer::ask()`, no `cancelled_by`), and `LessonsEndView` takes
+     its answers and focus from the `Ask`'s view. **Left and Right are
+     filtered before the `Ask`**: the answers are listed top to bottom,
+     and before this change those keys did nothing there.
+   - `turn_page` is on `wrap_step`, with a test at both ends.
+   - The battle shop's `handle` takes the screen's queue, so the special
+     sale's `Ask` plays its own move sound. The throwaway queue and the
+     focus comparison are gone; a test reads the `menu_move` cue.
+   - The test-only wrappers (`mode::step`, `RewindScreen::step`,
+     `ShopScreen::step`) take their queue from `audio::unheard()`, so no
+     screen builds one.
+
+**Measured:** `code-lines` 273 added, 266 removed, against the ticket's
+estimate of about 140 added (1.95×, under 2×). `pr-size` 874.
+
+**Snapshots:** none changed (the test pack's yes/no line reads the same
+under its new key).
+
+No follow-up tickets.
+
+### For the Act 1 playtest (1064)
+
+Nothing for the playtest: an engine-boundary cleanup with no change to
+rules, text or look. The prompts, the rewind, the lessons-end box and the
+shop answer as before, and the snapshots are unchanged.

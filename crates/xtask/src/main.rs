@@ -17,6 +17,7 @@ mod ci_rules;
 mod clean_targets;
 mod code_lines;
 mod engine;
+mod gates;
 mod leaks;
 mod mentions;
 mod playtest_notes;
@@ -34,8 +35,11 @@ use xtask::FORWARDED;
 
 const USAGE: &str = "usage: cargo xtask <command>\n\n\
 available commands:\n  \
+gates [--fast] [--full] [--list] [--base <ref>]\n                                     \
+the local gates the diff needs, fast to slow, and a summary naming HEAD (0145)\n  \
 ticket-lint [--pr-branch <name>]   check tickets/{open,done} against tickets/README.md\n    \
 [--check-engine]                 and look up each engine#NNNN in the engine's tickets\n  \
+ticket-next <block> [--pr-list <file>] the next free ticket number in a block, open PRs' included\n  \
 check-mentions <text>              find what GitHub would read as a mention of a user, in a PR title\n  \
 check-leaks                        find a tracked file that quotes the game's lines or map rows (ADR-0118)\n  \
 engine [--off]                    build the game on Shuyi Engine checked out in shuyi-engine/\n  \
@@ -64,7 +68,9 @@ fn main() -> ExitCode {
 /// `ExitCode` so it's directly comparable in tests.
 fn dispatch(mut args: impl Iterator<Item = String>) -> u8 {
     match args.next().as_deref() {
+        Some("gates") => gates_command(&args.collect::<Vec<_>>()),
         Some("ticket-lint") => ticket_lint(&args.collect::<Vec<_>>()),
+        Some("ticket-next") => ticket_next(&args.collect::<Vec<_>>()),
         Some("check-mentions") => check_mentions(&args.collect::<Vec<_>>()),
         Some("check-leaks") => leaks::command(&repo_root(), &args.collect::<Vec<_>>()),
         Some("engine") => engine(&args.collect::<Vec<_>>()),
@@ -161,8 +167,67 @@ fn ticket_lint(args: &[String]) -> u8 {
     1
 }
 
+/// `ticket-next <block> [--pr-list <file>]`: the next free ticket number in
+/// the block, past the ticket files open PRs add (ticket 0131). The number
+/// alone goes to stdout; which PR holds a number, or the warning that open
+/// PRs weren't read, to stderr. The PR of this checkout's branch is left
+/// out: its tickets are local. `--pr-list` reads `gh`'s answer from a file.
+fn ticket_next(args: &[String]) -> u8 {
+    let (block, pr_list) = match args {
+        [block] => (block, None),
+        [block, flag, file] if flag == "--pr-list" => (block, Some(file)),
+        _ => {
+            eprintln!("{}", tickets::NEXT_USAGE);
+            return 2;
+        }
+    };
+    let root = repo_root();
+    let prs = match pr_list {
+        Some(file) => std::fs::read_to_string(file).map_err(|e| format!("{file}: {e}")),
+        None => tickets::open_pr_files(&root),
+    };
+    let branch = Command::new("git")
+        .current_dir(&root)
+        .args(["branch", "--show-current"])
+        .output()
+        .ok()
+        .map(|out| String::from_utf8_lossy(&out.stdout).trim().to_owned())
+        .filter(|name| !name.is_empty());
+    match tickets::ticket_next(&root, block, prs, branch.as_deref()) {
+        Ok(next) => {
+            println!("{}", next.number);
+            for note in next.notes {
+                eprintln!("{note}");
+            }
+            0
+        }
+        Err(e) => {
+            eprintln!("ticket-next: {e}");
+            1
+        }
+    }
+}
+
 /// `check-mentions <text>`: no accidental mention of a GitHub user in a PR
 /// title, which the release notes are generated from (ticket 0124).
+/// `cargo xtask gates`: the summary on stdout, 1 when a gate failed.
+fn gates_command(args: &[String]) -> u8 {
+    let Some(options) = gates::Options::parse(args) else {
+        eprintln!("{}", gates::USAGE);
+        return 2;
+    };
+    match gates::run(&repo_root(), &options) {
+        Ok((summary, passed)) => {
+            println!("{summary}");
+            u8::from(!passed)
+        }
+        Err(e) => {
+            eprintln!("gates: {e}");
+            1
+        }
+    }
+}
+
 fn check_mentions(args: &[String]) -> u8 {
     let [text] = args else {
         eprintln!("usage: cargo xtask check-mentions <text>");
@@ -939,6 +1004,19 @@ mod tests {
     }
 
     #[test]
+    fn gates_refuses_an_unknown_option() {
+        assert_eq!(dispatch(args(&["gates", "--quick"]).into_iter()), 2);
+    }
+
+    /// `--list` runs no gate, so it passes; against `HEAD` it needs no
+    /// `origin/main`.
+    #[test]
+    fn gates_list_passes() {
+        let list = ["gates", "--list", "--base", "HEAD"];
+        assert_eq!(dispatch(args(&list).into_iter()), 0);
+    }
+
+    #[test]
     fn dispatch_with_unknown_command_fails() {
         assert_eq!(dispatch(args(&["bogus"]).into_iter()), 2);
     }
@@ -1215,6 +1293,7 @@ mod tests {
     fn the_forwarded_commands_are_not_xtask_s_own() {
         for own in [
             "ticket-lint",
+            "ticket-next",
             "check-mentions",
             "check-leaks",
             "engine",

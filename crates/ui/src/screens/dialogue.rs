@@ -42,9 +42,9 @@ use crate::map_view::{MapScene, Place, UnitView, screen_tiles};
 use crate::screen::{Ctx, FrameInput, Screen, Shuyi, SkinSet, Transition};
 use crate::screens::Skins;
 use crate::settings::{AutoAdvance, LogVoice};
-use crate::widgets::Ask;
 use crate::widgets::help::{action_key, key_name};
 use crate::widgets::menu::{Menu, MenuEvent, MenuItem};
+use crate::widgets::{Ask, ListCursor};
 use history::History;
 use log::{LogView, RowKind};
 use shuyi_assets::font::CellWidths;
@@ -827,12 +827,9 @@ impl DialogueScreen {
         let rows = log::row_count(&self.history);
         match action {
             Action::CursorUp | Action::CursorDown => {
-                let to = if action == Action::CursorUp {
-                    focus.saturating_sub(1)
-                } else {
-                    (focus + 1).min(rows.saturating_sub(1))
-                };
-                if to != focus {
+                let mut cursor = ListCursor::new(rows).at(focus);
+                if cursor.step(action == Action::CursorDown, false, |_| true) {
+                    let to = cursor.focus();
                     ctx.audio.menu(MenuSound::Move);
                     self.log = Some(to);
                     self.speak_row(ctx, to);

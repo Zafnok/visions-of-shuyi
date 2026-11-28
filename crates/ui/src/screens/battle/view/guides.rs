@@ -42,14 +42,3 @@ pub struct GuidesView {
     /// if it has none, or pictures aren't shown here.
     pub picture: Option<GlyphBuffer>,
 }
-
-#[cfg(test)]
-impl GuidesView {
-    /// Every line of text the list shows, for tests.
-    pub fn texts(&self) -> Vec<String> {
-        let mut texts = vec![self.title.clone(), self.heading.clone()];
-        texts.extend(self.topics.iter().cloned());
-        texts.extend(self.lines.iter().cloned());
-        texts
-    }
-}

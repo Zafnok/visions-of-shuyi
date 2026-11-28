@@ -9,6 +9,7 @@
 //! bar, stats, timed effects and skills in the middle; weapons, armour,
 //! accessory and spells on the right. Lists stop where the box does.
 
+use super::print_clipped;
 use crate::color::{Palette, Rgb, UiColor};
 use crate::frames;
 use crate::glyph_buffer::{BoxStyle, GlyphBuffer, PanelLook, Rect};
@@ -18,7 +19,6 @@ use crate::screen::Ctx;
 use crate::screens::battle::layout::MAP_VIEW;
 use crate::screens::battle::units::{faction_color, paint_hp_bar};
 use crate::screens::battle::view::{GearView, InfoView, InfoWeaponView};
-use crate::screens::clip;
 use crate::screens::playdate::cells;
 use shuyi_assets::font::CellWidths;
 use shuyi_assets::lang::text_width;
@@ -94,10 +94,9 @@ impl Pen<'_> {
         x + i32::from(n)
     }
 
-    /// `text`, cut to `width` characters.
+    /// `text`, cut to `width` cells ([`print_clipped`]).
     fn cut(&mut self, x: i32, y: i32, text: &str, width: usize, color: UiColor) {
-        let cut: String = clip(text, width, self.buf.widths());
-        self.text(x, y, &cut, color);
+        print_clipped(self.buf, (x, y), width, text, self.palette.get(color));
     }
 }
 
@@ -122,14 +121,9 @@ pub fn paint(ctx: &Ctx, view: &InfoView, buf: &mut GlyphBuffer) {
     });
     let mut pen = Pen { buf, palette, bg };
     if !drawn {
-        let label = &view.portrait;
-        let w = cells(label, pen.buf.widths());
-        pen.text(
-            PORTRAIT.x + (PORTRAIT.w - w) / 2,
-            PORTRAIT.y + PORTRAIT.h / 2,
-            label,
-            UiColor::TextDim,
-        );
+        // The row through the box's middle, the label centred by cells.
+        let row = Rect::new(PORTRAIT.x, PORTRAIT.y + PORTRAIT.h / 2, PORTRAIT.w, 1);
+        pen.buf.print_centred(row, &view.portrait, dim);
     }
     paint_left(&mut pen, view);
     paint_middle(&mut pen, view);

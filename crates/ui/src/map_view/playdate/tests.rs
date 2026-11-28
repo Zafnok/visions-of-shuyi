@@ -485,9 +485,7 @@ pub(crate) fn quick_battle() -> crate::harness::Harness {
         ctx.use_playdate_skins();
     };
     let mut h = crate::harness::Harness::with_layout_and(crate::input::RIGHT_HANDED, setup);
-    // Quick Battle, then Preparations: Left wraps to `Fight!`.
-    h.keys("Down f Left f").wait(3.0);
-    assert_eq!(h.screens(), ["title", "game_flow", "battle"]);
+    h.to_quick_battle().wait(3.0);
     h
 }
 

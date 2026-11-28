@@ -14,8 +14,8 @@ use trpg_ui::harness::{FRAME_DT, Harness};
 
 /// The Quick Battle from the title, its banners closed: the cursor on the
 /// lord at (3, 5) of a map 14 tiles wide.
-fn quick_battle() -> Harness {
-    let mut h = crate::support::quick_battle();
+fn quiet_quick_battle() -> Harness {
+    let mut h = Harness::quick_battle();
     assert_eq!(h.cursor_tile(), Some(Pos::new(3, 5)));
     h.clear_audio();
     h
@@ -48,7 +48,7 @@ fn dropped(h: &Harness, cue: &str) -> Vec<u32> {
 /// repeats) ticks once, and `dropped_sounds` lists the rest.
 #[test]
 fn a_held_cursor_key_ticks_once_a_step_and_a_stack_sounds_once() {
-    let mut h = quick_battle();
+    let mut h = quiet_quick_battle();
     h.hold("Right", 0.6);
     let moved = h.cursor_tile().map(|p| p.x - 3);
     let ticks = asked(&h, "cursor_move");
@@ -127,7 +127,7 @@ fn footsteps(h: &mut Harness, frames: u32) -> Vec<usize> {
 /// other two, never the one the step before played.
 #[test]
 fn two_footsteps_in_a_row_never_play_the_same_file() {
-    let mut h = quick_battle();
+    let mut h = quiet_quick_battle();
     // The enemy phase: the brigands walk, a foot step a tile.
     h.keys("Space f");
     let files = footsteps(&mut h, 12 * 60);

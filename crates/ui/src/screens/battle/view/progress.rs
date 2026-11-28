@@ -74,29 +74,3 @@ pub struct ClassProgressView {
     /// <item>` line per item sent to the stock.
     pub lines: Vec<String>,
 }
-
-#[cfg(test)]
-impl ProgressView {
-    /// Every line of text the page shows, for tests.
-    pub fn texts(&self) -> Vec<String> {
-        match self {
-            Self::Exp(e) => vec![e.name.clone(), e.exp_name.clone(), e.exp.to_string()],
-            Self::Gains(g) => {
-                let mut texts = vec![g.banner.clone(), g.name.clone(), g.line.clone()];
-                texts.extend(g.face.is_none().then(|| g.placeholder.clone()));
-                texts.extend(g.stats.iter().map(|s| {
-                    let parts = crate::screens::battle::progress::stat_row_parts;
-                    let (row, gain) = parts(&s.name, s.before, s.gain);
-                    row + &gain.unwrap_or_default()
-                }));
-                texts
-            }
-            Self::Class(c) => {
-                let mut texts = vec![c.name.clone(), c.line.clone()];
-                texts.extend(c.mastered.clone());
-                texts.extend(c.lines.iter().cloned());
-                texts
-            }
-        }
-    }
-}
