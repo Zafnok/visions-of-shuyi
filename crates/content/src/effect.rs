@@ -40,13 +40,6 @@ pub struct Effects {
     pub battles: BTreeMap<String, String>,
 }
 
-impl Effects {
-    /// The effect battle `battle` names, if it names one.
-    pub fn of_battle(&self, battle: &str) -> Option<&Effect> {
-        self.effects.get(self.battles.get(battle)?)
-    }
-}
-
 /// One effect: a loop of drawn frames that tiles over the map.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Effect {
