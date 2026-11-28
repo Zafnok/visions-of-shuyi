@@ -19,8 +19,6 @@ use crate::screen::Ctx;
 use crate::screens::battle::glyph::progress as pages_skin;
 use crate::screens::battle::progress;
 use crate::screens::clip;
-use shuyi_assets::font::CellWidths;
-use shuyi_assets::lang::text_width;
 
 /// Width of a column's box, in cells.
 const COLUMN_W: i32 = 24;
@@ -52,11 +50,6 @@ const NOTHING: &str = "--";
 /// The right edge of the columns: text aligned right ends here.
 fn right_edge() -> i32 {
     COLUMNS_X + COLUMN_W * i32::try_from(COLUMNS).unwrap_or(0)
-}
-
-/// How many cells `text` takes as `widths` measure them.
-fn width(text: &str, widths: &CellWidths) -> i32 {
-    i32::try_from(text_width(text, widths)).unwrap_or(0)
 }
 
 /// The text of a stat row: `Str   9 → 12  +3` if it grows, else
@@ -131,7 +124,7 @@ fn paint_header(ctx: &Ctx, view: &ColumnsView, buf: &mut GlyphBuffer) {
         UiColor::Text
     };
     buf.print(
-        right_edge() - width(&text, buf.widths()),
+        right_edge() - buf.text_cells(&text),
         UNIT_ROW,
         &text,
         c(color),
@@ -154,7 +147,7 @@ fn paint_columns(ctx: &Ctx, view: &ColumnsView, buf: &mut GlyphBuffer) {
     }
     if let Some(more) = &view.more_right {
         buf.print(
-            right_edge() - width(more, buf.widths()),
+            right_edge() - buf.text_cells(more),
             MORE_ROW,
             more,
             dim,
