@@ -19,6 +19,8 @@ completed:
 
 2026-11-27 (1380): in the picture look `paint_sell`'s box wears the battle's panel frame (`frames::framed(ctx, frames::PANEL, ..)`) and its fill (`frames::bg`). The engine's question widget draws its own box: when it replaces this one, frame it as engine#2338 plans (the game's frame through `GameData`), or the sale's question keeps glyph lines in the picture look until then. Engine#3205's copy of the box needs no change for this.
 
+2026-11-28 (1421): `paint_sell` measures its lines with `GlyphBuffer::text_cells` in place of the file's private `cells`; nothing else changed. No gap in the engine ticket.
+
 2026-11-28 (1216): `SellConfirm` and its one stepper now live in the shop flow, `crates/ui/src/screens/shop.rs` (`ShopPicker::step_sell`, the view's `sell_view`); the three shops no longer step it. The stepping is unchanged (up adds 1, down takes 1, `1..=count`, Confirm sells, Cancel backs out), now with its sounds played by the picker on the queue it is handed. The engine ticket's copy needs no change.
 
 The game/engine boundary audit of 2026-11-03 found that the shops' "Sell

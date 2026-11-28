@@ -15,6 +15,8 @@ use std::process::Command;
 use trpg_content::voice::{self, MANIFEST_FILE};
 
 use crate::sfx;
+use shuyi_assets::audio::pcm16_wav;
+use trpg_content::audio::SAMPLE_RATE;
 
 /// The test voice folder of the script's language, relative to the repo
 /// root.
@@ -99,7 +101,7 @@ pub fn run(root: &Path) -> Result<String, String> {
     fs::create_dir_all(&scratch).map_err(|e| format!("creating {}: {e}", scratch.display()))?;
     for (i, (file, samples)) in clips.iter().enumerate() {
         let wav = scratch.join(format!("{i}.wav"));
-        fs::write(&wav, sfx::wav_bytes(samples))
+        fs::write(&wav, pcm16_wav(1, SAMPLE_RATE, samples))
             .map_err(|e| format!("writing {}: {e}", wav.display()))?;
         let ogg: PathBuf = dir.join(file);
         if let Some(parent) = ogg.parent() {

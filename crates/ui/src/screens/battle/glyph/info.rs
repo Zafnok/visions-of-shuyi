@@ -19,9 +19,6 @@ use crate::screen::Ctx;
 use crate::screens::battle::layout::MAP_VIEW;
 use crate::screens::battle::units::{faction_color, paint_hp_bar};
 use crate::screens::battle::view::{GearView, InfoView, InfoWeaponView};
-use crate::screens::playdate::cells;
-use shuyi_assets::font::CellWidths;
-use shuyi_assets::lang::text_width;
 
 /// The whole screen above the help bar.
 pub const INFO: Rect = Rect::new(0, 0, 100, MAP_VIEW.h);
@@ -40,11 +37,6 @@ const RANK_X: i32 = 9;
 /// The column the left column's text stops before: one cell clear of the
 /// middle column.
 const LEFT_END: i32 = MID_X - 1;
-
-/// How many cells `text` takes as `widths` measure them.
-fn text_cells(text: &str, widths: &CellWidths) -> i32 {
-    i32::try_from(text_width(text, widths)).unwrap_or(i32::MAX)
-}
 
 /// Middle column: name, level, HP, stats, skills.
 const MID_X: i32 = 29;
@@ -156,7 +148,7 @@ fn paint_left(pen: &mut Pen<'_>, view: &InfoView) {
         // After the rank if it fits before the middle column, else on a
         // row of its own under it.
         let at = x + 1;
-        if at + text_cells(trait_, pen.buf.widths()) <= LEFT_END {
+        if at + pen.buf.text_cells(trait_) <= LEFT_END {
             pen.text(at, y, trait_, UiColor::TextDim);
         } else {
             y += 1;
@@ -352,7 +344,7 @@ fn paint_spells(pen: &mut Pen<'_>, view: &InfoView, y: i32) {
         // check-text: not a data name (the view's own)
         pen.cut(x + 2, row, &spell.name, 28, UiColor::Text);
         let text = format!("{}/{}", spell.left, spell.uses);
-        let w = cells(&text, pen.buf.widths());
+        let w = pen.buf.text_cells(&text);
         let right = x + i32::try_from(RIGHT_W).unwrap_or(0);
         pen.text(right - w, row, &text, UiColor::Text);
     }

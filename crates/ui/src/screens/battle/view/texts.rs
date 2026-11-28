@@ -21,7 +21,7 @@ impl BattleView {
         texts.extend(items.map(|i| i.label.plain()));
         texts.extend(self.own_texts().into_iter().map(str::to_owned));
         if let Some(DialogView::Question(q)) = &self.dialog {
-            texts.push(q.answers.plain());
+            texts.extend(q.keys.as_ref().map(StyledText::plain));
         }
         // The menu's lines, in English.
         let menu = self.menu.iter().flat_map(|m| &m.menu.items);
@@ -66,7 +66,7 @@ impl BattleView {
                     texts.extend(note_texts(n));
                 }
             }
-            Some(DialogView::Question(q)) => texts.push(&q.question),
+            Some(DialogView::Question(q)) => texts.push(&q.text),
             None => {}
         }
         if let Some(n) = &self.notes {

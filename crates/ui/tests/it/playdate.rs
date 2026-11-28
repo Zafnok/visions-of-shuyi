@@ -522,7 +522,10 @@ fn the_playdates_battle_screen_browses_opens_its_menus_and_ends_the_turn() {
     let Some(DialogView::Question(question)) = battle_view(&h).dialog else {
         panic!("no question: {:?}", battle(&h).mode());
     };
-    assert_eq!(question.answers.plain(), "A yes / B no");
+    assert_eq!(
+        question.keys.map(|k| k.plain()).as_deref(),
+        Some("A yes / B no")
+    );
     // A: the enemy's phase, its banner over the map.
     h.pad("East");
     let banner = battle_view(&h).banner.map(|b| b.title);

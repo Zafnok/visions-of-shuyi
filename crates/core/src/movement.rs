@@ -61,7 +61,7 @@ use crate::prelude::*;
 
 use core::fmt;
 
-use shuyi_core::path;
+use shuyi_core::{path, threat};
 
 use crate::ai::AiBehavior;
 use crate::class::{ClassId, ClassTable};
@@ -486,22 +486,12 @@ pub fn attack_tiles(reach: &Reach, min: u32, max: u32) -> TileSet {
 /// `center` reaches (ticket 0482). The skill's effect and its preview on
 /// the map both use it.
 pub fn area_tiles(width: u16, height: u16, center: Pos, radius: u32) -> TileSet {
+    // The engine's strike area holds the tile it is struck from: copy the
+    // rest (a TileSet has no remove).
+    let area = threat::strike_area_from(width, height, center, &[(1, radius)]);
     let mut out = TileSet::new(width, height);
-    let (cols, rows) = (i64::from(width), i64::from(height));
-    let (cx, cy, reach) = (i64::from(center.x), i64::from(center.y), i64::from(radius));
-    // The diamond, clipped to the map's rows and columns.
-    for y in (cy - reach).max(0)..(cy + reach + 1).min(rows) {
-        let rest = reach - (y - cy).abs();
-        for x in (cx - rest).max(0)..(cx + rest + 1).min(cols) {
-            // Inside the map, so both fit.
-            let (Ok(x), Ok(y)) = (i32::try_from(x), i32::try_from(y)) else {
-                continue;
-            };
-            let to = Pos::new(x, y);
-            if to != center {
-                out.insert(to);
-            }
-        }
+    for to in area.iter().filter(|&to| to != center) {
+        out.insert(to);
     }
     out
 }

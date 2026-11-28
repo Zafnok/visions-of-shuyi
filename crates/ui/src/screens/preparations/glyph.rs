@@ -15,7 +15,9 @@ use crate::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Layer, PanelLook, PxRect,
 use crate::prelude::*;
 use crate::screen::Ctx;
 use crate::screens::battle::glyph::shop as shop_glyph;
+use crate::screens::playdate::to_usize;
 use crate::screens::print_centred;
+use crate::widgets::ListCursor;
 use shuyi_ui::screens::print_centred_styled;
 use trpg_content::Portrait;
 
@@ -205,22 +207,6 @@ fn stock_row_height(item: &ItemRowView) -> i32 {
     if face { FACE.1 } else { 1 }
 }
 
-/// The first of the rows `heights` shown in `inner` console rows so that
-/// row `focus` shows: the top row while it fits, else the first start
-/// from which it does (so the window moves only once the cursor leaves
-/// it, scrolling down).
-fn stock_window_start(heights: &[i32], focus: usize, inner: i32) -> usize {
-    let focus = focus.min(heights.len().saturating_sub(1));
-    let taken = |start: usize| {
-        heights
-            .get(start..=focus)
-            .map_or(0, |h| h.iter().sum::<i32>())
-    };
-    (0..focus)
-        .find(|&start| taken(start) <= inner)
-        .unwrap_or(focus)
-}
-
 /// The stock for the chosen slot, as [`paint_list`] paints a list, but a
 /// row of another unit's item starts with its holder: their face, the row
 /// [`FACE`] tall, or without one their map letters in the player's colour.
@@ -231,7 +217,9 @@ fn paint_stock(ctx: &Ctx, buf: &mut GlyphBuffer, list: &ListView<ItemRowView>) {
     let c = |u| ctx.palette.get(u);
     let bottom = rect.y + rect.h - 1;
     let heights: Vec<i32> = list.rows.iter().map(stock_row_height).collect();
-    let start = stock_window_start(&heights, list.cursor, rect.h - 2);
+    let rows: Vec<usize> = heights.iter().map(|&h| to_usize(h)).collect();
+    let mut cursor = ListCursor::new(rows.len()).at(list.cursor);
+    let start = cursor.window_by_heights(&rows, to_usize(rect.h - 2)).start;
     let (mut y, mut end) = (rect.y + 1, start);
     for ((i, item), h) in list.rows.iter().enumerate().zip(&heights).skip(start) {
         if y + h > bottom {

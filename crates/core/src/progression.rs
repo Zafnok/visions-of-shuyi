@@ -240,13 +240,8 @@ pub fn level_up(
     for _ in gains.count()..need {
         // Candidates have 0 points so far, so their growth is below 100.
         let candidates: Vec<usize> = (0..7).filter(|&i| eligible[i] && gains.0[i] == 0).collect();
-        let total = candidates.iter().map(|&i| growths[i]).sum();
-        let r = rng.roll_below(total);
-        let mut sum = 0;
-        let Some(&pick) = candidates.iter().find(|&&i| {
-            sum += growths[i];
-            sum > r
-        }) else {
+        let weights: Vec<u32> = candidates.iter().map(|&i| growths[i]).collect();
+        let Some(pick) = rng.weighted_index(&weights).map(|k| candidates[k]) else {
             break;
         };
         gains.0[pick] = 1;

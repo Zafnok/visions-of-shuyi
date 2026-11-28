@@ -1,7 +1,7 @@
 //! Saved random groups and the authored rules that create them (1008).
 use super::{NodeKind, WorldEvent, WorldMap};
 use crate::prelude::*;
-use crate::{Campaign, Loot, SimRng};
+use crate::{Campaign, Loot, RandomSource, SimRng};
 use serde::{Deserialize, Serialize};
 
 /// Tunable rules of one act's random skirmishes, loaded from data.
@@ -89,18 +89,14 @@ impl Campaign {
             .min(room)
             .min(u32::try_from(places.len()).unwrap_or(u32::MAX));
         for _ in 0..count {
-            let index = rng.roll_below(u32::try_from(places.len()).unwrap_or(u32::MAX)) as usize;
+            let Some(index) = rng.index(places.len()) else {
+                break;
+            };
             let node = places.remove(index);
-            let battle = rules.pool
-                [rng.roll_below(u32::try_from(rules.pool.len()).unwrap_or(u32::MAX)) as usize]
-                .clone();
-            let reward = rules
-                .rewards
-                .get(
-                    rng.roll_below(u32::try_from(rules.rewards.len()).unwrap_or(u32::MAX)) as usize,
-                )
-                .cloned()
-                .flatten();
+            let Some(battle) = rng.pick(&rules.pool).cloned() else {
+                break;
+            };
+            let reward = rng.pick(&rules.rewards).cloned().flatten();
             let group = RandomSkirmish {
                 battle,
                 level: cap,

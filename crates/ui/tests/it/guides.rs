@@ -91,3 +91,62 @@ fn guides_opens_from_the_map_menu_at_none_and_steps_through_the_topics() {
     h.keys("d");
     assert!(!h.snapshot_whole().contains("Restart Battle"));
 }
+
+/// Ticket 0469: every topic's picture plays its whole loop in its staged
+/// battle, read from the battle's scene. Each starts on the battle, does
+/// something a player would see (the scene changes, or a screen opens
+/// over the battle), and starts over on the battle as it began; but a
+/// loop that only zooms the map, where the map look has one zoom (the
+/// glyphs). The public stand-in has none; the game's own file stages
+/// them.
+#[test]
+fn every_topics_picture_plays_its_loop_in_its_battle() {
+    use trpg_content::guide_picture::Step;
+    use trpg_ui::input::Action;
+    use trpg_ui::screens::battle::BattleScreen;
+    use trpg_ui::screens::battle::guides::picture::Picture;
+
+    let ctx = Ctx::embedded().unwrap_or_else(|e| panic!("{e}"));
+    let scene = |p: &Picture| {
+        let game = p.game()?;
+        Some(game.screen::<BattleScreen>()?.scene(game.ctx()))
+    };
+    for def in ctx.game.content.guide_pictures.iter() {
+        let topic = &def.topic;
+        let mut p = Picture::new(&ctx, def).unwrap_or_else(|| panic!("{topic:?}: no picture"));
+        let game = p
+            .game()
+            .unwrap_or_else(|| panic!("{topic:?}: its battle didn't start"));
+        assert_eq!(game.top_screen(), Some(BattleScreen::NAME), "{topic:?}");
+        let start = scene(&p);
+        assert!(start.is_some(), "{topic:?}: no map scene");
+        let mut changed = false;
+        // A frame at a time, to the last wait.
+        while !p.at_end() {
+            p.tick(1.0 / 60.0);
+            let game = p
+                .game()
+                .unwrap_or_else(|| panic!("{topic:?}: its game stopped"));
+            assert!(
+                game.screens().contains(&BattleScreen::NAME),
+                "{topic:?}: the battle left the stack: {:?}",
+                game.screens()
+            );
+            changed |= game.top_screen() != Some(BattleScreen::NAME) || scene(&p) != start;
+        }
+        let zooms_only = def
+            .steps
+            .iter()
+            .all(|s| !matches!(s, Step::Act(a) if *a != Action::ZoomMap));
+        let can_change = !zooms_only || ctx.game.map_skin.zoom().is_some();
+        assert!(
+            changed || !can_change,
+            "{topic:?}: nothing happened in its loop"
+        );
+        // The last wait, then the battle afresh.
+        while p.at_end() {
+            p.tick(1.0 / 60.0);
+        }
+        assert_eq!(scene(&p), start, "{topic:?}: it didn't start over");
+    }
+}
