@@ -99,10 +99,10 @@ pub fn paint(
     let (cx, cy) = grid.tile_px(Pos::new(0, 0));
     let x0 = cx - side(placed.shift.0) * grid.zoom();
     let y0 = cy - side(placed.shift.1) * grid.zoom();
-    let mut y = shown.y - (shown.y - y0).rem_euclid(fh);
-    while y < shown.y + shown.h {
-        let mut x = shown.x - (shown.x - x0).rem_euclid(fw);
-        while x < shown.x + shown.w {
+    let top = shown.y - (shown.y - y0).rem_euclid(fh);
+    let left = shown.x - (shown.x - x0).rem_euclid(fw);
+    for y in (top..shown.y + shown.h).step_by(step(fh)) {
+        for x in (left..shown.x + shown.w).step_by(step(fw)) {
             let dest = Rect::new(x, y, fw, fh);
             if let Some(clip) = dest.intersect(&shown) {
                 let mut sprite = Sprite::new(image, src, dest, Layer::Over);
@@ -110,10 +110,13 @@ pub fn paint(
                 sprite.paint = paint;
                 buf.add_sprite(sprite);
             }
-            x += fw;
         }
-        y += fh;
     }
+}
+
+/// A frame's side in pixels as a step of a range: at least 1.
+fn step(px: i32) -> usize {
+    usize::try_from(px).unwrap_or(1).max(1)
 }
 
 /// The pixels the effect covers: the drawn tiles that are on the map.

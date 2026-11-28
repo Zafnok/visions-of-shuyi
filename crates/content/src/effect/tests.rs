@@ -147,3 +147,50 @@ fn a_battle_naming_an_unknown_effect_is_an_error() {
         "{message}"
     );
 }
+
+/// The seed is stirred as SplitMix64 does: its first number from seed 0
+/// is the published `0xe220a8397b1dcdaf`.
+#[test]
+fn a_seed_is_stirred_as_splitmix64_does() {
+    assert_eq!(mix(0), 0xe220_a839_7b1d_cdaf);
+    assert_eq!(mix(1), 0x910a_2dec_8902_5cc1);
+}
+
+/// Where the loop stands for a few seeds and times, worked out by hand from
+/// SplitMix64: the frame from the seed's point of the 800 ms loop, the
+/// shift from the stirred seed's bits 16 and up (across) and 40 and up
+/// (down).
+#[test]
+fn the_loop_stands_where_the_seed_puts_it() {
+    let e = effect();
+    let at = |seed, t_ms| {
+        let p = e.placed(seed, t_ms);
+        (p.frame, p.shift)
+    };
+    assert_eq!(at(0, 0), (3, (29, 8)));
+    assert_eq!(at(0, 350), (6, (29, 8)));
+    assert_eq!(at(1, 0), (0, (2, 13)));
+    assert_eq!(at(1, 350), (4, (2, 13)));
+    assert_eq!(at(12_345, 0), (5, (17, 2)));
+    assert_eq!(at(12_345, 350), (0, (17, 2)));
+}
+
+#[test]
+fn a_sheet_too_narrow_for_its_frames_is_an_error() {
+    let errors = from_source("a.ron", FILE, &images(96, 32)).unwrap_err();
+    assert_eq!(errors.len(), 1);
+    let message = errors[0].to_string();
+    assert!(
+        message.contains("need 128×32 px, and it is 96×32 px"),
+        "{message}"
+    );
+}
+
+/// The bundle's battle files name their effects: the debug Quick Battle
+/// the test effect, the test chapter's battle none.
+#[test]
+fn the_battle_files_name_their_effects() {
+    let named = crate::battle::effects();
+    assert_eq!(named.get("quick").map(String::as_str), Some("test_drift"));
+    assert_eq!(named.get("test"), None);
+}
