@@ -121,6 +121,92 @@ change, so it is under **Out**.
 
 Done, one commit per piece:
 
+- **`Ask`**: 1185 merged first and put the same prompts on `Ask`
+  (end turn, restart, suspend, the rewind's charge question, the
+  lessons' end box with Left and Right kept from it). This branch's own
+  version of those changes was dropped for 1185's when `main` was merged
+  in. What this ticket still adds: the battle's `QuestionView` is gone.
+  1185 had kept it and copied the `AskView` into it, so now
+  `DialogView::Question` carries the `AskView` itself. Both skins paint
+  its text and key line where they painted the old view, so the box
+  sits over the map as before. `class_change`'s `QuestionView` stays:
+  it wraps an `AskView` and adds the cost line.
+- **`GlyphBuffer::text_cells`** in place of the private `cells` /
+  `text_cells` copies:
+  - `screens/battle/glyph/info.rs:44`
+  - `screens/battle/glyph/shop.rs:216`
+  - `screens/lead_select/glyph.rs:44`
+  - `screens/save/glyph.rs:48`
+  - `screens/save_import/glyph.rs:46`
+  - the `class_change` copy, if it has one
+
+  `screens/playdate.rs:79` takes the widths without a buffer: keep it
+  if no buffer is at hand.
+- **`ListCursor::window_by_heights`** in place of
+  `stock_window_start` (`screens/preparations/glyph.rs:212`), as the
+  rewind list does (`battle/glyph/rewind.rs`).
+- **`shuyi_assets::audio::pcm16_wav(1, SAMPLE_RATE, s)`** in place of
+  `sfx::wav_bytes` (`crates/tools/src/sfx.rs:743`) and its callers in
+  `voice/synth.rs` and `voice_test.rs`. `cargo shuyi sfx --check` must
+  still pass: the bytes must match the committed WAVs.
+- **`RandomSource::index`/`pick`/`weighted_index`**:
+  - in place of `roll_below(len) as usize` at
+    `crates/core/src/worldmap/skirmish.rs:92,95,100`;
+  - in place of the weighted growth pick in `progression.rs` `level_up`.
+
+  These make the same draws (one `roll_below` each, the same
+  cumulative rule). The replay and determinism tests are the proof.
+- **`GlyphBuffer::panel(rect, &look, Some(title))`** in place of
+  `paint_frame_sized`'s fill, box and title (`crates/ui/src/tips/glyph.rs:236`).
+- **`shuyi_cli::pool::run`** for `bot_wins`' one thread per line
+  (`crates/tools/src/bot_wins.rs:135`), with `pool::cores()` threads.
+- **`content::font::text_width`** (`font.rs:76`) as a thin call of
+  `shuyi_assets::lang::text_width`, if the widths it needs are at hand.
+  Keep its signature, which has 53 callers.
+- **`movement::area_tiles`** (`crates/core/src/movement.rs:484`) on
+  `shuyi_core::threat::strike_area_from` (the centre removed).
+  **Either order with 1180:** if 1180 is done, put it next to that
+  ticket's adapters; if not, change only `area_tiles` and leave
+  `attack_tiles` to 1180.
+
+**Out (do not do):**
+- `units.rs`'s `hp_fill`/`lit_fill` on the engine's `meter_fill`: the
+  engine keeps one empty cell until full, so 99/100 HP would look
+  different. That is a look change, not a refactor.
+- Anything that needs an engine change (the sweep's other tickets,
+  1400–1420).
+
+## Implementation steps
+
+1. Estimate first: about 250 production lines removed and 80 added
+   (`engine-friction` step 1; the reference is the sweep's line counts).
+2. Make each change above in its own commit, running the touched
+   crate's tests after each.
+3. Measure with `cargo xtask code-lines`.
+
+## Acceptance criteria
+
+- [x] `grep -rn "fn cells(text" crates/ui/src/screens` finds nothing
+      except `screens/playdate.rs`, if kept.
+- [x] `stock_window_start`, `wav_bytes`, `paint_frame_sized`'s hand
+      box, `end_focus` and the battle's `QuestionView` are gone.
+- [x] The battle prompts behave as before: the existing battle tests
+      and snapshots pass, and changed snapshots are explained in the PR.
+- [x] `cargo shuyi sfx --check` passes.
+- [x] The replay and determinism tests pass unchanged (skirmish and
+      level-up draws).
+- [x] All gates in the `run-gates` skill pass.
+
+## Tests required
+
+- The existing unit, snapshot and replay tests cover these changes. Add
+  a unit test only where a copy had a test of its own that the engine's
+  function doesn't keep.
+
+## Completion notes
+
+Done, one commit per piece:
+
 - **`Ask`**: the end-turn, restart and suspend prompts each get an
   `Ask::yes_no` from `Mode::ask`. `step_prompt` answers them, and
   `EndTurn` again still ends the turn. `DialogView::Question` carries
@@ -171,11 +257,9 @@ now uses `text_cells`, and the engine ticket still covers it.
 
 No snapshot changed.
 
-Friction: estimate 80 added, measured 181 (2.3×), accepted: the ticket
-removes 246 lines (net −65). The added lines are the prompts' answers
-matched to their effects, the deaf left and right, `area_tiles`' copy
-and rustfmt's rewrapping. There is a row in `docs/engine/friction.md`.
-PR size: estimate about 600, measured 582.
+Friction: estimate 80 added, measured 74 (0.9×), under 2×. The code
+is 166 lines removed, net −92. PR size: estimate about 600, measured
+about 415 against `main` after the merge.
 
 ### For the Act 1 playtest (1064)
 
