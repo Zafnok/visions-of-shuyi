@@ -19,6 +19,8 @@ completed:
 
 2026-11-27 (1380): in the picture look `paint_sell`'s box wears the battle's panel frame (`frames::framed(ctx, frames::PANEL, ..)`) and its fill (`frames::bg`). The engine's question widget draws its own box: when it replaces this one, frame it as engine#2338 plans (the game's frame through `GameData`), or the sale's question keeps glyph lines in the picture look until then. Engine#3205's copy of the box needs no change for this.
 
+2026-11-28 (1421): `paint_sell` measures its lines with `GlyphBuffer::text_cells` in place of the file's private `cells`; nothing else changed. No gap in the engine ticket.
+
 The game/engine boundary audit of 2026-11-03 found that the shops' "Sell
 how many?" box names nothing of the game. Today it is the game's
 `SellConfirm { line, count }` (`crates/ui/src/screens/battle/shop.rs:197`),

@@ -16,7 +16,7 @@
 
 use super::view::{FaceView, LessonView, LessonsEndView, TipView};
 use crate::color::UiColor;
-use crate::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Rect};
+use crate::glyph_buffer::{BoxStyle, GlyphBuffer, PanelLook, Rect};
 use crate::portrait::draw_portrait_in;
 use crate::prelude::*;
 use crate::screen::Ctx;
@@ -241,16 +241,10 @@ pub(crate) fn paint_frame_sized(
     buf: &mut GlyphBuffer,
 ) -> i32 {
     let c = |u| ctx.palette.get(u);
-    let bg = c(UiColor::PanelBg);
-    buf.fill_rect(rect, Cell::new(' ', c(UiColor::Text), bg));
-    buf.draw_box(rect, BoxStyle::Double, c(UiColor::PanelBorder), bg);
-    buf.print(
-        rect.x + MARGIN,
-        rect.y,
-        &format!(" {title} "),
-        c(UiColor::TextHighlight),
-        bg,
-    );
+    let look = PanelLook::new(BoxStyle::Double, c(UiColor::Text), c(UiColor::PanelBg))
+        .with_border(c(UiColor::PanelBorder))
+        .with_title(c(UiColor::TextHighlight));
+    buf.panel(rect, &look, Some(title));
     let x = rect.x + MARGIN;
     let Some((face, face_cells, dim)) = face else {
         return x;
@@ -358,6 +352,7 @@ mod tests {
     use super::*;
     use crate::Rgb;
     use crate::console::{ConsoleSizes, ConsoleSpec};
+    use crate::glyph_buffer::Cell;
     use crate::screen::tests::ctx;
     use crate::tips::view::FaceView;
 

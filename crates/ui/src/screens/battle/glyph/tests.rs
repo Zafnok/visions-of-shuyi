@@ -14,8 +14,9 @@ use crate::screens::battle::testing::{quick, render, step};
 use crate::screens::battle::tests::{knight_in_forest, lord_menu};
 use crate::screens::battle::view::{
     BannerView, MenuHeader, MessageView, ObjectiveLine, ObjectiveView, PanelCellView,
-    PanelPreviewView, PanelUnitView, QuestionView, TerrainView, TogglesView, UsesView,
+    PanelPreviewView, PanelUnitView, TerrainView, TogglesView, UsesView,
 };
+use crate::widgets::AskView;
 
 const NARROW: shuyi_assets::font::CellWidths = shuyi_assets::font::CellWidths::NARROW;
 
@@ -472,9 +473,10 @@ fn heal_numbers_are_high_and_burns_low() {
 fn a_question_is_a_box_in_the_middle_of_the_map_its_answers_dim() {
     let c = ctx();
     let buf = painted(&quick(), |v| {
-        v.dialog = Some(DialogView::Question(QuestionView {
-            question: "End the turn?".to_owned(),
-            answers: "yes / no".into(),
+        v.dialog = Some(DialogView::Question({
+            let mut q = AskView::new("End the turn?", Vec::new());
+            q.keys = Some("yes / no".into());
+            q
         }));
     });
     // 13 cells of text plus a blank and a border each side; 2 lines plus
@@ -885,9 +887,10 @@ fn the_picture_look_frames_a_question_and_a_banner() {
     let c = framed_ctx();
     let s = quick();
     let mut view = s.view(&c);
-    view.dialog = Some(DialogView::Question(QuestionView {
-        question: "End your turn?".into(),
-        answers: "Yes  No".into(),
+    view.dialog = Some(DialogView::Question({
+        let mut q = AskView::new("End your turn?", Vec::new());
+        q.keys = Some("Yes  No".into());
+        q
     }));
     let mut buf = render(&s, &c);
     paint(&c, &view, &mut buf);

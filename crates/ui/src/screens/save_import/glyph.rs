@@ -13,7 +13,6 @@ use crate::screen::Ctx;
 use crate::screens::clip;
 use crate::screens::{centre_x, print_centred};
 use crate::widgets::AskView;
-use shuyi_assets::font::CellWidths;
 use shuyi_assets::lang::text_width;
 use shuyi_ui::screens::print_centred_styled;
 
@@ -41,11 +40,6 @@ const QUESTION_ROW: i32 = PANEL.y + PANEL.h - 3;
 const MESSAGE_ROW: i32 = PANEL.y + PANEL.h + 1;
 /// What is between two answers.
 const ANSWER_GAP: &str = "   ";
-
-/// Cells `text` takes as `widths` measure them, as a coordinate.
-fn cells(text: &str, widths: &CellWidths) -> i32 {
-    i32::try_from(text_width(text, widths)).unwrap_or(0)
-}
 
 /// Paints the screen over the whole of `buf`.
 pub fn paint(ctx: &Ctx, view: &ImportView, buf: &mut GlyphBuffer) {
@@ -79,7 +73,7 @@ pub fn paint(ctx: &Ctx, view: &ImportView, buf: &mut GlyphBuffer) {
     }
     if let Some(range) = &view.range {
         let range = format!(" {range} ");
-        let x = PANEL.x + PANEL.w - 2 - cells(&range, buf.widths());
+        let x = PANEL.x + PANEL.w - 2 - buf.text_cells(&range);
         buf.print(x, PANEL.y + PANEL.h - 1, &range, dim, bg);
     }
     if let Some(options) = &view.options {
@@ -117,7 +111,7 @@ fn paint_row(ctx: &Ctx, row: &ImportRowView, buf: &mut GlyphBuffer, y: i32) {
     let chapter: String = clip(chapter, CHAPTER_W, buf.widths());
     buf.print(CHAPTER_X, y, &chapter, text, bg);
     if let Some(time) = &row.playtime {
-        buf.print(TIME_END_X - cells(time, buf.widths()), y, time, text, bg);
+        buf.print(TIME_END_X - buf.text_cells(time), y, time, text, bg);
     }
     buf.print(VERDICT_X, y, &row.verdict, verdict, bg);
 }
@@ -148,6 +142,6 @@ fn paint_question(ctx: &Ctx, question: &AskView<bool>, buf: &mut GlyphBuffer) {
             (text, bg)
         };
         buf.print(x, QUESTION_ROW + 1, label, fg, back);
-        x += cells(label, buf.widths()) + cells(ANSWER_GAP, buf.widths());
+        x += buf.text_cells(label) + buf.text_cells(ANSWER_GAP);
     }
 }

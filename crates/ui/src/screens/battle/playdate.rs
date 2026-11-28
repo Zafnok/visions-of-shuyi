@@ -45,6 +45,7 @@ use crate::screens::playdate::{
 };
 use crate::tips as tip_box;
 use crate::widgets::{MenuItemView, MenuView};
+use shuyi_ui::text::StyledText;
 use trpg_core::{Pos, StatValue};
 
 /// While the cursor is on one of the map's top this many rows, the corner
@@ -77,7 +78,8 @@ pub fn paint(ctx: &Ctx, view: &BattleView, buf: &mut GlyphBuffer) {
             paint_box(ctx, view, &o.title, &lines, buf);
         }
         Some(DialogView::Question(q)) => {
-            pd::ask(ctx, buf, &q.question, Answers::Hint(&q.answers.plain()));
+            let keys = q.keys.as_ref().map_or_default(StyledText::plain);
+            pd::ask(ctx, buf, &q.text, Answers::Hint(&keys));
         }
         None => {}
     }
