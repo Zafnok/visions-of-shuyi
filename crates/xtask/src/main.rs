@@ -965,6 +965,14 @@ mod tests {
         assert_eq!(dispatch(args(&["gates", "--quick"]).into_iter()), 2);
     }
 
+    /// `--list` runs no gate, so it passes; against `HEAD` it needs no
+    /// `origin/main`.
+    #[test]
+    fn gates_list_passes() {
+        let list = ["gates", "--list", "--base", "HEAD"];
+        assert_eq!(dispatch(args(&list).into_iter()), 0);
+    }
+
     #[test]
     fn dispatch_with_unknown_command_fails() {
         assert_eq!(dispatch(args(&["bogus"]).into_iter()), 2);

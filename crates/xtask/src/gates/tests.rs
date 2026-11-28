@@ -70,6 +70,7 @@ fn full_runs_every_gate_as_ci_on_a_code_change() {
     let docs = classified(&["tickets/open/0145-a.md", "tickets/README.md"]);
     assert_eq!(docs.doc_crates, ["xtask"]);
     let full = docs.full();
+    assert_eq!(full.flags.keys().collect::<Vec<_>>(), ["code", "workflows"]);
     assert!(full.flags.values().all(|set| *set), "{full:?}");
     assert_eq!(full.doc_crates, Vec::<String>::new());
     assert_eq!(
@@ -175,13 +176,15 @@ fn the_classifier_reads_each_output() {
 fn the_first_arm_a_path_matches_decides_each_block() {
     let script = "code=false
 narrow=false
+my_flag=false
+echo x=false
 list=\"\"
 while read path; do
   case \"$path\" in
     lib/a*|x.toml) narrow=true ;;
   esac
   case \"$path\" in
-    lib/*) code=true ;;
+    lib/*) code=true; my_flag=true ;;
     read.md) echo read; doc_crates=\"$doc_crates one two\" ;;
     *.md|docs/*) echo docs; xcode=true ;;
     *) code=true ;;
@@ -200,6 +203,17 @@ done
     assert_eq!(
         classify(&["read.md", "read.md"]),
         (false, false, vec!["one".to_owned(), "two".to_owned()])
+    );
+    let flags = super::classify(script, &["lib/b.rs".to_owned()])
+        .unwrap()
+        .flags;
+    assert_eq!(
+        flags.into_iter().collect::<Vec<_>>(),
+        [
+            ("code".to_owned(), true),
+            ("my_flag".to_owned(), true),
+            ("narrow".to_owned(), false)
+        ]
     );
     assert!(super::classify("echo no case", &[]).is_err());
     assert!(super::classify("case \"$path\" in\n*) x ;;\nesac", &[]).is_err());
@@ -528,4 +542,9 @@ fn the_summary_ends_naming_head_and_lists_each_result() {
         listed.ends_with("At `HEAD` = `abc123`.\nThe working tree differs from `HEAD`: its uncommitted changes are in the diff.\n"),
         "{listed}"
     );
+}
+
+#[test]
+fn git_s_lines_drop_the_empty_ones() {
+    assert_eq!(lines("a\n\nb\n"), ["a", "b"]);
 }
