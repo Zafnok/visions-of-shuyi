@@ -5,10 +5,10 @@ type: infra
 milestone: "Engine: carve"
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-11-28
 ---
 
 # 1219 — Tileset terrain looks on the engine's format
@@ -136,15 +136,15 @@ does (the engine's words).
 
 ## Acceptance criteria
 
-- [ ] `shuyi-engine.rev` is at or past the commit that closed engine#2243.
-- [ ] `crates/content/src/tileset/look.rs` doesn't exist;
+- [x] `shuyi-engine.rev` is at or past the commit that closed engine#2243.
+- [x] `crates/content/src/tileset/look.rs` doesn't exist;
       `grep -n "fn grid_rect\|fn inside" crates/content/src/tileset.rs`
       finds nothing.
-- [ ] Every tileset in `assets/` and `assets-test/` loads unchanged
+- [x] Every tileset in `assets/` and `assets-test/` loads unchanged
       (`the_embedded_test_tileset_loads`, the all-assets test).
-- [ ] An unknown terrain in a layer is reported with the tileset's file
+- [x] An unknown terrain in a layer is reported with the tileset's file
       (a test).
-- [ ] All gates in the `run-gates` skill pass, including
+- [x] All gates in the `run-gates` skill pass, including
       `cargo xtask ticket-lint --check-engine`.
 
 ## Tests required
@@ -154,5 +154,46 @@ does (the engine's words).
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+- `TilesetFile`'s `layers`, `props` and `looks` are the engine's
+  `LayerDef` and `PropAt`; a look of `looks` is the game's `LookFile`
+  (the engine's `LookDef` fields and the game's own `trees`, since
+  `LookDef` denies unknown fields). When `image`, `tile_px` and
+  `terrain` are all written, `TilesetFile::terrain_tiles` builds a
+  `TerrainTilesDef`, checked with `problems(&TILE_RULES)` (`TILE_LOOKS`,
+  `SIDE_PX`) and, when the image is in the bundle, resolved with
+  `resolve` against the terrains by name. The engine's errors come back
+  after the game's (units, coupling), with the tileset's file.
+- `tileset/look.rs` is deleted; `grid_rect` and `inside` gave way to
+  `ImageRect::cell` and `ImageInfo::holds`; `Checker::inside` is
+  `Checker::report_outside` (the units', the moving cells' and the
+  trees' rectangle check). `own_problems` keeps the id, `unit_px` and
+  the coupling rules; `tile_px`'s sides and the looks' names are the
+  engine's now.
+- **Deviation:** the trees borrowed `Looking`'s `sized` and `terrains`;
+  they now have their own small reader, `trees::Reading`, with those
+  two methods moved over. Their checks and messages are unchanged
+  ("not in terrain.ron" stays for trees: they are the game's data).
+- **Props (1378 was done):** the game's props reading and checks went
+  with `look.rs`; `map::check_props` is untouched (1409 still open), on
+  the engine's `Look` as before.
+- Tests deleted as the ticket listed, plus `grids_start_at_their_origin_and_saturate`
+  (the grid cell and `holds` are the engine's), `a_corner_layer_may_size_move_and_skip_its_pictures`
+  and `a_look_reads_the_props_a_map_may_place_and_checks_them` (the
+  engine's format reads and checks both now). Kept the "layers, props and
+  looks need `terrain`" cases inside `terrain_its_size_and_the_image_come_together`;
+  `every_rectangle_lies_inside_the_image` is `every_unit_picture_lies_inside_the_image`;
+  added `an_unknown_terrain_in_a_layer_comes_back_with_the_tilesets_file`.
+- Error text that changed: an unknown terrain in a look or a layer says
+  "is not one of the game's terrains" (the engine's words); missing
+  tiles are listed by terrain name order.
+- `docs/engine/boundary.md`: the `tileset/look.rs` row (1233 had split
+  it from `portrait.rs`, so 1222 has nothing of this ticket's to drop)
+  is "E → moved"; `tileset.rs` is "M → cut", with what stays.
+- Friction: estimate 35, measured 128 added / 335 removed (3.7×),
+  outcome 4 (accept), row in `docs/engine/friction.md`: the trees'
+  reader moved, and the game's `LookFile` copied into the engine's def.
+
+### For the Act 1 playtest (1064)
+
+Nothing for the playtest: no tileset file changed and every one loads
+to the same looks; only an error's wording differs.
