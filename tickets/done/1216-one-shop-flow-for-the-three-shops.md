@@ -163,9 +163,9 @@ itself as the Shop tab's trader, and the town's short-lived
   Preparations and the town played nothing. A Preparations Buy or
   Repair line the party can't pay for is refused before the core is
   asked (the same denied sound as when the core refused it).
-- 1185 is done, but the battle's throwaway queue was still in
-  `step_special`; it went here, as the ticket said for that case. 1238
-  is done: the picker keeps the remembered window. 1275 (the forge) is
+- 1185 landed while this PR was open (#911) and took the battle's
+  throwaway queue out of `step_special` too; the merge keeps this
+  flow's version, which replaces that code. 1238 is done: the picker keeps the remembered window. 1275 (the forge) is
   still open, so the hook chain's Forge tab and `note` field are its to
   move.
 
