@@ -16,7 +16,7 @@ fn screen(lines: usize, focus: usize) -> RewindScreen {
     RewindScreen {
         cursor: ListCursor::new(lines).at(focus),
         entries,
-        confirming: false,
+        confirming: None,
         charges_left: 3,
         charges: 3,
         frame: MapFrame {
