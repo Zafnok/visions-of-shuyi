@@ -197,7 +197,7 @@ Manual test (the hook refusing a push), with
 - an unformatted function added to `crates/xtask/src/mentions.rs`: `fmt`
   **failed**, "pre-push: a fast gate failed, so the push is refused", and
   the bare repo got no branch;
-- a file with `teh reciever`: `fmt` passed, `typos` **failed**, the push
+- a file with two misspelled words: `fmt` passed, `typos` **failed**, the push
   was refused.
 
 Hermetic: `cargo test --workspace --locked --no-fail-fast` with
