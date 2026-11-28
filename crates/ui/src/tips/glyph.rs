@@ -679,7 +679,11 @@ mod tests {
                 rect(&v, &fw)
             );
         }
-        let mut end = LessonsEndView::new(&c, 0, trpg_core::Pos::new(0, 0));
+        let mut end = LessonsEndView::new(
+            &c,
+            &crate::tips::EndAnswer::ask(),
+            trpg_core::Pos::new(0, 0),
+        );
         end.face = face();
         for at_bottom in [false, true] {
             let r = lessons_end_rect(&end, at_bottom, &fw);

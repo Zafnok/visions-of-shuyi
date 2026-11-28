@@ -21,6 +21,7 @@ use crate::input::Action;
 use crate::screen::Ctx;
 use crate::tips::voice::GuideVoice;
 use crate::tips::{LessonView, LessonsEndView, TipView};
+use crate::widgets::Ask;
 
 /// What is over the battle's map this frame, besides the guide's boxes.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -135,8 +136,9 @@ pub struct Guide {
     /// The first lines of the scene this frame pushes, if it does: still
     /// kept should her set change as it goes (1296).
     pushed_lines: Vec<LineId>,
-    /// The answer the box at the end of the lessons is on (0465).
-    end_focus: usize,
+    /// The question of the box at the end of the lessons (0465), once a
+    /// key has moved it; [`EndAnswer::ask`] before.
+    end: Option<Ask<EndAnswer>>,
     /// What the units left to act could do, for the lessons (0464): worked
     /// out when one asks, started anew whenever the battle changes.
     doable: Doable,
@@ -422,8 +424,10 @@ impl Guide {
         battle: Option<&str>,
         clear_of: Pos,
     ) -> Option<LessonsEndView> {
-        self.lessons_end_shown(m, ctx, battle)
-            .then(|| LessonsEndView::new(ctx, self.end_focus, clear_of))
+        self.lessons_end_shown(m, ctx, battle).then(|| {
+            let ask = self.end.clone().unwrap_or_else(EndAnswer::ask);
+            LessonsEndView::new(ctx, &ask, clear_of)
+        })
     }
 
     /// Gives `action` to her box on screen, if any: a tip takes the keys
@@ -452,32 +456,20 @@ impl Guide {
     /// Gives `action` to the box at the end of the lessons. Cancel does
     /// nothing: the box asks for an answer.
     fn lessons_end_key(&mut self, ctx: &mut Ctx, action: Action) -> Took {
-        let last = EndAnswer::ALL.len() - 1;
-        match action {
-            Action::CursorUp | Action::CursorDown => {
-                self.end_focus = if action == Action::CursorUp {
-                    self.end_focus.checked_sub(1).unwrap_or(last)
-                } else if self.end_focus == last {
-                    0
-                } else {
-                    self.end_focus + 1
-                };
-                ctx.audio.menu(MenuSound::Move);
-            }
-            Action::Confirm => {
-                ctx.audio.menu(MenuSound::Select);
-                LessonState::end_answered(ctx);
-                let answer = EndAnswer::ALL[self.end_focus];
-                if answer == EndAnswer::RestartWithLessons {
-                    self.lessons.show_again(ctx);
-                }
-                if answer != EndAnswer::KeepGoing {
-                    return Took::Restart;
-                }
-            }
-            _ => {}
+        let ask = self.end.get_or_insert_with(EndAnswer::ask);
+        let Some(answer) = ask.handle(action, &mut ctx.audio) else {
+            return Took::Yes;
+        };
+        ctx.audio.menu(MenuSound::Select);
+        LessonState::end_answered(ctx);
+        if answer == EndAnswer::RestartWithLessons {
+            self.lessons.show_again(ctx);
         }
-        Took::Yes
+        if answer == EndAnswer::KeepGoing {
+            Took::Yes
+        } else {
+            Took::Restart
+        }
     }
 
     /// A press on the map: the box at the end of the lessons may come up
