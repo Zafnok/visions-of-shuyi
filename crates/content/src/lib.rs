@@ -33,6 +33,7 @@ pub mod credits;
 pub mod demo_bundle;
 pub mod dialogue;
 pub mod edition;
+pub mod effect;
 pub mod error;
 pub mod font;
 pub mod formats;
@@ -90,6 +91,7 @@ pub use dialogue::{
     AmbienceLine, Bright, ChoiceOption, DialogueTable, LineId, MusicLine, PlaceLine, Present,
     Scene, Side, Stage, Step, deaths, joins,
 };
+pub use effect::Effects;
 pub use error::{ContentError, ContentErrors};
 pub use font::FontAtlasDef;
 pub use image::{ImageId, ImageInfo, ImageTable};
@@ -202,6 +204,9 @@ pub struct Content {
     pub worldmaps: BTreeMap<String, WorldMapDef>,
     /// The places' sound beds and what plays which (ticket 1332).
     pub ambience: AmbienceTable,
+    /// The effects that drift over the battle map, and each battle's
+    /// (ticket 1316).
+    pub effects: Effects,
     /// The openings a conversation's script may ask for, by id (file
     /// stem): ticket 0734, ADR-0076.
     pub openings: BTreeMap<String, OpeningDef>,
@@ -557,6 +562,7 @@ impl Early {
             frames: images
                 .as_ref()
                 .map_or_else(|_| Ok(frames::UiFrames::default()), frames::load),
+            effects: load_effects(images.as_ref().ok()),
             images,
             tilesets,
             battles,
@@ -644,6 +650,16 @@ fn load_ambience(
         worldmaps,
         battles: &battles,
     })
+}
+
+/// The effects over the battle map, checked against the `images` and
+/// naming each battle's; none when the images failed (their errors are
+/// reported already).
+fn load_effects(images: Option<&ImageTable>) -> Result<Effects, Vec<ContentError>> {
+    let Some(images) = images else {
+        return Ok(Effects::default());
+    };
+    effect::load(images, &battle::effects())
 }
 
 /// The supports and the camp events, each loaded or its errors.
@@ -1226,6 +1242,7 @@ struct Loaded {
     openings: Result<BTreeMap<String, OpeningDef>, Vec<ContentError>>,
     worldmaps: Result<BTreeMap<String, WorldMapDef>, Vec<ContentError>>,
     ambience: Result<AmbienceTable, Vec<ContentError>>,
+    effects: Result<Effects, Vec<ContentError>>,
 }
 
 /// Takes a loader's value, or moves its errors into `errors` and returns a
@@ -1288,6 +1305,7 @@ fn assemble(
         camp: take(units.camp, &mut errors),
         worldmaps: take(units.worldmaps, &mut errors),
         ambience: take(units.ambience, &mut errors),
+        effects: take(units.effects, &mut errors),
     };
     if errors.is_empty() {
         Ok(content)
@@ -1557,6 +1575,7 @@ mod tests {
             worldmaps: Ok(BTreeMap::new()),
             camp: ok_camp(),
             ambience: Ok(AmbienceTable::default()),
+            effects: Ok(Effects::default()),
         }
     }
 
@@ -1658,9 +1677,10 @@ mod tests {
         );
     }
 
-    const NAMES: [&str; 36] = [
+    const NAMES: [&str; 37] = [
         "p", "k", "f", "t", "m", "c", "i", "s", "x", "a", "n", "u", "o", "d", "w", "y", "v", "r",
         "j", "z", "b", "h", "g", "q", "l", "A", "L", "B", "T", "C", "E", "O", "S", "Q", "W", "M",
+        "D",
     ];
 
     /// `ok`, or the error of file `name` if `bad`.
@@ -1720,6 +1740,7 @@ mod tests {
                     camp: Err(e("Q")),
                     worldmaps: Err(e("W")),
                     ambience: Err(e("M")),
+                    effects: Err(e("D")),
                 },
             ),
             Err(ContentErrors(NAMES.iter().flat_map(|f| e(f)).collect()))
@@ -1790,6 +1811,7 @@ mod tests {
                     camp: pick(i == 33, "Q", ok_camp()),
                     worldmaps: pick(i == 34, "W", Ok(BTreeMap::new())),
                     ambience: pick(i == 35, "M", Ok(AmbienceTable::default())),
+                    effects: pick(i == 36, "D", Ok(Effects::default())),
                 },
             )
         };

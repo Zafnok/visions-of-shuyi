@@ -43,6 +43,7 @@ use super::banner::BannerKind;
 use super::layout::HELP_BAR;
 use super::stage::view::StageView;
 use crate::map_view::MapScene;
+use crate::map_view::sprite::drift::Drift;
 use crate::tips::{LessonView, LessonsEndView, TipView};
 use crate::widgets::help::SEPARATOR;
 use crate::widgets::menu::MenuView;
@@ -56,6 +57,9 @@ pub struct BattleView {
     /// than one tile (a tree) is placed, however the view is scrolled.
     /// `None`: the scene's own tiles.
     pub map: Option<Grid<TerrainId>>,
+    /// The effect drifting over the map (ticket 1316), if the battle
+    /// names one: the map skin paints it over the scene.
+    pub drift: Option<Drift>,
     /// The menu open, if any: a unit's action menu or a list it opened,
     /// the map menu, or the unit list.
     pub menu: Option<BattleMenuView>,

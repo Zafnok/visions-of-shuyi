@@ -25,6 +25,14 @@ effects); this ticket only sets Chapter 1's data.
 Split from the chapter's single ambience ticket (2026-11-26): the sound
 beds are 1335's.
 
+**2026-11-28 (1316):** a battle file names its drifting effect in one
+line, `effect: "leaves_summer"` (`assets/battles/README.md`); the
+effects are `petals_spring`, `leaves_summer`, `leaves_autumn`,
+`snow_light`, `ash` and `fireflies` (`assets/effects/README.md`). No
+trigger changes one mid-battle, and there is no density field: a
+lighter or heavier loop of ByteWright's pack is a new effect file, and
+an opacity a field when 1362 asks for one.
+
 The chapter's battles and maps are in the private repository's
 `content/` (ADR-0117), so the data changes go through the
 `content-change` skill: a pull request there first, then this ticket's,

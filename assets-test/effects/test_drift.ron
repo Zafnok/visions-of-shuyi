@@ -1,0 +1,14 @@
+// The test effect (ticket 1316): 4 frames of 32×32 px, two specks a step
+// on in each, at 4 a second, so a frame is 250 ms. The tests and the
+// debug Quick Battle read it. Its picture was made once by a few lines
+// of Python, not kept: transparent, a 2×2 pale pink speck that moves 2 px
+// right and 3 down a frame from (4, 6), and a 1 px one 4 down a frame
+// from (20, 18). Format: assets/effects/README.md.
+(
+    image: "effects/test_drift.png",
+    frame_px: (32, 32),
+    columns: 4,
+    frames: 4,
+    fps: 4,
+    motion: (stills: {Reduced: (show: Nothing), Minimal: (show: Nothing)}),
+)

@@ -126,6 +126,11 @@ struct RawBattle {
     /// by [`ambiences`], never put in the [`BattleDef`].
     #[serde(default, deserialize_with = "bare")]
     ambience: Option<String>,
+    /// The effect drifting over the map (ticket 1316), written bare:
+    /// `effect: "leaves_summer"`, an effect file's id (`effects/`). Look
+    /// data: read by [`effects`], never put in the [`BattleDef`].
+    #[serde(default, deserialize_with = "bare")]
+    effect: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -296,13 +301,25 @@ pub fn load_lights(lighting: &Lighting) -> Result<BTreeMap<String, String>, Vec<
 /// battle id (the file stem). A file that doesn't parse names none here:
 /// [`load_all`] reports it; [`crate::ambience`] checks the names.
 pub fn ambiences() -> BTreeMap<String, String> {
+    look_names(|raw| raw.ambience)
+}
+
+/// The effect each battle file of the bundle names (ticket 1316), by
+/// battle id (the file stem). A file that doesn't parse names none here:
+/// [`load_all`] reports it; [`crate::effect`] checks the names.
+pub fn effects() -> BTreeMap<String, String> {
+    look_names(|raw| raw.effect)
+}
+
+/// The name `pick` takes from each battle file of the bundle, by battle id.
+fn look_names(pick: fn(RawBattle) -> Option<String>) -> BTreeMap<String, String> {
     let files = bundle::files_in(BATTLES_DIR)
         .into_iter()
         .filter_map(|path| {
             let stem = path.strip_prefix(BATTLES_DIR)?.strip_prefix('/')?;
             let stem = stem.strip_suffix(EXTENSION)?.to_owned();
             let raw = parse_ron::<RawBattle>(path, &bundle::file(path)?).ok()?;
-            Some((stem, raw.ambience?))
+            Some((stem, pick(raw)?))
         });
     files.collect()
 }

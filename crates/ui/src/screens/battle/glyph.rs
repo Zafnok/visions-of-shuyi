@@ -90,9 +90,10 @@ pub const BANNER_H: i32 = 6;
 pub fn paint(ctx: &Ctx, view: &BattleView, buf: &mut GlyphBuffer) {
     clear(ctx, buf);
     let map = view.map.as_ref();
+    let drift = view.drift.as_ref();
     ctx.game
         .map_skin
-        .paint_on(ctx, &view.scene, map, MAP_VIEW, buf);
+        .paint_drifting(ctx, &view.scene, map, drift, MAP_VIEW, buf);
     if let Some(m) = &view.menu
         && let MenuPlace::Beside(tile) = m.place
     {

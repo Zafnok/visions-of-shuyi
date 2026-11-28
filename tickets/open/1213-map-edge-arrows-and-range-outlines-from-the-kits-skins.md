@@ -31,6 +31,12 @@ adds the painting to the kit: `GlyphStyle.edges` (`EdgeArrows`, `EdgeShow`),
 `SpriteSkin::with_edge_marks` (`EdgeMarks`) and `GlyphStyle.outline`
 (`RangeOutline`). This ticket moves the game onto them. Needed first.
 
+**2026-11-28 (1316):** `SpriteUnits::paint_over` now also paints the
+effect drifting over the map (`map_view/sprite/drift.rs`) before the
+edge arrows. That call is not engine#3203's and stays: when the arrows
+move to the kit, keep `paint_over` for the drift, which must still be
+painted over the units and under the arrows and the cursor.
+
 ## Nick input
 
 None. The looks don't change: Nick's B2 fade (full to 35% and back once

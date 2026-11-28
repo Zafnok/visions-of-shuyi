@@ -45,6 +45,7 @@ plays; later the world map's battles and skirmishes (1007, 1008) will too.
     seed: 12345,
     light: "dusk",                      // optional: not its map's light
     ambience: "meadow",                 // optional: the place's sound bed
+    effect: "leaves_summer",            // optional: what drifts over the map
 )
 ```
 
@@ -76,6 +77,7 @@ plays; later the world map's battles and skirmishes (1007, 1008) will too.
 | `music` | **Required.** What plays from the battle's start to its end, through both phases (`docs/design/audio.md`): `Cue("battle_bright")`, one music cue of `assets/audio/audio.ron` (a story battle's chosen theme), or `Pool("skirmish")`, one of its pools, from which a track is picked at random each time the battle starts (skirmishes). Restarting or retrying the battle picks again; rewinding never changes the track. |
 | `seed` | Seed of the battle's random numbers. |
 | `ambience` | Optional, written bare (`ambience: "meadow"`): the place's sound bed under the music, an ambience of `assets/data/ambience.ron` (ticket 1332, `assets/audio/README.md`, *Ambience*), played in the battle's light. A look only: no rule reads it. Default: none. |
+| `effect` | Optional, written bare (`effect: "leaves_summer"`): what drifts over the battle map, an effect file of `assets/effects/` (ticket 1316, `assets/effects/README.md`): a drawn loop tiled over the map, on the picture look at the `Full` graphics tier. A look only: no rule reads it. Default: none. |
 | `light` | Optional, written bare (`light: "dusk"`): the light this battle is fought in instead of its map's, one of `assets/data/lighting.ron`, so one map can be fought at two times of day. A look only (ADR-0058): no rule reads it, and it isn't in the battle the rules see. Default: the map's (`assets/maps/README.md`). |
 
 ## Rules checked by the loader

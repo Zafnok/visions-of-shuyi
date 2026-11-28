@@ -1,0 +1,13 @@
+// Falling ash drifting over the battle map (ticket 1316, 0096's palette):
+// ByteWright's Weather Overlays, `overlays/snow_and_cold/ash_16px` (its .json gives
+// the frames and speed), the picture in assets-private/game/effects/.
+// Format: assets/effects/README.md.
+(
+    image: "effects/ash.png",
+    frame_px: (256, 256),
+    columns: 16,
+    frames: 96,
+    fps: 10,
+    // The Playdate (Reduced) and below show none (0096).
+    motion: (stills: {Reduced: (show: Nothing), Minimal: (show: Nothing)}),
+)
