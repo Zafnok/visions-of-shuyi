@@ -10,6 +10,7 @@ use crate::portrait::draw_portrait;
 use crate::prelude::*;
 use crate::screen::{Ctx, FrameInput, Screen, Shuyi, Transition};
 use crate::widgets::help::{help_line, key_name};
+use crate::widgets::wrap_step;
 
 /// Left column of the character list.
 const LIST_X: i32 = 1;
@@ -62,14 +63,6 @@ impl PortraitViewerScreen {
     }
 }
 
-/// `i` stepped by `delta` within `0..n`, wrapping; 0 when `n` is 0.
-fn wrap(i: usize, delta: isize, n: usize) -> usize {
-    if n == 0 {
-        return 0;
-    }
-    (i + n).wrapping_add_signed(delta) % n
-}
-
 impl Screen<Shuyi> for PortraitViewerScreen {
     fn name(&self) -> &'static str {
         Self::NAME
@@ -88,8 +81,8 @@ impl Screen<Shuyi> for PortraitViewerScreen {
                     return Transition::Pop;
                 }
                 Action::CursorDown | Action::CursorUp => {
-                    let delta = if action == Action::CursorDown { 1 } else { -1 };
-                    let character = wrap(self.character, delta, portraits.len());
+                    let down = action == Action::CursorDown;
+                    let character = wrap_step(self.character, portraits.len(), down);
                     if character != self.character {
                         ctx.audio.menu(MenuSound::Move);
                     }
@@ -101,8 +94,8 @@ impl Screen<Shuyi> for PortraitViewerScreen {
                         .values()
                         .nth(self.character)
                         .map_or(0, |p| p.expressions.len());
-                    let delta = if action == Action::CursorRight { 1 } else { -1 };
-                    let expression = wrap(self.expression, delta, n);
+                    let right = action == Action::CursorRight;
+                    let expression = wrap_step(self.expression, n, right);
                     if expression != self.expression {
                         ctx.audio.menu(MenuSound::Move);
                     }

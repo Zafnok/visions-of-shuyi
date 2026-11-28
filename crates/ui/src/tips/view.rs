@@ -14,6 +14,7 @@ use shuyi_ui::text::StyledText;
 
 use super::{fill_placeholders, fill_styled};
 use crate::screen::Ctx;
+use crate::widgets::Ask;
 use crate::widgets::help::styled_lines;
 
 /// Names-table id of the guide's name, the box's title (0731).
@@ -136,6 +137,12 @@ impl EndAnswer {
     /// Every answer, in the box's order.
     pub const ALL: [Self; 3] = [Self::KeepGoing, Self::Restart, Self::RestartWithLessons];
 
+    /// The box's question: every answer, the first in focus. Cancel
+    /// answers nothing: the box asks for an answer.
+    pub fn ask() -> Ask<Self> {
+        Ask::new(LESSONS_END_TEXT, Self::ALL.map(|a| (a, a.text_key())))
+    }
+
     /// Text key of its label.
     pub fn text_key(self) -> &'static str {
         match self {
@@ -167,9 +174,10 @@ pub struct LessonsEndView {
 }
 
 impl LessonsEndView {
-    /// The box with the cursor on answer `focus`, clear of map tile
-    /// `clear_of`.
-    pub fn new(ctx: &Ctx, focus: usize, clear_of: Pos) -> Self {
+    /// The box asking `ask` ([`EndAnswer::ask`]), its answers and focus
+    /// as `ask` has them, clear of map tile `clear_of`.
+    pub fn new(ctx: &Ctx, ask: &Ask<EndAnswer>, clear_of: Pos) -> Self {
+        let asked = ask.view(ctx);
         let words = ctx.words();
         let guide = ctx.game.content.portraits.get(GUIDE_PORTRAIT);
         let face = guide
@@ -184,11 +192,8 @@ impl LessonsEndView {
             face,
             heading: ctx.text(LESSONS_END_HEADING).to_owned(),
             lines: styled_lines(&text),
-            answers: EndAnswer::ALL
-                .iter()
-                .map(|a| ctx.text(a.text_key()).to_owned())
-                .collect(),
-            focus,
+            focus: asked.answers.iter().position(|a| a.focused).unwrap_or(0),
+            answers: asked.answers.into_iter().map(|a| a.label).collect(),
             clear_of,
         }
     }

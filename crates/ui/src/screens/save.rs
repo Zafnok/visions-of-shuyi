@@ -39,8 +39,8 @@ use crate::save_files::import::Channel;
 use crate::save_files::{self, Export, ExportNotice, Exported};
 use crate::screen::{Ctx, FrameInput, Screen, ScreenResult, Shuyi, Transition};
 use crate::screens::files;
-use crate::screens::pick_one;
 use crate::screens::save_import::{ImportDone, ImportScreen};
+use crate::screens::{YES_NO, pick_one};
 use crate::tips::TipScreen;
 use crate::widgets::{Ask, ListCursor, Menu, MenuItem};
 
@@ -422,7 +422,7 @@ impl SlotPickerScreen {
             if !self.would_overwrite() {
                 return self.write(ctx);
             }
-            self.asking = Some(Ask::yes_no(OVERWRITE_QUESTION, "save.overwrite_answers"));
+            self.asking = Some(Ask::yes_no(OVERWRITE_QUESTION, YES_NO));
             ctx.audio.menu(MenuSound::Select);
             return None;
         }

@@ -43,6 +43,7 @@ use trpg_core::{
     Unit, promote, promotion_targets, reclass, reclass_targets,
 };
 
+use super::YES_NO;
 use super::battle::info::{class_level, stat_name, tag_names};
 use super::battle::progress::{self, PROGRESS_TIMINGS, Progress, ProgressTables};
 use super::battle::skills::kind_name;
@@ -322,7 +323,7 @@ impl ClassChangeScreen {
                         ChangeKind::Promote => "class_change.question.promote",
                         ChangeKind::Reclass => "class_change.question.reclass",
                     };
-                    self.stage = Stage::Confirming(Ask::yes_no(key, "class_change.yes_no"));
+                    self.stage = Stage::Confirming(Ask::yes_no(key, YES_NO));
                     ctx.audio.menu(MenuSound::Select);
                 } else {
                     ctx.audio.menu(MenuSound::Denied);

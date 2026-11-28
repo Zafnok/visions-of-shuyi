@@ -31,7 +31,7 @@ use crate::input::Action;
 use crate::screen::{Ctx, FrameInput, Screen, Shuyi, Transition};
 use crate::screens::Skins;
 use crate::widgets::name_entry::{NameEvent, NameRules};
-use crate::widgets::wrap_step;
+use shuyi_ui::screens::options::stepped;
 use shuyi_ui::screens::text_keys_help;
 
 /// The screen's skins: the PC's and the Playdate's.
@@ -145,8 +145,7 @@ impl LeadSelectScreen {
 
     /// Moves the focus one row down (`down`) or up, wrapping.
     fn step_row(&mut self, down: bool, ctx: &mut Ctx) {
-        let i = Row::ALL.iter().position(|&r| r == self.row).unwrap_or(0);
-        self.row = Row::ALL[wrap_step(i, Row::ALL.len(), down)];
+        self.row = stepped(&Row::ALL, self.row, down, true);
         ctx.audio.menu(MenuSound::Move);
     }
 

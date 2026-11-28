@@ -116,6 +116,7 @@ use crate::screens::Skins;
 use crate::screens::game_over::{GameOverChoice, GameOverScreen};
 use crate::settings::{HELD_SPEED, MapZoom};
 use crate::tips::TipView;
+use crate::widgets::Ask;
 use crate::widgets::help::{
     action_key, frame_widths, hint_column, join_hints, key_pair, pad_last_hint, text_with_keys,
 };
@@ -123,7 +124,7 @@ use crate::words::{Language, Words};
 use shuyi_ui::grid::Camera;
 use shuyi_ui::grid::MapEdges;
 use shuyi_ui::grid::scene::RangesShown;
-use shuyi_ui::text::StyledText;
+use shuyi_ui::text::{StyledText, ToArg};
 
 pub use self::effects::{HealPopup, PopupKind, TERRAIN_FLASH_S, TerrainFlash};
 pub use self::threat::{danger_tiles, threat_enemies};
@@ -1143,7 +1144,7 @@ impl BattleScreen {
         stage::view(ctx, pb, ground, &self.look.light)
     }
 
-    /// Applies `cmd` (built by [`mode::step`] from legal choices) and
+    /// Applies `cmd` (built by [`mode::step_with`] from legal choices) and
     /// records it in the history, then plays its combat if it had one, and
     /// continues browsing (or with the unit's move after its attack); queues
     /// the banners of its events, and its scenes unless its combat plays
@@ -1344,7 +1345,7 @@ impl BattleScreen {
         Transition::None
     }
 
-    /// Gives `action` to the mode ([`mode::step`], after [`Mode::route`]
+    /// Gives `action` to the mode ([`mode::step_with`], after [`Mode::route`]
     /// applies the optional split keys), plays its menu sound and carries
     /// out its effect. Returns the screen the map menu opens, if any:
     /// `Options` or `Guides`.
@@ -1362,8 +1363,12 @@ impl BattleScreen {
         let before = self.mode.clone();
         let mode = core::mem::take(&mut self.mode);
         let shortcuts = map_menu::shortcuts(ctx.platform.keyboard, &ctx.keymap);
-        let here = (&self.state, ctx.words());
-        let (mode, effect) = mode::step_with(mode, action, self.cursor.pos, here, &shortcuts);
+        // Kept apart from `ctx`, whose sound queue the step plays on.
+        let language = ctx.language();
+        let here = (&self.state, language.words());
+        let audio = &mut ctx.audio;
+        let (mode, effect) =
+            mode::step_with(mode, action, self.cursor.pos, here, &shortcuts, audio);
         if self.guide.holds_turn() && ends_turn(&before, &mode, &effect) {
             // An open lesson holds the turn (0456): nothing happens.
             self.mode = before;
@@ -1607,8 +1612,8 @@ impl BattleScreen {
                 return (line, Some(end));
             }
             Mode::Objective => "battle.help.objective",
-            Mode::RestartPrompt => "battle.help.restart",
-            Mode::SuspendPrompt => "battle.help.suspend",
+            Mode::RestartPrompt(_) => "battle.help.restart",
+            Mode::SuspendPrompt(_) => "battle.help.suspend",
             Mode::EndTurnPrompt { .. } => {
                 let km = ctx.help_keys();
                 let [accept, also] = split_keys::help_end_turn_accept_actions(km);
@@ -1991,8 +1996,8 @@ impl BattleScreen {
             | Mode::UnitList { .. }
             | Mode::Objective
             | Mode::EndTurnPrompt { .. }
-            | Mode::RestartPrompt
-            | Mode::SuspendPrompt
+            | Mode::RestartPrompt(_)
+            | Mode::SuspendPrompt(_)
             | Mode::Info { .. } => return None,
             Mode::AiAction(a) if !a.shows_cursor() => return None,
             Mode::Selected(sel) if pos == sel.dest() && pos != sel.origin() => return None,
@@ -2220,10 +2225,11 @@ impl BattleScreen {
 
     fn dialog_view(&self, ctx: &Ctx) -> Option<DialogView> {
         let words = ctx.words();
-        let question = |question: String| {
+        let question = |ask: &Ask<bool>, args: &[(&str, &dyn ToArg)]| {
+            let ask = ask.view_with_keys(ctx, ctx.help_keys(), args);
             DialogView::Question(QuestionView {
-                question,
-                answers: ctx.text_styled("battle.yes_no", &[]),
+                question: ask.text,
+                answers: ask.keys.unwrap_or_default(),
             })
         };
         match &self.mode {
@@ -2241,11 +2247,11 @@ impl BattleScreen {
                     notes: under,
                 }))
             }
-            Mode::EndTurnPrompt { ready } => {
-                Some(question(map_menu::end_turn_question(words, *ready)))
+            Mode::EndTurnPrompt { ready, ask } => {
+                // check-text: not player text (the question's placeholder)
+                Some(question(ask, &[("ready", ready)]))
             }
-            Mode::RestartPrompt => Some(question(ctx.text("battle.restart_question").to_owned())),
-            Mode::SuspendPrompt => Some(question(ctx.text("battle.suspend_question").to_owned())),
+            Mode::RestartPrompt(ask) | Mode::SuspendPrompt(ask) => Some(question(ask, &[])),
             _ => None,
         }
     }
@@ -2431,11 +2437,7 @@ impl BattleScreen {
         self.begin_frame(ctx, input.dt());
         // A banner already up (a battle decided at its start).
         self.play_outcome_music(ctx);
-        let dt = if input.dt().is_finite() {
-            input.dt().max(0.0)
-        } else {
-            0.0
-        };
+        let dt = input.dt();
         self.tick_popups(dt);
         self.take_in_tips(ctx);
         let mut actions: VecDeque<Action> = input.actions.iter().copied().collect();

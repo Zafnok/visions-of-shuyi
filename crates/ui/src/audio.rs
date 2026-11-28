@@ -55,6 +55,13 @@ pub const AUDIO: AudioConfig = AudioConfig {
     cursor_cue: CURSOR_MOVE,
 };
 
+/// A queue nobody hears: for a test that steps a screen's logic, its
+/// sounds dropped.
+#[cfg(test)]
+pub fn unheard() -> AudioQueue {
+    AudioQueue::new(AUDIO)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

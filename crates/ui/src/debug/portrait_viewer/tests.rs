@@ -18,16 +18,6 @@ fn draw(screen: &PortraitViewerScreen, ctx: &Ctx) -> GlyphBuffer {
     buf
 }
 
-#[test]
-fn wrap_steps_within_range() {
-    assert_eq!(wrap(0, 1, 3), 1);
-    assert_eq!(wrap(2, 1, 3), 0);
-    assert_eq!(wrap(0, -1, 3), 2);
-    assert_eq!(wrap(1, -1, 3), 0);
-    assert_eq!(wrap(0, 1, 0), 0);
-    assert_eq!(wrap(0, -1, 0), 0);
-}
-
 /// The test context with only the `test_lord` and `test_knight`
 /// portraits, so these tests don't change as portraits are added.
 fn ctx2() -> Ctx {
