@@ -653,9 +653,13 @@ pub fn box_top_in(area: Rect, h: i32, rows: &[i32]) -> i32 {
         .unwrap_or(centred)
 }
 
-/// The size (width, height) of the [`draw_dialog`] box of `lines` under
-/// `title`, in cells.
-fn dialog_size(title: &str, lines: &[(StyledText, UiColor)], widths: &CellWidths) -> (i32, i32) {
+/// The size (width, height) of the [`paint_text_box`] box of `lines`
+/// under `title`, in cells.
+pub fn dialog_size(
+    title: &str,
+    lines: &[(StyledText, UiColor)],
+    widths: &CellWidths,
+) -> (i32, i32) {
     let widest = lines
         .iter()
         .map(|(l, _)| l.width(widths))
@@ -685,16 +689,30 @@ fn draw_dialog_at(
     top: i32,
 ) {
     let c = |u| ctx.palette.get(u);
-    let (w, h) = dialog_size(title, lines, buf.widths());
-    let rect = Rect::new(MAP_VIEW.x + (MAP_VIEW.w - w) / 2, top, w, h);
     let look = PanelLook::new(BoxStyle::Double, c(UiColor::Text), c(UiColor::PanelBg))
         .with_border(c(UiColor::PanelBorder))
         .with_title(c(UiColor::TextHighlight));
     let look = frames::framed(ctx, frames::PANEL, look);
-    let bg = look.bg;
-    buf.panel(rect, &look, Some(title).filter(|t| !t.is_empty()));
+    paint_text_box(ctx, buf, (MAP_VIEW, top), title, lines, &look);
+}
+
+/// The game's box sized to its text (the battle's questions and notes,
+/// class change's question): `lines` (text and colour) one blank column
+/// and row inside `look`'s border, `title` over the top border, the box
+/// centred across `area` with its top border on row `top`.
+pub fn paint_text_box(
+    ctx: &Ctx,
+    buf: &mut GlyphBuffer,
+    (area, top): (Rect, i32),
+    title: &str,
+    lines: &[(StyledText, UiColor)],
+    look: &PanelLook,
+) {
+    let (w, h) = dialog_size(title, lines, buf.widths());
+    let rect = Rect::new(area.x + (area.w - w) / 2, top, w, h);
+    buf.panel(rect, look, Some(title).filter(|t| !t.is_empty()));
     for (y, (line, color)) in (rect.y + 2..).zip(lines) {
-        let colors = ctx.palette.text_colors_on(c(*color), bg);
+        let colors = ctx.palette.text_colors_on(ctx.palette.get(*color), look.bg);
         buf.print_styled(rect.x + 2, y, line, colors);
     }
 }

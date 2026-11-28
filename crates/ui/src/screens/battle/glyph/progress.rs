@@ -6,6 +6,7 @@
 //! pages.
 
 use super::fight_box::BOX;
+use super::print_clipped;
 use crate::color::{Rgb, UiColor};
 use crate::frames;
 use crate::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, PanelLook, Rect};
@@ -16,8 +17,6 @@ use crate::screens::battle::layout::MAP_VIEW;
 use crate::screens::battle::progress::stat_row_parts;
 use crate::screens::battle::units::meter_cells;
 use crate::screens::battle::view::{ClassProgressView, ExpView, GainsView, ProgressView};
-use crate::screens::clip;
-use crate::screens::playdate::cells;
 
 /// The EXP box: where the combat playback's box was.
 pub const EXP_BOX: Rect = Rect::new(BOX.x, BOX.y, BOX.w, 3);
@@ -98,8 +97,7 @@ fn paint_exp(ctx: &Ctx, page: &ExpView, buf: &mut GlyphBuffer) {
     let y = EXP_BOX.y + 1;
     let x = EXP_BOX.x + 2;
     // check-text: not a data name (the view's own)
-    let name: String = clip(&page.name, NAME_W, buf.widths());
-    buf.print(x, y, &name, c(UiColor::Player), bg);
+    print_clipped(buf, (x, y), NAME_W, &page.name, c(UiColor::Player));
     let bar_x = x + NAME_COL;
     buf.print(bar_x, y, &page.exp_name, c(UiColor::TextDim), bg);
     let bar = Rect::new(bar_x + 4, y, EXP_BAR_CELLS, 1);
@@ -130,22 +128,18 @@ fn paint_gains(ctx: &Ctx, page: &GainsView, buf: &mut GlyphBuffer) {
             })
     });
     if !drawn {
-        let label = &page.placeholder;
-        let w = cells(label, buf.widths());
-        let x = PORTRAIT_FRAME.x + (PORTRAIT_FRAME.w - w) / 2;
-        let y = PORTRAIT_FRAME.y + PORTRAIT_FRAME.h / 2;
-        buf.print(x, y, label, c(UiColor::TextDim), bg);
+        // The row through the frame's middle, the label centred by cells.
+        let (frame, mid) = (PORTRAIT_FRAME, PORTRAIT_FRAME.h / 2);
+        let row = Rect::new(frame.x, frame.y + mid, frame.w, 1);
+        buf.print_centred(row, &page.placeholder, c(UiColor::TextDim));
     }
     let x = LEVEL_TEXT_X;
     let hi = c(UiColor::TextHighlight);
     buf.print(x, LEVEL_BANNER_ROW, &page.banner, hi, bg);
-    let widths = buf.widths().clone();
-    let cut = |s: &str| clip(s, LEVEL_TEXT_W, &widths);
+    let at = |row| (x, LEVEL_BANNER_ROW + row);
     // check-text: not a data name (the view's own)
-    let name = cut(&page.name);
-    buf.print(x, LEVEL_BANNER_ROW + 2, &name, c(UiColor::Player), bg);
-    let line = cut(&page.line);
-    buf.print(x, LEVEL_BANNER_ROW + 3, &line, c(UiColor::Text), bg);
+    print_clipped(buf, at(2), LEVEL_TEXT_W, &page.name, c(UiColor::Player));
+    print_clipped(buf, at(3), LEVEL_TEXT_W, &page.line, c(UiColor::Text));
     for (y, stat) in (STAT_ROW..).zip(&page.stats) {
         // check-text: not a data name (the view's own)
         let (row, gain) = stat_row_parts(&stat.name, stat.before, stat.gain);
@@ -176,18 +170,21 @@ fn paint_class(ctx: &Ctx, page: &ClassProgressView, buf: &mut GlyphBuffer) {
     let x = rect.x + 2;
     let mut y = rect.y + 1;
     // check-text: not a data name (the view's own)
-    let name: String = clip(&page.name, NAME_W, buf.widths());
-    buf.print(x, y, &name, c(UiColor::Player), bg);
-    let line: String = clip(&page.line, CLASS_W, buf.widths());
-    buf.print(x + NAME_COL, y, &line, c(UiColor::Text), bg);
+    print_clipped(buf, (x, y), NAME_W, &page.name, c(UiColor::Player));
+    print_clipped(
+        buf,
+        (x + NAME_COL, y),
+        CLASS_W,
+        &page.line,
+        c(UiColor::Text),
+    );
     if let Some(mastered) = &page.mastered {
         y += 1;
         buf.print(x, y, mastered, c(UiColor::TextHighlight), bg);
     }
     for line in &page.lines {
         y += 1;
-        let line: String = clip(line, LINE_W, buf.widths());
-        buf.print(x, y, &line, c(UiColor::Text), bg);
+        print_clipped(buf, (x, y), LINE_W, line, c(UiColor::Text));
     }
 }
 

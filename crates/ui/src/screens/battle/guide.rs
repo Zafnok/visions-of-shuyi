@@ -117,6 +117,17 @@ pub(super) enum Took {
     Restart,
 }
 
+/// The question of the box at the end of the lessons ([`EndAnswer::ask`]),
+/// for [`Guide`]'s `Default`.
+#[derive(Debug, Clone)]
+struct EndAsk(Ask<EndAnswer>);
+
+impl Default for EndAsk {
+    fn default() -> Self {
+        Self(EndAnswer::ask())
+    }
+}
+
 /// The guide on one battle screen.
 #[derive(Debug, Clone, Default)]
 pub struct Guide {
@@ -136,9 +147,8 @@ pub struct Guide {
     /// The first lines of the scene this frame pushes, if it does: still
     /// kept should her set change as it goes (1296).
     pushed_lines: Vec<LineId>,
-    /// The question of the box at the end of the lessons (0465), once a
-    /// key has moved it; [`EndAnswer::ask`] before.
-    end: Option<Ask<EndAnswer>>,
+    /// The question of the box at the end of the lessons (0465).
+    end: EndAsk,
     /// What the units left to act could do, for the lessons (0464): worked
     /// out when one asks, started anew whenever the battle changes.
     doable: Doable,
@@ -424,10 +434,8 @@ impl Guide {
         battle: Option<&str>,
         clear_of: Pos,
     ) -> Option<LessonsEndView> {
-        self.lessons_end_shown(m, ctx, battle).then(|| {
-            let ask = self.end.clone().unwrap_or_else(EndAnswer::ask);
-            LessonsEndView::new(ctx, &ask, clear_of)
-        })
+        self.lessons_end_shown(m, ctx, battle)
+            .then(|| LessonsEndView::new(ctx, &self.end.0, clear_of))
     }
 
     /// Gives `action` to her box on screen, if any: a tip takes the keys
@@ -454,14 +462,13 @@ impl Guide {
     }
 
     /// Gives `action` to the box at the end of the lessons. Cancel does
-    /// nothing: the box asks for an answer.
+    /// nothing: the box asks for an answer. Its answers are listed top to
+    /// bottom, so left and right don't step them as the question would.
     fn lessons_end_key(&mut self, ctx: &mut Ctx, action: Action) -> Took {
-        // Its answers are a column: left and right move nothing.
         if matches!(action, Action::CursorLeft | Action::CursorRight) {
             return Took::Yes;
         }
-        let ask = self.end.get_or_insert_with(EndAnswer::ask);
-        let Some(answer) = ask.handle(action, &mut ctx.audio) else {
+        let Some(answer) = self.end.0.handle(action, &mut ctx.audio) else {
             return Took::Yes;
         };
         ctx.audio.menu(MenuSound::Select);

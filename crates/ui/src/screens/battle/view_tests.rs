@@ -181,9 +181,9 @@ fn the_end_turn_question_asks_and_goes() {
 fn restart_and_suspend_ask_first() {
     let mut c = ctx();
     for (mode, question) in [
-        (Mode::RestartPrompt, "Restart the battle from turn 1?"),
+        (Mode::restart_prompt(), "Restart the battle from turn 1?"),
         (
-            Mode::SuspendPrompt,
+            Mode::suspend_prompt(),
             "Suspend the battle and return to the title?",
         ),
     ] {

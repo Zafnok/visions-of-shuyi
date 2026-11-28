@@ -629,7 +629,7 @@
         text: "OVERWRITE SLOT {slot}?",
     ),
     (
-        key: "save.overwrite_answers",
+        key: "ask.yes_no",
         source: "{Confirm} yes / {Cancel} no",
         text: "{Confirm} YES / {Cancel} NO",
     ),
@@ -982,11 +982,6 @@
     (key: "battle.banner.objective", source: "OBJECTIVE", text: "OBJECTIVE"),
     (key: "battle.turn", source: "Turn {turn}", text: "TURN {turn}"),
     (key: "battle.turn_of", source: "Turn {turn}/{limit}", text: "TURN {turn}/{limit}"),
-    (
-        key: "battle.yes_no",
-        source: "{Confirm} yes / {Cancel} no",
-        text: "{Confirm} YES / {Cancel} NO",
-    ),
     (
         key: "battle.restart_question",
         source: "Restart the battle from turn 1?",
@@ -1503,11 +1498,6 @@
         key: "class_change.cost",
         source: "Uses 1 {seal} ({held} in stock).",
         text: "USES 1 {seal} ({held} IN STOCK).",
-    ),
-    (
-        key: "class_change.yes_no",
-        source: "{Confirm} yes / {Cancel} no",
-        text: "{Confirm} YES / {Cancel} NO",
     ),
     (key: "class_change.hint.class", source: "{keys} class", text: "{keys} CLASS"),
     (key: "class_change.hint.choose", source: "{Confirm} choose", text: "{Confirm} CHOOSE"),

@@ -19,7 +19,7 @@ use trpg_core::{
 use super::layout::map_area;
 use super::view::{RewindScreenView, RewindView};
 use super::{glyph, playdate};
-use crate::audio::{AUDIO, AudioQueue, MenuSound};
+use crate::audio::{AudioQueue, MenuSound};
 use crate::glyph_buffer::GlyphBuffer;
 use crate::input::Action;
 use crate::map_view::{MapScene, UnitView};
@@ -71,20 +71,13 @@ pub struct MapFrame {
     pub(super) look: MapLook,
 }
 
-/// Text key of the question before a rewind spends a charge.
-const USE_CHARGE: &str = "battle.rewind.use";
-
-/// Text key of the help line while it is asked, naming the keys for yes
-/// and no.
-const HELP_CONFIRM: &str = "battle.rewind.help.confirm";
-
 /// The open rewind screen.
 #[derive(Debug, Clone, PartialEq)]
 pub struct RewindScreen {
     entries: Vec<Entry>,
     cursor: ListCursor,
     /// The "Use 1 of N charges?" question, while it is asked.
-    confirming: Option<Ask<bool>>,
+    asking: Option<Ask<bool>>,
     charges_left: u8,
     charges: u8,
     /// The battle as it is: the map shows it while nothing is listed.
@@ -93,6 +86,9 @@ pub struct RewindScreen {
     /// The lesson about rewinding on screen as it opened, if any.
     lesson: Option<LessonView>,
 }
+
+/// The text key of the question asked before a rewind.
+const USE_QUESTION: &str = "battle.rewind.use";
 
 impl RewindScreen {
     /// Name reported by [`Screen::name`].
@@ -120,7 +116,7 @@ impl RewindScreen {
         Self {
             cursor: ListCursor::new(entries.len()),
             entries,
-            confirming: None,
+            asking: None,
             charges_left: history.charges_left(),
             charges: now.rewind_charges(),
             now: now.clone(),
@@ -148,7 +144,7 @@ impl RewindScreen {
 
     /// Whether the "Use 1 of N charges?" prompt is up.
     pub fn is_confirming(&self) -> bool {
-        self.confirming.is_some()
+        self.asking.is_some()
     }
 
     /// Whether Confirm can rewind: an action to go back to and a charge.
@@ -156,46 +152,55 @@ impl RewindScreen {
         self.charges_left > 0 && !self.entries.is_empty()
     }
 
-    /// Handles one action: up/down choose (not wrapping), and so do the
-    /// crank's notches (ticket 1035: Rewind back is down, further back;
-    /// Rewind forward is up, towards the present), Confirm asks and then
-    /// rewinds, Cancel backs out of the prompt or closes, Rewind closes.
+    /// [`handle`](Self::handle), its sounds dropped.
+    #[cfg(test)]
     pub fn step(&mut self, action: Action) -> RewindEffect {
-        self.step_sounding(action).0
+        self.handle(action, &mut crate::audio::unheard())
     }
 
-    /// [`step`](Self::step), with the menu sound it makes, if any.
-    fn step_sounding(&mut self, action: Action) -> (RewindEffect, Option<MenuSound>) {
+    /// Handles one action, with its menu sound on `audio`: up/down choose
+    /// (not wrapping), and so do the crank's notches (ticket 1035: Rewind
+    /// back is down, further back; Rewind forward is up, towards the
+    /// present), Confirm asks and then rewinds, Cancel backs out of the
+    /// question or closes, Rewind closes.
+    pub fn handle(&mut self, action: Action, audio: &mut AudioQueue) -> RewindEffect {
         use MenuSound::{Cancel, Move, Select};
-        if action == Action::Rewind {
-            return (RewindEffect::Close, Some(Cancel));
-        }
-        if let Some(ask) = &mut self.confirming {
-            return match ask.handle(action, &mut AudioQueue::new(AUDIO)) {
+        let (effect, sound) = if action == Action::Rewind {
+            (RewindEffect::Close, Some(Cancel))
+        } else if let Some(ask) = &mut self.asking {
+            match ask.handle(action, audio) {
                 Some(true) => match self.focused() {
                     Some(e) => (RewindEffect::Rewind(e.point), Some(Select)),
                     None => (RewindEffect::None, None),
                 },
                 Some(false) => {
-                    self.confirming = None;
+                    self.asking = None;
                     (RewindEffect::None, Some(Cancel))
                 }
                 None => (RewindEffect::None, None),
-            };
-        }
-        match action {
-            Action::Cancel => (RewindEffect::Close, Some(Cancel)),
-            Action::Confirm if self.can_rewind() => {
-                self.confirming = Some(Ask::yes_no(USE_CHARGE, HELP_CONFIRM));
-                (RewindEffect::None, Some(Select))
             }
-            Action::CursorDown | Action::RewindBack | Action::CursorUp | Action::RewindForward => {
-                let back = matches!(action, Action::CursorDown | Action::RewindBack);
-                let moved = self.cursor.step(back, false, |_| true);
-                (RewindEffect::None, moved.then_some(Move))
+        } else {
+            match action {
+                Action::Cancel => (RewindEffect::Close, Some(Cancel)),
+                Action::Confirm if self.can_rewind() => {
+                    self.asking = Some(Ask::yes_no(USE_QUESTION, "battle.rewind.help.confirm"));
+                    (RewindEffect::None, Some(Select))
+                }
+                Action::CursorDown
+                | Action::RewindBack
+                | Action::CursorUp
+                | Action::RewindForward => {
+                    let back = matches!(action, Action::CursorDown | Action::RewindBack);
+                    let moved = self.cursor.step(back, false, |_| true);
+                    (RewindEffect::None, moved.then_some(Move))
+                }
+                _ => (RewindEffect::None, None),
             }
-            _ => (RewindEffect::None, None),
+        };
+        if let Some(sound) = sound {
+            audio.menu(sound);
         }
+        effect
     }
 
     /// The list: title, charges, the past actions, the highlighted entry
@@ -203,11 +208,10 @@ impl RewindScreen {
     pub fn list_view(&self, words: Words<'_>) -> RewindView {
         let spent = self.charges_left == 0;
         let charges = charges_text(words, self.charges_left, self.charges);
-        let left = [("left", &self.charges_left as &dyn ToArg)];
         let prompt = self
-            .confirming
+            .asking
             .as_ref()
-            .map(|ask| words.text_with(ask.key(), &left));
+            .map(|ask| words.text_with(ask.key(), &[("left", &self.charges_left)]));
         RewindView {
             title: words.text("battle.rewind.title").to_owned(),
             charges,
@@ -242,8 +246,8 @@ impl RewindScreen {
 
     /// The help line: what the keys do on the list or at the prompt.
     pub fn help(&self, ctx: &Ctx) -> StyledText {
-        let key = if self.confirming.is_some() {
-            HELP_CONFIRM
+        let key = if self.asking.is_some() {
+            "battle.rewind.help.confirm"
         } else if self.can_rewind() {
             "battle.rewind.help.pick"
         } else if self.entries.is_empty() {
@@ -282,10 +286,7 @@ impl Screen<Shuyi> for RewindScreen {
     /// first effect, for the battle to carry out.
     fn update(&mut self, ctx: &mut Ctx, input: &FrameInput) -> Transition {
         for &action in &input.actions {
-            let (effect, sound) = self.step_sounding(action);
-            if let Some(sound) = sound {
-                ctx.audio.menu(sound);
-            }
+            let effect = self.handle(action, &mut ctx.audio);
             if effect != RewindEffect::None {
                 return Transition::pop_with(effect);
             }

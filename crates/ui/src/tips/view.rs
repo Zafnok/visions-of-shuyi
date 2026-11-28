@@ -137,10 +137,10 @@ impl EndAnswer {
     /// Every answer, in the box's order.
     pub const ALL: [Self; 3] = [Self::KeepGoing, Self::Restart, Self::RestartWithLessons];
 
-    /// The box's question: its heading, and every answer under its label,
-    /// the first in focus. Cancel answers nothing.
+    /// The box's question: every answer, the first in focus. Cancel
+    /// answers nothing: the box asks for an answer.
     pub fn ask() -> Ask<Self> {
-        Ask::new(LESSONS_END_HEADING, Self::ALL.map(|a| (a, a.text_key())))
+        Ask::new(LESSONS_END_TEXT, Self::ALL.map(|a| (a, a.text_key())))
     }
 
     /// Text key of its label.
@@ -174,9 +174,10 @@ pub struct LessonsEndView {
 }
 
 impl LessonsEndView {
-    /// The box asking `ask` ([`EndAnswer::ask`]), clear of map tile
-    /// `clear_of`.
+    /// The box asking `ask` ([`EndAnswer::ask`]), its answers and focus
+    /// as `ask` has them, clear of map tile `clear_of`.
     pub fn new(ctx: &Ctx, ask: &Ask<EndAnswer>, clear_of: Pos) -> Self {
+        let asked = ask.view(ctx);
         let words = ctx.words();
         let guide = ctx.game.content.portraits.get(GUIDE_PORTRAIT);
         let face = guide
@@ -186,14 +187,13 @@ impl LessonsEndView {
                 expression: LESSONS_END_FACE.to_owned(),
             });
         let text = ctx.text_styled(LESSONS_END_TEXT, &[]);
-        let asked = ask.view(ctx);
         Self {
             title: words.name(&ctx.game.content.names, GUIDE_NAME).to_owned(),
             face,
+            heading: ctx.text(LESSONS_END_HEADING).to_owned(),
             lines: styled_lines(&text),
             focus: asked.answers.iter().position(|a| a.focused).unwrap_or(0),
             answers: asked.answers.into_iter().map(|a| a.label).collect(),
-            heading: asked.text,
             clear_of,
         }
     }

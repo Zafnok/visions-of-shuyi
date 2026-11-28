@@ -30,7 +30,7 @@
 //! action menu picks who to talk to ([`Mode::TalkTarget`]); it's free, so
 //! the menu opens again after the scene.
 //!
-//! Transitions are pure ([`step`], [`Mode::tick`]); the screen owns the
+//! Transitions are pure ([`step_with`], [`Mode::tick`]); the screen owns the
 //! cursor and applies the [`Effect`]s.
 
 use crate::prelude::*;
@@ -61,10 +61,12 @@ use super::skills::{
 };
 use super::split_keys;
 use super::walk::{self, Gait};
-use crate::audio::{AUDIO, AudioQueue};
+use crate::audio::AudioQueue;
 use crate::input::{Action, Device, Keymap};
+use crate::screens::YES_NO;
+use crate::widgets::Ask;
 use crate::widgets::menu::{Menu, MenuEvent, MenuItem};
-use crate::widgets::{Ask, wrap_step};
+use crate::widgets::wrap_step;
 use crate::words::Words;
 
 pub use super::walk::WALK_TILES_PER_S;
@@ -397,9 +399,6 @@ pub struct Threat {
     pub area: TileSet,
 }
 
-/// Text key of the line under a prompt naming the keys for yes and no.
-pub const YES_NO: &str = "battle.yes_no";
-
 /// What the player is doing.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Mode {
@@ -483,17 +482,22 @@ pub enum Mode {
     Objective,
     /// `End turn with N units ready?`: `EndTurn` again or Confirm ends the
     /// phase (or Confirm end turn instead of `EndTurn`, once it has a key;
-    /// see [`Mode::route`]), Cancel backs out.
+    /// see [`Mode::route`]), Cancel backs out. Made by
+    /// [`Mode::end_turn_prompt`].
     EndTurnPrompt {
         /// Units still ready.
         ready: usize,
+        /// The question.
+        ask: Ask<bool>,
     },
     /// `Restart the battle from turn 1?`: Confirm restarts
-    /// ([`Effect::Restart`]), Cancel goes back to the map menu.
-    RestartPrompt,
+    /// ([`Effect::Restart`]), Cancel goes back to the map menu. Made by
+    /// [`Mode::restart_prompt`].
+    RestartPrompt(Ask<bool>),
     /// `Suspend the battle and return to the title?`: Confirm suspends
-    /// ([`Effect::Suspend`]), Cancel goes back to the map menu.
-    SuspendPrompt,
+    /// ([`Effect::Suspend`]), Cancel goes back to the map menu. Made by
+    /// [`Mode::suspend_prompt`].
+    SuspendPrompt(Ask<bool>),
     /// The info screen for a unit.
     Info {
         /// The unit shown.
@@ -510,7 +514,7 @@ impl Default for Mode {
     }
 }
 
-/// What the screen must do after a [`step`].
+/// What the screen must do after a [`step_with`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Effect {
     /// Nothing.
@@ -549,17 +553,20 @@ pub enum Effect {
 }
 
 impl Mode {
-    /// The yes/no question this mode asks, if it is a prompt: the end
-    /// turn's (its `ready` filled in by the view), the restart's or the
-    /// suspend's, answered by Confirm and Cancel ([`YES_NO`] names them).
-    pub fn ask(&self) -> Option<Ask<bool>> {
-        let key = match self {
-            Mode::EndTurnPrompt { .. } => "battle.end_turn_question",
-            Mode::RestartPrompt => "battle.restart_question",
-            Mode::SuspendPrompt => "battle.suspend_question",
-            _ => return None,
-        };
-        Some(Ask::yes_no(key, YES_NO))
+    /// The end-turn prompt, with `ready` units still ready.
+    pub fn end_turn_prompt(ready: usize) -> Self {
+        let ask = Ask::yes_no("battle.end_turn_question", YES_NO);
+        Mode::EndTurnPrompt { ready, ask }
+    }
+
+    /// The prompt before `Restart Battle`.
+    pub fn restart_prompt() -> Self {
+        Mode::RestartPrompt(Ask::yes_no("battle.restart_question", YES_NO))
+    }
+
+    /// The prompt before `Suspend`.
+    pub fn suspend_prompt() -> Self {
+        Mode::SuspendPrompt(Ask::yes_no("battle.suspend_question", YES_NO))
     }
 
     /// Whether the mode is a page over the map (a unit's info, the map
@@ -574,8 +581,8 @@ impl Mode {
                 | Mode::UnitList { .. }
                 | Mode::Objective
                 | Mode::EndTurnPrompt { .. }
-                | Mode::RestartPrompt
-                | Mode::SuspendPrompt
+                | Mode::RestartPrompt(_)
+                | Mode::SuspendPrompt(_)
         )
     }
 
@@ -635,8 +642,8 @@ impl Mode {
             )
     }
 
-    /// The action [`step`] sees for `action` in this mode with the player's
-    /// `keymap`, or `None` to ignore it. [`step`] reads a pick on the map
+    /// The action [`step_with`] sees for `action` in this mode with the player's
+    /// `keymap`, or `None` to ignore it. [`step_with`] reads a pick on the map
     /// and accepting the end-turn prompt as Confirm; this makes the
     /// optional split keys do them instead: on the map
     /// [`split_keys::select_action`] picks (and Confirm does nothing once Select
@@ -702,8 +709,8 @@ impl Mode {
             | Mode::UnitList { .. }
             | Mode::Objective
             | Mode::EndTurnPrompt { .. }
-            | Mode::RestartPrompt
-            | Mode::SuspendPrompt
+            | Mode::RestartPrompt(_)
+            | Mode::SuspendPrompt(_)
             | Mode::Info { .. } => None,
         }
     }
@@ -977,20 +984,27 @@ fn threat_of(state: &BattleState, id: UnitId) -> Option<Threat> {
 /// movement and unit cycling are the screen's; see [`Mode::cursor_moved`].
 /// The map menu lists none of the [shortcuts](MapEntry::SHORTCUTS) (as on
 /// the PC); [`step_with`] gives it some. The lists it opens are written in
-/// English.
+/// English, and its sounds dropped.
+#[cfg(test)]
 pub fn step(mode: Mode, action: Action, cursor: Pos, state: &BattleState) -> (Mode, Effect) {
-    step_with(mode, action, cursor, (state, Words::ENGLISH), &[])
+    let audio = &mut crate::audio::unheard();
+    step_with(mode, action, cursor, (state, Words::ENGLISH), &[], audio)
 }
 
-/// [`step`], with the lists it opens written in `words` and the map menu
-/// listing `shortcuts` (ticket 1035: those with no button on a platform
-/// without a keyboard, `map_menu::shortcuts`).
+/// One non-cursor action in `mode`, with the cursor on `cursor`. Cursor
+/// movement and unit cycling are the screen's; see [`Mode::cursor_moved`].
+/// The lists it opens are written in `words`, the map menu lists
+/// `shortcuts` (ticket 1035: those with no button on a platform without a
+/// keyboard, `map_menu::shortcuts`), and a prompt's question plays on
+/// `audio` (a yes/no never moves, so it plays nothing; the battle's menu
+/// sounds are read off the step, `sounds::step_sound`).
 pub fn step_with(
     mode: Mode,
     action: Action,
     cursor: Pos,
     (state, words): (&BattleState, Words<'_>),
     shortcuts: &[MapEntry],
+    audio: &mut AudioQueue,
 ) -> (Mode, Effect) {
     let menu = MenuAt {
         state,
@@ -1068,7 +1082,7 @@ pub fn step_with(
         }
         action @ Mode::AiAction(_) => (action, Effect::None),
         Mode::MoveAfter { unit, tiles } => step_move_after(unit, tiles, action, cursor, state),
-        other => step_around(other, action, menu),
+        other => step_around(other, action, menu, audio),
     }
 }
 
@@ -1117,9 +1131,15 @@ fn step_move_after(
     }
 }
 
-/// [`step`] in the modes around the move loop: the map menu and what it
-/// opens, the end-turn prompt, the info screen.
-fn step_around(mode: Mode, action: Action, at: MenuAt<'_>) -> (Mode, Effect) {
+/// [`step_with`] in the modes around the move loop: the map menu and what
+/// it opens, the prompts (their questions' sounds on `audio`), the info
+/// screen.
+fn step_around(
+    mode: Mode,
+    action: Action,
+    at: MenuAt<'_>,
+    audio: &mut AudioQueue,
+) -> (Mode, Effect) {
     let state = at.state;
     match mode {
         Mode::MapMenu { menu } => step_map_menu(menu, action, (state, at.words)),
@@ -1135,37 +1155,32 @@ fn step_around(mode: Mode, action: Action, at: MenuAt<'_>) -> (Mode, Effect) {
             Action::Confirm | Action::Cancel => (at.open(MapEntry::Objective), Effect::None),
             _ => (Mode::Objective, Effect::None),
         },
-        Mode::EndTurnPrompt { .. } | Mode::RestartPrompt | Mode::SuspendPrompt => {
-            step_prompt(mode, action, at)
+        Mode::EndTurnPrompt { ready, mut ask } => {
+            // Its own action answers yes too ([`Mode::route`] turns it off
+            // once Confirm end turn has a key).
+            let answer = if action == Action::EndTurn {
+                Some(true)
+            } else {
+                ask.handle(action, audio)
+            };
+            match answer {
+                Some(true) => (Mode::default(), Effect::Apply(Command::EndPhase)),
+                Some(false) => (Mode::default(), Effect::None),
+                None => (Mode::EndTurnPrompt { ready, ask }, Effect::None),
+            }
         }
+        Mode::RestartPrompt(mut ask) => match ask.handle(action, audio) {
+            Some(true) => (Mode::default(), Effect::Restart),
+            Some(false) => (at.open(MapEntry::Restart), Effect::None),
+            None => (Mode::RestartPrompt(ask), Effect::None),
+        },
+        Mode::SuspendPrompt(mut ask) => match ask.handle(action, audio) {
+            Some(true) => (Mode::default(), Effect::Suspend),
+            Some(false) => (at.open(MapEntry::Suspend), Effect::None),
+            None => (Mode::SuspendPrompt(ask), Effect::None),
+        },
         Mode::Info { unit, back } => step_info(unit, back, action, state),
         other => (other, Effect::None),
-    }
-}
-
-/// A yes/no prompt ([`Mode::ask`]): its question answers Confirm and
-/// Cancel, and `EndTurn` again ends the turn. Yes ends the turn, restarts
-/// or suspends; no closes the end-turn prompt and goes back to the map
-/// menu from the others.
-fn step_prompt(mode: Mode, action: Action, at: MenuAt<'_>) -> (Mode, Effect) {
-    let again = action == Action::EndTurn && matches!(mode, Mode::EndTurnPrompt { .. });
-    let answer = if again {
-        Some(true)
-    } else {
-        let mut ask = mode.ask();
-        ask.as_mut()
-            .and_then(|ask| ask.handle(action, &mut AudioQueue::new(AUDIO)))
-    };
-    match (answer, &mode) {
-        (None, _) => (mode, Effect::None),
-        (Some(true), Mode::EndTurnPrompt { .. }) => {
-            (Mode::default(), Effect::Apply(Command::EndPhase))
-        }
-        (Some(true), Mode::RestartPrompt) => (Mode::default(), Effect::Restart),
-        (Some(true), _) => (Mode::default(), Effect::Suspend),
-        (Some(false), Mode::RestartPrompt) => (at.open(MapEntry::Restart), Effect::None),
-        (Some(false), Mode::SuspendPrompt) => (at.open(MapEntry::Suspend), Effect::None),
-        (Some(false), _) => (Mode::default(), Effect::None),
     }
 }
 
@@ -1174,7 +1189,7 @@ fn step_prompt(mode: Mode, action: Action, at: MenuAt<'_>) -> (Mode, Effect) {
 fn end_turn(state: &BattleState) -> (Mode, Effect) {
     match ready_players(state) {
         0 => (Mode::default(), Effect::Apply(Command::EndPhase)),
-        ready => (Mode::EndTurnPrompt { ready }, Effect::None),
+        ready => (Mode::end_turn_prompt(ready), Effect::None),
     }
 }
 
@@ -1247,8 +1262,8 @@ fn step_map_menu(
                 (Mode::UnitList { menu }, Effect::None)
             }
             MapEntry::Objective => (Mode::Objective, Effect::None),
-            MapEntry::Restart => (Mode::RestartPrompt, Effect::None),
-            MapEntry::Suspend => (Mode::SuspendPrompt, Effect::None),
+            MapEntry::Restart => (Mode::restart_prompt(), Effect::None),
+            MapEntry::Suspend => (Mode::suspend_prompt(), Effect::None),
             MapEntry::EndTurn => end_turn(state),
             MapEntry::Options => (Mode::MapMenu { menu }, Effect::Options),
             MapEntry::Guides => (Mode::MapMenu { menu }, Effect::Guides),
@@ -1729,7 +1744,7 @@ mod tests {
         );
         assert_eq!(menu, Mode::Objective);
         // The end-turn prompt.
-        let prompt = Mode::EndTurnPrompt { ready: 2 };
+        let prompt = Mode::end_turn_prompt(2);
         assert_eq!(
             prompt.route(EndTurn, &plain, Device::Keyboard),
             Some(Confirm)
@@ -1753,6 +1768,35 @@ mod tests {
         let pad = Device::Pad(crate::input::PadKind::Xbox);
         assert_eq!(Mode::default().route(Confirm, &split, pad), Some(Confirm));
         assert_eq!(prompt.route(EndTurn, &split, pad), Some(Confirm));
+    }
+
+    /// Ticket 1185: each prompt is a yes/no `Ask`: Confirm says yes,
+    /// Cancel no, the end-turn prompt's own action yes too, and the cursor
+    /// keys nothing.
+    #[test]
+    fn the_prompts_answer_yes_to_confirm_and_no_to_cancel() {
+        let s = quick();
+        let at = p(0, 0);
+        let end = Mode::end_turn_prompt(2);
+        for yes in [Action::Confirm, Action::EndTurn] {
+            let ended = (Mode::default(), Effect::Apply(Command::EndPhase));
+            assert_eq!(step(end.clone(), yes, at, &s), ended, "{yes:?}");
+        }
+        let no = step(end.clone(), Action::Cancel, at, &s);
+        assert_eq!(no, (Mode::default(), Effect::None));
+        let moved = step(end.clone(), Action::CursorDown, at, &s);
+        assert_eq!(moved, (end, Effect::None));
+        for (prompt, yes) in [
+            (Mode::restart_prompt(), Effect::Restart),
+            (Mode::suspend_prompt(), Effect::Suspend),
+        ] {
+            assert_eq!(step(prompt.clone(), Action::Confirm, at, &s).1, yes);
+            let (back, effect) = step(prompt.clone(), Action::Cancel, at, &s);
+            assert!(matches!(back, Mode::MapMenu { .. }), "{back:?}");
+            assert_eq!(effect, Effect::None);
+            let moved = step(prompt.clone(), Action::CursorUp, at, &s);
+            assert_eq!(moved, (prompt, Effect::None));
+        }
     }
 
     /// The Quick Battle: lord 1 at (3, 5), knight 2 at (4, 6), archer 3 at

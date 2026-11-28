@@ -13,12 +13,14 @@ use super::view::{
     ClassChangeBody, ClassChangeView, ColumnView, ColumnsView, QuestionView, StatRowView,
 };
 use crate::color::UiColor;
-use crate::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Rect};
+use crate::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, PanelLook, Rect};
 use crate::prelude::*;
 use crate::screen::Ctx;
+use crate::screens::battle::glyph::print_clipped;
 use crate::screens::battle::glyph::progress as pages_skin;
+use crate::screens::battle::glyph::{self as text_box};
 use crate::screens::battle::progress;
-use crate::screens::clip;
+use shuyi_ui::text::StyledText;
 
 /// Width of a column's box, in cells.
 const COLUMN_W: i32 = 24;
@@ -177,8 +179,7 @@ fn paint_column(ctx: &Ctx, view: &ColumnsView, column: &ColumnView, buf: &mut Gl
         }
     };
     let pen = |buf: &mut GlyphBuffer, row: i32, text: &str, color: UiColor| {
-        let cut: String = clip(text, TEXT_W, buf.widths());
-        buf.print(x + 2, COLUMNS_Y + row, &cut, c(shade(color)), bg);
+        print_clipped(buf, (x + 2, COLUMNS_Y + row), TEXT_W, text, c(shade(color)));
     };
     let title = if column.focused {
         UiColor::TextHighlight
@@ -223,37 +224,33 @@ fn paint_column(ctx: &Ctx, view: &ColumnsView, column: &ColumnView, buf: &mut Gl
         buf.print(tx + i32::from(n), ty, &lit, hi, bg);
     }
     if let Some(reason) = &column.refused {
-        let cut: String = clip(reason, TEXT_W, buf.widths());
-        buf.print(x + 2, COLUMNS_Y + 23, &cut, c(UiColor::HpLow), bg);
+        print_clipped(
+            buf,
+            (x + 2, COLUMNS_Y + 23),
+            TEXT_W,
+            reason,
+            c(UiColor::HpLow),
+        );
     }
 }
 
-/// The question box, centred: the question widget's box (the engine's
-/// `ask::glyph`) with the cost on a line of its own between the question
+/// The question box, centred: the battle's box sized to its text
+/// ([`text_box`]) with the cost on a line of its own between the question
 /// and its keys.
 fn paint_question(ctx: &Ctx, question: &QuestionView, buf: &mut GlyphBuffer) {
     let c = |u| ctx.palette.get(u);
-    let bg = c(UiColor::PanelBg);
-    let keys = question
-        .ask
-        .keys
-        .as_ref()
-        .map_or_default(shuyi_ui::text::StyledText::plain);
+    let keys = question.ask.keys.as_ref().map_or_default(StyledText::plain);
     let lines = [
         (question.ask.text.as_str(), UiColor::Text),
         (question.cost.as_str(), UiColor::Text),
         (keys.as_str(), UiColor::TextDim),
-    ];
-    let widest = lines.iter().map(|(l, _)| buf.text_cells(l)).max();
-    let w = widest.unwrap_or(0) + 4;
-    let h = i32::try_from(lines.len()).unwrap_or(0) + 4;
-    let (bw, bh) = (i32::from(buf.width()), i32::from(buf.height()));
-    let rect = Rect::new((bw - w) / 2, (bh - h) / 2, w, h);
-    buf.fill_rect(rect, Cell::new(' ', c(UiColor::Text), bg));
-    buf.draw_box(rect, BoxStyle::Double, c(UiColor::PanelBorderFocus), bg);
-    for (y, (line, color)) in (rect.y + 2..).zip(lines) {
-        buf.print(rect.x + 2, y, line, c(color), bg);
-    }
+    ]
+    .map(|(line, color)| (StyledText::from(line), color));
+    let (_, h) = text_box::dialog_size("", &lines, buf.widths());
+    let area = Rect::new(0, 0, i32::from(buf.width()), i32::from(buf.height()));
+    let look = PanelLook::new(BoxStyle::Double, c(UiColor::Text), c(UiColor::PanelBg))
+        .with_border(c(UiColor::PanelBorderFocus));
+    text_box::paint_text_box(ctx, buf, (area, (area.h - h) / 2), "", &lines, &look);
 }
 
 #[cfg(test)]
