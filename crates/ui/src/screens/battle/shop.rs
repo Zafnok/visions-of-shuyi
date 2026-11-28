@@ -40,7 +40,7 @@ use super::glyph::shop as glyph;
 use super::info::{bonus_text, range_text};
 use super::items::effect_text;
 use super::view::{SellConfirmView, ShopLineView, ShopScreenView};
-use crate::audio::{AUDIO, AudioQueue, MenuSound};
+use crate::audio::{AudioQueue, MenuSound};
 use crate::glyph_buffer::GlyphBuffer;
 use crate::input::Action;
 use crate::screen::{Ctx, FrameInput, Screen, Shuyi, Transition};
@@ -391,15 +391,23 @@ impl ShopScreen {
             .collect()
     }
 
+    /// [`handle`](Self::handle), its sounds dropped.
+    #[cfg(test)]
+    pub fn step(&mut self, action: Action) -> ShopEffect {
+        self.handle(action, &mut crate::audio::unheard())
+    }
+
     /// Handles one action: up and down move the highlight (wrapping), left
     /// and right the tab, Confirm chooses the line, Cancel closes. While a
-    /// sale is asked about, up and down set how many to sell instead.
-    pub fn step(&mut self, action: Action) -> ShopEffect {
+    /// sale is asked about, up and down set how many to sell instead. The
+    /// special sale's question plays its own move sound on `audio`; the
+    /// rest are the screen's to play, from the effect.
+    pub fn handle(&mut self, action: Action, audio: &mut AudioQueue) -> ShopEffect {
         if let Some(sale) = self.selling {
             return self.step_sell(sale, action);
         }
         if self.special.is_some() {
-            return self.step_special(action);
+            return self.step_special(action, audio);
         }
         match action {
             Action::Cancel => ShopEffect::Close,
@@ -487,25 +495,19 @@ impl ShopScreen {
     }
 
     /// The question before selling a special weapon: the cursor's keys
-    /// move between No and Yes, Yes sells it, No and Cancel go back to the
-    /// list. Its move sound is the screen's ([`ShopEffect::Moved`]).
-    fn step_special(&mut self, action: Action) -> ShopEffect {
+    /// move between No and Yes, with the move sound on `audio`, Yes sells
+    /// it, No and Cancel go back to the list.
+    fn step_special(&mut self, action: Action, audio: &mut AudioQueue) -> ShopEffect {
         let Some((line, ask)) = self.special.as_mut() else {
             return ShopEffect::None;
         };
-        let (line, before) = (*line, ask.focus());
-        let answer = ask.handle(action, &mut AudioQueue::new(AUDIO));
-        if answer.is_none() {
-            let moved = self.special.as_ref().and_then(|(_, a)| a.focus()) != before;
-            return if moved {
-                ShopEffect::Moved
-            } else {
-                ShopEffect::None
-            };
-        }
+        let line = *line;
+        let Some(answer) = ask.handle(action, audio) else {
+            return ShopEffect::None;
+        };
         self.special = None;
         match (answer, self.offers().into_iter().nth(line)) {
-            (Some(true), Some(offer)) => self.sell(&offer, 1),
+            (true, Some(offer)) => self.sell(&offer, 1),
             _ => ShopEffect::Back,
         }
     }
@@ -749,7 +751,7 @@ impl Screen<Shuyi> for ShopScreen {
     /// back to the battle with the [`ShopVisit`].
     fn update(&mut self, ctx: &mut Ctx, input: &FrameInput) -> Transition {
         for &action in &input.actions {
-            match self.step(action) {
+            match self.handle(action, &mut ctx.audio) {
                 ShopEffect::None => {}
                 ShopEffect::Moved => ctx.audio.menu(MenuSound::Move),
                 ShopEffect::Chosen | ShopEffect::Asked => ctx.audio.menu(MenuSound::Select),

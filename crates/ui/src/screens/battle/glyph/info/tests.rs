@@ -118,6 +118,20 @@ fn the_portrait_fills_its_frame() {
     }
 }
 
+/// Ticket 1185: the placeholder is centred by cells, not bytes: `Éclair`
+/// is six cells and seven bytes, so it starts six cells in, not five.
+#[test]
+fn the_placeholder_is_centred_by_cells() {
+    let buf = painted(|v| {
+        v.face = None;
+        v.portrait = "Éclair".into();
+    });
+    let mid = PORTRAIT.y + PORTRAIT.h / 2;
+    let row = text(&buf, PORTRAIT.x, mid, PORTRAIT.w);
+    assert_eq!(row.chars().position(|c| c == 'É'), Some(6), "{row:?}");
+    assert_eq!(row.trim_matches(|c| c != 'É' && c != 'r'), "Éclair");
+}
+
 #[test]
 fn a_unit_without_a_face_keeps_the_placeholder() {
     let label_row = |buf: &GlyphBuffer| {

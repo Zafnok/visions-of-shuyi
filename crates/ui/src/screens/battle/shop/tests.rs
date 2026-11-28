@@ -653,12 +653,24 @@ fn only_yes_sells_a_special_weapon() {
     }
     // To Yes and back to No.
     let mut shop = base.clone();
-    assert_eq!(shop.step(Action::CursorRight), ShopEffect::Moved);
-    assert_eq!(shop.step(Action::CursorLeft), ShopEffect::Moved);
+    // Ticket 1185: the question plays its own move sound, on the queue
+    // it is given; the effect asks the screen for none.
+    let mut audio = crate::audio::AudioQueue::new(crate::audio::AUDIO);
+    assert_eq!(
+        shop.handle(Action::CursorRight, &mut audio),
+        ShopEffect::None
+    );
+    let cues: Vec<_> = audio
+        .take()
+        .iter()
+        .filter_map(|r| r.cue().map(str::to_owned))
+        .collect();
+    assert_eq!(cues, ["menu_move"]);
+    assert_eq!(shop.step(Action::CursorLeft), ShopEffect::None);
     assert_eq!(shop.step(Action::Confirm), ShopEffect::Back);
     // Yes sells it, for half its price.
     let mut shop = base;
-    assert_eq!(shop.step(Action::CursorRight), ShopEffect::Moved);
+    assert_eq!(shop.step(Action::CursorRight), ShopEffect::None);
     assert_eq!(shop.step(Action::Confirm), ShopEffect::Chosen);
     assert_eq!(shop.visit().txns.len(), 1);
     assert_eq!(shop.gold(), 1500);

@@ -1,6 +1,6 @@
 //! Which menu sound a key plays on the battle screen (ticket 0425,
 //! `docs/design/audio.md`). The move loop's menus are plain data stepped by
-//! [`mode::step`](super::mode::step), so the sound is read off what a step
+//! [`mode::step_with`](super::mode::step_with), so the sound is read off what a step
 //! changed: nothing changed, nothing plays.
 
 use core::cmp::Ordering;
@@ -60,8 +60,8 @@ fn depth(mode: &Mode) -> u8 {
         Mode::ActionMenu { .. }
         | Mode::UnitList { .. }
         | Mode::Objective
-        | Mode::RestartPrompt
-        | Mode::SuspendPrompt => 2,
+        | Mode::RestartPrompt(_)
+        | Mode::SuspendPrompt(_) => 2,
 
         Mode::List { .. } | Mode::TalkTarget(_) => 3,
         Mode::Targeting(_) | Mode::CastTarget(_) | Mode::SkillTarget(_) | Mode::ItemTarget(_) => 4,
@@ -80,7 +80,6 @@ mod tests {
         unit: UnitId(1),
         back: None,
     };
-    const PROMPT: Mode = Mode::EndTurnPrompt { ready: 2 };
 
     fn sound(action: Action, before: &Mode, after: &Mode, effect: &Effect) -> Option<MenuSound> {
         step_sound(action, before, after, effect)
@@ -103,10 +102,18 @@ mod tests {
     fn confirm_and_cancel_sound_as_themselves() {
         let at = Effect::Cursor(Pos::new(1, 1));
         // Confirm leaving the unit list for the map, or showing a threat.
-        assert_eq!(sound(Action::Confirm, &PROMPT, &IDLE, &at), Some(Select));
+        assert_eq!(
+            sound(Action::Confirm, &Mode::end_turn_prompt(2), &IDLE, &at),
+            Some(Select)
+        );
         assert_eq!(sound(Action::Confirm, &IDLE, &IDLE, &at), Some(Select));
         assert_eq!(
-            sound(Action::Cancel, &PROMPT, &IDLE, &Effect::None),
+            sound(
+                Action::Cancel,
+                &Mode::end_turn_prompt(2),
+                &IDLE,
+                &Effect::None
+            ),
             Some(Cancel)
         );
         // Hiding a threat area.
@@ -117,7 +124,12 @@ mod tests {
     fn opening_sounds_as_select() {
         // Cancel opening the map menu.
         assert_eq!(
-            sound(Action::Cancel, &IDLE, &PROMPT, &Effect::None),
+            sound(
+                Action::Cancel,
+                &IDLE,
+                &Mode::end_turn_prompt(2),
+                &Effect::None
+            ),
             Some(Select)
         );
         assert_eq!(
@@ -149,9 +161,17 @@ mod tests {
             Some(Move)
         );
         let end = Effect::Apply(Command::EndPhase);
-        assert_eq!(sound(Action::EndTurn, &PROMPT, &IDLE, &end), Some(Select));
         assert_eq!(
-            sound(Action::EndTurn, &IDLE, &PROMPT, &Effect::None),
+            sound(Action::EndTurn, &Mode::end_turn_prompt(2), &IDLE, &end),
+            Some(Select)
+        );
+        assert_eq!(
+            sound(
+                Action::EndTurn,
+                &IDLE,
+                &Mode::end_turn_prompt(2),
+                &Effect::None
+            ),
             Some(Select)
         );
     }
@@ -164,7 +184,7 @@ mod tests {
             unit: UnitId(1),
             back: Some(Box::new(back)),
         };
-        assert_eq!(depth(&over(PROMPT)), 2);
+        assert_eq!(depth(&over(Mode::end_turn_prompt(2))), 2);
         assert_eq!(depth(&over(Mode::Objective)), 3);
         let info = over(Mode::Objective);
         assert_eq!(

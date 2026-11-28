@@ -853,6 +853,31 @@ fn the_end_box_waits_for_a_press_after_the_last_lesson() {
     assert!(s.lessons_end_shown(&c));
 }
 
+/// Ticket 1185: the box at the end of the lessons is a question with no
+/// cancel answer: up from the first answer goes to the last, down from the
+/// last back to the first, left and right do nothing, and Cancel answers
+/// nothing.
+#[test]
+fn the_end_box_wraps_and_cancel_answers_nothing() {
+    let mut c = lessoned();
+    c.game.campaign_tutorial = Some(TutorialLevel::Full);
+    let mut s = quick();
+    step(&mut s, &mut c, &[]);
+    step(&mut s, &mut c, &CURSORS);
+    step(&mut s, &mut c, &[]);
+    step(&mut s, &mut c, &[Action::ZoomMap]);
+    let focus = |s: &BattleScreen, c: &Ctx| s.view(c).lessons_end.map(|e| e.focus);
+    assert_eq!(focus(&s, &c), Some(0));
+    step(&mut s, &mut c, &[Action::CursorUp]);
+    assert_eq!(focus(&s, &c), Some(2), "first to last");
+    step(&mut s, &mut c, &[Action::CursorDown]);
+    assert_eq!(focus(&s, &c), Some(0), "last to first");
+    step(&mut s, &mut c, &[Action::CursorRight, Action::CursorLeft]);
+    assert_eq!(focus(&s, &c), Some(0), "left and right step nothing");
+    step(&mut s, &mut c, &[Action::Cancel]);
+    assert_eq!(focus(&s, &c), Some(0), "still asking");
+}
+
 /// Ticket 1304 (Nick: backing out should count "same as attack"): the
 /// forecast closing ticks one item, backed out of or attacked from.
 #[test]
