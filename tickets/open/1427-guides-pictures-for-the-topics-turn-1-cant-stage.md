@@ -1,5 +1,5 @@
 ---
-id: "1426"
+id: "1427"
 title: "Guides' pictures for the topics turn 1 can't stage"
 type: feature
 milestone: M3 Battle UI
@@ -11,7 +11,7 @@ nick_input: none
 completed:
 ---
 
-# 1426 — Guides' pictures for the topics turn 1 can't stage
+# 1427 — Guides' pictures for the topics turn 1 can't stage
 
 ## Context
 

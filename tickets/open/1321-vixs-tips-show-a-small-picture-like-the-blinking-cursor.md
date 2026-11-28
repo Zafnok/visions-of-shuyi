@@ -63,7 +63,7 @@ to judge in play goes on 1064's checklist.
   battle that is playing: start the picture when the box opens and drop
   it when it closes.
 - No new data: a tip or lesson shows its Guides picture (0469's
-  `guide_pictures.ron`, by its id); the topics 1426 stages get theirs
+  `guide_pictures.ron`, by its id); the topics 1427 stages get theirs
   when it lands.
 - The glyph and sprite skins of the tip box draw it; the box makes room
   for it without moving the text Nick already reviewed beyond a reflow.

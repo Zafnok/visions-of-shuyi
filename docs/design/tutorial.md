@@ -434,7 +434,7 @@ So:
 - 0469 stages 15 topics in Chapter 1's opening. Rewind, Swapping
   weapons, Spells that change tiles, Magic, Low HP, Level up!, Weapon
   kinds and the two export tips need a battle staged for them: ticket
-  1426. Until
+  1427. Until
   then they show their text alone.
 - In the glyph look the map has one zoom, so *Zooming the map*'s loop
   shows nothing changing there. The zoom lesson itself waits for
@@ -510,7 +510,7 @@ How the split works (0475):
 - **0456** checklist lessons (the box, ticking, the turn waits).
 - **0457** the lessons themselves.
 - **0458** the new tips and the *Guides* list.
-- **0469** a picture of each topic in Guides (1426 the rest; 1321 in
+- **0469** a picture of each topic in Guides (1427 the rest; 1321 in
   Vix's box).
 - **0731** the guide's name and lines.
 - **0465** the guide's box at the end of the lessons.

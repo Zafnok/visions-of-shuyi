@@ -73,7 +73,7 @@ time; pictures for every lesson and tip; Guides showing them.
 ## Acceptance criteria
 
 - [x] Nick picked; recorded in `tutorial.md`.
-- [ ] Every topic has its picture; Guides shows it. (15 of 24: the other 9 need a staged battle, ticket 1426; Guides shows each one that has.)
+- [ ] Every topic has its picture; Guides shows it. (15 of 24: the other 9 need a staged battle, ticket 1427; Guides shows each one that has.)
 - [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
@@ -114,12 +114,12 @@ topic*, with each topic's loop as *Claude's starting rules*.
 - Every topic has a picture **except** 9 that Chapter 1's turn 1 can't
   show: Rewind, Swapping weapons, Spells that change tiles, Magic, Low
   HP, Level up!, Weapon kinds, and the two export tips (not in a battle). They
-  need a staged battle: **follow-up 1426**. The acceptance box "every
+  need a staged battle: **follow-up 1427**. The acceptance box "every
   topic has its picture" is not met for those 9.
 - The `Show` step wasn't planned: an attack's forecast is in the side
   panel and its fight full-screen, so a fixed crop couldn't follow it.
 
-**Follow-up tickets:** 1426 (the 9 topics).
+**Follow-up tickets:** 1427 (the 9 topics).
 
 ### For the Act 1 playtest (1064)
 
