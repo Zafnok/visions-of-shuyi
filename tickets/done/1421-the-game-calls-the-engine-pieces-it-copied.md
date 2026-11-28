@@ -5,10 +5,10 @@ type: infra
 milestone: "Engine: carve"
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: in-progress
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-11-28
 ---
 
 # 1421 — The game calls the engine pieces it copied
@@ -100,16 +100,16 @@ change, so it is under **Out**.
 
 ## Acceptance criteria
 
-- [ ] `grep -rn "fn cells(text" crates/ui/src/screens` finds nothing
+- [x] `grep -rn "fn cells(text" crates/ui/src/screens` finds nothing
       except `screens/playdate.rs`, if kept.
-- [ ] `stock_window_start`, `wav_bytes`, `paint_frame_sized`'s hand
+- [x] `stock_window_start`, `wav_bytes`, `paint_frame_sized`'s hand
       box, `end_focus` and the battle's `QuestionView` are gone.
-- [ ] The battle prompts behave as before: the existing battle tests
+- [x] The battle prompts behave as before: the existing battle tests
       and snapshots pass, and changed snapshots are explained in the PR.
-- [ ] `cargo shuyi sfx --check` passes.
-- [ ] The replay and determinism tests pass unchanged (skirmish and
+- [x] `cargo shuyi sfx --check` passes.
+- [x] The replay and determinism tests pass unchanged (skirmish and
       level-up draws).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -119,4 +119,65 @@ change, so it is under **Out**.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket.)*
+Done, one commit per piece:
+
+- **`Ask`**: the end-turn, restart and suspend prompts each get an
+  `Ask::yes_no` from `Mode::ask`. `step_prompt` answers them, and
+  `EndTurn` again still ends the turn. `DialogView::Question` carries
+  the `AskView`, so the battle's `QuestionView` is gone. Both skins
+  paint its text and key line where they painted the old view, so the
+  box sits over the map as before. `map_menu::end_turn_question` had no
+  callers left and is gone; its plural test now reads the text key.
+  The rewind list's `confirming` is an `Option<Ask<bool>>`. The lessons'
+  end box keeps an `Ask<EndAnswer>` (`EndAnswer::ask`) in place of
+  `end_focus`, and `LessonsEndView` reads its answers and focus from
+  the `Ask`'s view. Left and Right are kept from it: `Ask` moves on
+  them, the old box didn't, and `ch01_lessons` checks that it doesn't.
+  `class_change`'s `QuestionView` stays: it already wraps an `AskView`
+  and adds the cost line.
+- **`GlyphBuffer::text_cells`** replaces the copies in battle info,
+  shop, lead select, save, save import and class change (`width`).
+  `screens/playdate.rs`'s `cells` stays: most of its callers measure
+  with `ctx.widths()` and have no buffer at hand.
+- **`window_by_heights`** replaces `stock_window_start`. A fresh cursor
+  with `KeepInView` makes the same window: the engine's "no empty room
+  at the bottom" step can't move the start, because the copy already
+  took the first start that fits. Its unit test went with it; the engine
+  tests the rule.
+- **`pcm16_wav`** replaces `sfx::wav_bytes`. The ticket's `cargo shuyi
+  sfx --check` is the engine's `sfx` now; the game's check is `cargo
+  xtask sfx --check`, and it passes: the bytes match the committed WAVs.
+- **Dice**: the skirmish's three picks are `index`/`pick`, and
+  `level_up`'s safety net is `weighted_index`. These make the same draws:
+  `SimRng::roll_below(0)` draws nothing, and `pick` on an empty list
+  draws nothing either. An empty pool used to panic; now it ends the
+  spawning.
+- **`panel`** replaces the tips' fill, box and title. A title too long
+  for its box is now cut with `…`.
+- **`pool::run`** plays `bot-wins`' lines on `pool::cores()` threads.
+  Their order and the first error are as before.
+- **`area_tiles`** is `threat::strike_area_from(.., &[(1, radius)])`
+  copied without its centre. The engine always adds the stop tile, and
+  a `TileSet` has no remove. 1180 is done, but no adapter of its is
+  next to this, so only `area_tiles` changed.
+- **Not done: `content::font::text_width`.** The widths it needs are not
+  at hand. `CellWidths` holds an `Rc`, so it can't be a static in this
+  `no_std` crate, and a thin call would copy the wide set on every one
+  of its 53 calls. The ticket made this item depend on the widths being
+  at hand.
+
+Ticket 1215 has a dated line: `paint_sell`, which engine#3205 copies,
+now uses `text_cells`, and the engine ticket still covers it.
+
+No snapshot changed.
+
+Friction: estimate 80 added, measured 181 (2.3×), accepted: the ticket
+removes 246 lines (net −65). The added lines are the prompts' answers
+matched to their effects, the deaf left and right, `area_tiles`' copy
+and rustfmt's rewrapping. There is a row in `docs/engine/friction.md`.
+PR size: estimate about 600, measured 582.
+
+### For the Act 1 playtest (1064)
+
+Nothing for the playtest: nothing the player sees or plays changes, and
+the tests and snapshots show it.
