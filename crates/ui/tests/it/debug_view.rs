@@ -7,17 +7,13 @@ use shuyi_platform::prelude::grid::GRID;
 use shuyi_ui::debug::gizmo::{DebugView, GizmoRole};
 use shuyi_ui::frame::{GizmoItem, GizmoShape};
 use trpg_ui::harness::Harness;
-use trpg_ui::input::RIGHT_HANDED;
 use trpg_ui::screens::battle::layout::MAP_VIEW;
 
 /// The Quick Battle from the title, its banner closed and the cursor moved
 /// a tile, with the `grid` channel on or off and, once there, the debug
 /// tools on or off (Quick Battle is one of them).
-fn quick_battle(channel: bool, tools: bool) -> Harness {
-    let mut h = Harness::with_layout(RIGHT_HANDED);
-    // Quick Battle, then Preparations: Left wraps to `Fight!`; the banner.
-    h.keys("Down f Left f f").keys("f");
-    assert_eq!(h.screens(), ["title", "game_flow", "battle"]);
+fn grid_battle(channel: bool, tools: bool) -> Harness {
+    let mut h = Harness::quick_battle();
     h.ctx_mut().debug_tools = tools;
     h.ctx_mut().debug_view = DebugView::default();
     h.ctx_mut().debug_view.set(GRID.id(), channel);
@@ -38,7 +34,7 @@ fn state_hash(h: &Harness) -> shuyi_core::StateHash {
 
 #[test]
 fn the_grid_channel_outlines_the_cells_the_cursor_and_each_unit() {
-    let h = quick_battle(true, true);
+    let h = grid_battle(true, true);
     assert!(h.ctx().debug_view.offered().contains(&GRID));
     let scene = h.map_scene().unwrap_or_else(|| panic!("no map"));
     let grid = h.ctx().game.map_skin.grid(&scene, MAP_VIEW);
@@ -66,7 +62,7 @@ fn the_grid_channel_outlines_the_cells_the_cursor_and_each_unit() {
 
 #[test]
 fn with_the_channel_off_nothing_is_drawn_and_the_state_is_the_same() {
-    let (on, off) = (quick_battle(true, true), quick_battle(false, true));
+    let (on, off) = (grid_battle(true, true), grid_battle(false, true));
     assert_ne!(gizmos(&on), []);
     assert_eq!(gizmos(&off), []);
     // Still offered, so the debug menu's "Debug view" lists it.
@@ -76,7 +72,7 @@ fn with_the_channel_off_nothing_is_drawn_and_the_state_is_the_same() {
 
 #[test]
 fn with_the_debug_tools_off_nothing_is_built() {
-    let h = quick_battle(true, false);
+    let h = grid_battle(true, false);
     assert_eq!(gizmos(&h), []);
     assert_eq!(h.ctx().debug_view.offered(), []);
 }

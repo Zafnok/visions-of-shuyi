@@ -527,9 +527,7 @@ fn a_suspend_save_of_an_unknown_chapter_cant_be_continued() {
 #[test]
 fn the_quick_battle_suspends_too() {
     let mut h = first_launch(false);
-    // Through Preparations (Left wraps to `Fight!`).
-    h.keys("Down f Left f");
-    assert_eq!(h.screens(), ["title", "game_flow", "battle"]);
+    h.to_quick_battle();
     close_banner(&mut h);
     let archer = battle(&h).unit(UnitId(3)).map(|u| u.pos);
     wait_at(

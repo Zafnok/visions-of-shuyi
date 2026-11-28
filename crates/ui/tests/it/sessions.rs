@@ -44,7 +44,9 @@ fn record_quick_battle() -> SessionRecord {
     // right-handed layout.
     h.keys("z f");
     // Quick Battle, then Preparations: Left wraps to `Fight!`; Confirm
-    // closes the objective's banner, Confirm the turn's.
+    // closes the objective's banner, Confirm the turn's. The engine's
+    // recording Harness (`Core`) has none of this game's methods
+    // (`Harness::to_quick_battle`), so it keeps the keys (ticket 1289).
     h.keys("Down f Left f f f");
     assert_eq!(h.screens(), ["title", "game_flow", "battle"]);
     // The debug menu, "Save session" (above the engine's debug view, its

@@ -36,14 +36,3 @@ pub struct GuidesView {
     /// a lesson's checklist follows its text after an empty line.
     pub lines: Vec<String>,
 }
-
-#[cfg(test)]
-impl GuidesView {
-    /// Every line of text the list shows, for tests.
-    pub fn texts(&self) -> Vec<String> {
-        let mut texts = vec![self.title.clone(), self.heading.clone()];
-        texts.extend(self.topics.iter().cloned());
-        texts.extend(self.lines.iter().cloned());
-        texts
-    }
-}
