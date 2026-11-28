@@ -5,10 +5,10 @@ type: infra
 milestone: Later
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: ["1237"]
 nick_input: none
-completed:
+completed: 2026-11-28
 ---
 
 # 1289 — Tests reach a battle through one Harness call and read its text from the view
@@ -129,19 +129,19 @@ converts what remains.
 
 ## Acceptance criteria
 
-- [ ] `grep -rn "Down f Left f" crates/ui/src crates/ui/tests` finds
+- [x] `grep -rn "Down f Left f" crates/ui/src crates/ui/tests` finds
       only `to_quick_battle` in `harness.rs`, `profiles.rs`'s profile
       menu, and any timed step table kept with a comment (step 4).
-- [ ] `grep -rnE "^fn quick_battle\(" crates/ui/tests` finds nothing.
-- [ ] A Harness unit test shows that `dismiss_battle_start` reaches
+- [x] `grep -rnE "^fn quick_battle\(" crates/ui/tests` finds nothing.
+- [x] A Harness unit test shows that `dismiss_battle_start` reaches
       `Mode::Idle` with the cursor on the lord, both from the objective
       page and from the `PLAYER PHASE` banner. Another shows that it
       panics with no battle on the stack.
-- [ ] `tests/it/battle.rs` and `language.rs` define no local `shows`, or
+- [x] `tests/it/battle.rs` and `language.rs` define no local `shows`, or
       every remaining call has a comment saying why it reads cells.
-- [ ] The same tests pass and none is removed
+- [x] The same tests pass and none is removed
       (`cargo test --no-fail-fast`).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -152,5 +152,47 @@ converts what remains.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+- `BattleScreen::takes_map_input` (browsing, nothing queued, no
+  playback or EXP page, no tip or lesson box) and the Harness's
+  `to_quick_battle`, `dismiss_battle_start`, `quick_battle`,
+  `battle_view` and `battle_shows`. The battle view's `texts`/`shows`
+  (and the sub-views' and `widgets::menu::english`) build under the
+  `harness` feature too. Deviation from step 2: the `texts` blocks moved
+  into one module, `screens/battle/view/texts.rs`, listed as test
+  support in `shuyi.ron`'s `check_text`, because `check-text` skips only
+  `#[cfg(test)]` code and read the widened blocks as screens reading
+  data names. `BattleView::texts` now also lists a tip's
+  instruction lines (`how`), which it had left out.
+- Every Quick Battle key script in `crates/ui` goes through the methods;
+  1237's `support::quick_battle` and the local copies in `battle.rs`,
+  `language.rs`, `threat.rs` and `controller.rs` are gone. Helpers that
+  set something up first kept their setup and were renamed so none is
+  a `fn quick_battle(` any more (`skinned_battle`, `grid_battle`,
+  `quick_battle_with`, `quiet_quick_battle`, `test_language_battle`).
+- In `battle.rs`, `language.rs`, `controller.rs` and `split_keys.rs` the
+  asserts on battle text read `h.battle_shows`; `split_keys.rs`'s local
+  `shows` is deleted. A few asserts read the view's parts directly: the
+  menu header (sword and uses), the spell list's `+1 use` suffix and the
+  forecast's two names, which the frame drew on one row. `threat.rs` had
+  no cell text asserts.
+
+Deviations:
+
+- `battle_shows` panics when another screen (a scene, the rewind list)
+  is over the battle, instead of answering from a view that isn't on
+  screen; that caught six asserts that would have passed for nothing.
+  Those, the title's help in `controller.rs` and the test language's
+  short weapon name (the skin picks it for the width it draws) keep
+  reading cells, each with a comment.
+- `sessions.rs` keeps its keys with a comment: it drives the engine's
+  recording Harness (`Core`), which has none of this game's methods.
+  `map_skin.rs`'s timed `SCRIPT` keeps its first steps for the same
+  reason the ticket allowed. `profiles.rs` is the profile menu, as the
+  ticket said.
+- The Playdate unit-test helper keeps its 3 s wait after
+  `to_quick_battle` (its snapshot is of that moment). The two tip tests
+  in `controller.rs` and `battle.rs` that check the start tip waits for
+  the start panels still press through them by hand, since
+  `dismiss_battle_start` closes a tip too.
+
+Nothing for the playtest: tests only, nothing a player sees changes.

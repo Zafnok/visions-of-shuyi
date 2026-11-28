@@ -74,7 +74,8 @@
         // platform shell, so none that this check scans (it names no file
         // here).
         platform_file: "shuyi-app's src/keys.rs (Shuyi Engine)",
-        test_support: ["crates/ui/src/harness.rs"],
+        // The battle views' text for tests (`battle_shows`, ticket 1289).
+        test_support: ["crates/ui/src/harness.rs", "crates/ui/src/screens/battle/view/texts.rs"],
         // The layout picker and its skin may draw a keyboard. Since ticket
         // 1112 both are the engine's and the game's `layout_picker.rs`
         // names no key; these keep the game's own picture, should it draw
@@ -96,7 +97,8 @@
         // The debug screens (developers', English only) and the snapshots'
         // text form.
         skip: ["crates/ui/src/debug.rs", "crates/ui/src/debug/", "crates/ui/src/snapshot.rs"],
-        test_support: ["crates/ui/src/harness.rs"],
+        // The battle views' text for tests (`battle_shows`, ticket 1289).
+        test_support: ["crates/ui/src/harness.rs", "crates/ui/src/screens/battle/view/texts.rs"],
         hint: "put the text in assets/lang/en/ui.ron and ask for it with `ctx.text(\"screen.thing\")`",
         name_hint: "show the name through `ctx.words()` (crates/ui/src/words.rs), or mark a view's own field with `// check-text: not a data name`",
     ),

@@ -305,11 +305,6 @@ pub fn shown_limit(state: &BattleState) -> Option<Turn> {
     }
 }
 
-/// The end-turn question for `ready` units still ready.
-pub fn end_turn_question(words: Words<'_>, ready: usize) -> String {
-    words.text_with("battle.end_turn_question", &[("ready", &ready)])
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -323,7 +318,7 @@ mod tests {
     /// English as before for 0, 1, 2 and 5 units ready.
     #[test]
     fn the_end_turn_question_reads_as_before_for_each_count() {
-        let ask = |n| end_turn_question(Words::ENGLISH, n);
+        let ask = |n: usize| Words::ENGLISH.text_with("battle.end_turn_question", &[("ready", &n)]);
         assert_eq!(ask(0), "End turn with 0 units ready?");
         assert_eq!(ask(1), "End turn with 1 unit ready?");
         assert_eq!(ask(2), "End turn with 2 units ready?");
@@ -571,18 +566,6 @@ mod tests {
                 turn_text(&s, Words::ENGLISH)
             ),
             ("Survive 5 turns".into(), "Turn 1/5".into())
-        );
-    }
-
-    #[test]
-    fn the_question_counts_units() {
-        assert_eq!(
-            end_turn_question(Words::ENGLISH, 1),
-            "End turn with 1 unit ready?"
-        );
-        assert_eq!(
-            end_turn_question(Words::ENGLISH, 3),
-            "End turn with 3 units ready?"
         );
     }
 

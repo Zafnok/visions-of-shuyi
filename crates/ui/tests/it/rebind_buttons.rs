@@ -203,8 +203,7 @@ fn a_rebound_button_plays_a_battle() {
     // keyboard.
     h.pad("DpadUp RightStickPress DpadLeft RightStickPress RightStickPress RightStickPress");
     assert_eq!(h.screens(), ["title", "game_flow", "battle"]);
-    let mut keys = Harness::with_layout(RIGHT_HANDED);
-    keys.keys("Down f Left f f f");
+    let mut keys = Harness::quick_battle();
     assert_eq!(h.cursor_tile(), keys.cursor_tile());
     // Pick the unit under the cursor and move it one tile.
     h.pad("RightStickPress DpadRight RightStickPress");

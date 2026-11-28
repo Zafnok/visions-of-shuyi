@@ -86,6 +86,10 @@ impl<V> Skins<V> {
 
 pub(crate) use shuyi_ui::screens::{centre_x, print_centred};
 
+/// The text key of the line under a yes/no question naming its keys
+/// (`{Confirm} yes / {Cancel} no`), for [`Ask::yes_no`](crate::widgets::Ask::yes_no).
+pub const YES_NO: &str = "ask.yes_no";
+
 // engine-friction: engine#2291, moves (game 1410 deletes it)
 /// The start of `text` that fits in `w` cells as `widths` measure them,
 /// cut with no mark (the engine's `cut` ends with `…`): a wide character

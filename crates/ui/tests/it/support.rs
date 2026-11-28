@@ -10,15 +10,6 @@ pub fn title() -> Harness {
     Harness::with_layout(RIGHT_HANDED)
 }
 
-/// The debug Quick Battle from the title: Quick Battle, then
-/// Preparations (Left wraps to `Fight!`), then the phase banner.
-pub fn quick_battle() -> Harness {
-    let mut h = title();
-    h.keys("Down f Left f f f");
-    assert_eq!(h.screens(), ["title", "game_flow", "battle"]);
-    h
-}
-
 /// Plays through the chapter title card and the scenes before or after
 /// a battle.
 pub fn skip_scenes(h: &mut Harness) {

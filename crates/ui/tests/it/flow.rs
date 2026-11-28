@@ -616,9 +616,7 @@ fn the_phase_banner_waits_for_the_battle_notes() {
 #[test]
 fn no_notes_box_for_a_battle_without_notes() {
     let mut h = title();
-    // Quick Battle, then Preparations: Left wraps to `Fight!`.
-    h.keys("Down f Left f");
-    assert_eq!(h.screens(), ["title", "game_flow", "battle"]);
+    h.to_quick_battle();
     assert_eq!(battle(&h).battle_notes(), []);
     assert!(!notes_open(&h));
     assert!(!shows(&h, "BATTLE NOTES"));

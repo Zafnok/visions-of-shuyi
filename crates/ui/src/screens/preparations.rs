@@ -58,8 +58,9 @@ use crate::audio::MenuSound;
 use crate::glyph_buffer::GlyphBuffer;
 use crate::input::Action;
 use crate::screen::{Ctx, FrameInput, Screen, ScreenResult, Shuyi, Transition};
-use crate::widgets::{Ask, ListCursor, wrap_step};
+use crate::widgets::{Ask, ListCursor};
 use crate::words::Words;
+use shuyi_ui::screens::options::stepped;
 
 /// Text key of the question Cancel asks on the tabs, when leaving is
 /// allowed. Like all the screen's text it is in `assets/lang/en/ui.ron`
@@ -215,9 +216,9 @@ pub struct PreparationsScreen {
     /// The chosen unit, among the army's ([`Preparations::units`]).
     unit: ListCursor,
     /// The chosen slot, among the unit's slots.
-    slot: usize,
+    slot: ListCursor,
     /// The row of the stock list beside the slots.
-    stock: usize,
+    stock: ListCursor,
     /// The row of the stock's consumables.
     spare: ListCursor,
     /// The row of the pack.
@@ -252,8 +253,8 @@ impl PreparationsScreen {
             tab: Tab::Loadouts,
             focus: Focus::Tabs,
             unit: ListCursor::new(0),
-            slot: 0,
-            stock: 0,
+            slot: ListCursor::new(0),
+            stock: ListCursor::new(0),
             spare: ListCursor::new(0),
             pack: ListCursor::new(0),
             shop_tab: 0,
@@ -325,7 +326,7 @@ impl PreparationsScreen {
 
     /// The chosen slot.
     fn gear_slot(&self) -> Option<GearSlot> {
-        self.slots().get(self.slot).copied()
+        self.slots().get(self.slot.focus()).copied()
     }
 
     /// The name of item `id`.
@@ -591,7 +592,7 @@ impl PreparationsScreen {
         let now: StatValue = self.prep.attack_speed(who, slot)?;
         let held_now = Self::in_hand(ctx, &self.prep.setup, unit, slot);
         let highlighted = (self.focus == Focus::Stock)
-            .then(|| self.stock_rows(ctx).into_iter().nth(self.stock))
+            .then(|| self.stock_rows(ctx).into_iter().nth(self.stock.focus()))
             .flatten();
         // The speed and weapon after the change (or now), and the speed
         // before it when there is a change and a weapon in hand before it.
@@ -645,7 +646,12 @@ impl PreparationsScreen {
     pub fn item_detail(&self, ctx: &Ctx) -> Option<String> {
         let id = match self.focus {
             Focus::Slots => Self::slot_item(self.unit()?, self.gear_slot()?)?.clone(),
-            Focus::Stock => match self.stock_rows(ctx).into_iter().nth(self.stock)?.from {
+            Focus::Stock => match self
+                .stock_rows(ctx)
+                .into_iter()
+                .nth(self.stock.focus())?
+                .from
+            {
                 Source::PutBack => return None,
                 Source::Stock(StockItem::Weapon(i)) => {
                     self.prep.setup.stock.weapons.get(i)?.def.clone()
@@ -718,14 +724,13 @@ impl PreparationsScreen {
         None
     }
 
-    /// Moves a list cursor from `i` in a list of `len`, with the move sound
+    /// Steps `cursor` over a list of `len`, wrapping, with the move sound
     /// if it moved.
-    fn moved(i: usize, len: usize, down: bool, ctx: &mut Ctx) -> usize {
-        let next = wrap_step(i, len, down);
-        if next != i {
+    fn moved(cursor: &mut ListCursor, len: usize, down: bool, ctx: &mut Ctx) {
+        cursor.set_len(len);
+        if cursor.step(down, true, |_| true) {
             ctx.audio.menu(MenuSound::Move);
         }
-        next
     }
 
     /// Steps `cursor` over a list of `len` rows shown `rows` at a time,
@@ -753,11 +758,11 @@ impl PreparationsScreen {
         self.message = None;
         let len = self.units().len();
         Self::step_list(&mut self.unit, len, forward, glyph::LIST_ROWS, ctx);
-        self.slot = self.slot.min(self.slots().len().saturating_sub(1));
+        self.slot.set_len(self.slots().len());
         if self.focus == Focus::Stock {
             match self.stock_rows(ctx).len() {
-                0 => (self.focus, self.stock) = (Focus::Slots, 0),
-                rows => self.stock = self.stock.min(rows - 1),
+                0 => (self.focus, self.stock) = (Focus::Slots, ListCursor::new(0)),
+                rows => self.stock.set_len(rows),
             }
         }
     }
@@ -771,13 +776,13 @@ impl PreparationsScreen {
     /// Confirm on the highlighted stock row: takes it (or empties the slot)
     /// and goes back to the slots; an item the unit can't use is refused.
     fn take(&mut self, ctx: &mut Ctx) {
-        let Some(row) = self.stock_rows(ctx).into_iter().nth(self.stock) else {
+        let Some(row) = self.stock_rows(ctx).into_iter().nth(self.stock.focus()) else {
             return;
         };
         if let Some(after) = self.after(&row) {
             self.prep = after;
             self.focus = Focus::Slots;
-            self.stock = 0;
+            self.stock = ListCursor::new(0);
             ctx.audio.menu(MenuSound::Select);
             return;
         }
@@ -872,9 +877,7 @@ impl PreparationsScreen {
         }
         match (self.focus, action) {
             (Focus::Tabs, CursorLeft | CursorRight) => {
-                let n = Tab::ALL.len();
-                let i = Tab::ALL.iter().position(|&t| t == self.tab).unwrap_or(0);
-                self.tab = Tab::ALL[wrap_step(i, n, action == CursorRight)];
+                self.tab = stepped(&Tab::ALL, self.tab, action == CursorRight, true);
                 ctx.audio.menu(MenuSound::Move);
             }
             (Focus::Tabs, Confirm) => return self.open_tab(ctx),
@@ -890,11 +893,11 @@ impl PreparationsScreen {
             (Focus::Units, CursorUp | CursorDown) => {
                 let len = self.units().len();
                 Self::step_list(&mut self.unit, len, down, glyph::LIST_ROWS, ctx);
-                self.slot = 0;
+                self.slot = ListCursor::new(0);
             }
             (Focus::Units, Confirm) => {
                 self.focus = Focus::Slots;
-                self.slot = 0;
+                self.slot = ListCursor::new(0);
                 ctx.audio.menu(MenuSound::Select);
             }
             (Focus::Units | Focus::Spare | Focus::Pack, Cancel) => self.back(Focus::Tabs, ctx),
@@ -903,7 +906,8 @@ impl PreparationsScreen {
             }
 
             (Focus::Slots, CursorUp | CursorDown) => {
-                self.slot = Self::moved(self.slot, self.slots().len(), down, ctx);
+                let len = self.slots().len();
+                Self::moved(&mut self.slot, len, down, ctx);
             }
             (Focus::Slots, Confirm) => {
                 if self.stock_rows(ctx).is_empty() {
@@ -911,7 +915,7 @@ impl PreparationsScreen {
                     ctx.audio.menu(MenuSound::Denied);
                 } else {
                     self.focus = Focus::Stock;
-                    self.stock = 0;
+                    self.stock = ListCursor::new(0);
                     ctx.audio.menu(MenuSound::Select);
                 }
             }
@@ -919,7 +923,7 @@ impl PreparationsScreen {
 
             (Focus::Stock, CursorUp | CursorDown) => {
                 let rows = self.stock_rows(ctx).len();
-                self.stock = Self::moved(self.stock, rows, down, ctx);
+                Self::moved(&mut self.stock, rows, down, ctx);
             }
             (Focus::Stock, Confirm) => self.take(ctx),
             (Focus::Stock, Cancel) => self.back(Focus::Slots, ctx),
@@ -1025,7 +1029,7 @@ impl PreparationsScreen {
         let slots = ListView {
             title: format!("{} · {class}", words.unit(unit)),
             rows: rows.collect(),
-            cursor: self.slot,
+            cursor: self.slot.focus(),
             first: 0,
             state: self.list_state(Focus::Slots, &[Focus::Stock]),
         };
@@ -1047,7 +1051,7 @@ impl PreparationsScreen {
         let stock = ListView {
             title: title.to_owned(),
             rows: rows.collect(),
-            cursor: self.stock,
+            cursor: self.stock.focus(),
             first: 0,
             state: self.list_state(Focus::Stock, &[]),
         };

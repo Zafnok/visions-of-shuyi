@@ -27,13 +27,16 @@ fn battle_with(mut h: Harness, skin: &str, keys: &str) -> Harness {
     h
 }
 
-/// [`battle_with`] the right-handed layout's keys.
-fn battle_in(h: Harness, skin: &str) -> Harness {
-    battle_with(h, skin, "Down f Left f f f")
+/// The Quick Battle under the skin `skin`, with the game `h` and the
+/// right-handed layout's keys.
+fn battle_in(mut h: Harness, skin: &str) -> Harness {
+    h.with_map_skin(skin);
+    h.to_quick_battle().dismiss_battle_start();
+    h
 }
 
 /// A new game's Quick Battle under the skin `skin`.
-fn quick_battle(skin: &str) -> Harness {
+fn skinned_battle(skin: &str) -> Harness {
     battle_in(Harness::with_layout(RIGHT_HANDED), skin)
 }
 
@@ -76,7 +79,7 @@ fn presses(key: &str, times: usize) -> String {
 
 #[test]
 fn the_default_key_switches_between_the_two_zooms() {
-    let mut h = quick_battle("sprite");
+    let mut h = skinned_battle("sprite");
     // A new player starts at 2×.
     assert_eq!(
         (saved_zoom(&h), skin_zoom(&h)),
@@ -117,7 +120,7 @@ fn the_cursors_tile_stays_in_view_at_every_corner_of_the_map() {
         ("Left", "Down", Pos::new(0, 7)),
     ];
     for (across, down, corner) in corners {
-        let mut h = quick_battle("sprite");
+        let mut h = skinned_battle("sprite");
         h.keys(&presses(across, 14)).keys(&presses(down, 8));
         assert_eq!(h.cursor_tile(), Some(corner));
         for zoom in [MapZoom::X1, MapZoom::X2, MapZoom::X1, MapZoom::X2] {
@@ -147,7 +150,7 @@ fn the_cursors_tile_stays_in_view_at_every_corner_of_the_map() {
 /// absence only: a menu or a prompt keeps the zoom as it is.
 #[test]
 fn it_works_with_a_unit_selected_and_not_in_a_menu() {
-    let mut h = quick_battle("sprite");
+    let mut h = skinned_battle("sprite");
     // The lord selected: its range shown.
     h.keys("f");
     assert_eq!(h.screens(), ["title", "game_flow", "battle"]);
@@ -158,14 +161,14 @@ fn it_works_with_a_unit_selected_and_not_in_a_menu() {
     // end-turn prompt: the key does what a key bound to nothing does
     // (time passes in both, for whatever pulses).
     for menu in ["f f", "Right Right Right d", "Space"] {
-        let mut h = quick_battle("sprite");
-        let mut idle = quick_battle("sprite");
+        let mut h = skinned_battle("sprite");
+        let mut idle = skinned_battle("sprite");
         h.keys(menu).keys("q");
         idle.keys(menu).keys("z");
         assert_eq!(skin_zoom(&h), Some(MapZoom::X2), "{menu}");
         assert_eq!(h.snapshot(), idle.snapshot(), "{menu}");
         // It was a menu: the map is back at 1× once the key works.
-        assert_ne!(h.snapshot(), quick_battle("sprite").snapshot(), "{menu}");
+        assert_ne!(h.snapshot(), skinned_battle("sprite").snapshot(), "{menu}");
     }
 }
 
@@ -175,12 +178,12 @@ fn it_works_with_a_unit_selected_and_not_in_a_menu() {
 #[test]
 fn skins_on_glyph_tiles_dont_zoom_and_dont_list_the_key() {
     for skin in ["glyph", "sprite_units"] {
-        let mut h = quick_battle(skin);
+        let mut h = skinned_battle(skin);
         assert_eq!(skin_zoom(&h), None, "{skin}");
         assert!(!h.snapshot().contains("zoom"), "{skin}");
         // The same as a key bound to nothing (the cursor pulses, so time
         // has to pass in both).
-        let mut idle = quick_battle(skin);
+        let mut idle = skinned_battle(skin);
         idle.keys("z");
         h.keys("q");
         assert_eq!(h.snapshot(), idle.snapshot(), "{skin}");
@@ -191,7 +194,7 @@ fn skins_on_glyph_tiles_dont_zoom_and_dont_list_the_key() {
 /// The zoom is kept for the next battle and the next launch.
 #[test]
 fn the_zoom_is_remembered_by_the_next_battle_and_the_next_launch() {
-    let mut h = quick_battle("sprite");
+    let mut h = skinned_battle("sprite");
     h.keys("q");
     assert_eq!(view(&h), VIEW_X1);
     // Restart the battle from the map menu: a new battle screen.
@@ -211,7 +214,7 @@ fn the_zoom_is_remembered_by_the_next_battle_and_the_next_launch() {
 /// all the hint says so.
 #[test]
 fn the_key_can_be_rebound_and_left_unbound() {
-    let mut h = quick_battle("sprite");
+    let mut h = skinned_battle("sprite");
     let layout = RIGHT_HANDED;
     let mut keys = h.game().ctx().layout_bindings(layout);
     let z = Chord::parse("z").unwrap_or_else(|e| panic!("{e}"));
@@ -250,7 +253,7 @@ fn the_left_handed_key_and_the_right_trigger_zoom_too() {
         (PadKind::PlayStation, "R2"),
         (PadKind::Nintendo, "ZR"),
     ] {
-        let mut h = quick_battle("sprite");
+        let mut h = skinned_battle("sprite");
         h.use_pad(kind).pad("RightTrigger");
         assert_eq!(skin_zoom(&h), Some(MapZoom::X1), "{kind:?}");
         h.wait(3.0);
@@ -267,7 +270,7 @@ fn the_left_handed_key_and_the_right_trigger_zoom_too() {
 /// units, HP bars, the cursor and the range all twice the size.
 #[test]
 fn quick_battle_at_twice_the_size() {
-    let mut h = quick_battle("sprite");
+    let mut h = skinned_battle("sprite");
     h.keys("f");
     assert_eq!(view(&h), VIEW_X2);
     assert_snapshot!(h.snapshot_of(MAP_VIEW));
@@ -276,7 +279,7 @@ fn quick_battle_at_twice_the_size() {
 /// The same at 2× with the lord's action menu open: beside its tile.
 #[test]
 fn a_menu_opens_beside_its_unit_at_twice_the_size() {
-    let mut h = quick_battle("sprite");
+    let mut h = skinned_battle("sprite");
     h.keys("f f");
     assert_snapshot!(h.snapshot_of(MAP_VIEW));
 }
@@ -294,7 +297,7 @@ fn more(h: &Harness) -> [bool; 4] {
 /// edge, as the cursor scrolls across it; never up or down.
 #[test]
 fn the_scene_says_where_the_map_goes_on_past_the_view_at_each_zoom() {
-    let mut h = quick_battle("sprite");
+    let mut h = skinned_battle("sprite");
     h.keys(&presses("Left", 14));
     assert_eq!(more(&h), [false, true, false, false]);
     let mut seen = vec![more(&h)];

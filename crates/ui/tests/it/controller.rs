@@ -6,7 +6,7 @@
 //! (ticket 0220), so the pad's screen is compared as the keyboard would
 //! show it ([`as_keys`]); the button names have their own tests below.
 
-use crate::support::{quick_battle, title};
+use crate::support::title;
 use insta::assert_snapshot;
 use trpg_ui::harness::{FRAME_DT, Harness};
 use trpg_ui::input::RIGHT_HANDED;
@@ -46,8 +46,8 @@ fn shows(h: &Harness, text: &str) -> bool {
 /// Plays `keys` on one Quick Battle and `buttons` on another and checks
 /// both end on the same screen, which isn't the one they started from.
 fn same_in_battle(keys: &str, buttons: &str) {
-    let mut with_keys = quick_battle();
-    let mut with_pad = quick_battle();
+    let mut with_keys = Harness::quick_battle();
+    let mut with_pad = Harness::quick_battle();
     let start = with_keys.snapshot_whole();
     with_keys.keys(keys).wait(0.5);
     with_pad.pad(buttons).wait(0.5);
@@ -82,7 +82,7 @@ fn the_title_menu_works_with_a_pad() {
 fn quick_battle_starts_the_same_from_a_pad() {
     let mut h = title();
     h.pad("DpadDown South DpadLeft South South South");
-    assert_eq!(as_keys(&mut h), quick_battle().snapshot_whole());
+    assert_eq!(as_keys(&mut h), Harness::quick_battle().snapshot_whole());
 }
 
 #[test]
@@ -112,12 +112,12 @@ fn each_default_button_does_what_its_key_does() {
 
 #[test]
 fn unused_buttons_do_nothing() {
-    let mut h = quick_battle();
+    let mut h = Harness::quick_battle();
     h.pad("LeftStickPress RightStickPress");
     h.pad("RightStickUp RightStickDown RightStickLeft RightStickRight");
     // The same as pressing a key bound to nothing six times (the cursor
     // pulses, so time has to pass in both).
-    let mut idle = quick_battle();
+    let mut idle = Harness::quick_battle();
     idle.keys("z z z z z z");
     // Buttons that do nothing don't switch the help to button names.
     assert_eq!(h.snapshot_whole(), idle.snapshot_whole());
@@ -125,20 +125,20 @@ fn unused_buttons_do_nothing() {
 
 #[test]
 fn start_twice_ends_the_turn() {
-    let mut h = quick_battle();
+    let mut h = Harness::quick_battle();
     h.pad("Start");
-    assert!(shows(&h, "End turn with 4 units ready?"));
+    assert!(h.battle_shows("End turn with 4 units ready?"));
     // Cancel backs out; Start pressed twice ends the turn.
     h.pad("East");
-    assert!(!shows(&h, "units ready?"));
+    assert!(!h.battle_shows("units ready?"));
     h.pad("Start Start");
-    assert!(shows(&h, "ENEMY PHASE"));
+    assert!(h.battle_shows("ENEMY PHASE"));
 }
 
 #[test]
 fn a_held_dpad_moves_the_cursor_like_a_held_arrow() {
-    let mut with_keys = quick_battle();
-    let mut with_pad = quick_battle();
+    let mut with_keys = Harness::quick_battle();
+    let mut with_pad = Harness::quick_battle();
     let start = with_keys.snapshot_whole();
     with_keys.hold("Right", 1.0);
     with_pad.hold_pad("DpadRight", 1.0);
@@ -149,7 +149,7 @@ fn a_held_dpad_moves_the_cursor_like_a_held_arrow() {
     with_pad.wait(1.0);
     assert_eq!(with_pad.snapshot_whole(), stopped);
     // The left stick repeats the same way.
-    let mut with_stick = quick_battle();
+    let mut with_stick = Harness::quick_battle();
     with_stick.hold_pad("LeftStickRight", 1.0);
     assert_eq!(with_stick.snapshot_whole(), stopped);
 }
@@ -158,10 +158,10 @@ fn a_held_dpad_moves_the_cursor_like_a_held_arrow() {
 /// same fight as `battle.rs`'s keyboard one.
 #[test]
 fn the_lord_fights_the_near_brigand_with_a_pad() {
-    let mut with_keys = quick_battle();
+    let mut with_keys = Harness::quick_battle();
     with_keys.keys("f Right Right Right Up f").wait(0.5);
     with_keys.keys("f f f d f").wait(0.5);
-    let mut with_pad = quick_battle();
+    let mut with_pad = Harness::quick_battle();
     with_pad
         .pad("South DpadRight DpadRight DpadRight DpadUp South")
         .wait(0.5);
@@ -174,15 +174,15 @@ fn the_lord_fights_the_near_brigand_with_a_pad() {
 #[test]
 fn holding_confirm_on_the_pad_fast_forwards_like_the_key() {
     // Into the fight's playback, then hold Confirm through it.
-    let mut with_keys = quick_battle();
+    let mut with_keys = Harness::quick_battle();
     with_keys.keys("f Right Right Right Up f").wait(0.5);
     with_keys.keys("f f f").hold("f", 0.3);
-    let mut with_pad = quick_battle();
+    let mut with_pad = Harness::quick_battle();
     with_pad.keys("f Right Right Right Up f").wait(0.5);
     with_pad.keys("f f f").hold_pad("South", 0.3);
     assert_eq!(as_keys(&mut with_pad), with_keys.snapshot_whole());
     // Held is faster than not held.
-    let mut unheld = quick_battle();
+    let mut unheld = Harness::quick_battle();
     unheld.keys("f Right Right Right Up f").wait(0.5);
     unheld.keys("f f f").wait(0.3 + FRAME_DT);
     assert_ne!(with_pad.snapshot_whole(), unheld.snapshot_whole());
@@ -197,12 +197,12 @@ fn keys_and_buttons_work_side_by_side() {
     mixed.pad("South South");
     // Select the lord, move, drop the selection, open the map menu.
     mixed.keys("f").pad("DpadUp").keys("d").pad("East");
-    let mut keys_only = quick_battle();
+    let mut keys_only = Harness::quick_battle();
     keys_only.keys("f Up d d");
     assert_eq!(as_keys(&mut mixed), keys_only.snapshot_whole());
     // The pad was pressed last, so the map menu's help names its buttons.
-    assert!(shows(&mixed, "B back"));
-    assert!(!shows(&mixed, "d back"));
+    assert!(mixed.battle_shows("B back"));
+    assert!(!mixed.battle_shows("d back"));
 }
 
 /// A first launch never shows a controller player the layout picker
@@ -231,6 +231,7 @@ fn a_button_ends_the_titles_wait() {
     assert_eq!(crate::one_shots(&h), [] as [std::string::String; 0]);
     assert_eq!(as_keys(&mut h), title().snapshot_whole());
     // The title's help names the pad's buttons from then on.
+    // Cells: the title's help, with no battle.
     assert!(shows(&h, "A select"));
     h.pad("South");
     assert_eq!(h.top_screen(), "mode_select");
@@ -240,12 +241,12 @@ fn a_button_ends_the_titles_wait() {
 /// controller*): help text follows whatever was pressed last.
 #[test]
 fn the_battle_help_bar_names_buttons_after_a_pad_press_and_keys_after_a_key() {
-    let mut h = quick_battle();
-    assert!(shows(&h, "f select"));
+    let mut h = Harness::quick_battle();
+    assert!(h.battle_shows("f select"));
     // A button: the Confirm button's name, and the rest of the bar.
     h.pad("DpadRight DpadLeft");
-    assert!(shows(&h, "A select"));
-    assert!(!shows(&h, "f select"));
+    assert!(h.battle_shows("A select"));
+    assert!(!h.battle_shows("f select"));
     assert_eq!(
         help_rows(&h),
         "X danger zone: OFF · Back auto-end: OFF\n\
@@ -253,7 +254,7 @@ fn the_battle_help_bar_names_buttons_after_a_pad_press_and_keys_after_a_key() {
     );
     // A key: the keys again.
     h.keys("Right Left");
-    assert!(shows(&h, "f select"));
+    assert!(h.battle_shows("f select"));
     assert_eq!(
         help_rows(&h),
         "w danger zone: OFF · Shift+Space auto-end: OFF\n\
@@ -261,7 +262,7 @@ fn the_battle_help_bar_names_buttons_after_a_pad_press_and_keys_after_a_key() {
     );
     // And back, in the frame of the press itself.
     h.hold_pad("DpadUp", 0.0);
-    assert!(shows(&h, "D-pad/L-stick move"));
+    assert!(h.battle_shows("D-pad/L-stick move"));
 }
 
 /// The names follow the pad in use: Xbox letters, Sony's shapes,
@@ -269,12 +270,12 @@ fn the_battle_help_bar_names_buttons_after_a_pad_press_and_keys_after_a_key() {
 #[test]
 fn the_help_bar_names_the_buttons_of_the_pad_in_use() {
     let rows = |kind| {
-        let mut h = quick_battle();
+        let mut h = Harness::quick_battle();
         h.use_pad(kind).pad("DpadRight DpadLeft");
         help_rows(&h)
     };
     assert_eq!(rows(PadKind::Generic), rows(PadKind::Xbox));
-    assert_snapshot!("help_bar_keyboard", help_rows(&quick_battle()));
+    assert_snapshot!("help_bar_keyboard", help_rows(&Harness::quick_battle()));
     assert_snapshot!("help_bar_xbox", rows(PadKind::Xbox));
     assert_snapshot!("help_bar_playstation", rows(PadKind::PlayStation));
     assert_snapshot!("help_bar_nintendo", rows(PadKind::Nintendo));
@@ -285,7 +286,7 @@ fn the_help_bar_names_the_buttons_of_the_pad_in_use() {
 #[test]
 fn a_playstation_4_pad_names_auto_end_share() {
     let rows = |kind| {
-        let mut h = quick_battle();
+        let mut h = Harness::quick_battle();
         h.use_pad(kind).pad("DpadRight DpadLeft");
         help_rows(&h)
     };
@@ -297,13 +298,13 @@ fn a_playstation_4_pad_names_auto_end_share() {
 /// Two pads of different kinds: the bar names the one pressed last.
 #[test]
 fn the_help_bar_follows_the_pad_pressed_last() {
-    let mut h = quick_battle();
+    let mut h = Harness::quick_battle();
     h.use_pad(PadKind::PlayStation).pad("DpadRight");
-    assert!(shows(&h, "R1 next unit"));
-    assert!(shows(&h, "Options end turn"));
+    assert!(h.battle_shows("R1 next unit"));
+    assert!(h.battle_shows("Options end turn"));
     h.use_pad(PadKind::Nintendo).pad("DpadLeft");
-    assert!(shows(&h, "X info"));
-    assert!(shows(&h, "+ end turn"));
+    assert!(h.battle_shows("X info"));
+    assert!(h.battle_shows("+ end turn"));
 }
 
 /// The battle's first tip (`{Cursor}`, `{Select}`, `{NextUnit}`, `{Info}`
@@ -317,24 +318,23 @@ fn a_tip_names_the_buttons_of_the_pad_in_use() {
             Some(kind) => h
                 .use_pad(kind)
                 .pad("DpadDown South DpadLeft South South South"),
-            None => h.keys("Down f Left f f f"),
+            // The objective and the banner by hand, as the pad does:
+            // `dismiss_battle_start` would close the tip too.
+            None => h.to_quick_battle().keys("f f"),
         };
         assert_eq!(h.screens(), ["title", "game_flow", "battle"]);
         h.wait(0.5);
         h
     };
     let keys = tip(None);
-    assert!(shows(&keys, "Move the cursor: arrows. Pick up a unit: f"));
-    assert!(shows(&keys, "f close"));
+    assert!(keys.battle_shows("Move the cursor: arrows. Pick up a unit: f"));
+    assert!(keys.battle_shows("f close"));
     let xbox = tip(Some(PadKind::Xbox));
-    assert!(shows(
-        &xbox,
-        "Move the cursor: D-pad/L-stick. Pick up a unit: A"
-    ));
-    assert!(shows(&xbox, "A close"));
+    assert!(xbox.battle_shows("Move the cursor: D-pad/L-stick. Pick up a unit: A"));
+    assert!(xbox.battle_shows("A close"));
     let sony = tip(Some(PadKind::PlayStation));
-    assert!(shows(&sony, "D-pad/L-stick. Pick up a unit: ✕"));
-    assert!(shows(&sony, "✕ close"));
+    assert!(sony.battle_shows("D-pad/L-stick. Pick up a unit: ✕"));
+    assert!(sony.battle_shows("✕ close"));
     assert_snapshot!("tip_keyboard", keys.snapshot_of(MAP_VIEW));
     assert_snapshot!("tip_xbox", xbox.snapshot_of(MAP_VIEW));
     assert_snapshot!("tip_playstation", sony.snapshot_of(MAP_VIEW));
@@ -345,32 +345,32 @@ fn a_tip_names_the_buttons_of_the_pad_in_use() {
     // Pressing a key while the tip is up switches it back to keys.
     let mut h = tip(Some(PadKind::PlayStation));
     h.keys("z");
-    assert!(shows(&h, "✕ close"), "an unbound key doesn't count");
+    assert!(h.battle_shows("✕ close"), "an unbound key doesn't count");
     h.keys("Up");
-    assert!(shows(&h, "Move the cursor: arrows. Pick up a unit: f"));
-    assert!(shows(&h, "f close"));
+    assert!(h.battle_shows("Move the cursor: arrows. Pick up a unit: f"));
+    assert!(h.battle_shows("f close"));
 }
 
 /// An action with no button shows `! not mapped` on a pad: here Rewind,
 /// whose button is cleared while its key stays.
 #[test]
 fn an_action_with_no_button_shows_not_mapped_on_a_pad() {
-    let mut h = quick_battle();
+    let mut h = Harness::quick_battle();
     let mut buttons = h.game().ctx().pad_bindings();
     buttons.clear(Action::Rewind, 0);
     h.ctx_mut().set_pad_bindings(buttons).unwrap();
     h.keys("Right Left");
-    assert!(shows(&h, "r rewind"));
+    assert!(h.battle_shows("r rewind"));
     h.pad("DpadRight DpadLeft");
-    assert!(shows(&h, "! not mapped rewind"));
-    assert!(!shows(&h, "LT rewind"));
+    assert!(h.battle_shows("!\u{a0}not\u{a0}mapped rewind"));
+    assert!(!h.battle_shows("LT rewind"));
 }
 
 /// Giving Select a key splits the keyboard's Confirm only: the pad has no
 /// Select button, so its Confirm still picks (0230).
 #[test]
 fn a_key_for_select_leaves_the_pads_confirm_picking() {
-    let mut h = quick_battle();
+    let mut h = Harness::quick_battle();
     let mut keys = h.game().ctx().layout_bindings(RIGHT_HANDED);
     let g = Chord::parse("g").unwrap();
     assert_eq!(keys.bind(Action::Select, 0, g), Ok(None));
@@ -382,31 +382,31 @@ fn a_key_for_select_leaves_the_pads_confirm_picking() {
     assert_eq!(help_rows(&h), before);
     // The pad's Confirm does, and its help bar never says "not mapped".
     h.pad("South");
-    assert!(shows(&h, "A move here"), "the pad's Confirm picks");
-    assert!(!shows(&h, "! not mapped"));
+    assert!(h.battle_shows("A move here"), "the pad's Confirm picks");
+    assert!(!h.battle_shows("! not mapped"));
     h.pad("East");
-    assert!(shows(&h, "A select"));
+    assert!(h.battle_shows("A select"));
     // The key picks too.
     h.keys("g");
-    assert!(shows(&h, "g move here"), "the key picks");
+    assert!(h.battle_shows("g move here"), "the key picks");
 }
 
 /// Giving Confirm end turn a key leaves Start pressed twice ending the turn
 /// on a pad; End turn pressed twice on the keyboard no longer does (0230).
 #[test]
 fn a_key_for_confirm_end_turn_leaves_start_twice_ending_the_turn() {
-    let mut h = quick_battle();
+    let mut h = Harness::quick_battle();
     let mut keys = h.game().ctx().layout_bindings(RIGHT_HANDED);
     let enter = Chord::parse("Enter").unwrap();
     assert_eq!(keys.bind(Action::ConfirmEndTurn, 0, enter), Ok(None));
     h.ctx_mut().set_layout_bindings(RIGHT_HANDED, keys).unwrap();
     h.keys("Space Space");
-    assert!(!shows(&h, "ENEMY PHASE"));
+    assert!(!h.battle_shows("ENEMY PHASE"));
     h.keys("d");
     h.pad("Start");
-    assert!(shows(&h, "Start yes"));
+    assert!(h.battle_shows("Start yes"));
     h.pad("Start");
-    assert!(shows(&h, "ENEMY PHASE"), "{}", h.snapshot_whole());
+    assert!(h.battle_shows("ENEMY PHASE"), "{}", h.snapshot_whole());
 }
 
 /// The longest battle help bar (an enemy's range shown, the cursor on an
@@ -419,7 +419,7 @@ fn the_longest_help_bar_fits_on_every_pad() {
         PadKind::Nintendo,
         PadKind::Generic,
     ] {
-        let mut h = quick_battle();
+        let mut h = Harness::quick_battle();
         h.use_pad(kind);
         // One move, so there is something to rewind; then sweep the map
         // for an enemy and show its range.
@@ -428,7 +428,7 @@ fn the_longest_help_bar_fits_on_every_pad() {
         'rows: for _ in 0..30 {
             let along = sweep.next().unwrap_or_default();
             for step in 0..40 {
-                if shows(&h, " range ·") {
+                if h.battle_shows(" range ·") {
                     break 'rows;
                 }
                 h.pad(if step < 39 { along } else { "DpadUp" });

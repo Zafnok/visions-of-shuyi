@@ -17,6 +17,7 @@ mod ci_rules;
 mod clean_targets;
 mod code_lines;
 mod engine;
+mod gates;
 mod leaks;
 mod mentions;
 mod playtest_notes;
@@ -34,6 +35,8 @@ use xtask::FORWARDED;
 
 const USAGE: &str = "usage: cargo xtask <command>\n\n\
 available commands:\n  \
+gates [--fast] [--full] [--list] [--base <ref>]\n                                     \
+the local gates the diff needs, fast to slow, and a summary naming HEAD (0145)\n  \
 ticket-lint [--pr-branch <name>]   check tickets/{open,done} against tickets/README.md\n    \
 [--check-engine]                 and look up each engine#NNNN in the engine's tickets\n  \
 ticket-next <block> [--pr-list <file>] the next free ticket number in a block, open PRs' included\n  \
@@ -65,6 +68,7 @@ fn main() -> ExitCode {
 /// `ExitCode` so it's directly comparable in tests.
 fn dispatch(mut args: impl Iterator<Item = String>) -> u8 {
     match args.next().as_deref() {
+        Some("gates") => gates_command(&args.collect::<Vec<_>>()),
         Some("ticket-lint") => ticket_lint(&args.collect::<Vec<_>>()),
         Some("ticket-next") => ticket_next(&args.collect::<Vec<_>>()),
         Some("check-mentions") => check_mentions(&args.collect::<Vec<_>>()),
@@ -206,6 +210,24 @@ fn ticket_next(args: &[String]) -> u8 {
 
 /// `check-mentions <text>`: no accidental mention of a GitHub user in a PR
 /// title, which the release notes are generated from (ticket 0124).
+/// `cargo xtask gates`: the summary on stdout, 1 when a gate failed.
+fn gates_command(args: &[String]) -> u8 {
+    let Some(options) = gates::Options::parse(args) else {
+        eprintln!("{}", gates::USAGE);
+        return 2;
+    };
+    match gates::run(&repo_root(), &options) {
+        Ok((summary, passed)) => {
+            println!("{summary}");
+            u8::from(!passed)
+        }
+        Err(e) => {
+            eprintln!("gates: {e}");
+            1
+        }
+    }
+}
+
 fn check_mentions(args: &[String]) -> u8 {
     let [text] = args else {
         eprintln!("usage: cargo xtask check-mentions <text>");
@@ -979,6 +1001,19 @@ mod tests {
     #[test]
     fn dispatch_with_no_command_prints_usage_and_fails() {
         assert_eq!(dispatch(std::iter::empty()), 2);
+    }
+
+    #[test]
+    fn gates_refuses_an_unknown_option() {
+        assert_eq!(dispatch(args(&["gates", "--quick"]).into_iter()), 2);
+    }
+
+    /// `--list` runs no gate, so it passes; against `HEAD` it needs no
+    /// `origin/main`.
+    #[test]
+    fn gates_list_passes() {
+        let list = ["gates", "--list", "--base", "HEAD"];
+        assert_eq!(dispatch(args(&list).into_iter()), 0);
     }
 
     #[test]

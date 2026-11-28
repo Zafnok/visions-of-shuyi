@@ -1,24 +1,72 @@
 ---
 name: run-gates
-description: This game's local quality gates before pushing — every command in order, including its own (content validation, the WASM, Playdate and no-std builds, the engine pin and skill pack checks, the private-assets tests) — and its CI's mutation testing. Use before every commit you intend to push, and whenever CI fails and you need to reproduce it. Not for what the gates every Shuyi game runs mean, lint's findings or snapshots in general (shuyi-gates), or for writing tests (shuyi-test).
+description: This game's local quality gates before pushing — `cargo xtask gates`, which runs the gates the diff needs as CI's own filter decides (`--full` every one, to reproduce a CI failure), its summary naming HEAD for the PR body, the pre-push hook, what each gate means here (content, the WASM, Playdate and no-std builds, the pins, the skill pack), hermetic tests and the private-assets tests — and its CI's mutation testing. Use before every commit you intend to push, and whenever CI fails and you need to reproduce it. Not for what the gates every Shuyi game runs mean, lint's findings or snapshots in general (shuyi-gates), or for writing tests (shuyi-test).
 metadata:
-  version: "1.0"
+  version: "2.0"
 ---
 
 # Run the local gates
-
-Verify shared skill discovery before the other gates:
-
-```powershell
-pwsh -File scripts/sync-agent-skills.ps1 -Check
-```
 
 **Read [`shuyi-gates`](../shuyi-gates/SKILL.md) first.** It holds what a
 game on Shuyi Engine's gates are and mean: the order (fast to slow, stop
 at the first failure), never weakening a gate, `lint`'s findings and
 problem codes, the rules crate's fence, snapshots, and a CI failure this
-machine doesn't reproduce. This skill holds this game's: the full list of
-commands, which mirror CI (ADR-0014), and its own environment.
+machine doesn't reproduce. This skill holds this game's: its one command,
+what each gate means here (ADR-0014) and this machine's environment.
+
+## The command
+
+```bash
+cargo xtask gates            # the gates this diff needs, fast to slow; stops at the first failure
+cargo xtask gates --full     # every gate, as CI on a code change: to reproduce a CI failure
+cargo xtask gates --list     # what would run and why, running nothing
+```
+
+It diffs against `origin/main` (`--base <ref>`), uncommitted files
+included, and picks the gates CI's own classifier (`changes.yml`) runs
+for that diff (0145, from engine#2054). Its closing summary names `HEAD`:
+**paste it into the PR body** after the last commit you push. The
+pre-push hook (`git config core.hooksPath scripts/git-hooks`) runs
+`--fast`: fmt, typos, `ticket-lint --pr-branch` (archive the ticket
+before pushing its branch) and `check-mentions` on the last subject.
+
+## What the gates mean here
+
+- **test, doc-tests**: CI's seed, `PROPTEST_RNG_SEED=150` (0150), and no
+  `gh` login (below); `doc-tests` alone on a docs-only diff touching a
+  Markdown file a crate reads (ADR-0098).
+- **typos**: never allow a commit hash's fragment (the middle of
+  `c1ba9ec8`) as a word in `_typos.toml`; fix `extend-ignore-re` or write
+  the hash in full (0149).
+- **tickets' checks**: no tracked file quotes the content (`check-leaks`,
+  ADR-0118); the pins agree and move forward (`engine-pin`, ADR-0063 §8;
+  `assets-pin`, 0194, 0195); `pr-size` warns past ~3,000 (ADR-0101).
+- **shuyi-checks**: no hard-coded key (keyboard-input skill) or literal
+  screen text (ADR-0045); the skill pack is the pin's (ADR-0097); every
+  target fits (0138, 0140); `app-info` (1199); the rules crate's fence.
+- **no-std, playdate, wasm**: the Playdate builds (ADR-0070, 1031, 1055)
+  and the web build; CI also packs the device game and the web package.
+- **CI only** (`--list` says why): export, bench, SonarCloud, zizmor, and
+  the CodeQL, demo, mutants and playtest workflows.
+
+A change to the engine pin also runs `cargo xtask skill-pack` (after the
+pin has moved) and commits what it writes in `.claude/skills/`, then
+`pwsh -File scripts/sync-agent-skills.ps1` (the `engine-pin` skill).
+
+## The tests never reach the network
+
+`gates` runs `test` and `doc-tests` with `GH_CONFIG_DIR` at an empty
+folder and no `GH_TOKEN`, as CI does: a test that passed only because
+`gh` was logged in here failed CI on every system (#513). By hand:
+
+```powershell
+New-Item -ItemType Directory -Force target/gates/gh-empty | Out-Null; $env:GH_CONFIG_DIR = "$PWD/target/gates/gh-empty"; Remove-Item Env:GH_TOKEN -ErrorAction SilentlyContinue; cargo test --workspace --no-fail-fast
+```
+
+A test that needs `gh` puts a fake `gh` on `PATH`, or tests the parsing
+of its answer and leaves the call to a `#[mutants::skip]` function
+(`crates/engine-watch/src/fetch.rs`). One that must reach the network is
+`#[ignore = "network: <why>"]`, run apart with `cargo test -- --ignored`.
 
 ## Environment facts
 
@@ -26,6 +74,8 @@ commands, which mirror CI (ADR-0014), and its own environment.
   (`x86_64-pc-windows-gnu`); **MSVC is not installed**. Don't add anything
   that needs MSVC locally. CI builds MSVC. Put MSYS2's `mingw64/bin` on
   `PATH` for the tests.
+- The gates need `typos`, `cargo-deny`, `cargo-machete`, `pwsh` and,
+  for `playdate`, the Playdate SDK (`crates/playdate/README.md`).
 - `cargo-binstall` doesn't build on this machine; use `cargo install
   --locked <tool>`.
 - The `no_std` build needs the Playdate's target once:
@@ -41,47 +91,6 @@ commands, which mirror CI (ADR-0014), and its own environment.
   checkout: run `cargo xtask engine --off` before the gates you push on.
   The engine's own gates are its repository's `run-gates` skill, run
   inside `shuyi-engine/`.
-
-## Order (fast → slow; stop at first failure and fix)
-
-```bash
-cargo fmt --all
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
-cargo shuyi check-keys                    # no hard-coded keys (keyboard-input skill)
-cargo shuyi check-text                    # no new screen text written as a literal (ADR-0045)
-cargo shuyi check --target all            # the frame, text, controls and one-bit patterns fit desktop, web and Playdate (0138, 0140), and the game's identity is sound (1199)
-cargo shuyi app-info --check              # crates/app/src/app_info.rs is what shuyi.ron's `app` says (1199)
-cargo shuyi lint                          # the rules crate's fence on trpg-core: its clippy.toml's bans, floats among them, and its dependencies (0138, 0139)
-cargo xtask engine-pin --check           # the engine's pin agrees in shuyi-engine.rev, Cargo.toml, Cargo.lock (ADR-0063 §8)
-cargo xtask assets-pin --check           # assets-private.rev only moves forward, on the private main; each pin file is its branch's head (0194, 0195)
-cargo xtask skill-pack --check           # .claude/skills/shuyi-* is the pinned engine's skill pack (ADR-0097)
-cargo shuyi check-skills .claude/skills   # every skill here keeps the engine's skill rules (ADR-0097)
-cargo xtask ticket-lint                   # tickets/ follows tickets/README.md
-cargo xtask check-mentions "<PR title>"   # no accidental mention of a GitHub user in the PR title (0124)
-cargo xtask check-leaks                   # no tracked file quotes a line or a map row of the content (ADR-0118)
-cargo xtask pr-size                       # the PR against about 3,000 changed lines; warns, never fails (ADR-0101)
-cargo doc --workspace --no-deps          # with RUSTDOCFLAGS="-D warnings"
-cargo build -p trpg-app --target wasm32-unknown-unknown
-cargo build -p trpg-core --no-default-features --target thumbv7em-none-eabihf  # Playdate, no std (ADR-0070), with the engine crates under it
-cargo build -p trpg-content --no-default-features --target thumbv7em-none-eabihf
-cargo build -p trpg-ui --no-default-features --target thumbv7em-none-eabihf
-cargo clippy -p trpg-playdate --features sdk --target thumbv7em-none-eabihf -- -D warnings   # the Playdate front end's SDK glue (1031)
-cargo clippy -p trpg-playdate --features sdk,bench --target thumbv7em-none-eabihf -- -D warnings   # and its bench build (1055)
-cargo deny check
-cargo machete
-typos
-```
-
-When `typos` flags a fragment of a commit hash (the middle of
-`c1ba9ec8`), never allow the fragment as a word in `_typos.toml`: that lets the typo
-through everywhere. `extend-ignore-re` already skips hex runs with a
-digit; fix the pattern, or write the hash in full (0149).
-
-A change to the engine pin also runs `cargo xtask skill-pack` (after the
-pin has moved: it builds with the new pin) and commits what it writes in
-`.claude/skills/`; then run `pwsh -File scripts/sync-agent-skills.ps1`
-and commit the Codex loaders too. The `engine-pin` skill says when.
 
 **The gates read the game's content** (ADR-0117): every build lays
 `assets-private/content/` over `assets/` when it is there, and every CI job

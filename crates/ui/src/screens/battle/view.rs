@@ -17,6 +17,8 @@ mod info;
 mod progress;
 mod rewind;
 mod shop;
+#[cfg(any(test, feature = "harness"))]
+mod texts;
 
 use crate::prelude::*;
 
@@ -392,98 +394,4 @@ impl TogglesView {
     /// The cells the row has for its text: the bar's width, less a blank
     /// cell at each end.
     pub const ROOM: usize = HELP_BAR.w.unsigned_abs() as usize - 2;
-}
-
-#[cfg(test)]
-impl BattleView {
-    /// Every line of text the view shows, for tests asking whether the
-    /// screen shows something.
-    pub fn texts(&self) -> Vec<String> {
-        let mut texts = vec![self.help.plain()];
-        if let Some(t) = &self.toggles {
-            texts.push(t.left.plain());
-            texts.extend(t.auto_end.as_ref().map(|(a, _)| a.plain()));
-        }
-        texts.extend(self.tip.iter().map(|t| t.close.plain()));
-        let items = self.lesson.iter().flat_map(|l| &l.items);
-        texts.extend(items.map(|i| i.label.plain()));
-        texts.extend(self.own_texts().into_iter().map(str::to_owned));
-        if let Some(DialogView::Question(q)) = &self.dialog {
-            texts.push(q.answers.plain());
-        }
-        // The menu's lines, in English.
-        let menu = self.menu.iter().flat_map(|m| &m.menu.items);
-        texts.extend(menu.map(|i| crate::widgets::menu::english(&i.label)));
-        texts.extend(self.forecast.iter().flat_map(ForecastView::texts));
-        texts.extend(self.info.iter().flat_map(InfoView::texts));
-        if let Some(b) = &self.fight_box {
-            texts.extend(b.banner.clone());
-            for side in &b.sides {
-                texts.push(side.name.clone());
-                texts.extend(side.result.clone());
-            }
-        }
-        texts.extend(self.progress.iter().flat_map(ProgressView::texts));
-        texts
-    }
-
-    /// The lines of text of the parts with no view type of their own.
-    fn own_texts(&self) -> Vec<&str> {
-        let mut texts: Vec<&str> = Vec::new();
-        if let Some(h) = self.menu.as_ref().and_then(|m| m.header.as_ref()) {
-            texts.push(&h.name);
-            texts.extend(h.uses.as_ref().map(|u| u.text.as_str()));
-        }
-        if let Some(p) = &self.panel {
-            if let Some(t) = &p.terrain {
-                texts.extend([t.name.as_str(), &t.bonuses]);
-                texts.extend(t.heals.as_deref());
-            }
-            if let Some(u) = &p.unit {
-                texts.extend([u.name.as_str(), &u.class_level, &u.faction_name]);
-            }
-            texts.push(&p.gold);
-        }
-        match &self.dialog {
-            Some(DialogView::Objective(o)) => {
-                texts.push(o.title.as_str());
-                texts.extend(o.lines.iter().flat_map(|l| [l.label.as_str(), &l.text]));
-                texts.push(&o.turn);
-                texts.extend(o.village.as_deref());
-                if let Some(n) = &o.notes {
-                    texts.extend(note_texts(n));
-                }
-            }
-            Some(DialogView::Question(q)) => texts.push(&q.question),
-            None => {}
-        }
-        if let Some(n) = &self.notes {
-            texts.extend(note_texts(n));
-        }
-        if let Some(b) = &self.banner {
-            texts.extend([b.title.as_str(), &b.subtitle]);
-        }
-        if let Some(t) = &self.tip {
-            texts.extend([t.title.as_str(), &t.heading]);
-            texts.extend(t.lines.iter().map(String::as_str));
-        }
-        if let Some(l) = &self.lesson {
-            texts.extend([l.title.as_str(), &l.heading, &l.progress]);
-            texts.extend(l.lines.iter().map(String::as_str));
-        }
-        texts.extend(self.message.as_ref().map(|m| m.text.as_str()));
-        texts
-    }
-
-    /// Whether some text of the view ([`texts`](Self::texts)) contains
-    /// `text`.
-    pub fn shows(&self, text: &str) -> bool {
-        self.texts().iter().any(|t| t.contains(text))
-    }
-}
-
-/// The title and lines of `notes`.
-#[cfg(test)]
-fn note_texts(notes: &NotesView) -> impl Iterator<Item = &str> {
-    std::iter::once(notes.title.as_str()).chain(notes.lines.iter().map(String::as_str))
 }
