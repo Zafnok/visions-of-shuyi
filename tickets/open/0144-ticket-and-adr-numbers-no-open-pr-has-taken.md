@@ -84,6 +84,12 @@ ships its crate (engine#3448 and #3449, if Nick says yes).
 - Unit: next-number logic over lists with gaps and open-PR names; the
   collision check over two fixture lists.
 
+## Amended by the 2026-11-28 retro
+
+From the [retro of PRs #736–#844](../../docs/research/retro-2026-11-28-prs-736-844.md).
+
+Evidence from the window: 1286 (#749 and #742, repaired by #752), 0534 (#793 and #797, renumbering commit e90d1f42), 1356 (#838 and #839, merged 59 s apart, repaired by #840; #840's stack then lost #841, see 1358 and 0197), and 1306/1307, dodged by hand. Two more requirements: (1) the check reruns when a PR merges, or runs on the merge; (2) it warns when a PR edits `tickets/open/NNNN` while another open PR is working NNNN (#751 rescoped 0257 under #748: 5 merges of `main`, 38 runs, open 14.5 h). Retro and sweep sessions hold such edits until that PR merges.
+
 ## Completion notes
 
 *(Filled in by the session that completes the ticket: what was done, deviations,

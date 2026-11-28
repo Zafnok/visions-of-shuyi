@@ -129,6 +129,12 @@ None. Verified by a dry run of the workflow and by the xtask tests.
 - Workflow: one dispatch dry run on the branch (`gh workflow run
   main-health.yml --ref <branch>`); zizmor passes on the new file.
 
+## Amended by the 2026-11-28 retro
+
+From the [retro of PRs #736–#844](../../docs/research/retro-2026-11-28-prs-736-844.md).
+
+Split step 6 (delete the real-repo tests that repeat the tickets job) into its own small ticket and do it first: one ticket-file error fails tickets plus three test legs plus coverage, about 46–56 job-minutes each time, 4 times in 9 days, once on `main`.
+
 ## Completion notes
 
 *(Filled in by the session that completes the ticket: what was done, deviations,

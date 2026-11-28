@@ -128,6 +128,12 @@ None.
 - Unit: the shared army function (the same content and fixtures give
   the same army).
 
+## Amended by the 2026-11-28 retro
+
+From the [retro of PRs #736–#844](../../docs/research/retro-2026-11-28-prs-736-844.md).
+
+Its only blocker (0531) is done: clear the stale `blocked_by`/`status` and work it. About 4 functions are duplicated between `crates/ui/tests/it/playthrough.rs` and `crates/bots/src/record.rs` (`worth`, `seize_field`, `try_phase`, `plans`); of the 2 later PRs that edited the search, #888 changed both copies and #892 only `record.rs`.
+
 ## Completion notes
 
 *(Filled in by the session that completes the ticket.)*

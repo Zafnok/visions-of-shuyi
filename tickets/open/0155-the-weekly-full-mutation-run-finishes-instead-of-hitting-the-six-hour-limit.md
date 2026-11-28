@@ -108,6 +108,12 @@ and 1425 carries it into the inputs.
 
 - None in Rust. The workflow is checked by its run (step 6) and zizmor.
 
+## Amended by the 2026-11-28 retro
+
+From the [retro of PRs #736–#844](../../docs/research/retro-2026-11-28-prs-736-844.md).
+
+The 9th scheduled weekly run with no result: 7 cancelled, 2 failed; the 11-23 run hit the 6-hour limit at 1,442 job-minutes. Ship the one-line removal of the schedule (`mutants.yml:8–9`) first, as the last retro asked.
+
 ## Completion notes
 
 *(Filled in by the session that completes the ticket: what was done, deviations,

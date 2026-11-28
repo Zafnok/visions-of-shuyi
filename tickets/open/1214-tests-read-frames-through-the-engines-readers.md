@@ -116,6 +116,12 @@ the file as this ticket left it.
 
 - The existing unit and integration tests, unchanged in what they check.
 
+## Amended by the 2026-11-28 retro
+
+From the [retro of PRs #736–#844](../../docs/research/retro-2026-11-28-prs-736-844.md).
+
+Add a no-new-copies guard: no new `fn row(` or `fn shows(` in `crates/ui/tests`. Today `crates/ui` has 25 `fn row(` (+2 since the last retro) and 24 `fn shows(`; `snapshot_whole()` has 118 calls in `crates/ui/tests`.
+
 ## Completion notes
 
 *(Filled in by the session that completes the ticket: what was done,

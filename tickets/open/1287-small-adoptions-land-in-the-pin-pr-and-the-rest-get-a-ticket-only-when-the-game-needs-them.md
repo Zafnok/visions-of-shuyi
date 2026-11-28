@@ -143,6 +143,12 @@ and header text.
 - Unit: `ledger.rs` (the two new forms, `adopted` ignoring `adopted
   here:`), `lib.rs` (`act1_chain`), `tests.rs` (the split adoption list).
 
+## Amended by the 2026-11-28 retro
+
+From the [retro of PRs #736–#844](../../docs/research/retro-2026-11-28-prs-736-844.md).
+
+Raise it to the next process ticket: 4 adoption tickets (1345–1347, 1349) were filed and done inside the window while this stayed open. Engine-side estimates ran high: 1347 was estimated at about 150 lines removed and removed 9 net (#812), 1346 at 10 with 2 measured (#814).
+
 ## Completion notes
 
 *(Filled in by the session that completes the ticket: what was done, deviations,

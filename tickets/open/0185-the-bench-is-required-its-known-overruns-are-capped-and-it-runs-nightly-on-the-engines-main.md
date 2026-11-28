@@ -159,6 +159,12 @@ tests, the rest docs).
 - CI: the red/green proof above, and one manual run of the nightly
   workflow.
 
+## Amended by the 2026-11-28 retro
+
+From the [retro of PRs #736–#844](../../docs/research/retro-2026-11-28-prs-736-844.md).
+
+The bench was the only check that caught Playdate overruns in the window: #742 (2,339,925 instructions against a 2,000,000 budget), #757 and #828; 8 PR CI runs failed on bench alone. Rank it next among the CI tickets.
+
 ## Completion notes
 
 *(Filled in by the session that completes the ticket: what was done, deviations,

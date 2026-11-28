@@ -237,6 +237,12 @@ coding (`write-ticket` step 5), and name it in 0151, 1174, 1257 and
 - Integration: `ticket-lint --base` in the existing `crates/xtask` CLI
   tests over a fixture repository.
 
+## Amended by the 2026-11-28 retro
+
+From the [retro of PRs #736–#844](../../docs/research/retro-2026-11-28-prs-736-844.md).
+
+Its blocker 1256 is done, so it can be worked now. This window: about 146 tickets filed and 71 closed; 27,329 changed ticket lines against 21,308 lines of production Rust; 12 batch-filing PRs came to 16,791 lines. Add: (1) a ticket filed by a batch PR (retro, playtest notes, audit) starts as a stub of about 30 lines; (2) the retro skill reports filed vs closed tickets and ticket lines vs production lines in its headline.
+
 ## Completion notes
 
 *(Filled in by the session that completes the ticket: deviations,
