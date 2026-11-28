@@ -1,0 +1,31 @@
+#!/bin/sh
+# Runs the fast local gates before a push (ticket 0145, from Shuyi Engine's
+# hook, engine ticket 2054): `cargo xtask gates --fast`, which runs, in
+# seconds, `cargo fmt --all --check` (when code changed), `typos`, `cargo
+# xtask ticket-lint --pr-branch <current branch>` and `cargo xtask
+# check-mentions` on the last commit's subject. A failure refuses the push.
+# Git runs it, so it works whatever harness or terminal pushes (Git Bash on
+# Windows).
+#
+# Set it up once per clone (every worktree shares it), from the root:
+#
+#   git config core.hooksPath scripts/git-hooks
+#
+# The slower gates are `cargo xtask gates`' (the run-gates skill).
+set -eu
+
+# Git hands one line per ref: `<local ref> <local sha> <remote ref> <remote sha>`.
+# A push that only deletes refs sends no commit, so it needs no gate.
+pushes=
+while read -r _local_ref local_sha _remote_ref _remote_sha; do
+  case "$local_sha" in
+    *[!0]*) pushes=yes ;;
+  esac
+done
+[ -n "$pushes" ] || exit 0
+
+cd "$(git rev-parse --show-toplevel)"
+if ! cargo xtask gates --fast; then
+  echo "pre-push: a fast gate failed, so the push is refused. Fix it and push again." >&2
+  exit 1
+fi

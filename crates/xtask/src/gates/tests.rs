@@ -1,0 +1,531 @@
+use std::path::PathBuf;
+
+use super::*;
+
+fn repo() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+fn read(path: &str) -> String {
+    std::fs::read_to_string(repo().join(path)).unwrap()
+}
+
+fn classified(paths: &[&str]) -> Classified {
+    let script = classifier(&read(".github/workflows/changes.yml")).unwrap();
+    let paths: Vec<String> = paths.iter().map(|p| (*p).to_owned()).collect();
+    classify(&script, &paths).unwrap()
+}
+
+/// The gates that would run for `classified`, by name.
+fn running_for(classified: &Classified, fast: bool) -> Vec<&'static str> {
+    GATES
+        .iter()
+        .filter(|g| plan(g, classified, fast) == Plan::Run)
+        .map(|g| g.name)
+        .collect()
+}
+
+fn running(paths: &[&str], fast: bool) -> Vec<&'static str> {
+    running_for(&classified(paths), fast)
+}
+
+/// The gates every pull request runs, whatever it changes.
+const ALWAYS: [&str; 6] = [
+    "typos",
+    "ticket-lint",
+    "check-mentions",
+    "skill loaders",
+    "tickets' checks",
+    "shuyi-checks",
+];
+
+#[test]
+fn a_tickets_only_diff_runs_only_what_ci_runs_for_it() {
+    let paths = [
+        "tickets/open/0145-a.md",
+        "tickets/done/0144-b.md",
+        "docs/no-such-page.md",
+    ];
+    assert_eq!(running(&paths, false), ALWAYS);
+    assert_eq!(
+        running(&paths, true),
+        ["typos", "ticket-lint", "check-mentions"]
+    );
+}
+
+#[test]
+fn a_code_diff_runs_every_gate_but_the_doc_tests() {
+    let gates = running(&["crates/core/src/lib.rs"], false);
+    let expected: Vec<&str> = GATES
+        .iter()
+        .filter(|g| g.ci_only.is_none() && g.name != "doc-tests")
+        .map(|g| g.name)
+        .collect();
+    assert_eq!(gates, expected);
+    assert!(gates.contains(&"clippy") && gates.contains(&"test"));
+}
+
+#[test]
+fn full_runs_every_gate_as_ci_on_a_code_change() {
+    let docs = classified(&["tickets/open/0145-a.md", "tickets/README.md"]);
+    assert_eq!(docs.doc_crates, ["xtask"]);
+    let full = docs.full();
+    assert!(full.flags.values().all(|set| *set), "{full:?}");
+    assert_eq!(full.doc_crates, Vec::<String>::new());
+    assert_eq!(
+        running_for(&full, false),
+        running(&["crates/core/src/lib.rs"], false)
+    );
+}
+
+#[test]
+fn a_markdown_file_a_crate_reads_runs_its_tests_alone() {
+    // Built, so the test that every Markdown file a crate reads is in
+    // changes.yml doesn't count it as read by xtask.
+    let audio = concat!("docs/design/audio", ".md");
+    let docs = classified(&["tickets/README.md", audio]);
+    assert_eq!(docs.doc_crates, ["trpg-content", "xtask"]);
+    let gates = running_for(&docs, false);
+    assert!(gates.contains(&"doc-tests"), "{gates:?}");
+    assert!(!gates.contains(&"test"), "{gates:?}");
+    let words = Words::new("", "", &docs.doc_crates);
+    let doc_tests = GATES.iter().find(|g| g.name == "doc-tests").unwrap();
+    let command = parse_step(doc_tests.steps[0], &words);
+    assert_eq!(
+        command.words,
+        [
+            "cargo",
+            "test",
+            "--locked",
+            "-p",
+            "trpg-content",
+            "-p",
+            "xtask"
+        ]
+    );
+}
+
+#[test]
+fn fast_runs_the_four_gates_of_the_pre_push_hook() {
+    let fast: Vec<&str> = GATES.iter().filter(|g| g.fast).map(|g| g.name).collect();
+    assert_eq!(fast, ["fmt", "typos", "ticket-lint", "check-mentions"]);
+    assert_eq!(
+        running(&["crates/core/src/lib.rs"], true),
+        ["fmt", "typos", "ticket-lint", "check-mentions"]
+    );
+    let hook = read("scripts/git-hooks/pre-push");
+    assert!(hook.contains("cargo xtask gates --fast"), "{hook}");
+}
+
+#[test]
+fn the_tests_run_hermetic() {
+    for name in ["test", "doc-tests"] {
+        let gate = GATES.iter().find(|g| g.name == name).unwrap();
+        assert!(gate.hermetic, "{name}");
+        assert_eq!(parse_step(gate.steps[0], &Words::default()).env[0].1, "150");
+    }
+    assert!(!GATES.iter().find(|g| g.name == "clippy").unwrap().hermetic);
+    let (set, unset) = hermetic_env(Path::new("/r"));
+    assert_eq!(set.len(), 1);
+    assert_eq!(set[0].0, "GH_CONFIG_DIR");
+    assert!(
+        set[0]
+            .1
+            .replace('\\', "/")
+            .ends_with("/r/target/gates/gh-empty"),
+        "{set:?}"
+    );
+    assert!(unset.contains(&"GH_TOKEN") && unset.contains(&"GITHUB_TOKEN"));
+}
+
+/// CI's `test` job runs with the same empty login as the local gate.
+#[test]
+fn cis_test_jobs_run_without_a_gh_login() {
+    let ci = read(".github/workflows/ci.yml");
+    let yaml: Value = serde_norway::from_str(&ci).unwrap();
+    for job in ["test", "doc-tests"] {
+        let env = &yaml["jobs"][job]["env"];
+        assert_eq!(env["GH_TOKEN"].as_str(), Some(""), "{job}");
+        assert_eq!(
+            env["GH_CONFIG_DIR"].as_str(),
+            Some(format!("${{{{ github.workspace }}}}/{EMPTY_GH_CONFIG}").as_str()),
+            "{job}"
+        );
+    }
+}
+
+#[test]
+fn the_classifier_reads_each_output() {
+    let docs = classified(&["docs/x.md", "AGENTS.md", ".claude/skills/a/SKILL.md"]);
+    assert_eq!(docs.flags.values().filter(|v| **v).count(), 0, "{docs:?}");
+    assert_eq!(docs.doc_crates, Vec::<String>::new());
+    let code = classified(&["crates/core/src/lib.rs"]);
+    assert_eq!((code.flags["code"], code.flags["workflows"]), (true, false));
+    let light = classified(&[".github/workflows/release.yml"]);
+    assert_eq!(
+        (light.flags["code"], light.flags["workflows"]),
+        (false, true)
+    );
+    assert_eq!(light.doc_crates, ["xtask"]);
+    let hook = classified(&["scripts/git-hooks/pre-push"]);
+    assert!(hook.flags["code"]);
+}
+
+#[test]
+fn the_first_arm_a_path_matches_decides_each_block() {
+    let script = "code=false
+narrow=false
+list=\"\"
+while read path; do
+  case \"$path\" in
+    lib/a*|x.toml) narrow=true ;;
+  esac
+  case \"$path\" in
+    lib/*) code=true ;;
+    read.md) echo read; doc_crates=\"$doc_crates one two\" ;;
+    *.md|docs/*) echo docs; xcode=true ;;
+    *) code=true ;;
+  esac
+done
+";
+    let classify = |paths: &[&str]| {
+        let paths: Vec<String> = paths.iter().map(|p| (*p).to_owned()).collect();
+        let found = classify(script, &paths).unwrap();
+        (found.flags["code"], found.flags["narrow"], found.doc_crates)
+    };
+    assert_eq!(classify(&["docs/a.md", "b.md"]), (false, false, vec![]));
+    assert_eq!(classify(&["lib/a.md"]), (true, true, vec![]));
+    assert_eq!(classify(&["x.toml"]), (true, true, vec![]));
+    assert_eq!(classify(&["lib/b.rs"]), (true, false, vec![]));
+    assert_eq!(
+        classify(&["read.md", "read.md"]),
+        (false, false, vec!["one".to_owned(), "two".to_owned()])
+    );
+    assert!(super::classify("echo no case", &[]).is_err());
+    assert!(super::classify("case \"$path\" in\n*) x ;;\nesac", &[]).is_err());
+}
+
+#[test]
+fn an_arm_sets_an_output_only_by_its_own_name() {
+    assert!(sets("echo x; code=true; y=1", "code"));
+    assert!(sets("code=true", "code"));
+    assert!(!sets("xcode=true", "code"));
+    assert!(!sets("code=truex", "code"));
+    assert_eq!(appends("doc_crates=\"$doc_crates a\""), ["a"]);
+    assert_eq!(appends("other=\"$other a\""), Vec::<String>::new());
+}
+
+#[test]
+fn a_case_pattern_matches_as_the_shell_does() {
+    assert!(case_match("crates/*", "crates/a/b.rs"));
+    assert!(case_match("*.md", "docs/a.md"));
+    assert!(case_match("Cargo.toml", "Cargo.toml"));
+    assert!(!case_match("Cargo.toml", "crates/a/Cargo.toml"));
+    assert!(!case_match("*.md", "docs/a.mdx"));
+    assert!(case_match("a?c", "abc"));
+    assert!(!case_match("a?c", "ac"));
+    assert!(case_match("*", ""));
+    assert!(case_match("a*b*c", "axxbyyc"));
+    assert!(!case_match("a*b*c", "axxbyy"));
+}
+
+#[test]
+fn a_filter_applies_as_its_jobs_if_reads() {
+    let with = |code: bool, workflows: bool, doc_crates: &[&str]| Classified {
+        flags: [("code", code), ("workflows", workflows)]
+            .map(|(name, set)| (name.to_owned(), set))
+            .into(),
+        doc_crates: doc_crates.iter().map(|c| (*c).to_owned()).collect(),
+    };
+    let either = Filter::Either("code", "workflows");
+    assert!(either.applies(&with(false, true, &[])).is_ok());
+    assert!(either.applies(&with(true, false, &[])).is_ok());
+    assert!(either.applies(&with(false, false, &[])).is_err());
+    assert!(CODE.applies(&with(false, true, &[])).is_err());
+    assert!(
+        Filter::DocCrates
+            .applies(&with(false, false, &["a"]))
+            .is_ok()
+    );
+    assert!(
+        Filter::DocCrates
+            .applies(&with(true, false, &["a"]))
+            .is_err()
+    );
+    assert!(Filter::DocCrates.applies(&with(false, false, &[])).is_err());
+    assert_eq!(either.outputs(), ["code", "workflows"]);
+    assert_eq!(Filter::Either("b", "a").outputs(), ["a", "b"]);
+    assert_eq!(Filter::DocCrates.outputs(), ["code", "doc_crates"]);
+}
+
+/// What is wrong between `gates` and the workflows `texts` (name, text):
+/// a job that is no gate, a gate whose filter isn't its job's, a gate whose
+/// job is missing.
+fn drift(texts: &[(&str, String)], gates: &[Gate]) -> Vec<String> {
+    let outputs = classified(&[]);
+    let mut errors = Vec::new();
+    let mut all = BTreeMap::new();
+    for (file, text) in texts {
+        let jobs = workflow_jobs(text).unwrap_or_else(|e| panic!("{file}: {e}"));
+        for (job, read) in &jobs {
+            for output in read {
+                if !outputs.flags.contains_key(output) && output != "doc_crates" {
+                    errors.push(format!(
+                        "{file}: job `{job}` reads `{output}`, no output of changes.yml"
+                    ));
+                }
+            }
+            if NOT_GATES.contains(&job.as_str()) {
+                continue;
+            }
+            let mine: Vec<&Gate> = gates
+                .iter()
+                .filter(|g| g.workflow == *file && g.job == job)
+                .collect();
+            if mine.is_empty() {
+                errors.push(format!(
+                    "{file}: job `{job}` is in no gate of gates.rs (a gate, or CI-only with its reason)"
+                ));
+            }
+            for gate in mine {
+                if gate.filter.outputs() != *read {
+                    errors.push(format!(
+                        "gate `{}`: filter {:?}, but its job `{job}` reads {read:?}",
+                        gate.name, gate.filter
+                    ));
+                }
+            }
+        }
+        all.insert(*file, jobs);
+    }
+    for gate in gates {
+        if !all
+            .get(gate.workflow)
+            .is_some_and(|jobs| jobs.contains_key(gate.job))
+        {
+            errors.push(format!(
+                "gate `{}` names job `{}`, not in {}",
+                gate.name, gate.job, gate.workflow
+            ));
+        }
+    }
+    errors
+}
+
+fn gate_workflows() -> Vec<(&'static str, String)> {
+    GATE_WORKFLOWS
+        .iter()
+        .map(|file| (*file, read(&format!(".github/workflows/{file}"))))
+        .collect()
+}
+
+/// Every job of the gate workflows is a gate, CI-only with its reason, or
+/// one of the checks that are none; each gate's filter is its job's.
+#[test]
+fn every_ci_job_is_a_gate_with_its_filter() {
+    let errors = drift(&gate_workflows(), GATES);
+    assert_eq!(errors, Vec::<String>::new());
+    for gate in GATES {
+        assert_eq!(
+            gate.ci_only.is_some(),
+            gate.steps.is_empty(),
+            "{}: steps or ci_only",
+            gate.name
+        );
+        assert!(GATE_WORKFLOWS.contains(&gate.workflow), "{}", gate.name);
+    }
+}
+
+/// A job added to a copy of `ci.yml` fails until it is a gate.
+#[test]
+fn a_new_job_in_ci_yml_fails_until_it_is_a_gate() {
+    let mut texts = gate_workflows();
+    let ci = &mut texts.iter_mut().find(|(f, _)| *f == "ci.yml").unwrap().1;
+    if !ci.ends_with('\n') {
+        ci.push('\n');
+    }
+    ci.push_str(
+        "\n  shiny:\n    needs: changes\n    if: needs.changes.outputs.code == 'true'\n    runs-on: ubuntu-latest\n    steps:\n      - run: true\n",
+    );
+    let errors = drift(&texts, GATES);
+    assert_eq!(errors.len(), 1, "{errors:#?}");
+    assert!(errors[0].contains("`shiny` is in no gate"), "{errors:#?}");
+    let mut gates = GATES.to_vec();
+    gates.push(gate("shiny", "shiny", CODE).ci_only("a reason"));
+    assert_eq!(drift(&texts, &gates), Vec::<String>::new());
+    let last = gates.len() - 1;
+    gates[last] = gate("shiny", "shiny", Filter::Always).ci_only("a reason");
+    assert_eq!(drift(&texts, &gates).len(), 1);
+    gates[last] = gate("shiny", "gone", CODE).ci_only("a reason");
+    assert_eq!(drift(&texts, &gates).len(), 2);
+}
+
+#[test]
+fn a_jobs_if_names_each_output_it_reads() {
+    let jobs = workflow_jobs(
+        "jobs:\n  a:\n    if: needs.changes.outputs.code == 'true' || needs.changes.outputs.workflows == 'true'\n  b:\n    runs-on: x\n",
+    )
+    .unwrap();
+    assert_eq!(jobs["a"], ["code", "workflows"]);
+    assert_eq!(jobs["b"], Vec::<String>::new());
+    assert!(workflow_jobs("name: x\n").is_err());
+}
+
+/// Every workflow a pull request runs is a gate workflow, or CI's alone
+/// with why: a new one fails here.
+#[test]
+fn every_pull_request_workflow_is_a_gate_workflow_or_ci_only() {
+    let mut unnamed = Vec::new();
+    for entry in std::fs::read_dir(repo().join(".github/workflows")).unwrap() {
+        let file = entry.unwrap().file_name().to_string_lossy().into_owned();
+        let yaml: Value =
+            serde_norway::from_str(&read(&format!(".github/workflows/{file}"))).unwrap();
+        let on_pull_requests = yaml["on"]
+            .as_mapping()
+            .is_some_and(|on| on.contains_key("pull_request"));
+        let named = GATE_WORKFLOWS.contains(&file.as_str())
+            || CI_ONLY_WORKFLOWS.iter().any(|(f, _)| *f == file);
+        if on_pull_requests && !named {
+            unnamed.push(file);
+        }
+    }
+    assert_eq!(unnamed, Vec::<String>::new());
+    assert!(CI_ONLY_WORKFLOWS.iter().any(|(f, _)| *f == "mutants.yml"));
+}
+
+#[test]
+fn a_step_parses_its_variables_quotes_and_placeholders() {
+    let words = Words::new("t0145-x", "[0145] A `@x` title", &[]);
+    let step = parse_step(
+        "RUSTDOCFLAGS=\"-D warnings\" cargo build --dir t {pr-branch} {subject}",
+        &words,
+    );
+    assert_eq!(
+        step.env,
+        [("RUSTDOCFLAGS".to_owned(), "-D warnings".to_owned())]
+    );
+    assert_eq!(
+        step.words,
+        [
+            "cargo",
+            "build",
+            "--dir",
+            "t",
+            "--pr-branch",
+            "t0145-x",
+            "[0145] A `@x` title"
+        ]
+    );
+    // An `=` after the program is an argument, and a lowercase name too.
+    let args = parse_step("a=b cargo X=y", &words);
+    assert_eq!(args.env, Vec::<(String, String)>::new());
+    assert_eq!(args.words, ["a=b", "cargo", "X=y"]);
+}
+
+#[test]
+fn only_a_named_branch_is_given_to_the_ticket_lint() {
+    assert_eq!(
+        Words::new("t0145-x", "", &[]).pr_branch,
+        ["--pr-branch", "t0145-x"]
+    );
+    assert_eq!(Words::new("", "", &[]).pr_branch, Vec::<String>::new());
+    assert_eq!(Words::new("", "s", &[]).subject, ["s"]);
+}
+
+#[test]
+fn the_options_parse_and_name_their_command() {
+    let args = |a: &[&str]| a.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+    let options = Options::parse(&args(&["--full", "--list", "--base", "x", "--fast"])).unwrap();
+    assert_eq!(
+        options,
+        Options {
+            base: Some("x".into()),
+            fast: true,
+            full: true,
+            list: true
+        }
+    );
+    assert_eq!(options.command(), "cargo xtask gates --fast --full --list");
+    assert_eq!(Options::default().command(), "cargo xtask gates");
+    assert_eq!(Options::parse(&args(&["--base"])), None);
+    assert_eq!(Options::parse(&args(&["--quick"])), None);
+}
+
+#[test]
+fn the_summary_ends_naming_head_and_lists_each_result() {
+    let header = Header {
+        command: "cargo xtask gates",
+        head: "abc123",
+        base: "origin/main",
+        merge_base: "def456",
+        changed: 2,
+        dirty: false,
+        list: false,
+    };
+    let rows = [
+        (
+            &GATES[0],
+            Plan::Run,
+            Some(Outcome::Passed(Duration::from_secs(3))),
+        ),
+        (
+            &GATES[1],
+            Plan::Run,
+            Some(Outcome::Failed(
+                Duration::from_secs(1),
+                "`typos` (exit code: 2)".into(),
+            )),
+        ),
+        (&GATES[2], Plan::Run, Some(Outcome::NotRun)),
+        (&GATES[3], Plan::NotNeeded("why".into()), None),
+        (&GATES[4], Plan::CiOnly("needs Valgrind"), None),
+        (&GATES[5], Plan::Run, None),
+    ];
+    let text = summary(&header, &rows);
+    assert!(text.starts_with("**Local gates** (`cargo xtask gates`): 2 changed file(s) against `origin/main` (`def456`)."), "{text}");
+    assert!(text.contains("| fmt | `fmt` | passed (3 s) |"), "{text}");
+    assert!(
+        text.contains("| typos | `typos` | **failed** (1 s): `typos` (exit code: 2) |"),
+        "{text}"
+    );
+    assert!(
+        text.contains("| ticket-lint | `tickets` | not run: an earlier gate failed |"),
+        "{text}"
+    );
+    assert!(
+        text.contains("| check-mentions | `tickets` | not needed: why |"),
+        "{text}"
+    );
+    assert!(
+        text.contains("| tickets' checks | `tickets` | would run |"),
+        "{text}"
+    );
+    assert!(
+        text.ends_with(
+            "CI only (`cargo xtask gates --list` gives each reason): skill loaders, codeql.yml, demo.yml, mutants.yml, playtest.yml.\n\nAt `HEAD` = `abc123`.\n"
+        ),
+        "{text}"
+    );
+    assert!(!text.contains("needs Valgrind"), "{text}");
+    let listed = summary(
+        &Header {
+            list: true,
+            dirty: true,
+            ..header
+        },
+        &rows,
+    );
+    assert!(
+        listed.contains("| skill loaders | `tickets` | CI only: needs Valgrind |"),
+        "{listed}"
+    );
+    assert!(!listed.contains("gives each reason"), "{listed}");
+    assert!(
+        listed.contains("- `mutants.yml`: cargo mutants on the diff"),
+        "{listed}"
+    );
+    assert!(
+        listed.ends_with("At `HEAD` = `abc123`.\nThe working tree differs from `HEAD`: its uncommitted changes are in the diff.\n"),
+        "{listed}"
+    );
+}
