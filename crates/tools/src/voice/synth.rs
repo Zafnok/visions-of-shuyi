@@ -516,8 +516,10 @@ impl Synth for Fake {
     fn read(&mut self, requests: &[Request], _seed: u64, out: &Path) -> Result<(), String> {
         for (i, request) in requests.iter().enumerate() {
             let wav = out.join(format!("{}.wav", request.key));
-            fs::write(&wav, sfx::wav_bytes(&sfx::test_phrase(i)))
-                .map_err(|e| format!("writing {}: {e}", wav.display()))?;
+            let samples = sfx::test_phrase(i);
+            let bytes =
+                shuyi_assets::audio::pcm16_wav(1, trpg_content::audio::SAMPLE_RATE, &samples);
+            fs::write(&wav, bytes).map_err(|e| format!("writing {}: {e}", wav.display()))?;
         }
         Ok(())
     }

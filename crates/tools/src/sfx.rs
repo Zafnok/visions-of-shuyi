@@ -16,6 +16,7 @@ use std::f64::consts::PI;
 use std::fs;
 use std::path::Path;
 
+use shuyi_assets::audio::pcm16_wav;
 use trpg_content::audio::SAMPLE_RATE;
 
 /// Samples per second, as a float.
@@ -911,28 +912,6 @@ fn to_i16(x: f64) -> i16 {
     s
 }
 
-/// A 44.1 kHz, 16-bit, mono PCM WAV file.
-pub fn wav_bytes(samples: &[i16]) -> Vec<u8> {
-    let data_len = u32::try_from(samples.len() * 2).unwrap_or(u32::MAX);
-    let mut out = Vec::with_capacity(44 + samples.len() * 2);
-    out.extend_from_slice(b"RIFF");
-    out.extend_from_slice(&(36 + data_len).to_le_bytes());
-    out.extend_from_slice(b"WAVEfmt ");
-    out.extend_from_slice(&16u32.to_le_bytes());
-    out.extend_from_slice(&1u16.to_le_bytes()); // integer PCM
-    out.extend_from_slice(&1u16.to_le_bytes()); // mono
-    out.extend_from_slice(&SAMPLE_RATE.to_le_bytes());
-    out.extend_from_slice(&(SAMPLE_RATE * 2).to_le_bytes()); // bytes per second
-    out.extend_from_slice(&2u16.to_le_bytes()); // bytes per frame
-    out.extend_from_slice(&16u16.to_le_bytes()); // bits per sample
-    out.extend_from_slice(b"data");
-    out.extend_from_slice(&data_len.to_le_bytes());
-    for s in samples {
-        out.extend_from_slice(&s.to_le_bytes());
-    }
-    out
-}
-
 /// Where the files go, relative to the repo root.
 pub const OUT_DIR: &str = "assets/audio/sfx";
 
@@ -966,7 +945,7 @@ pub fn run(root: &Path, check: bool) -> Result<String, String> {
     fs::create_dir_all(&dir).map_err(|e| format!("creating {}: {e}", dir.display()))?;
     for (name, samples) in &sounds {
         let path = dir.join(format!("{name}.wav"));
-        fs::write(&path, wav_bytes(samples))
+        fs::write(&path, pcm16_wav(1, SAMPLE_RATE, samples))
             .map_err(|e| format!("writing {}: {e}", path.display()))?;
     }
     Ok(format!("sfx: wrote {OUT_DIR}: {summary}"))
@@ -976,7 +955,7 @@ pub fn run(root: &Path, check: bool) -> Result<String, String> {
 /// samples may differ by 1 step, since `sin`/`exp` can round differently
 /// on another OS's maths library.
 fn matches(bytes: &[u8], samples: &[i16]) -> bool {
-    let expected = wav_bytes(samples);
+    let expected = pcm16_wav(1, SAMPLE_RATE, samples);
     bytes.len() == expected.len()
         && bytes[..44] == expected[..44]
         && bytes[44..]
@@ -1329,7 +1308,7 @@ mod tests {
 
     #[test]
     fn wav_header_is_16_bit_mono_44k1() {
-        let bytes = wav_bytes(&[1, -2]);
+        let bytes = pcm16_wav(1, SAMPLE_RATE, &[1, -2]);
         assert_eq!(bytes.len(), 48);
         assert_eq!(&bytes[..4], b"RIFF");
         assert_eq!(&bytes[4..8], &40u32.to_le_bytes());
