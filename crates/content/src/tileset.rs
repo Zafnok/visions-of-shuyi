@@ -11,7 +11,6 @@
 use crate::prelude::*;
 
 mod frames;
-mod look;
 mod trees;
 
 use alloc::collections::{BTreeMap, BTreeSet};
@@ -25,17 +24,22 @@ use trpg_core::{CharacterId, ClassId, ClassTable, TerrainId};
 use crate::bundle;
 use crate::character::CharacterTable;
 use crate::error::ContentError;
-use crate::image::{ImageId, ImageInfo, ImageTable};
+use crate::image::{ImageId, ImageTable};
+use crate::map::TILE_LOOKS;
 use crate::ron_loader::parse_ron;
 use crate::terrain::TerrainDisplayTable;
 
 pub use frames::{MovingTile, TileFrames, moving_rows};
-pub use look::{CornerLayer, Layer, Look, MIXES, TileLayer, mix, mix_name, parse_mix};
 /// Rectangles of images and pictures (ticket 1115: the engine's).
 pub use shuyi_assets::image::{ImageRect, Picture};
 /// A tileset's terrain tiles: its image, tile size and looks (ticket
 /// 1115: the engine's, painted by its sprite skin).
 pub use shuyi_assets::tileset::TerrainTiles;
+/// A tileset's terrain looks (ADR-0052): the engine's (ticket 1219).
+pub use shuyi_assets::tileset::{
+    CornerLayer, Layer, Look, MIXES, TileLayer, mix, mix_name, parse_mix,
+};
+use shuyi_assets::tileset::{LayerDef, LookDef, PropAt, TerrainTilesDef, TileRules};
 pub use trees::{Footprint, Tree, TreeKind, Trees, place};
 
 /// The directory of tileset files inside the bundle.
@@ -47,6 +51,10 @@ const TILESET_EXTENSION: &str = ".ron";
 /// The smallest and largest side of a map tile or a unit picture, in
 /// pixels.
 pub const SIDE_PX: core::ops::RangeInclusive<u32> = 8..=64;
+
+/// What this game's terrain tiles may be: the looks its maps name, each
+/// side of a tile or a picture in [`SIDE_PX`].
+const TILE_RULES: TileRules<'static> = TileRules::new(&TILE_LOOKS, SIDE_PX);
 
 /// The ids the lead's picture may go by in a tileset's `characters`, by
 /// gender: the lead's portrait ids (`trpg_core::lead`).
@@ -141,7 +149,7 @@ impl Tileset {
         let known = column < WALK_FRAMES.0 && row < WALK_FRAMES.1;
         (known && self.walking.contains(&picture.image)).then(|| Picture {
             image: picture.image,
-            rect: grid_rect((column, row), (picture.rect.w, picture.rect.h), (0, 0)),
+            rect: ImageRect::cell((column, row), (picture.rect.w, picture.rect.h), (0, 0)),
         })
     }
 }
@@ -158,17 +166,52 @@ struct TilesetFile {
     #[serde(default, deserialize_with = "written")]
     terrain: Option<BTreeMap<String, (u32, u32)>>,
     #[serde(default)]
-    layers: Vec<look::LayerFile>,
+    layers: Vec<LayerDef>,
     #[serde(default)]
-    props: BTreeMap<String, look::PropAt>,
+    props: BTreeMap<String, PropAt>,
     #[serde(default)]
-    looks: BTreeMap<String, look::LookFile>,
+    looks: BTreeMap<String, LookFile>,
     #[serde(default)]
     frames: Vec<frames::FramesFile>,
     unit_px: (u32, u32),
     units: UnitsFile,
     #[serde(default)]
     units_origin_px: (u32, u32),
+}
+
+/// A look of a tileset's `looks` as written: the engine's [`LookDef`],
+/// and the trees standing on its forest (ticket 1356), which are this
+/// game's.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct LookFile {
+    terrain: BTreeMap<String, (u32, u32)>,
+    #[serde(default)]
+    layers: Vec<LayerDef>,
+    #[serde(default)]
+    props: BTreeMap<String, PropAt>,
+    #[serde(default, deserialize_with = "written")]
+    trees: Option<trees::TreesFile>,
+}
+
+impl TilesetFile {
+    /// Its terrain tiles in the engine's format, if it writes `image`,
+    /// `tile_px` and `terrain`.
+    fn terrain_tiles(&self) -> Option<TerrainTilesDef> {
+        let image = self.image.clone()?;
+        let mut tiles = TerrainTilesDef::new(image, self.tile_px?, self.terrain.clone()?);
+        tiles.layers.clone_from(&self.layers);
+        tiles.props.clone_from(&self.props);
+        tiles.looks = (self.looks.iter())
+            .map(|(name, file)| {
+                let mut look = LookDef::new(file.terrain.clone());
+                look.layers.clone_from(&file.layers);
+                look.props.clone_from(&file.props);
+                (name.clone(), look)
+            })
+            .collect();
+        Some(tiles)
+    }
 }
 
 /// A field that may be left out: `Some` of what is written.
@@ -277,12 +320,11 @@ struct Checker<'a> {
 }
 
 impl Checker<'_> {
-    // engine-friction: engine#2243, moves (game 1219 deletes it)
     /// Reports `rect` of `image`, named `what`, if it doesn't lie inside
     /// the image.
-    fn inside(&mut self, what: &str, image: ImageId, rect: ImageRect) {
+    fn report_outside(&mut self, what: &str, image: ImageId, rect: ImageRect) {
         if let Some(info) = self.images.info(image)
-            && !inside(rect, info)
+            && !info.holds(rect)
         {
             let ImageRect { x, y, w, h } = rect;
             let (iw, ih) = (info.width, info.height);
@@ -304,7 +346,7 @@ impl Checker<'_> {
             h: sh,
         };
         match self.images.info(image) {
-            Some(info) if !inside(frames, info) => {
+            Some(info) if !info.holds(frames) => {
                 let (iw, ih) = (info.width, info.height);
                 self.problems.push(format!(
                     "{what}: `walk` needs {across} × {down} frames of {w}×{h} px ({sw}×{sh} px), \
@@ -328,7 +370,7 @@ impl Checker<'_> {
                     ));
                 }
                 // An image that is named but missing is reported once.
-                let rect = grid_rect(*at, self.def.unit_px, self.def.units_origin_px);
+                let rect = ImageRect::cell(*at, self.def.unit_px, self.def.units_origin_px);
                 (self.sheet?, rect)
             }
             UnitEntry::File(FrameFile {
@@ -350,58 +392,53 @@ impl Checker<'_> {
                 if *walk {
                     self.walk_sheet(what, id, size);
                 }
-                (id, grid_rect(*frame, size, (0, 0)))
+                (id, ImageRect::cell(*frame, size, (0, 0)))
             }
         };
-        self.inside(what, image, rect);
+        self.report_outside(what, image, rect);
         Some(Picture { image, rect })
     }
 }
 
-/// A tileset file's terrain looks, checked: its own (if it has terrain),
-/// the others by name, and the trees of each that has them.
-struct ReadLooks {
-    own: Option<Look>,
-    looks: BTreeMap<String, Look>,
-    trees: BTreeMap<String, Trees>,
+/// The trees of each look of `def` that has them, checked (problems
+/// into `check`).
+fn read_trees(
+    def: &TilesetFile,
+    check: &mut Checker,
+    terrain: &TerrainDisplayTable,
+) -> BTreeMap<String, Trees> {
+    let tile_px = def.tile_px.unwrap_or_default();
+    (def.looks.iter())
+        .filter_map(|(name, look)| Some((name, look.trees.as_ref()?)))
+        .map(|(name, file)| {
+            let mut reading = trees::Reading {
+                check: &mut *check,
+                terrain,
+                tile_px,
+                what: format!("look \"{name}\": trees"),
+            };
+            (name.clone(), reading.trees(file))
+        })
+        .collect()
 }
 
-/// The looks of `def`, checked (problems into `check`, names that don't
-/// exist into `unknown`).
-fn read_looks<'c>(
-    def: &TilesetFile,
-    check: &mut Checker<'c>,
-    unknown: &mut Vec<String>,
-    refs: &TilesetRefs<'c>,
-) -> ReadLooks {
-    let tile_px = def.tile_px.unwrap_or_default();
-    let mut looking = |name, terrain, layers, props, trees: Option<&trees::TreesFile>| {
-        let mut looking = look::Looking {
-            check: &mut *check,
-            unknown: &mut *unknown,
-            refs,
-            tile_px,
-            name,
-        };
-        let look = looking.look(terrain, layers, props);
-        (look, trees.map(|t| looking.trees(t)))
+/// The terrain tiles `def`, resolved against `refs` (errors attributed
+/// to `file`). `None` without terrain tiles, or with an image that isn't
+/// in the bundle (reported once, with the tileset's other pictures).
+fn resolve_terrain(
+    file: &str,
+    def: Option<&TerrainTilesDef>,
+    sheet: Option<ImageId>,
+    refs: &TilesetRefs,
+) -> Result<Option<TerrainTiles>, Vec<ContentError>> {
+    let (Some(def), Some(_)) = (def, sheet) else {
+        return Ok(None);
     };
-    let own = def
-        .terrain
-        .as_ref()
-        .map(|t| looking(None, t, &def.layers, &def.props, None).0);
-    let mut looks = BTreeMap::new();
-    let mut trees = BTreeMap::new();
-    for (name, file) in &def.looks {
-        let name_str = Some(name.as_str());
-        let (terrain, layers, props) = (&file.terrain, &file.layers, &file.props);
-        let (look, written) = looking(name_str, terrain, layers, props, file.trees.as_ref());
-        looks.insert(name.clone(), look);
-        if let Some(written) = written {
-            trees.insert(name.clone(), written);
-        }
-    }
-    ReadLooks { own, looks, trees }
+    let display = &refs.terrain.terrains;
+    let terrains: BTreeMap<String, TerrainId> = (display.iter())
+        .filter_map(|t| Some((t.id.clone(), refs.terrain.id_of(&t.id)?)))
+        .collect();
+    def.resolve(file, refs.images, &terrains).map(Some)
 }
 
 /// Parses tileset `source` (errors attributed to `file`, whose stem is
@@ -413,12 +450,15 @@ pub fn parse_tileset(
     refs: &TilesetRefs,
 ) -> Result<Tileset, Vec<ContentError>> {
     let def: TilesetFile = parse_ron(file, source).map_err(|e| vec![e])?;
+    let tiles = def.terrain_tiles();
+    let mut problems = own_problems(&def, stem);
+    problems.extend(tiles.iter().flat_map(|t| t.problems(&TILE_RULES)));
     let mut check = Checker {
         def: &def,
         images: refs.images,
         sheet: def.image.as_deref().and_then(|path| refs.images.id(path)),
         walking: BTreeSet::new(),
-        problems: own_problems(&def, stem),
+        problems,
     };
     if let (Some(path), None) = (&def.image, check.sheet) {
         let problem = format!("image \"{path}\" is not a PNG in the asset bundle");
@@ -426,7 +466,12 @@ pub fn parse_tileset(
     }
     let mut unknown = Vec::new();
     let tile_px = def.tile_px.unwrap_or_default();
-    let ReadLooks { own, looks, trees } = read_looks(&def, &mut check, &mut unknown, refs);
+    let resolved = resolve_terrain(file, tiles.as_ref(), check.sheet, refs);
+    let (terrain, mut errors) = match resolved {
+        Ok(terrain) => (terrain, Vec::new()),
+        Err(errors) => (None, errors),
+    };
+    let trees = read_trees(&def, &mut check, refs.terrain);
     let mut classes = BTreeMap::new();
     for (name, entry) in &def.units.classes {
         let id = ClassId(name.clone());
@@ -459,28 +504,20 @@ pub fn parse_tileset(
         }
     }
     let fallback = check.picture("fallback", &def.units.fallback);
-    let terrain = own.zip(check.sheet).map(|(look, image)| {
-        let mut tiles = TerrainTiles::new(image, tile_px, look);
-        tiles.looks = looks;
-        tiles
-    });
     let has_terrain = def.terrain.is_some();
     let frames = match (&terrain, has_terrain) {
-        // A named image that is missing is reported once, above.
+        // A named image that is missing, or terrain tiles with problems,
+        // are reported once, above.
         (None, true) => TileFrames::default(),
         _ => frames::read(&mut check, &def.frames, terrain.as_ref(), tile_px),
     };
     let walking = check.walking;
     let mut problems = check.problems;
     problems.extend(unknown);
-    if let Some(terrain) = &def.terrain {
-        problems.extend(look::missing(None, terrain, refs));
-    }
-    for (name, file) in &def.looks {
-        problems.extend(look::missing(Some(name), &file.terrain, refs));
-    }
+    let own = problems.into_iter().map(|m| ContentError::new(file, m));
+    errors.splice(0..0, own);
     match fallback {
-        Some(fallback) if problems.is_empty() => Ok(Tileset {
+        Some(fallback) if errors.is_empty() => Ok(Tileset {
             id: def.id,
             terrain,
             characters,
@@ -491,15 +528,13 @@ pub fn parse_tileset(
             frames,
             trees,
         }),
-        _ => Err(problems
-            .into_iter()
-            .map(|m| ContentError::new(file, m))
-            .collect()),
+        _ => Err(errors),
     }
 }
 
-/// The problems of a tileset file `stem` on its own: its id, its sizes,
-/// and that terrain tiles come with their size and their image.
+/// The problems of a tileset file `stem` on its own: its id, its unit
+/// size, and that terrain tiles come with their size and their image (the
+/// tiles' own are [`TerrainTilesDef::problems`]').
 fn own_problems(def: &TilesetFile, stem: &str) -> Vec<String> {
     let mut problems = Vec::new();
     if def.id != stem {
@@ -508,10 +543,7 @@ fn own_problems(def: &TilesetFile, stem: &str) -> Vec<String> {
             def.id
         ));
     }
-    let sizes = [("tile_px", def.tile_px), ("unit_px", Some(def.unit_px))];
-    for (name, size) in sizes {
-        problems.extend(size.and_then(|size| side_problem(name, size)));
-    }
+    problems.extend(side_problem("unit_px", def.unit_px));
     match (&def.terrain, def.tile_px) {
         (Some(_), None) => problems.push("terrain needs `tile_px`, the size of a tile".to_owned()),
         (None, Some(_)) => problems.push(
@@ -535,7 +567,6 @@ fn own_problems(def: &TilesetFile, stem: &str) -> Vec<String> {
             problems.push("looks need `terrain`, the tileset's own look".to_owned());
         }
     }
-    problems.extend(def.looks.keys().filter_map(|name| look::name_problem(name)));
     problems
 }
 
@@ -547,34 +578,13 @@ fn side_problem(name: &str, (w, h): (u32, u32)) -> Option<String> {
         .then(|| format!("{name} is ({w}, {h}); each side must be {lo} to {hi} px"))
 }
 
-// engine-friction: engine#2243, moves (game 1219 deletes it)
-/// The rectangle of cell `(column, row)` of a grid of `size` cells that
-/// starts at pixel `origin`. Saturates rather than overflow (the result
-/// then lies outside any image).
-fn grid_rect((column, row): (u32, u32), (w, h): (u32, u32), (ox, oy): (u32, u32)) -> ImageRect {
-    ImageRect {
-        x: ox.saturating_add(column.saturating_mul(w)),
-        y: oy.saturating_add(row.saturating_mul(h)),
-        w,
-        h,
-    }
-}
-
-// engine-friction: engine#2243, moves (game 1219 deletes it)
-/// Whether `rect` lies inside an image of size `info`.
-fn inside(rect: ImageRect, info: ImageInfo) -> bool {
-    let right = u64::from(rect.x) + u64::from(rect.w);
-    let bottom = u64::from(rect.y) + u64::from(rect.h);
-    right <= u64::from(info.width) && bottom <= u64::from(info.height)
-}
-
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeSet;
     use std::fmt::Write as _;
 
     use super::*;
-    use crate::image::png_header;
+    use crate::image::{ImageInfo, png_header};
 
     /// The game's terrain, classes and characters, one 64 × 64 image,
     /// `tilesets/t.png`, a 48 × 80 sheet of one unit, `units/a.png`, and a
@@ -712,28 +722,6 @@ mod tests {
     }
 
     #[test]
-    fn grids_start_at_their_origin_and_saturate() {
-        let r = grid_rect((2, 3), (24, 20), (5, 96));
-        assert_eq!(
-            r,
-            ImageRect {
-                x: 53,
-                y: 156,
-                w: 24,
-                h: 20
-            }
-        );
-        let huge = grid_rect((u32::MAX, 1), (24, 24), (1, 0));
-        assert_eq!((huge.x, huge.y), (u32::MAX, 24));
-        let info = ImageInfo::new;
-        let rect = |x, y, w, h| ImageRect { x, y, w, h };
-        assert!(inside(rect(24, 24, 24, 24), info(48, 48)));
-        assert!(!inside(rect(25, 24, 24, 24), info(48, 48)));
-        assert!(!inside(rect(24, 25, 24, 24), info(48, 48)));
-        assert!(!inside(huge, info(48, 48)));
-    }
-
-    #[test]
     fn a_bad_file_is_one_error_with_its_position() {
         let f = Fixture::new();
         let errors = f.parse("(id: \"t\", bogus: 1)").unwrap_err();
@@ -779,18 +767,13 @@ mod tests {
     }
 
     #[test]
-    fn every_rectangle_lies_inside_the_image() {
+    fn every_unit_picture_lies_inside_the_image() {
         let f = Fixture::new();
-        let terrain = f
-            .terrain("")
-            .replace("\"plain\": (0, 0)", "\"plain\": (4, 0)");
-        let terrain = format!("{{ {terrain} }}");
         let units = "(characters: { \"test_lord\": (0, 2) }, classes: { \"brigand\": (4, 0) }, \
                      fallback: (3, 2))";
         assert_eq!(
-            f.errors(&file(&f, &[("terrain", &terrain), ("units", units)])),
+            f.errors(&file(&f, &[("units", units)])),
             [
-                "terrain \"plain\": its 16×16 px at (64, 0) lies outside the 64×64 px image",
                 "class \"brigand\": its 16×24 px at (64, 16) lies outside the 64×64 px image",
                 "character \"test_lord\": its 16×24 px at (0, 64) lies outside the 64×64 px image",
                 "fallback: its 16×24 px at (48, 64) lies outside the 64×64 px image",
@@ -808,14 +791,29 @@ mod tests {
         );
         let units = "(characters: { \"nobody\": (0, 0) }, classes: { \"wizard\": (0, 0) }, \
                      fallback: (0, 0))";
+        // The units' names are the game's; the terrain tiles' are checked
+        // by the engine's format, after them.
         assert_eq!(
             f.errors(&file(&f, &[("terrain", &terrain), ("units", units)])),
             [
-                "terrain \"lava\" is not in terrain.ron",
                 "class \"wizard\" is not in classes.ron",
                 "character \"nobody\" is not in characters.ron",
+                "terrain \"lava\" is not one of the game's terrains",
                 "terrain \"forest\" has no tile",
             ]
+        );
+    }
+
+    /// Ticket 1219: a layer is read by the engine's format, and what it
+    /// finds wrong comes back with the tileset's file.
+    #[test]
+    fn an_unknown_terrain_in_a_layer_comes_back_with_the_tilesets_file() {
+        let f = Fixture::new();
+        let layers = r#"[Tiles(of: ["moat"], at: (0, 1))]"#;
+        // `errors` checks each error's file.
+        assert_eq!(
+            f.errors(&file(&f, &[("layers", layers)])),
+            ["layer 1: terrain \"moat\" is not one of the game's terrains"]
         );
     }
 
@@ -1102,270 +1100,22 @@ mod tests {
             f.errors(&file(&f, &[("image", ""), ("units", &all)])),
             ["terrain needs `image`, the image its tiles are in"]
         );
-    }
-
-    /// Layers of every kind: a shore between tiles, and a bridge that
-    /// turns to cross the water.
-    const LAYERS: &str = r#####"[
-        Corners(of: ["water", "sea"], tiles: [
-            (corners: "#...", at: (1, 0)),
-            (corners: ".###", at: (2, 0)),
-            (corners: "####", at: (3, 0)),
-        ]),
-        Tiles(of: ["fort"], at: (0, 1)),
-        Tiles(of: ["bridge"], at: (1, 1), beside: ["water", "sea"],
-              sides: [(sides: ".#.#", at: (2, 1)), (sides: "####", at: (3, 1))]),
-    ]"#####;
-
-    #[test]
-    fn a_tileset_reads_its_layers_and_its_other_looks() {
-        let f = Fixture::new();
-        let indoor = format!(
-            r#"{{ "indoor": (terrain: {{ {} }}, layers: [Tiles(of: ["door"], at: (3, 3))]) }}"#,
-            f.terrain("").replace("(0, 0)", "(1, 2)")
-        );
-        let source = file(&f, &[("layers", LAYERS), ("looks", &indoor)]);
-        let t = f.parse(&source).unwrap();
-        let id = |name| f.content.terrain.display.id_of(name).unwrap();
-        let at = |column: u32, row: u32| ImageRect {
-            x: 16 * column,
-            y: 16 * row,
-            w: 16,
-            h: 16,
-        };
-        let terrain = t.terrain.as_ref().unwrap();
-        let own = &terrain.look;
-        assert_eq!(own.tiles[&id("plain")], at(0, 0));
-        assert_eq!(own.layers.len(), 3);
-        let Layer::Corners(shore) = &own.layers[0] else {
-            panic!("{:?}", own.layers[0]);
-        };
-        assert_eq!(shore.of, BTreeSet::from([id("water"), id("sea")]));
-        let mut tiles = [None; MIXES];
-        tiles[8] = Some(at(1, 0));
-        tiles[7] = Some(at(2, 0));
-        tiles[15] = Some(at(3, 0));
-        assert_eq!(shore.tiles, tiles);
-        let Layer::Tiles(fort) = &own.layers[1] else {
-            panic!("{:?}", own.layers[1]);
-        };
-        assert_eq!(fort.of, BTreeSet::from([id("fort")]));
-        assert_eq!(fort.tile, at(0, 1));
-        assert!(fort.beside.is_empty());
-        assert_eq!(fort.sides, [None; MIXES]);
-        let Layer::Tiles(bridge) = &own.layers[2] else {
-            panic!("{:?}", own.layers[2]);
-        };
-        assert_eq!(bridge.beside, shore.of);
-        assert_eq!(bridge.picture(5), at(2, 1));
-        assert_eq!(bridge.picture(15), at(3, 1));
-        assert_eq!(bridge.picture(10), at(1, 1));
-        // The other look: its own tiles and layers.
-        assert_eq!(terrain.looks.keys().collect::<Vec<_>>(), ["indoor"]);
-        let indoor = &terrain.looks["indoor"];
-        assert_eq!(indoor.tiles[&id("plain")], at(1, 2));
-        assert_eq!(indoor.tiles.len(), own.tiles.len());
-        assert_eq!(indoor.layers.len(), 1);
-        // A map's look is the one it names, else the tileset's own.
-        assert_eq!(t.look("indoor"), Some(indoor));
-        assert_eq!(t.look("outdoor"), Some(own));
-        assert_eq!(t.look("cave"), Some(own));
-        assert_eq!(t.tile(id("plain")).map(|p| p.rect), Some(at(0, 0)));
-        // No terrain tiles: no look at all.
-        let bare = file(&f, &[("tile_px", ""), ("terrain", "")]);
-        assert_eq!(f.parse(&bare).unwrap().look("outdoor"), None);
-    }
-
-    #[test]
-    fn a_layer_names_real_terrain_and_real_mixes_inside_the_image() {
-        let f = Fixture::new();
-        let layers = r###"[
-            Corners(of: [], tiles: [(corners: "##..", at: (0, 0))]),
-            Corners(of: ["lava"], tiles: []),
-            Corners(of: ["water"], tiles: [
-                (corners: "##.", at: (0, 0)),
-                (corners: "....", at: (0, 0)),
-                (corners: "#..#", at: (4, 0)),
-                (corners: "##..", at: (0, 0)),
-                (corners: "##..", at: (1, 0)),
-            ]),
-            Tiles(of: ["fort"], at: (0, 4), beside: ["moat"],
-                  sides: [(sides: "#x#.", at: (0, 0)), (sides: "....", at: (4, 4)),
-                          (sides: "....", at: (0, 0))]),
-        ]"###;
-        assert_eq!(
-            f.errors(&file(&f, &[("layers", layers)])),
-            [
-                "layer 1: `of` names no terrain",
-                "layer 2: it has no pictures",
-                "layer 3: corners \"##.\" must be four of `#` (in) and `.` (out)",
-                "layer 3, corners \"#..#\": its 16×16 px at (64, 0) lies outside the 64×64 px image",
-                "layer 3: corners \"##..\" is listed twice",
-                "layer 3: corners \"....\" has no corner in the layer, so there is nothing to draw",
-                "layer 4: its 16×16 px at (0, 64) lies outside the 64×64 px image",
-                "layer 4: sides \"#x#.\" must be four of `#` (in) and `.` (out)",
-                "layer 4, sides \"....\": its 16×16 px at (64, 64) lies outside the 64×64 px image",
-                "layer 4: sides \"....\" is listed twice",
-                "layer 2: terrain \"lava\" is not in terrain.ron",
-                "layer 4: terrain \"moat\" is not in terrain.ron",
-            ]
-        );
-        // A layer is one of the two kinds, with only its own fields.
-        for bad in [
-            r#"[Sides(of: ["fort"], at: (0, 0))]"#,
-            r#"[Tiles(of: ["fort"], at: (0, 0), tiles: [])]"#,
-            r###"[Corners(of: ["fort"], tiles: [(corners: "##..", at: (0, 0), flip: true)])]"###,
-            r###"[Tiles(of: ["fort"], at: (0, 0), sides: [(corners: "##..", at: (0, 0))])]"###,
-        ] {
-            let errors = f.parse(&file(&f, &[("layers", bad)])).unwrap_err();
-            assert_eq!(errors.len(), 1, "{bad}");
-            assert!(errors[0].line.is_some(), "{bad}: {errors:?}");
-        }
-    }
-
-    /// Ticket 1361: a cliff's face hangs below its rim, so a corner
-    /// layer's pictures may be taller than a tile, sit off their point and
-    /// leave out the tiles of some terrains.
-    #[test]
-    fn a_corner_layer_may_size_move_and_skip_its_pictures() {
-        let f = Fixture::new();
-        let layers = r##"[
-            Corners(of: ["mountain"], tiles: [(corners: "#...", at: (1, 0))],
-                    size: (24, 32), offset: (1, -3), skip: ["wall", "fort"]),
-            Corners(of: ["mountain"], tiles: [(corners: "#...", at: (1, 0))]),
-        ]"##;
-        let t = f.parse(&file(&f, &[("layers", layers)])).unwrap();
-        let id = |name| f.content.terrain.display.id_of(name).unwrap();
-        let own = &t.terrain.as_ref().unwrap().look;
-        let [Layer::Corners(sized), Layer::Corners(plain)] = own.layers.as_slice() else {
-            panic!("{:?}", own.layers);
-        };
-        let rect = |w, h| Some(ImageRect { x: 16, y: 0, w, h });
-        assert_eq!(sized.tiles[8], rect(24, 32));
-        assert_eq!(sized.offset, (1, -3));
-        assert_eq!(sized.skip, BTreeSet::from([id("wall"), id("fort")]));
-        // Left out: a tile's size, on its point, skipping nothing.
-        assert_eq!(plain.tiles[8], rect(16, 16));
-        assert_eq!((plain.offset, plain.skip.is_empty()), ((0, 0), true));
-        // Checked: the size's sides, the pictures inside the image, the
-        // terrains real.
-        let layers = r##"[
-            Corners(of: ["mountain"], tiles: [(corners: "#...", at: (0, 0))], size: (16, 65)),
-            Corners(of: ["mountain"], tiles: [(corners: "#...", at: (0, 3))], size: (16, 24),
-                    skip: ["lava"]),
-        ]"##;
-        assert_eq!(
-            f.errors(&file(&f, &[("layers", layers)])),
-            [
-                "layer 1: size is (16, 65); each side must be 8 to 64 px",
-                "layer 1, corners \"#...\": its 16×65 px at (0, 0) lies outside the 64×64 px image",
-                "layer 2, corners \"#...\": its 16×24 px at (0, 48) lies outside the 64×64 px image",
-                "layer 2: skip: terrain \"lava\" is not in terrain.ron",
-            ]
-        );
-        // A tile layer has none of them.
-        let bad = r#"[Tiles(of: ["fort"], at: (0, 0), skip: ["wall"])]"#;
-        assert_eq!(f.parse(&file(&f, &[("layers", bad)])).unwrap_err().len(), 1);
-    }
-
-    /// The pictures a map may place (ticket 1378), in the engine's shape:
-    /// a cell and a size, a tile's if left out; each look its own.
-    #[test]
-    fn a_look_reads_the_props_a_map_may_place_and_checks_them() {
-        let f = Fixture::new();
-        let terrain = format!("{{ {} }}", f.terrain(""));
-        let looks = format!(
-            "{{ \"indoor\": (terrain: {terrain}, props: {{ \"lamp\": (at: (3, 0), size: (16, 32)) }}) }}"
-        );
-        let props = "{ \"sign\": (at: (1, 1)) }";
-        let t = f
-            .parse(&file(&f, &[("props", props), ("looks", &looks)]))
-            .unwrap();
-        let tiles = t.terrain.as_ref().unwrap();
-        let rect = |x, y, w, h| ImageRect { x, y, w, h };
-        let sign = ("sign".to_owned(), rect(16, 16, 16, 16));
-        assert_eq!(tiles.look.props, BTreeMap::from([sign]));
-        let lamp = ("lamp".to_owned(), rect(48, 0, 16, 32));
-        assert_eq!(tiles.looks["indoor"].props, BTreeMap::from([lamp]));
-        // Checked: a name, the size's sides, the picture inside the image.
-        let cases = [
-            ("{ \"\": (at: (0, 0)) }", "prop \"\": its name is empty"),
-            (
-                "{ \"lamp\": (at: (0, 0), size: (16, 4)) }",
-                "prop \"lamp\": size is (16, 4); each side must be 8 to 64 px",
-            ),
-            (
-                "{ \"lamp\": (at: (3, 3), size: (16, 32)) }",
-                "prop \"lamp\": its 16×32 px at (48, 48) lies outside the 64×64 px image",
-            ),
-        ];
-        for (props, problem) in cases {
-            assert_eq!(
-                f.errors(&file(&f, &[("props", props)])),
-                [problem],
-                "{props}"
-            );
-        }
-        let looks =
-            format!("{{ \"indoor\": (terrain: {terrain}, props: {{ \"lamp\": (at: (9, 0)) }}) }}");
-        assert_eq!(
-            f.errors(&file(&f, &[("looks", &looks)])),
-            [
-                "look \"indoor\": prop \"lamp\": its 16×16 px at (144, 0) lies outside the 64×64 px image"
-            ]
-        );
-        let bare = [("tile_px", ""), ("terrain", ""), ("props", props)];
-        assert_eq!(
-            f.errors(&file(&f, &bare)),
-            ["props need `terrain`: they stand on its tiles"]
-        );
-    }
-
-    #[test]
-    fn every_look_has_a_tile_for_every_terrain_and_a_name_a_map_can_give() {
-        let f = Fixture::new();
-        let terrain = f
-            .terrain("\"lava\": (0, 0)")
-            .replace("\"forest\": (0, 0), ", "")
-            .replace("\"plain\": (0, 0)", "\"plain\": (0, 4)");
-        let looks = format!(
-            r#"{{ "indoor": (terrain: {{ {terrain} }}, layers: [Tiles(of: ["moat"], at: (4, 0))]) }}"#
-        );
-        assert_eq!(
-            f.errors(&file(&f, &[("looks", &looks)])),
-            [
-                "look \"indoor\": terrain \"plain\": its 16×16 px at (0, 64) lies outside the 64×64 px image",
-                "look \"indoor\": layer 1: its 16×16 px at (64, 0) lies outside the 64×64 px image",
-                "look \"indoor\": terrain \"lava\" is not in terrain.ron",
-                "look \"indoor\": layer 1: terrain \"moat\" is not in terrain.ron",
-                "look \"indoor\": terrain \"forest\" has no tile",
-            ]
-        );
-        let all = format!("(terrain: {{ {} }})", f.terrain(""));
-        let looks = format!(r#"{{ "outdoor": {all}, "cave": {all} }}"#);
-        assert_eq!(
-            f.errors(&file(&f, &[("looks", &looks)])),
-            [
-                "look \"cave\" is not a look a map can name (\"outdoor\", \"indoor\", \"rogue_adventure\")",
-                "look \"outdoor\" is the tileset's own `terrain` and `layers`: write it there",
-            ]
-        );
-        // Layers and looks are painted with the terrain tiles: none
+        // Layers, props and looks are painted with the terrain tiles: none
         // without them.
-        let frame = "(image: \"units/a.png\", frame: (1, 0))";
-        let units = format!("(characters: {{}}, classes: {{}}, fallback: {frame})");
-        let looks = format!(r#"{{ "indoor": {all} }}"#);
+        let looks = format!(r#"{{ "indoor": (terrain: {{ {} }}) }}"#, f.terrain(""));
         let fields = [
             ("tile_px", ""),
             ("terrain", ""),
-            ("units", units.as_str()),
+            ("units", all.as_str()),
             ("layers", r#"[Tiles(of: ["fort"], at: (0, 0))]"#),
+            ("props", "{ \"sign\": (at: (1, 1)) }"),
             ("looks", looks.as_str()),
         ];
         assert_eq!(
             f.errors(&file(&f, &fields)),
             [
                 "layers need `terrain`: they are painted over its tiles",
+                "props need `terrain`: they stand on its tiles",
                 "looks need `terrain`, the tileset's own look",
             ]
         );

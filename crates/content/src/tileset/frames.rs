@@ -31,7 +31,7 @@ use alloc::collections::{BTreeMap, BTreeSet};
 
 use serde::Deserialize;
 
-use super::{Checker, ImageRect, Layer, Look, TerrainTiles, Tileset, grid_rect};
+use super::{Checker, ImageRect, Layer, Look, TerrainTiles, Tileset};
 use crate::motion::{GraphicsTier, Motion, Show};
 
 /// A moving cell as written.
@@ -196,11 +196,11 @@ pub(super) fn read(
     for file in files {
         let (x, y) = file.at;
         let what = format!("frames of cell ({x}, {y})");
-        let size = size_at(&drawn, grid_rect(file.at, tile_px, (0, 0)));
+        let size = size_at(&drawn, ImageRect::cell(file.at, tile_px, (0, 0)));
         let rect = |at| ImageRect {
             w: size.0,
             h: size.1,
-            ..grid_rect(at, tile_px, (0, 0))
+            ..ImageRect::cell(at, tile_px, (0, 0))
         };
         let still = rect(file.at);
         if out.contains_key(&key(still)) {
@@ -234,7 +234,7 @@ pub(super) fn read(
         let frames: Vec<(ImageRect, u32)> =
             file.frames.iter().map(|&(at, ms)| (rect(at), ms)).collect();
         for &(r, _) in &frames {
-            check.inside(&what, terrain.image, r);
+            check.report_outside(&what, terrain.image, r);
         }
         let tile = MovingTile {
             at: file.at,
@@ -288,7 +288,7 @@ mod tests {
     }
 
     fn cell(x: u32, y: u32) -> ImageRect {
-        grid_rect((x, y), (16, 16), (0, 0))
+        ImageRect::cell((x, y), (16, 16), (0, 0))
     }
 
     #[test]
