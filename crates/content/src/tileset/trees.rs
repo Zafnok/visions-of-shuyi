@@ -30,9 +30,9 @@ use alloc::collections::BTreeSet;
 use serde::Deserialize;
 use trpg_core::{Pos, TerrainId};
 
-use super::ImageRect;
-use super::look::Looking;
+use super::{Checker, ImageRect};
 use crate::motion::{GraphicsTier, Motion, Show};
+use crate::terrain::TerrainDisplayTable;
 
 /// A look's trees as written.
 #[derive(Debug, Clone, Deserialize)]
@@ -259,10 +259,51 @@ impl Trees {
     }
 }
 
-impl Looking<'_, '_> {
+/// A look's trees being checked: what the trees are checked against.
+pub(super) struct Reading<'a, 'c> {
+    pub(super) check: &'a mut Checker<'c>,
+    /// The game's terrains.
+    pub(super) terrain: &'a TerrainDisplayTable,
+    /// A cell's size in the tileset's image.
+    pub(super) tile_px: (u32, u32),
+    /// The trees' name in problems (`look "rogue_adventure": trees`).
+    pub(super) what: String,
+}
+
+impl Reading<'_, '_> {
+    /// The rectangle of `(w, h)` pixels from the top-left of cell `at`,
+    /// reported (as `what`) if it lies outside the tileset's image.
+    fn sized(&mut self, what: &str, at: (u32, u32), (w, h): (u32, u32)) -> ImageRect {
+        let rect = ImageRect {
+            w,
+            h,
+            ..ImageRect::cell(at, self.tile_px, (0, 0))
+        };
+        if let Some(sheet) = self.check.sheet {
+            self.check.report_outside(what, sheet, rect);
+        }
+        rect
+    }
+
+    /// The terrains called `names`, reporting (as `what`) each that
+    /// doesn't exist.
+    fn terrains(&mut self, what: &str, names: &[String]) -> BTreeSet<TerrainId> {
+        let mut ids = BTreeSet::new();
+        for name in names {
+            match self.terrain.id_of(name) {
+                Some(id) => {
+                    ids.insert(id);
+                }
+                None => (self.check.problems)
+                    .push(format!("{what}: terrain \"{name}\" is not in terrain.ron")),
+            }
+        }
+        ids
+    }
+
     /// The trees `file` writes, checked.
     pub(super) fn trees(&mut self, file: &TreesFile) -> Trees {
-        let what = format!("{}trees", super::look::prefix(self.name));
+        let what = self.what.clone();
         if file.of.is_empty() {
             let problem = format!("{what}: `of` names no terrain");
             self.check.problems.push(problem);
