@@ -203,6 +203,12 @@ lint about 50) and 200 lines of tests, plus about 120 production and
   error; `path`/`lane` read and rejected when malformed; 1064's list
   and a lane block regenerated from fixture tickets.
 
+## Amended by the 2026-11-28 retro
+
+From the [retro of PRs #736–#844](../../docs/research/retro-2026-11-28-prs-736-844.md).
+
+Second window with the same untouched content tickets (0852–0854, 1065, 1090). Add an interim line to work-ticket §1, deleted when `next-tickets` ships: without a named ticket, take the oldest ready ticket with `blocks: ["1064"]` and `nick_input: none` (23 today, led by 0610, 0534 and 0852). The ranking must surface open process tickets that unblock 1064 (0184, 0181) ahead of newly filed ones. Add ROADMAP drift as a lint case: ROADMAP:460–463 says 0531 shipped 8 recorded wins, it shipped 24 (ADR-0130); 13 done tickets are struck by hand.
+
 ## Completion notes
 
 *(Filled in by the session that completes the ticket: what was done, deviations,

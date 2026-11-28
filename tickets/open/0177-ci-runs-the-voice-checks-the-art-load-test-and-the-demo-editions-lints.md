@@ -132,6 +132,12 @@ None.
   in edition 2024).
 - Integration: the two voice tests and the new CI jobs themselves.
 
+## Amended by the 2026-11-28 retro
+
+From the [retro of PRs #736–#844](../../docs/research/retro-2026-11-28-prs-736-844.md).
+
+Pull the "run `private_assets::` on PRs" step forward. The credit test broke `playtest-itch` on `main` twice: #764 caused 3 red runs over 2.6 h, and on 11-28 a pin landing caused 5 red runs over 3.3 h; each time the playtest page couldn't publish and a later PR's author found the break. The test takes 0.19 s.
+
 ## Completion notes
 
 *(Filled in by the session that completes the ticket: what was done, deviations,

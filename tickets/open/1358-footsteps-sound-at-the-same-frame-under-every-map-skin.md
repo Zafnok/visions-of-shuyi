@@ -67,4 +67,10 @@ themselves.
 
 None: the Playdate has one map skin.
 
+## Amended by the 2026-11-28 retro
+
+From the [retro of PRs #736–#844](../../docs/research/retro-2026-11-28-prs-736-844.md).
+
+The work was done once and lost: #841 was merged into the branch of #840 after #840 had merged, so its 2 commits (merge commit 66b14b8d: the footstep timing fix, its `audio_log` test in `crates/ui/tests/it/map_skin.rs`, the look-and-feel line recording Nick's "keep the two speeds" answer, and this ticket's move to `done/`) never reached `main`. Cherry-pick them onto a branch from `main`, run the gates and open that as this ticket's PR (retro T1, high priority). Ticket 0197 stops the next such loss.
+
 ## Completion notes

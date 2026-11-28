@@ -130,6 +130,12 @@ None.
 
 - Unit: each check over fixtures.
 
+## Amended by the 2026-11-28 retro
+
+From the [retro of PRs #736–#844](../../docs/research/retro-2026-11-28-prs-736-844.md).
+
+Measure first: the 9 pin PRs in the window spent 1,467 job-minutes in Playtest, and #821 and #844 changed no game code. Before skipping plays on pins, diff the 9 pins' engine paths against the crates the rules and bots build on; skip only if most pins touch none of them.
+
 ## Completion notes
 
 *(Filled in by the session that completes the ticket: what was done, deviations,
