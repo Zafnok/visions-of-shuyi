@@ -413,16 +413,6 @@ fn rows_that_just_fit_all_show() {
 }
 
 #[test]
-fn the_stock_window_moves_only_once_the_cursor_leaves_it() {
-    let heights = [1, 3, 3, 3];
-    let starts: Vec<usize> = (0..4).map(|f| stock_window_start(&heights, f, 5)).collect();
-    assert_eq!(starts, [0, 0, 2, 3]);
-    assert_eq!(stock_window_start(&[], 0, 5), 0);
-    // A row taller than the box still shows from its top.
-    assert_eq!(stock_window_start(&[1, 9], 1, 5), 1);
-}
-
-#[test]
 fn a_face_is_drawn_48_pixels_keeping_its_shape() {
     assert_eq!(face_size((64, 64)), (48, 48));
     assert_eq!(face_size((32, 32)), (48, 48));

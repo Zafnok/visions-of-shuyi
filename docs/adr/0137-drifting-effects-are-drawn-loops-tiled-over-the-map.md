@@ -1,4 +1,4 @@
-# ADR-0136: Drifting effects are drawn loops tiled over the map
+# ADR-0137: Drifting effects are drawn loops tiled over the map
 
 - **Status:** Accepted
 - **Date:** 2026-11-28

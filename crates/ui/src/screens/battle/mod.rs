@@ -101,7 +101,7 @@ use self::threat::ThreatDisplay;
 use self::view::{
     BannerView, BattleMenuView, BattleView, DialogView, ForecastView, InfoView, MapInfoView,
     MenuHeader, MenuPlace, MessageKind, MessageView, NotesView, ObjectiveView, PanelPreviewView,
-    PanelView, QuestionView, TogglesView,
+    PanelView, TogglesView,
 };
 use self::walk::Gait;
 use super::dialogue::DialogueScreen;
@@ -2241,11 +2241,7 @@ impl BattleScreen {
     fn dialog_view(&self, ctx: &Ctx) -> Option<DialogView> {
         let words = ctx.words();
         let question = |ask: &Ask<bool>, args: &[(&str, &dyn ToArg)]| {
-            let ask = ask.view_with_keys(ctx, ctx.help_keys(), args);
-            DialogView::Question(QuestionView {
-                question: ask.text,
-                answers: ask.keys.unwrap_or_default(),
-            })
+            DialogView::Question(ask.view_with_keys(ctx, ctx.help_keys(), args))
         };
         match &self.mode {
             Mode::Objective => {

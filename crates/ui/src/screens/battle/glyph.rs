@@ -584,8 +584,8 @@ fn paint_dialogs(ctx: &Ctx, view: &BattleView, buf: &mut GlyphBuffer) {
         }
         Some(DialogView::Question(q)) => {
             let lines = [
-                (q.question.as_str().into(), UiColor::Text),
-                (q.answers.clone(), UiColor::TextDim),
+                (q.text.as_str().into(), UiColor::Text),
+                (q.keys.clone().unwrap_or_default(), UiColor::TextDim),
             ];
             draw_dialog(ctx, buf, "", &lines);
         }

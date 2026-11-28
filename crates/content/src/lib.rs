@@ -38,6 +38,7 @@ pub mod error;
 pub mod font;
 pub mod formats;
 pub mod frames;
+pub mod guide_picture;
 pub mod image;
 pub mod item;
 pub mod keymap;
@@ -169,6 +170,8 @@ pub struct Content {
     pub tips: TipTable,
     /// Checklist lessons (ticket 0456).
     pub lessons: LessonTable,
+    /// The pictures of Guides' topics (ticket 0469).
+    pub guide_pictures: guide_picture::GuidePictures,
     /// Sound and music cues, pools and credits (ADR-0026).
     pub audio: AudioManifest,
     /// Every third-party work, for the credits screen (ticket 0808).
@@ -591,7 +594,11 @@ impl Early {
             units,
         );
         // The combat shots' fights need everything else (ADR-0062).
-        with_themes(content.and_then(cinematic::check_fights), themes)
+        // The Guides' pictures name lessons, tips and battles (0469).
+        let content = content
+            .and_then(cinematic::check_fights)
+            .and_then(guide_picture::attach);
+        with_themes(content, themes)
     }
 }
 
@@ -1300,6 +1307,8 @@ fn assemble(
         frames: take(units.frames, &mut errors),
         cinematics: take(units.cinematics, &mut errors),
         lessons: take(units.lessons, &mut errors),
+        // Checked against the lessons, tips and battles once all are in.
+        guide_pictures: guide_picture::GuidePictures::default(),
         openings: take(units.openings, &mut errors),
         basic_shop: take(units.basic_shop, &mut errors),
         camp: take(units.camp, &mut errors),

@@ -6,6 +6,7 @@
 
 use std::path::Path;
 
+use shuyi_cli::pool;
 use trpg_bots::{LINES, Recorded, Wins, file_text, record, start_of, won_on_the_way};
 use trpg_content::Content;
 use trpg_core::{BattleState, GameMode, LeadGender, LeadProfile};
@@ -118,7 +119,7 @@ fn parse(args: &[String]) -> Result<Options, String> {
 }
 
 /// The files of the battles `options` records, as (battle, text), in story
-/// order: each line played on a thread of its own, its battles before
+/// order: the lines played on a thread a core, each line's battles before
 /// `options.from` won by `embedded`'s lines.
 fn record_lines(
     content: &Content,
@@ -128,22 +129,20 @@ fn record_lines(
     let on_the_way = won_on_the_way(content);
     let start = first_to_record(&on_the_way, options.from.as_deref())?;
     let battles = &on_the_way[start..];
-    let lines: Vec<Result<Vec<(u64, Recorded)>, String>> = std::thread::scope(|scope| {
-        let threads: Vec<_> = (0..options.lines)
-            .map(|line| {
-                let seed = line_seed(options.seed, line);
-                scope.spawn(move || record_line(content, embedded, battles, line, seed))
-            })
-            .collect();
-        threads
-            .into_iter()
-            .map(|t| {
-                t.join()
-                    .unwrap_or_else(|_| Err("a line's thread panicked".to_owned()))
-            })
-            .collect()
-    });
-    let lines = lines.into_iter().collect::<Result<Vec<_>, String>>()?;
+    let work: Vec<usize> = (0..options.lines).collect();
+    let line = |&line: &usize| {
+        record_line(
+            content,
+            embedded,
+            battles,
+            line,
+            line_seed(options.seed, line),
+        )
+    };
+    let lines: Vec<Vec<(u64, Recorded)>> = pool::run(&work, pool::cores(), &line)?
+        .into_iter()
+        .map(|(line, _)| line)
+        .collect();
     battles
         .iter()
         .enumerate()

@@ -109,7 +109,7 @@ Off below `Full` (1314). GBA: no target.
 
 ## Completion notes
 
-**Done** ([ADR-0136](../../docs/adr/0136-drifting-effects-are-drawn-loops-tiled-over-the-map.md)):
+**Done** ([ADR-0137](../../docs/adr/0137-drifting-effects-are-drawn-loops-tiled-over-the-map.md)):
 
 - **No engine particles: a tiled drawn loop is enough** (the question
   0096 left at the pin). Each of ByteWright's overlays is a seamless

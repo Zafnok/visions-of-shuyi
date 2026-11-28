@@ -133,17 +133,20 @@ fn up_from_the_last_topic_keeps_the_first_row_shown() {
 fn an_empty_list_does_not_move() {
     let mut g = GuidesScreen {
         cursor: ListCursor::new(0),
+        picture: None,
     };
     assert_eq!(g.step(Action::CursorDown), GuidesEffect::None);
     assert_eq!(g.step(Action::CursorUp), GuidesEffect::None);
     let mut one = GuidesScreen {
         cursor: ListCursor::new(1),
+        picture: None,
     };
     assert_eq!(one.step(Action::CursorDown), GuidesEffect::None);
     assert_eq!(one.step(Action::CursorUp), GuidesEffect::None);
     // Two topics: both ways move.
     let mut two = GuidesScreen {
         cursor: ListCursor::new(2),
+        picture: None,
     };
     assert_eq!(two.step(Action::CursorUp), GuidesEffect::Moved);
     assert_eq!(two.focus(), 1);
@@ -260,4 +263,76 @@ fn the_list_renders() {
 fn guides_declares_its_actions() {
     let screen = GuidesScreen::new(&crate::screen::tests::ctx().game.content);
     crate::screens::actions::assert_declares(&screen, crate::screens::actions::GUIDES);
+}
+
+// ---- Pictures (ticket 0469) --------------------------------------------------
+
+/// `c` with one picture, of the first lesson, staged in the test battle
+/// `quick`: the cursor up after a tenth of a second.
+fn with_a_picture(c: &mut Ctx) {
+    let lesson = c.game.content.lessons.lessons[0].id.clone();
+    let source = format!(
+        "(pictures: [(topic: Lesson(\"{lesson}\"), battle: \"quick\", centre: (20, 14), \
+         steps: [Wait(0.1), Act(\"CursorUp\"), Wait(1.0)])])"
+    );
+    let content = &c.game.content;
+    let refs = trpg_content::guide_picture::Refs {
+        lessons: &content.lessons,
+        tips: &content.tips,
+        battles: &content.battles,
+    };
+    let pictures = trpg_content::guide_picture::from_source("p.ron", &source, &refs);
+    c.game.content.guide_pictures = pictures.unwrap_or_else(|e| panic!("{e:?}"));
+}
+
+#[test]
+fn the_highlighted_topics_picture_plays_and_another_topic_has_none() {
+    let mut c = ctx();
+    with_a_picture(&mut c);
+    let mut s = opened(&mut c);
+    // Its first frame plays from the first update.
+    press(&mut s, &mut c, &[]);
+    let view = s.guides().unwrap().list_view(&c);
+    let picture = view.picture.expect("the first lesson has a picture");
+    assert_eq!((picture.width(), picture.height()), (32, 12));
+    let staged = s.guides().unwrap().picture().unwrap();
+    assert!(!staged.at_end());
+    // Time passes for it with the frames: its steps play.
+    s.update(&mut c, &FrameInput::new(vec![], 0.2, vec![]));
+    assert!(s.guides().unwrap().picture().unwrap().at_end());
+    // The next topic has none.
+    press(&mut s, &mut c, &[Action::CursorDown]);
+    assert!(s.guides().unwrap().picture().is_none());
+    assert!(s.guides().unwrap().list_view(&c).picture.is_none());
+    // Back on the first, it starts again.
+    press(&mut s, &mut c, &[Action::CursorUp]);
+    assert!(!s.guides().unwrap().picture().unwrap().at_end());
+}
+
+#[test]
+fn the_list_renders_with_a_picture() {
+    let mut c = ctx();
+    with_a_picture(&mut c);
+    let mut s = opened(&mut c);
+    press(&mut s, &mut c, &[]);
+    assert_snapshot!("picture", snap(&render(&s, &c), &c, ABOVE_HELP_ROW));
+}
+
+/// Every topic's text and items fit above the picture's frame, so a
+/// picture never covers them.
+#[test]
+fn every_topics_text_fits_above_the_picture() {
+    let c = ctx();
+    let mut g = GuidesScreen::new(&c.game.content);
+    let rows = usize::try_from(glyph::PICTURE_TEXT_ROWS).unwrap();
+    for _ in 0..topics(&c.game.content).len() {
+        let view = g.list_view(&c);
+        assert!(
+            view.lines.len() <= rows,
+            "{}: {} lines, {rows} fit",
+            view.heading,
+            view.lines.len()
+        );
+        g.step(Action::CursorDown);
+    }
 }
