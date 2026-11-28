@@ -171,8 +171,8 @@ fn the_end_turn_question_asks_and_goes() {
     let Some(DialogView::Question(q)) = s.view(&c).dialog else {
         panic!("no question");
     };
-    assert_eq!(q.question, "End turn with 3 units ready?");
-    assert_eq!(q.answers.plain(), "f yes / d no");
+    assert_eq!(q.text, "End turn with 3 units ready?");
+    assert_eq!(q.keys.map(|k| k.plain()).as_deref(), Some("f yes / d no"));
     step(&mut s, &mut c, &[Action::Cancel]);
     assert_eq!(s.view(&c).dialog, None);
 }
@@ -192,10 +192,10 @@ fn restart_and_suspend_ask_first() {
         let Some(DialogView::Question(q)) = s.view(&c).dialog else {
             panic!("no question");
         };
-        assert_eq!(q.question, question);
+        assert_eq!(q.text, question);
         // Ticket 0257: the answers' keys in key spans.
         let keys = crate::widgets::help::spans_of(c.help_keys(), &["Confirm", "Cancel"]);
-        assert_eq!(crate::widgets::help::key_spans(&q.answers), keys);
+        assert_eq!(crate::widgets::help::key_spans(&q.keys.unwrap()), keys);
         step(&mut s, &mut c, &[Action::Cancel]);
         assert_eq!(s.view(&c).dialog, None);
     }

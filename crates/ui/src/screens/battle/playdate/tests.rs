@@ -16,10 +16,11 @@ use crate::screens::battle::notes::{NOTE_WIDTH, wrap_notes};
 use crate::screens::battle::testing::{quick, step};
 use crate::screens::battle::tests::lord_menu;
 use crate::screens::battle::view::{
-    BoxFighterView, FightBoxView, ObjectiveLine, ObjectiveView, QuestionView, UsesView,
+    BoxFighterView, FightBoxView, ObjectiveLine, ObjectiveView, UsesView,
 };
 use crate::screens::battle::{BattleScreen, HealPopup, PopupKind};
 use crate::screens::playdate::tests::{blank, c as ink, cell, find, is_bar, pd_ctx, row, rows};
+use crate::widgets::AskView;
 use crate::widgets::menu::SuffixKind;
 use crate::{ConsoleSizes, ConsoleSpec};
 
@@ -265,9 +266,10 @@ fn a_menu_too_long_for_the_screen_scrolls_with_its_focus_and_marks_the_rest() {
 fn a_question_is_a_window_in_the_middle_with_its_answer_keys_inside() {
     let s = quick();
     let buf = painted_with(&s, |v| {
-        v.dialog = Some(DialogView::Question(QuestionView {
-            question: "End turn with 3 units ready?".into(),
-            answers: "A yes / B no".into(),
+        v.dialog = Some(DialogView::Question({
+            let mut q = AskView::new("End turn with 3 units ready?", Vec::new());
+            q.keys = Some("A yes / B no".into());
+            q
         }));
     });
     // Its text, a blank row, its keys, in a window in the middle.

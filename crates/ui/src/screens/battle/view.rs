@@ -44,6 +44,7 @@ use super::layout::HELP_BAR;
 use super::stage::view::StageView;
 use crate::map_view::MapScene;
 use crate::tips::{LessonView, LessonsEndView, TipView};
+use crate::widgets::AskView;
 use crate::widgets::help::SEPARATOR;
 use crate::widgets::menu::MenuView;
 
@@ -251,7 +252,7 @@ pub enum DialogView {
     /// The map menu's `Objective` page.
     Objective(ObjectiveView),
     /// A yes/no question: end the turn, restart or suspend the battle.
-    Question(QuestionView),
+    Question(AskView<bool>),
 }
 
 /// The `Objective` page.
@@ -278,15 +279,6 @@ pub struct NotesView {
     pub title: String,
     /// The notes, wrapped: one string per line.
     pub lines: Vec<String>,
-}
-
-/// A yes/no question.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct QuestionView {
-    /// What is asked.
-    pub question: String,
-    /// How to answer, each key in a key span.
-    pub answers: StyledText,
 }
 
 /// A phase or outcome banner.
@@ -405,7 +397,7 @@ impl BattleView {
         texts.extend(items.map(|i| i.label.plain()));
         texts.extend(self.own_texts().into_iter().map(str::to_owned));
         if let Some(DialogView::Question(q)) = &self.dialog {
-            texts.push(q.answers.plain());
+            texts.extend(q.keys.as_ref().map(StyledText::plain));
         }
         // The menu's lines, in English.
         let menu = self.menu.iter().flat_map(|m| &m.menu.items);
@@ -450,7 +442,7 @@ impl BattleView {
                     texts.extend(note_texts(n));
                 }
             }
-            Some(DialogView::Question(q)) => texts.push(&q.question),
+            Some(DialogView::Question(q)) => texts.push(&q.text),
             None => {}
         }
         if let Some(n) = &self.notes {

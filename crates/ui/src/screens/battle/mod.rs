@@ -101,7 +101,7 @@ use self::threat::ThreatDisplay;
 use self::view::{
     BannerView, BattleMenuView, BattleView, DialogView, ForecastView, InfoView, MapInfoView,
     MenuHeader, MenuPlace, MessageKind, MessageView, NotesView, ObjectiveView, PanelPreviewView,
-    PanelView, QuestionView, TogglesView,
+    PanelView, TogglesView,
 };
 use self::walk::Gait;
 use super::dialogue::DialogueScreen;
@@ -124,6 +124,7 @@ use shuyi_ui::grid::Camera;
 use shuyi_ui::grid::MapEdges;
 use shuyi_ui::grid::scene::RangesShown;
 use shuyi_ui::text::StyledText;
+use shuyi_ui::text::ToArg;
 
 pub use self::effects::{HealPopup, PopupKind, TERRAIN_FLASH_S, TerrainFlash};
 pub use self::threat::{danger_tiles, threat_enemies};
@@ -2220,12 +2221,6 @@ impl BattleScreen {
 
     fn dialog_view(&self, ctx: &Ctx) -> Option<DialogView> {
         let words = ctx.words();
-        let question = |question: String| {
-            DialogView::Question(QuestionView {
-                question,
-                answers: ctx.text_styled("battle.yes_no", &[]),
-            })
-        };
         match &self.mode {
             Mode::Objective => {
                 let lines = notes::note_lines(self.state.battle_notes(), words, ctx.widths());
@@ -2241,13 +2236,21 @@ impl BattleScreen {
                     notes: under,
                 }))
             }
-            Mode::EndTurnPrompt { ready } => {
-                Some(question(map_menu::end_turn_question(words, *ready)))
-            }
-            Mode::RestartPrompt => Some(question(ctx.text("battle.restart_question").to_owned())),
-            Mode::SuspendPrompt => Some(question(ctx.text("battle.suspend_question").to_owned())),
+            Mode::EndTurnPrompt { ready } => self.prompt_view(ctx, &[("ready", ready)]),
+            Mode::RestartPrompt | Mode::SuspendPrompt => self.prompt_view(ctx, &[]),
             _ => None,
         }
+    }
+
+    /// The question of the prompt open ([`Mode::ask`]), its placeholders
+    /// filled from `args`.
+    fn prompt_view(&self, ctx: &Ctx, args: &[(&str, &dyn ToArg)]) -> Option<DialogView> {
+        let ask = self.mode.ask()?;
+        Some(DialogView::Question(ask.view_with_keys(
+            ctx,
+            ctx.help_keys(),
+            args,
+        )))
     }
 
     /// Where the units the battle notes are about are drawn, while the

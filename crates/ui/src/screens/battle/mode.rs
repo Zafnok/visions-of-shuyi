@@ -61,9 +61,10 @@ use super::skills::{
 };
 use super::split_keys;
 use super::walk::{self, Gait};
+use crate::audio::{AUDIO, AudioQueue};
 use crate::input::{Action, Device, Keymap};
 use crate::widgets::menu::{Menu, MenuEvent, MenuItem};
-use crate::widgets::wrap_step;
+use crate::widgets::{Ask, wrap_step};
 use crate::words::Words;
 
 pub use super::walk::WALK_TILES_PER_S;
@@ -396,6 +397,9 @@ pub struct Threat {
     pub area: TileSet,
 }
 
+/// Text key of the line under a prompt naming the keys for yes and no.
+pub const YES_NO: &str = "battle.yes_no";
+
 /// What the player is doing.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Mode {
@@ -545,6 +549,19 @@ pub enum Effect {
 }
 
 impl Mode {
+    /// The yes/no question this mode asks, if it is a prompt: the end
+    /// turn's (its `ready` filled in by the view), the restart's or the
+    /// suspend's, answered by Confirm and Cancel ([`YES_NO`] names them).
+    pub fn ask(&self) -> Option<Ask<bool>> {
+        let key = match self {
+            Mode::EndTurnPrompt { .. } => "battle.end_turn_question",
+            Mode::RestartPrompt => "battle.restart_question",
+            Mode::SuspendPrompt => "battle.suspend_question",
+            _ => return None,
+        };
+        Some(Ask::yes_no(key, YES_NO))
+    }
+
     /// Whether the mode is a page over the map (a unit's info, the map
     /// menu, its lists and pages) or a question: the guide's tip and
     /// lesson step aside while it is open and come back as they were
@@ -1118,25 +1135,37 @@ fn step_around(mode: Mode, action: Action, at: MenuAt<'_>) -> (Mode, Effect) {
             Action::Confirm | Action::Cancel => (at.open(MapEntry::Objective), Effect::None),
             _ => (Mode::Objective, Effect::None),
         },
-        Mode::EndTurnPrompt { ready } => match action {
-            Action::EndTurn | Action::Confirm => {
-                (Mode::default(), Effect::Apply(Command::EndPhase))
-            }
-            Action::Cancel => (Mode::default(), Effect::None),
-            _ => (Mode::EndTurnPrompt { ready }, Effect::None),
-        },
-        Mode::RestartPrompt => match action {
-            Action::Confirm => (Mode::default(), Effect::Restart),
-            Action::Cancel => (at.open(MapEntry::Restart), Effect::None),
-            _ => (Mode::RestartPrompt, Effect::None),
-        },
-        Mode::SuspendPrompt => match action {
-            Action::Confirm => (Mode::default(), Effect::Suspend),
-            Action::Cancel => (at.open(MapEntry::Suspend), Effect::None),
-            _ => (Mode::SuspendPrompt, Effect::None),
-        },
+        Mode::EndTurnPrompt { .. } | Mode::RestartPrompt | Mode::SuspendPrompt => {
+            step_prompt(mode, action, at)
+        }
         Mode::Info { unit, back } => step_info(unit, back, action, state),
         other => (other, Effect::None),
+    }
+}
+
+/// A yes/no prompt ([`Mode::ask`]): its question answers Confirm and
+/// Cancel, and `EndTurn` again ends the turn. Yes ends the turn, restarts
+/// or suspends; no closes the end-turn prompt and goes back to the map
+/// menu from the others.
+fn step_prompt(mode: Mode, action: Action, at: MenuAt<'_>) -> (Mode, Effect) {
+    let again = action == Action::EndTurn && matches!(mode, Mode::EndTurnPrompt { .. });
+    let answer = if again {
+        Some(true)
+    } else {
+        let mut ask = mode.ask();
+        ask.as_mut()
+            .and_then(|ask| ask.handle(action, &mut AudioQueue::new(AUDIO)))
+    };
+    match (answer, &mode) {
+        (None, _) => (mode, Effect::None),
+        (Some(true), Mode::EndTurnPrompt { .. }) => {
+            (Mode::default(), Effect::Apply(Command::EndPhase))
+        }
+        (Some(true), Mode::RestartPrompt) => (Mode::default(), Effect::Restart),
+        (Some(true), _) => (Mode::default(), Effect::Suspend),
+        (Some(false), Mode::RestartPrompt) => (at.open(MapEntry::Restart), Effect::None),
+        (Some(false), Mode::SuspendPrompt) => (at.open(MapEntry::Suspend), Effect::None),
+        (Some(false), _) => (Mode::default(), Effect::None),
     }
 }
 
