@@ -4,10 +4,11 @@
 
 use insta::assert_snapshot;
 use trpg_content::battle_campaign;
-use trpg_core::{GameMode, LeadGender, LeadProfile, NodeKind, ShopKind};
+use trpg_core::{GameMode, ItemId, LeadGender, LeadProfile, NodeKind, ShopKind};
 
 use super::*;
 use crate::harness::Harness;
+use crate::input::Action;
 use crate::screen::tests::ctx;
 use crate::screens::popped_with;
 
@@ -84,29 +85,6 @@ fn selling_asks_how_many_first() {
     press(&mut s, &mut ctx, &[Action::Confirm]);
     assert_eq!(s.campaign().stock.count(&ItemId::new("potion")), 0);
     assert_eq!(s.campaign().gold, 2300);
-}
-
-/// Up from the last line of a list longer than its box keeps the first
-/// line shown (1238).
-#[test]
-fn up_from_the_last_line_keeps_the_window() {
-    let mut ctx = ctx();
-    let vendor = shop(&ctx, "home", ShopKind::Vendor);
-    let mut campaign = army(&ctx);
-    let copy = trpg_core::WeaponInstance {
-        def: ItemId::new("iron_sword"),
-        durability_left: 10,
-    };
-    campaign.stock.weapons = vec![copy; 40];
-    let mut s = TownScreen::new(campaign, vendor, "Millbrook".into());
-    press(&mut s, &mut ctx, &[Action::CursorRight, Action::CursorUp]);
-    let (n, rows) = (s.deals(&ctx).len(), ROWS);
-    assert!(n > rows, "the list must be longer than its box");
-    let first = s.view(&ctx).first;
-    assert_eq!(first, n - rows, "the focus is on the bottom row");
-    press(&mut s, &mut ctx, &[Action::CursorUp]);
-    let view = s.view(&ctx);
-    assert_eq!((view.focus, view.first), (n - 2, first));
 }
 
 /// Up and down move between the lines: the second one is bought.
@@ -261,39 +239,6 @@ fn a_blacksmith_repairs_what_the_army_holds() {
     assert_eq!(held.durability_left, full.durability);
     assert!(s.campaign().gold < 2000);
     assert_eq!(s.view(&ctx).lines.len(), 0);
-}
-
-/// Up from the first line wraps to the last (three lines to sell).
-#[test]
-fn up_from_the_first_line_wraps_to_the_last() {
-    let mut ctx = ctx();
-    let armory = shop(&ctx, "home", ShopKind::Armoury);
-    let mut c = army(&ctx);
-    c.stock.add(ItemId::new("leather_vest"));
-    let sword = ctx
-        .game
-        .content
-        .items
-        .new_weapon(&ItemId::new("iron_sword"));
-    c.stock.weapons.extend(sword);
-    let mut s = TownScreen::new(c, armory, "Millbrook".into());
-    press(&mut s, &mut ctx, &[Action::CursorRight]);
-    assert_eq!(s.view(&ctx).lines.len(), 3);
-    press(&mut s, &mut ctx, &[Action::CursorUp]);
-    assert_eq!(s.view(&ctx).focus, 2);
-    press(&mut s, &mut ctx, &[Action::CursorDown]);
-    assert_eq!(s.view(&ctx).focus, 0);
-}
-
-/// A Blacksmith has one tab: left and right leave it there.
-#[test]
-fn a_one_tab_shop_stays_on_its_tab() {
-    let mut ctx = ctx();
-    let smith = shop(&ctx, "city", ShopKind::Blacksmith);
-    let mut s = TownScreen::new(army(&ctx), smith, "Kingsgate".into());
-    press(&mut s, &mut ctx, &[Action::CursorRight, Action::CursorLeft]);
-    assert_eq!(s.tab(), Tab::Repair);
-    assert_eq!(s.view(&ctx).tab, 0);
 }
 
 /// The sounds `actions` play on `s`.

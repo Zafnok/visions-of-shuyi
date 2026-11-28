@@ -19,6 +19,7 @@ use crate::screen::tests::ctx;
 use crate::screens::battle::mode::{MenuEntry, Mode};
 use crate::screens::battle::testing::{Stacked, Values as _, quick_units, setup};
 use crate::screens::battle::{BattleScreen, TOAST_S};
+use crate::screens::shop::{HELP_SPECIAL, gold_text, new_uses, stat_line};
 use crate::words::Words;
 use trpg_content::battle_campaign;
 use trpg_core::lead::DEFAULT_NAME;
@@ -139,14 +140,6 @@ fn lord(s: &Stacked) -> &trpg_core::Unit {
 }
 
 #[test]
-fn gold_is_shown_with_its_thousands_apart() {
-    assert_eq!(gold_text(0), "0");
-    assert_eq!(gold_text(999), "999");
-    assert_eq!(gold_text(1250), "1 250");
-    assert_eq!(gold_text(1_000_000), "1 000 000");
-}
-
-#[test]
 fn the_menu_offers_shop_open_and_evacuate_only_where_they_apply() {
     let mut c = ctx();
     let s = menu_open(&mut c, battle_at(VENDOR, 0));
@@ -203,20 +196,6 @@ fn leaving_with_nothing_chosen_sends_nothing() {
     assert!(!lord(&s).acted);
     assert_eq!(s.history().commands(), []);
     assert!(entries(&s).contains(&MenuEntry::Shop));
-}
-
-/// Up from the last line of a list longer than its box keeps the first
-/// line shown (1238).
-#[test]
-fn up_from_the_last_line_keeps_the_window() {
-    let mut shop = ShopScreen::new(&battle_at(VENDOR, 0), LORD, VENDOR).unwrap();
-    shop.cursor = ListCursor::new(40).at(39);
-    let first = shop.cursor.window(ROWS).start;
-    assert_eq!(first, 40 - ROWS, "the focus is on the bottom row");
-    shop.step(Action::CursorUp);
-    assert_eq!(shop.cursor.first_shown(), first);
-    shop.step(Action::CursorUp);
-    assert_eq!((shop.focus(), shop.cursor.first_shown()), (37, first));
 }
 
 #[test]
@@ -451,39 +430,6 @@ fn the_sale_renders() {
 }
 
 #[test]
-fn up_and_down_move_through_the_lines_and_wrap() {
-    let mut c = ctx();
-    let mut s = shop_open(&mut c, ARMOURY, 0);
-    let focus = |s: &Stacked| s.shop().unwrap().focus();
-    assert_eq!(focus(&s), 0);
-    press(&mut s, &mut c, &[Action::CursorDown]);
-    assert_eq!(focus(&s), 1);
-    press(&mut s, &mut c, &[Action::CursorUp, Action::CursorUp]);
-    assert_eq!(focus(&s), 2);
-    assert_eq!(s.shop().unwrap().view(&c).focus, 2);
-}
-
-#[test]
-fn left_and_right_switch_tabs_and_a_blacksmith_has_one() {
-    let mut c = ctx();
-    let mut s = shop_open(&mut c, VENDOR, 0);
-    let mut shop = s.shop().unwrap().clone();
-    assert_eq!(shop.step(Action::CursorLeft), ShopEffect::Moved);
-    assert_eq!(shop.tab(), Tab::Sell);
-    assert_eq!(shop.step(Action::CursorRight), ShopEffect::Moved);
-    assert_eq!(shop.tab(), Tab::Buy);
-    assert_eq!(shop.step(Action::CursorRight), ShopEffect::Moved);
-    assert_eq!(shop.tab(), Tab::Sell);
-    let mut s2 = menu_open(&mut c, worn_at(BLACKSMITH, 0, Some(3)));
-    choose(&mut s2, &mut c, MenuEntry::Shop);
-    let mut smith = s2.shop().unwrap().clone();
-    assert_eq!(smith.step(Action::CursorLeft), ShopEffect::None);
-    assert_eq!(smith.step(Action::CursorRight), ShopEffect::None);
-    assert_eq!(smith.tab(), Tab::Repair);
-    press(&mut s, &mut c, &[Action::Cancel]);
-}
-
-#[test]
 fn a_line_names_how_many_only_past_one_and_seals_are_never_listed() {
     let mut c = ctx();
     // A seal in the pack: no shop buys it.
@@ -518,36 +464,6 @@ fn the_screen_is_named_shop() {
     let s = shop_open(&mut c, VENDOR, 0);
     let shop = s.shop().unwrap();
     assert_eq!(crate::screen::Screen::name(shop), "shop");
-}
-
-#[test]
-fn confirming_a_sale_sells_and_cancel_goes_back() {
-    let mut c = ctx();
-    let s = selling_potions(&mut c);
-    let mut shop = s.shop().unwrap().clone();
-    assert_eq!(shop.step(Action::CursorDown), ShopEffect::None);
-    assert_eq!(shop.step(Action::CursorUp), ShopEffect::Moved);
-    assert_eq!(shop.step(Action::CursorLeft), ShopEffect::None);
-    let mut back = shop.clone();
-    assert_eq!(back.step(Action::Cancel), ShopEffect::Back);
-    assert_eq!(back.selling(), None);
-    assert_eq!(shop.step(Action::Confirm), ShopEffect::Chosen);
-    assert_eq!(shop.visit().txns.len(), 2);
-    // Back on the Sell list: Confirm asks again.
-    assert_eq!(shop.step(Action::Confirm), ShopEffect::Asked);
-}
-
-#[test]
-fn a_buy_is_chosen_and_one_the_party_cant_pay_is_denied() {
-    let mut c = ctx();
-    let s = shop_open(&mut c, VENDOR, 1000);
-    let mut shop = s.shop().unwrap().clone();
-    assert_eq!(shop.step(Action::Confirm), ShopEffect::Chosen);
-    assert_eq!(shop.visit().txns.len(), 1);
-    let s = shop_open(&mut c, VENDOR, 0);
-    let mut broke = s.shop().unwrap().clone();
-    assert_eq!(broke.step(Action::Confirm), ShopEffect::Denied);
-    assert_eq!(broke.visit().txns, Vec::<ShopTxn>::new());
 }
 
 /// Selling two of the second item in the pack takes those two, never
@@ -639,27 +555,13 @@ fn ctx_help(c: &Ctx) -> String {
     c.text_with(HELP_SPECIAL, &[])
 }
 
+/// Yes sells it, for half its price, and it is off the list.
 #[test]
-fn only_yes_sells_a_special_weapon() {
+fn yes_sells_a_special_weapon_for_half() {
     let mut c = ctx();
-    let s = selling_the_moonblade(&mut c);
-    let base = s.shop().unwrap().clone();
-    // Confirm on No, and Cancel, sell nothing.
-    for action in [Action::Confirm, Action::Cancel] {
-        let mut shop = base.clone();
-        assert_eq!(shop.step(action), ShopEffect::Back, "{action:?}");
-        assert_eq!(shop.selling_special(), None);
-        assert_eq!(shop.visit().txns, Vec::<ShopTxn>::new());
-    }
-    // To Yes and back to No.
-    let mut shop = base.clone();
-    assert_eq!(shop.step(Action::CursorRight), ShopEffect::Moved);
-    assert_eq!(shop.step(Action::CursorLeft), ShopEffect::Moved);
-    assert_eq!(shop.step(Action::Confirm), ShopEffect::Back);
-    // Yes sells it, for half its price.
-    let mut shop = base;
-    assert_eq!(shop.step(Action::CursorRight), ShopEffect::Moved);
-    assert_eq!(shop.step(Action::Confirm), ShopEffect::Chosen);
+    let mut s = selling_the_moonblade(&mut c);
+    press(&mut s, &mut c, &[Action::CursorRight, Action::Confirm]);
+    let shop = s.shop().unwrap();
     assert_eq!(shop.visit().txns.len(), 1);
     assert_eq!(shop.gold(), 1500);
     assert!(shop.offers().iter().all(|o| o.item.0 != "moonblade"));
@@ -729,8 +631,10 @@ fn a_tailor_pays_full_for_its_goods_and_dims_the_rest_with_the_reason() {
     let weapon = &view.lines[0];
     assert!(!weapon.enabled && weapon.detail == why, "{weapon:?}");
     // A refused line can't be chosen.
-    let mut shop = s.shop().unwrap().clone();
-    assert_eq!(shop.step(Action::Confirm), ShopEffect::Denied);
+    let mut s = s;
+    press(&mut s, &mut c, &[Action::Confirm]);
+    let shop = s.shop().unwrap();
+    assert_eq!((shop.selling(), shop.visit().txns.len()), (None, 0));
 }
 
 /// A Vendor pays half for the same Leather Vest, and its lines say what
@@ -763,32 +667,6 @@ fn the_tailor_sell_list_renders() {
     assert_snapshot!("tailor_sell", snap(&render(&s, &c), &c, ABOVE_HELP_ROW));
 }
 
-/// Each specialty store names its goods when it refuses an item; the
-/// other shops give no reason.
-#[test]
-fn each_specialty_store_says_what_it_buys() {
-    let c = ctx();
-    let reason = |kind| wont_take_key(kind).map(|k| c.text(k).to_owned());
-    assert_eq!(
-        reason(ShopKind::Alchemist).as_deref(),
-        Some("The Alchemist buys only consumables.")
-    );
-    assert_eq!(
-        reason(ShopKind::Tailor).as_deref(),
-        Some("The Tailor buys only cloth and leather armor.")
-    );
-    for kind in [
-        ShopKind::Armoury,
-        ShopKind::Vendor,
-        ShopKind::Blacksmith,
-        ShopKind::Basic,
-    ] {
-        assert_eq!(reason(kind), None, "{kind:?}");
-    }
-    assert_eq!(c.text(kind_key(ShopKind::Alchemist)), "Alchemist");
-    assert_eq!(Tab::of(ShopKind::Alchemist), [Tab::Buy, Tab::Sell]);
-}
-
 #[test]
 fn shop_declares_its_actions() {
     let screen = ShopScreen::new(&battle_at(VENDOR, 0), LORD, VENDOR).unwrap();
@@ -815,24 +693,6 @@ fn an_armoury_buy_line_shows_every_number_of_its_item() {
         Some("Leather  Def +2  Res +2  Wt 1")
     );
     assert_eq!(detail("Speed Ring").as_deref(), Some("Spd +2"));
-}
-
-fn item(c: &Ctx, id: &str) -> ItemDef {
-    c.game.content.items.get(&ItemId::new(id)).unwrap().clone()
-}
-
-/// `stat_line` of a weapon, each armour weight class and an accessory.
-#[test]
-fn stat_line_names_every_number_of_an_item() {
-    let c = ctx();
-    let line = |id: &str| stat_line(c.words(), &item(&c, id));
-    assert_eq!(line("steel_bow"), "D  Mt 9  Hit 70  Crit 0  Rng 2  Wt 5");
-    assert_eq!(line("linen_robe"), "Cloth  Res +4  Wt 0");
-    assert_eq!(line("leather_vest"), "Leather  Def +2  Res +2  Wt 1");
-    assert_eq!(line("chain_mail"), "Chain  Def +4  Res +1  Wt 3");
-    assert_eq!(line("iron_plate"), "Plate  Def +8  Res -3  Wt 6");
-    assert_eq!(line("speed_ring"), "Spd +2");
-    assert_eq!(line("potion"), "Restore 20 HP");
 }
 
 /// Every item's longest line, a weapon with its uses, fits the detail

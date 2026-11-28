@@ -1053,25 +1053,11 @@ fn the_screen_opts_into_being_found_by_type() {
 }
 
 /// Up from the last line of a list longer than its box keeps the first
-/// line shown, in the Shop tab's Sell list and in a plain list's step
-/// (1238).
+/// line shown, in the units, spare and pack lists (1238; the Shop tab's
+/// lists are the shared shop flow's, tested there).
 #[test]
 fn up_from_the_last_line_keeps_the_window() {
     let mut c = ctx();
-    let mut s = screen(&c);
-    let copy = s.prep.setup.stock.weapons[0].clone();
-    s.prep.setup.stock.weapons = vec![copy; 40];
-    in_shop(&mut c, &mut s, 1);
-    update(&mut s, &mut c, &[CursorUp]);
-    let (n, rows) = (s.deals().len(), PreparationsScreen::DEAL_ROWS);
-    assert!(n > rows, "the list must be longer than its box");
-    let first = shop_of(&s.view(&c)).first;
-    assert_eq!(first, n - rows, "the focus is on the bottom row");
-    update(&mut s, &mut c, &[CursorUp]);
-    let view = s.view(&c);
-    assert_eq!((shop_of(&view).focus, shop_of(&view).first), (n - 2, first));
-
-    // The units, spare and pack lists step the same way.
     let mut cursor = ListCursor::new(30);
     let rows = glyph::LIST_ROWS;
     PreparationsScreen::step_list(&mut cursor, 30, false, rows, &mut c);
@@ -1203,7 +1189,7 @@ fn selling_asks_how_many_then_pays_half_price() {
     let mut c = ctx();
     let mut s = screen(&c);
     in_shop(&mut c, &mut s, 1);
-    assert_eq!(s.shop_tab(), crate::screens::battle::shop::Tab::Sell);
+    assert_eq!(s.shop_tab(), crate::screens::shop::Tab::Sell);
     let lines = shop_lines(&s, &c);
     // The stock's weapons first, each copy a line with its durability,
     // then its items counted.

@@ -9,8 +9,8 @@ use trpg_core::{BattleState, Faction, Pos, StatKind, StatValue, Unit};
 
 use super::art_list;
 use super::info::{class_level, stat_name};
-use super::shop::gold_text;
 use super::view::{PanelCellView, PanelUnitView, PanelView, TerrainView};
+use crate::screens::shop::gold_text;
 use crate::words::Words;
 
 /// The name players see for `faction`.

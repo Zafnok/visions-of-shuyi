@@ -53,7 +53,7 @@ use trpg_core::{
 
 use super::battle::info::bonus_text;
 use super::battle::items::effect_text;
-use super::battle::shop::stat_line;
+use super::shop::stat_line;
 use crate::audio::MenuSound;
 use crate::glyph_buffer::GlyphBuffer;
 use crate::input::Action;
@@ -222,15 +222,8 @@ pub struct PreparationsScreen {
     spare: ListCursor,
     /// The row of the pack.
     pack: ListCursor,
-    /// The shop's tab, among [`shop`]'s.
-    shop_tab: usize,
-    /// The highlighted line of the shop.
-    deal: ListCursor,
-    /// The sale being asked about, if any.
-    selling: Option<crate::screens::battle::shop::SellConfirm>,
-    /// The sale of a special weapon being asked about: its Sell line and
-    /// the question.
-    special: Option<(usize, crate::widgets::Ask<bool>)>,
+    /// The Shop tab's lists ([`shop`]).
+    shop: crate::screens::shop::ShopPicker,
     /// Why the last Confirm did nothing.
     message: Option<String>,
     /// [`LEAVE_QUESTION`], while it is open.
@@ -256,10 +249,7 @@ impl PreparationsScreen {
             stock: 0,
             spare: ListCursor::new(0),
             pack: ListCursor::new(0),
-            shop_tab: 0,
-            deal: ListCursor::new(0),
-            selling: None,
-            special: None,
+            shop: Self::shop_picker(),
             message: None,
             leaving: None,
             open_options: false,
@@ -678,11 +668,7 @@ impl PreparationsScreen {
             (_, Focus::Stock, ..) => "prep.help.stock",
             (_, Focus::Spare, ..) => "prep.help.spare",
             (_, Focus::Pack, ..) => "prep.help.pack",
-            (_, Focus::Shop, ..) if self.selling.is_some() => shop::HELP_SELL,
-            (_, Focus::Shop, ..) if self.special.is_some() => {
-                crate::screens::battle::shop::HELP_SPECIAL
-            }
-            (_, Focus::Shop, ..) => shop::HELP,
+            (_, Focus::Shop, ..) => self.shop_help(),
         };
         ctx.text_styled(key, &[])
     }

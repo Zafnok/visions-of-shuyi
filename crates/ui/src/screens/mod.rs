@@ -22,6 +22,7 @@ pub mod profile;
 pub mod results;
 pub mod save;
 pub mod save_import;
+pub mod shop;
 pub mod title;
 pub mod town;
 pub mod voices_question;
