@@ -148,7 +148,7 @@ fn a_battle_naming_an_unknown_effect_is_an_error() {
     );
 }
 
-/// The seed is stirred as SplitMix64 does: its first number from seed 0
+/// The seed is stirred as `SplitMix64` does: its first number from seed 0
 /// is the published `0xe220a8397b1dcdaf`.
 #[test]
 fn a_seed_is_stirred_as_splitmix64_does() {
@@ -157,7 +157,7 @@ fn a_seed_is_stirred_as_splitmix64_does() {
 }
 
 /// Where the loop stands for a few seeds and times, worked out by hand from
-/// SplitMix64: the frame from the seed's point of the 800 ms loop, the
+/// `SplitMix64`: the frame from the seed's point of the 800 ms loop, the
 /// shift from the stirred seed's bits 16 and up (across) and 40 and up
 /// (down).
 #[test]
