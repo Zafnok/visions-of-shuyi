@@ -1109,6 +1109,8 @@ fn the_shop_sells_chapter_fives_basics_and_shows_the_gold() {
     assert_eq!(shop.lines[0].name, "Potion");
     assert_eq!(shop.lines[0].gold, "300");
     assert_eq!(shop.lines[0].detail, "Restore 20 HP");
+    let deals = s.deals();
+    assert_eq!((deals.len(), &deals[0].item), (15, &potion()));
     assert_eq!(
         view.help.plain(),
         "Up Down choose · Left Right buy, sell, repair · f confirm · d back"
