@@ -360,6 +360,92 @@ key; C. a key of its own), he picked **A. Modal, but safe**:
   or not. *Claude's starting rule* (the mockup greyed out unseen ones;
   dropped so a player at None can read them all).
 
+### A picture of each topic (0469)
+
+Nick, playtest round 3 (2026-10-16): "it would be good if the guide had
+rendered mini screens showing what does what. This might not be possible
+for small screen devices like playdate". And after watching a new player
+play Chapter 1 (2026-11-22): "We should embed images or sprites into the
+guides (options menu) and vix tips where appropriate like for example she
+said "this is your cursor" why don't we show the blinking cursor
+(animated) in the tip bar itself".
+
+Shown mockups (2026-11-28) of the Guides page with the picture under the
+text or above it, as a live still, an acted loop or a plain still, Vix's
+box with the picture beside the checklist or an arrow to the real cursor
+instead, and the Playdate's Guides without a picture or with a one-bit
+still on a page of its own, he picked:
+
+- **Guides: under the text.** The topic's title, Vix's words and the
+  keys stay where they are; the picture is under them, in the empty half
+  of the page.
+- **Acted loops, every topic.** Each picture is a few seconds of the
+  topic happening in a small battle, then starts again, like *Into the
+  Breach*'s weapon previews: the cursor walks round, a unit is picked and
+  moves, a forecast opens and the attack lands. Not a frozen frame, and
+  not a still with only the cursor's blink.
+- **Vix's box: every lesson and tip, beside the text.** The same loop as
+  its Guides page, beside the checklist (a lesson) or the text (a tip),
+  in the room the box has; the cursor lesson shows the cursor moving and
+  blinking, as Nick asked.
+- **The Playdate: no pictures.** Guides and Vix's box stay text there.
+
+So:
+
+- A picture is the **real game's screen**, played and painted by the
+  game itself (ADR-0038): a small staged battle, its steps the player's
+  own actions, cropped to the part that shows the topic. It is never a
+  drawing made for the guide, so it always matches what the player sees,
+  in the look they picked (pictures or glyphs) and their theme, with the
+  bought art only in builds that have it (ADR-0040).
+- What each loop acts out (*Claude's starting rules*, from each topic's
+  text):
+
+  | Topic | Its loop |
+  | ----- | -------- |
+  | Moving the cursor | The cursor steps up, right, down and left over the party |
+  | Played on the keys | The map menu opens and Options is picked |
+  | Finding your units | The cursor jumps from unit to unit |
+  | Moving a unit | A unit is picked, its blue and red tiles show, it walks to a blue tile, its menu opens |
+  | Attacking | A unit moves next to an enemy, the forecast opens, the attack lands |
+  | Swapping weapons | In the forecast, the weapon swaps one way and back, the numbers changing |
+  | Zooming the map | The map zooms out and back in |
+  | Ending the turn | The end-turn question, then the enemy's banner |
+  | Rewind | The rewind list opens and a turn is picked |
+  | Threat arrows | A unit's path ends where enemies' arrows reach it |
+  | Combat Arts | Arts in the unit's menu, an art's forecast, the attack |
+  | Spells that change tiles | Fire is cast on a forest, which burns |
+  | Attack forecast | The forecast opens over an enemy, then backs out |
+  | Low HP | An enemy's hit leaves a unit's HP bar short |
+  | Level up! | A unit's attack fills its EXP and the level-up shows |
+  | Enemy phase | The enemy's banner, then an enemy moves and attacks |
+  | Danger zone | The danger zone turns on, then one enemy's range alone |
+  | Skills | A unit with a skill is picked and its details list the skill |
+  | Magic | A cleric picks Magic and heals a hurt ally |
+  | Terrain | The cursor rests on a forest, then the side panel's DEF and AVO for it |
+  | Wading | A foot unit's range reaches into a river and it wades in |
+  | Weapon kinds | A spear's forecast on a rider, its `!` |
+  | Exporting a save / a profile | That list, a file exported |
+
+- A loop is a few seconds (at most 8) and starts again from its first
+  frame; it is silent (no music, sounds or Vix's voice). Where the topic
+  moves off the map (the forecast in the side panel, a fight's stage,
+  Options), the picture moves with it. *Claude's starting rules.*
+- 0469 stages 15 topics in Chapter 1's opening. Rewind, Swapping
+  weapons, Spells that change tiles, Magic, Low HP, Level up!, Weapon
+  kinds and the two export tips need a battle staged for them: ticket
+  1426. Until
+  then they show their text alone.
+- In the glyph look the map has one zoom, so *Zooming the map*'s loop
+  shows nothing changing there. The zoom lesson itself waits for
+  pictures (1304).
+- In Guides the picture is about 8 × 6 map tiles; in Vix's box a smaller
+  crop of the same loop fits beside the text without making the box
+  bigger. *Claude's starting rules*, tunable.
+- **No pictures where a target's graphics are below Full** (ADR-0131):
+  the Playdate (`Reduced`) shows none, nor would a GBA. *Claude's
+  starting rule*, from Nick's Playdate answer.
+
 ## How other games do it (checked 2026-10-14)
 
 - *The Legend of Zelda: Ocarina of Time*: Navi, the fairy who calls out
@@ -424,6 +510,8 @@ How the split works (0475):
 - **0456** checklist lessons (the box, ticking, the turn waits).
 - **0457** the lessons themselves.
 - **0458** the new tips and the *Guides* list.
+- **0469** a picture of each topic in Guides (1426 the rest; 1321 in
+  Vix's box).
 - **0731** the guide's name and lines.
 - **0465** the guide's box at the end of the lessons.
 - **0466** the zoom tip.

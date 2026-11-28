@@ -9,9 +9,14 @@
 //! Like the rewind screen it is pushed over the battle, which waits under
 //! it untouched, its map menu open. [`GuidesScreen::view`] says what it
 //! shows; the battle skin paints it (ADR-0054).
+//!
+//! The highlighted topic's picture plays under its text (ticket 0469,
+//! [`picture`]): a few seconds of the topic happening in the real game,
+//! then again.
 
 use crate::prelude::*;
 
+use trpg_content::guide_picture::Topic as PictureOf;
 use trpg_content::{Content, Lesson, Tip};
 
 use super::glyph::guides as glyph;
@@ -38,6 +43,16 @@ enum Topic<'a> {
     Tip(&'a Tip),
 }
 
+impl Topic<'_> {
+    /// What its picture is listed as.
+    fn picture_of(self) -> PictureOf {
+        match self {
+            Topic::Lesson(l) => PictureOf::Lesson(l.id.clone()),
+            Topic::Tip(t) => PictureOf::Tip(t.id.clone()),
+        }
+    }
+}
+
 /// Every topic, in list order: the lessons, then the tips, each in their
 /// file's order.
 fn topics(content: &Content) -> Vec<Topic<'_>> {
@@ -60,10 +75,13 @@ pub enum GuidesEffect {
 /// How many topics the list's box shows.
 const ROWS: usize = glyph::LIST_ROWS.cast_unsigned() as usize;
 
-/// The open Guides list: which topic is highlighted.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// The open Guides list: which topic is highlighted, and its picture.
+#[derive(Debug)]
 pub struct GuidesScreen {
     cursor: ListCursor,
+    /// The highlighted topic's picture, playing, and the topic it is of;
+    /// `None` before the first frame, or for a topic with no picture.
+    picture: Option<(usize, picture::Picture)>,
 }
 
 impl GuidesScreen {
@@ -74,7 +92,35 @@ impl GuidesScreen {
     pub fn new(content: &Content) -> Self {
         let mut cursor = ListCursor::new(topics(content).len());
         cursor.window(ROWS);
-        Self { cursor }
+        Self {
+            cursor,
+            picture: None,
+        }
+    }
+
+    /// The highlighted topic's picture, if it has one playing.
+    pub fn picture(&self) -> Option<&picture::Picture> {
+        self.picture
+            .as_ref()
+            .filter(|(at, _)| *at == self.cursor.focus())
+            .map(|(_, p)| p)
+    }
+
+    /// Plays the highlighted topic's picture on by `dt` seconds, starting
+    /// it if the highlight moved to it.
+    pub fn play_picture(&mut self, ctx: &Ctx, dt: f32) {
+        let focus = self.cursor.focus();
+        if let Some((_, p)) = self.picture.as_mut().filter(|(at, _)| *at == focus) {
+            p.tick(dt);
+            return;
+        }
+        let all = topics(&ctx.game.content);
+        let def = all
+            .get(focus)
+            .and_then(|t| ctx.game.content.guide_pictures.of(&t.picture_of()));
+        self.picture = def
+            .and_then(|d| picture::Picture::new(ctx, d))
+            .map(|p| (focus, p));
     }
 
     /// The highlighted topic's place in the list.
@@ -141,6 +187,9 @@ impl GuidesScreen {
             first: self.cursor.first_shown(),
             heading,
             lines,
+            picture: self
+                .picture()
+                .and_then(|p| p.crop(glyph::PICTURE.w, glyph::PICTURE.h)),
         }
     }
 
@@ -164,7 +213,8 @@ impl Screen<Shuyi> for GuidesScreen {
     }
 
     /// Steps the list for each action, with its menu sound; Cancel pops
-    /// back to the battle's map menu, which nothing else changes.
+    /// back to the battle's map menu, which nothing else changes. The
+    /// highlighted topic's picture plays on.
     fn update(&mut self, ctx: &mut Ctx, input: &FrameInput) -> Transition {
         for &action in &input.actions {
             match self.step(action) {
@@ -176,6 +226,7 @@ impl Screen<Shuyi> for GuidesScreen {
                 }
             }
         }
+        self.play_picture(ctx, input.dt());
         Transition::None
     }
 
@@ -188,6 +239,8 @@ impl Screen<Shuyi> for GuidesScreen {
         Some(self)
     }
 }
+
+pub mod picture;
 
 #[cfg(test)]
 mod tests;

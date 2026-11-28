@@ -1,8 +1,9 @@
 //! The glyph look of the Guides list (ticket 0458): a double box over the
 //! map and the side panel, its title over the top border; the topics down
 //! the left, the highlighted one inverted and scrolled into view; a line
-//! between; the highlighted topic's title (lit) and text on the right. The
-//! help row under it, as on the battle screen.
+//! between; the highlighted topic's title (lit) and text on the right,
+//! its picture under the text in a thin frame (ticket 0469). The help row
+//! under it, as on the battle screen.
 
 use super::{clear, paint_help};
 use crate::color::UiColor;
@@ -37,6 +38,15 @@ pub const TOP_ROW: i32 = AREA.y + 2;
 
 /// Rows the list has, above the bottom border and a blank row.
 pub const LIST_ROWS: i32 = AREA.h - 4;
+
+/// The topic's picture (ticket 0469): 32 × 12 cells (8 × 6 map tiles at
+/// the map's 2× zoom), under the text, its frame's bottom on the list's
+/// last row. The text above it has [`PICTURE_TEXT_ROWS`] rows.
+pub const PICTURE: Rect = Rect::new(TEXT_X, TOP_ROW + LIST_ROWS - 1 - 12, 32, 12);
+
+/// Rows the text has above the picture's frame, after its heading and a
+/// blank row, and with a blank row between it and the frame.
+pub const PICTURE_TEXT_ROWS: i32 = PICTURE.y - 2 - (TOP_ROW + 2);
 
 /// Paints the whole Guides screen `view`: the list and the help row.
 pub fn paint(ctx: &Ctx, view: &GuidesScreenView, buf: &mut GlyphBuffer) {
@@ -84,6 +94,12 @@ pub fn paint_list(ctx: &Ctx, view: &GuidesView, buf: &mut GlyphBuffer) {
         y += 1;
         buf.print(TEXT_X, y, line, c(UiColor::Text), bg);
     }
+    if let Some(picture) = &view.picture {
+        let frame = Rect::new(PICTURE.x - 1, PICTURE.y - 1, PICTURE.w + 2, PICTURE.h + 2);
+        let thin = PanelLook::new(BoxStyle::Single, c(UiColor::Text), bg).with_border(border);
+        buf.panel(frame, &thin, None);
+        buf.blit(picture, PICTURE.x, PICTURE.y);
+    }
 }
 
 #[cfg(test)]
@@ -93,6 +109,10 @@ mod tests {
     #[test]
     fn the_box_covers_the_map_and_the_panel_and_the_text_fits() {
         assert_eq!(AREA, Rect::new(0, 0, 100, 30));
+        // The picture's frame ends on the list's last row; the text above
+        // it has 9 rows, a blank row before the frame.
+        assert_eq!(PICTURE, Rect::new(37, 15, 32, 12));
+        assert_eq!(PICTURE_TEXT_ROWS, 9);
         // A text line of 60 cells ends inside the right border.
         let line = i32::try_from(trpg_content::tip::MAX_LINE_CHARS).unwrap();
         assert!(TEXT_X + line < AREA.x + AREA.w - 1);
@@ -125,6 +145,7 @@ mod tests {
                 first,
                 heading: "Head".into(),
                 lines: vec!["one".into(), "two".into()],
+                picture: None,
             };
             let blank = Cell::new(' ', Rgb::new(0, 0, 0), Rgb::new(0, 0, 0));
             let mut buf = GlyphBuffer::with_spec(ConsoleSpec::PC, blank);
@@ -162,6 +183,7 @@ mod tests {
             first: 0,
             heading: "Head".into(),
             lines: vec!["one".into()],
+            picture: None,
         };
         let blank = Cell::new(' ', Rgb::new(0, 0, 0), Rgb::new(0, 0, 0));
         let mut buf = GlyphBuffer::with_spec(ConsoleSpec::PC, blank);

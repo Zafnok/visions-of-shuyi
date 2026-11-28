@@ -38,54 +38,61 @@ Playdate skin. Pictures follow ADR-0038 (sprite items or a frame of the
 real scene painted by the skins, never per-pixel cells) and bought art
 shows only in builds that have it (ADR-0040).
 
+**Answered in 0469 (Nick, 2026-11-28; `docs/design/tutorial.md`, *A
+picture of each topic*):** every lesson and tip shows a picture in the
+box, the same acted loop as its Guides page (a few seconds of the topic
+happening in a small staged battle, then again), beside the checklist or
+the text, in the room the box has (mockup T1); none on the Playdate (or
+any target whose graphics tier is below `Full`). The picture is 0469's
+staged picture (its data and its player), at a smaller crop.
+
 ## Nick input
 
-**Answer first:** 0469 (with the tip box added to its question: which
-tips and lessons get a picture, where in the box, still or moving).
+**Answer first:** 0469 (answered 2026-11-28, above).
 Nothing to check after merge: `frame-png` strips in the PR; what's left
 to judge in play goes on 1064's checklist.
 
 ## Scope
 
 **In:**
-- `TipView` gains an optional picture: a staged scene id (0469's format)
-  or a sprite item, with its motion computed from the time alone (the
-  cursor's blink is the live cursor's own pulse).
-- Tip and lesson data (`assets/data/tips.ron`, the lesson data) name the
-  picture per entry; the entries 0469 lists, starting with "this is your
-  cursor".
+- `TipView` gains an optional picture: the tip's or lesson's
+  `guide_pictures.ron` loop, played by 0469's
+  `screens::battle::guides::picture::Picture` (a battle in a game of its
+  own, ADR-0136) and cropped smaller (`Picture::crop`) to fit beside the
+  text; the box keeps its size. The tip box, unlike Guides, is over a
+  battle that is playing: start the picture when the box opens and drop
+  it when it closes.
+- No new data: a tip or lesson shows its Guides picture (0469's
+  `guide_pictures.ron`, by its id); the topics 1426 stages get theirs
+  when it lands.
 - The glyph and sprite skins of the tip box draw it; the box makes room
   for it without moving the text Nick already reviewed beyond a reflow.
-- Fallback per 1314 (if done; else leave a `TODO(1314)`): the Playdate
-  shows the still or nothing as 0469 decided.
+- None below the `Full` graphics tier (the Playdate), as 0469 decided:
+  `picture::shown` already says so.
 
 **Out (do not do):** new tip text (dialogue writing is paused); Guides'
 pictures (0469).
 
 ## Implementation steps
 
-1. Widen 0469's question in its file (in this ticket's planning, before
-   0469 is asked, if 0469 isn't done yet).
-2. The `TipView` field; data fields; loader validation (an unknown
-   picture id fails content validation).
-3. Skins; the tip box's layout with a picture.
-4. `frame-png` strips of the cursor tip at 0 and 500 ms.
+1. The `TipView` field, played while the box shows.
+2. Skins; the tip box's layout with a picture.
+3. `frame-png` strips of the cursor lesson at 0 and 500 ms.
 
 ## Acceptance criteria
 
-- [ ] A view test: the cursor tip's view has its picture.
-- [ ] A look test: the tip box draws the cursor picture, blinking at two
-      times.
-- [ ] Content validation fails on an unknown picture id (a test).
+- [ ] A view test: the cursor lesson's view has its picture, and it
+      plays (its staged cursor moves).
+- [ ] A look test: the box draws the picture beside the text.
 - [ ] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
-- Unit: the loader. View and look tests for the tip box.
+- View and look tests for the tip box (the loader's are 0469's).
 
 ## Lesser targets
 
-Playdate: 0469's answer (a one-bit still or nothing). GBA: no target.
+Playdate: none (0469). GBA: no target.
 
 ## Completion notes
 
