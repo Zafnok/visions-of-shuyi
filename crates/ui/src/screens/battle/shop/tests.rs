@@ -215,6 +215,19 @@ fn what_the_party_cant_afford_is_dimmed_and_refused() {
     );
 }
 
+/// The battle's trader says whether a transaction was taken: a Potion
+/// the party can pay for is, one it can't isn't.
+#[test]
+fn the_trader_takes_only_what_the_core_takes() {
+    let mut rich = ShopScreen::new(&battle_at(VENDOR, 1000), LORD, VENDOR).unwrap();
+    let potion = rich.offers().remove(0);
+    assert!(rich.trader.make(&potion, 1));
+    assert_eq!(rich.visit().txns.len(), 1);
+    let mut broke = ShopScreen::new(&battle_at(VENDOR, 0), LORD, VENDOR).unwrap();
+    assert!(!broke.trader.make(&potion, 1));
+    assert_eq!(broke.visit().txns, Vec::<ShopTxn>::new());
+}
+
 #[test]
 fn several_buys_go_in_one_shop_action() {
     let mut c = ctx();
@@ -367,6 +380,7 @@ fn selling_potions(c: &mut Ctx) -> Stacked {
     for _ in 0..line {
         press(&mut s, c, &[Action::CursorDown]);
     }
+    assert_eq!(s.shop().unwrap().focus(), line);
     press(&mut s, c, &[Action::Confirm]);
     assert!(s.shop().unwrap().selling().is_some());
     s
@@ -560,8 +574,10 @@ fn ctx_help(c: &Ctx) -> String {
 fn yes_sells_a_special_weapon_for_half() {
     let mut c = ctx();
     let mut s = selling_the_moonblade(&mut c);
+    assert_eq!(s.shop().unwrap().selling_special(), Some(1));
     press(&mut s, &mut c, &[Action::CursorRight, Action::Confirm]);
     let shop = s.shop().unwrap();
+    assert_eq!(shop.selling_special(), None);
     assert_eq!(shop.visit().txns.len(), 1);
     assert_eq!(shop.gold(), 1500);
     assert!(shop.offers().iter().all(|o| o.item.0 != "moonblade"));

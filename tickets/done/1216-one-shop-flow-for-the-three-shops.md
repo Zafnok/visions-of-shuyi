@@ -178,6 +178,11 @@ another screen), and the moved `gold_text`, `stat_line` and key tests.
 Each screen keeps the tests of its own trader; the ones repeated in all
 three (wrap, tabs, the window, the count's ends, the special question's
 answers) are on the picker only. Every shop snapshot is unchanged.
+CI's mutation testing found six gaps in the screens' own tests (the
+battle trader's taken-or-not answer, `focus`, `selling_special`, the
+town's `deals` and its stock holder), each now asserted. The default
+`ShopLines::holder` already returns `None`, so that mutant changes nothing
+and is excluded in `.cargo/mutants.toml`, with the reason.
 
 **Size.** `cargo xtask code-lines`, production Rust: 829 added, 1,121
 removed (net −292). The four files: before 1,710 lines (`battle/shop.rs`

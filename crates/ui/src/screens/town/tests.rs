@@ -52,6 +52,9 @@ fn buying_puts_the_item_in_the_stock_at_once() {
     let view = s.view(&ctx);
     assert_eq!(view.unit, "Millbrook");
     assert_eq!(view.gold, "Gold 1 700");
+    let deals = s.deals(&ctx);
+    assert_eq!(deals.len(), view.lines.len());
+    assert_eq!(deals[0].item, ItemId::new("potion"));
 }
 
 #[test]
@@ -229,10 +232,21 @@ fn a_blacksmith_repairs_what_the_army_holds() {
     let mut c = army(&ctx);
     let copy = c.roster[0].loadout.weapons[0].as_mut().expect("armed");
     copy.durability_left = 1;
-    let mut s = TownScreen::new(c, smith, "Kingsgate".into());
+    let mut s = TownScreen::new(c.clone(), smith.clone(), "Kingsgate".into());
     assert_eq!(s.tab(), Tab::Repair);
     let line = s.view(&ctx).lines[0].clone();
     assert!(line.detail.ends_with("Mara"), "{}", line.detail);
+    // A worn weapon of the stock says so in place of a holder.
+    let mut stocked = c.clone();
+    let mut worn = stocked.roster[0].loadout.weapons[0].clone().expect("armed");
+    worn.durability_left = 1;
+    stocked.stock.weapons.push(worn);
+    let first = TownScreen::new(stocked, smith, "Kingsgate".into()).view(&ctx);
+    assert!(
+        first.lines[0].detail.ends_with("Stock"),
+        "{}",
+        first.lines[0].detail
+    );
     press(&mut s, &mut ctx, &[Action::Confirm]);
     let held = s.campaign().roster[0].loadout.weapon(0).expect("armed");
     let full = ctx.game.content.items.weapon(&held.def).expect("a weapon");
