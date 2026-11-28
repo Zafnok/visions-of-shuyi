@@ -199,7 +199,9 @@ this order:
    pass CI: CI never has the patch, so the game builds on the old pin,
    and `cargo xtask engine-pin --check` fails on a `Cargo.lock` that
    names the checkout. Never merge a game PR built only against the
-   patch. If you open it early, open it as a draft.
+   patch. Once a red is traced to an engine fix not at the pin, run
+   `gh pr ready --undo` and push nothing until the pin PR merges (the
+   pre-push hook refuses a push with the patch on, ticket 0197).
 
 ## 4. Breaking changes
 

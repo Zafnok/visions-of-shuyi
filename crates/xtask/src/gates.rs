@@ -25,6 +25,8 @@ use std::time::{Duration, Instant};
 
 use serde_norway::Value;
 
+pub mod push_guard;
+
 /// The workflows whose jobs are gates: every job in them is a gate, CI-only
 /// or not, or one of [`NOT_GATES`].
 #[cfg(test)]
@@ -123,6 +125,9 @@ pub struct Gate {
     pub filter: Filter,
     /// Whether `--fast` (the pre-push hook) runs it: it takes seconds.
     pub fast: bool,
+    /// Whether only `--fast` runs it: it guards the push itself, not the
+    /// code (`push-guard`, ticket 0197).
+    pub push_only: bool,
     /// Whether its commands run without `gh`'s login ([`HERMETIC_UNSET`]).
     pub hermetic: bool,
     /// Its commands, in order: `NAME=value` words, then the program and its
@@ -143,6 +148,7 @@ const fn gate(name: &'static str, job: &'static str, filter: Filter) -> Gate {
         job,
         filter,
         fast: false,
+        push_only: false,
         hermetic: false,
         steps: &[],
         ci_only: None,
@@ -158,6 +164,12 @@ impl Gate {
 
     const fn fast(mut self) -> Self {
         self.fast = true;
+        self
+    }
+
+    const fn push_only(mut self) -> Self {
+        self.fast = true;
+        self.push_only = true;
         self
     }
 
@@ -208,6 +220,12 @@ pub const GATES: &[Gate] = &[
     gate("check-mentions", "tickets", Filter::Always)
         .fast()
         .steps(&["cargo xtask check-mentions {subject}"]),
+    // No CI job runs it: a push to a merged PR's branch, or one built on
+    // the local engine checkout, would be lost or red (ticket 0197). Its
+    // job is the tickets', whose checks it sits with.
+    gate("push-guard", "tickets", Filter::Always)
+        .push_only()
+        .steps(&["cargo xtask push-guard"]),
     gate("skill loaders", "tickets", Filter::Always)
         .steps(&["pwsh -File scripts/sync-agent-skills.ps1 -Check"]),
     gate("tickets' checks", "tickets", Filter::Always).steps(&[
@@ -512,6 +530,9 @@ pub fn plan(gate: &Gate, classified: &Classified, fast: bool) -> Plan {
     }
     if fast && !gate.fast {
         return Plan::NotNeeded("not a fast gate (--fast)".into());
+    }
+    if !fast && gate.push_only {
+        return Plan::NotNeeded("guards a push: the pre-push hook's (--fast)".into());
     }
     Plan::Run
 }

@@ -28,7 +28,11 @@ for that diff (0145, from engine#2054). Its closing summary names `HEAD`:
 **paste it into the PR body** after the last commit you push. The
 pre-push hook (`git config core.hooksPath scripts/git-hooks`) runs
 `--fast`: fmt, typos, `ticket-lint --pr-branch` (archive the ticket
-before pushing its branch) and `check-mentions` on the last subject.
+before pushing its branch), `check-mentions` on the last subject and
+`push-guard` (ticket 0197): it refuses a push to a branch whose PR has
+merged or with the local engine checkout on (`cargo xtask engine
+--off`), warns when a stacked PR's base has merged (retarget it to
+`main`), and only warns without `gh` or the network.
 
 ## What the gates mean here
 
