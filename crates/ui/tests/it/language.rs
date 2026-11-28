@@ -26,10 +26,9 @@ fn title() -> Harness {
 }
 
 /// In Quick Battle in the test language, its banner closed.
-fn quick_battle() -> Harness {
+fn test_language_battle() -> Harness {
     let mut h = title();
-    h.keys("Down f Left f f f");
-    assert_eq!(h.screens(), ["title", "game_flow", "battle"]);
+    h.to_quick_battle().dismiss_battle_start();
     h
 }
 
@@ -219,6 +218,7 @@ fn a_chinese_line_shows_its_quotation_marks_wide() {
 fn the_test_pack_counts_only_with_the_debug_tools() {
     let mut h = title();
     h.keys("F2 Down Down f f");
+    // The frame: a scene, with no battle.
     assert!(shows(&h, "THE RAIN HAD NOT STOPPED"));
     let mut h = title();
     h.keys("F2 Down Down f");
@@ -233,23 +233,23 @@ fn the_test_pack_counts_only_with_the_debug_tools() {
 
 #[test]
 fn the_info_screen_in_the_test_language() {
-    let mut h = quick_battle();
+    let mut h = test_language_battle();
     // The lord: a class the pack lacks, a sword it has.
     h.keys("e");
     assert_snapshot!(h.snapshot());
-    assert!(shows(&h, "Test Lord"));
-    assert!(shows(&h, "IRON SWORD"));
-    assert!(!shows(&h, "Iron Sword"));
+    assert!(h.battle_shows("Test Lord"));
+    assert!(h.battle_shows("IRON SWORD"));
+    assert!(!h.battle_shows("Iron Sword"));
     // The screen's own words are the pack's too (ticket 0243).
-    assert!(shows(&h, "WEAPON RANKS"));
-    assert!(!shows(&h, "Weapon ranks"));
+    assert!(h.battle_shows("WEAPON RANKS"));
+    assert!(!h.battle_shows("Weapon ranks"));
     // A weapon the pack lacks stays English.
-    assert!(shows(&h, "Leather Vest"));
+    assert!(h.battle_shows("Leather Vest"));
 }
 
 #[test]
 fn names_on_the_map_panel_are_the_packs() {
-    let mut h = quick_battle();
+    let mut h = test_language_battle();
     let panel = |h: &Harness| h.snapshot();
     // The lord's name isn't in the pack.
     assert!(panel(&h).contains("Test Lord"));
@@ -273,7 +273,7 @@ fn names_on_the_map_panel_are_the_packs() {
 /// stale.
 #[test]
 fn a_generic_unit_and_terrain_are_named_by_the_pack() {
-    let mut h = quick_battle();
+    let mut h = test_language_battle();
     let battle = h.battle().unwrap();
     let state = battle.state();
     let brigand = state
@@ -306,16 +306,16 @@ fn a_generic_unit_and_terrain_are_named_by_the_pack() {
     };
     walk(&mut h, cursor, brigand.0);
     assert_eq!(h.cursor_tile(), Some(brigand.0));
-    assert!(shows(&h, "BRIGAND"));
-    assert!(!shows(&h, "Brigand"));
+    assert!(h.battle_shows("BRIGAND"));
+    assert!(!h.battle_shows("Brigand"));
     h.keys("e");
-    assert!(shows(&h, "Iron Axe"));
-    assert!(!shows(&h, "OLD AXE"));
+    assert!(h.battle_shows("Iron Axe"));
+    assert!(!h.battle_shows("OLD AXE"));
     h.keys("d");
     if let Some(forest_at) = forest_at {
         walk(&mut h, brigand.0, forest_at);
-        assert!(shows(&h, "FOREST"));
-        assert!(!shows(&h, "Forest"));
+        assert!(h.battle_shows("FOREST"));
+        assert!(!h.battle_shows("Forest"));
     }
 }
 
@@ -334,7 +334,7 @@ fn close_tips_but_the_forecast(h: &mut Harness) {
 #[test]
 fn a_tip_in_the_test_language() {
     let mut h = title();
-    h.with_tips().keys("Down f Left f f f");
+    h.with_tips().to_quick_battle().dismiss_battle_start();
     // The lord, pointed at the brigand two up and four right of him: the
     // forecast and its tip (the others on the way closed).
     for keys in ["f", "Right Right Right Right Up", "f"] {
@@ -343,12 +343,12 @@ fn a_tip_in_the_test_language() {
     }
     close_tips_but_the_forecast(&mut h);
     assert_snapshot!(h.snapshot_of(MAP_VIEW));
-    assert!(shows(&h, "ATTACK FORECAST"));
-    assert!(shows(&h, "READ THIS BEFORE YOU SWING"));
+    assert!(h.battle_shows("ATTACK FORECAST"));
+    assert!(h.battle_shows("READ THIS BEFORE YOU SWING"));
     // The tip's instructions too (0475). Key names are still the player's;
     // the word for the arrow keys is the pack's (ticket 0243).
-    assert!(shows(&h, "PICK THE TARGET: ARROWS. ATTACK: f"));
-    assert!(!shows(&h, "Attack forecast"));
+    assert!(h.battle_shows("PICK THE TARGET: ARROWS. ATTACK: f"));
+    assert!(!h.battle_shows("Attack forecast"));
 }
 
 /// Whether the action menu is open with `Equip` focused.
@@ -375,16 +375,14 @@ fn a_weapon_list_is_painted_in_the_test_language() {
         h.keys("f");
         h
     };
-    let mut english = Harness::with_layout(RIGHT_HANDED);
-    english.keys("Down f Left f f f");
-    let english = equip_list(english);
-    let test = equip_list(quick_battle());
-    assert!(shows(&english, "* Iron Sword "));
-    assert!(shows(&english, "Steel Sword"));
-    assert!(shows(&test, "* IRON SWORD "));
-    assert!(!shows(&test, "Iron Sword"));
+    let english = equip_list(Harness::quick_battle());
+    let test = equip_list(test_language_battle());
+    assert!(english.battle_shows("* Iron Sword "));
+    assert!(english.battle_shows("Steel Sword"));
+    assert!(test.battle_shows("* IRON SWORD "));
+    assert!(!test.battle_shows("Iron Sword"));
     // A weapon the pack lacks.
-    assert!(shows(&test, "Steel Sword"));
+    assert!(test.battle_shows("Steel Sword"));
     // What is played is the same in both: the list's lines, which can be
     // chosen, and its focus.
     let played = |h: &Harness| match h.battle().map(BattleScreen::mode) {
@@ -404,42 +402,47 @@ fn a_weapon_list_is_painted_in_the_test_language() {
 /// language of the frame before.
 #[test]
 fn a_fight_names_everything_in_the_test_language() {
-    let mut h = quick_battle();
+    let mut h = test_language_battle();
     // The lord to (6, 4), beside the brigand at (7, 4); Attack.
     h.keys("f Right Right Right Up f").wait(0.5);
     // Arts: the lord's arts, and the sword they are used with.
     h.keys("Down f");
-    assert!(shows(&h, "IRON SWORD "));
-    assert!(!shows(&h, "Iron Sword"));
-    assert!(shows(&h, "GUARD BREAK"));
-    assert!(shows(&h, "Flowing Cut"));
-    assert!(!shows(&h, "Guard Break"));
+    assert!(h.battle_shows("IRON SWORD"));
+    assert!(!h.battle_shows("Iron Sword"));
+    assert!(h.battle_shows("GUARD BREAK"));
+    assert!(h.battle_shows("Flowing Cut"));
+    assert!(!h.battle_shows("Guard Break"));
     // Back, and Attack: the forecast; right swaps to a weapon the pack
     // lacks.
     h.keys("d Up f");
-    assert!(shows(&h, "Test Lord     BRIGAND"));
-    assert!(shows(&h, "IRON SWORD"));
+    // The forecast's two sides.
+    let forecast = h.battle_view().and_then(|v| v.forecast).map(|f| f.sides);
+    let names = forecast.map(|[a, d]| (a.name, d.name));
+    assert_eq!(names, Some(("Test Lord".into(), "BRIGAND".into())));
+    assert!(h.battle_shows("IRON SWORD"));
     h.keys("Right");
     // Too long for its uses: its short name, in the pack (0498).
+    // The frame: the skin picks the short name for the width it draws.
     assert!(shows(&h, "STL SWORD 25"));
     assert!(!shows(&h, "Steel Swo…"));
     h.keys("Left");
-    assert!(shows(&h, "IRON SWORD"));
-    assert!(!shows(&h, "Iron Sword"));
+    assert!(h.battle_shows("IRON SWORD"));
+    assert!(!h.battle_shows("Iron Sword"));
     // The combat.
     h.keys("f");
-    assert!(shows(&h, "BRIGAND"));
-    assert!(!shows(&h, "Brigand"));
+    assert!(h.battle_shows("BRIGAND"));
+    assert!(!h.battle_shows("Brigand"));
     h.keys("d f");
     // The rewind list.
     h.keys("r");
+    // The frame: the rewind screen is over the battle, not in its view.
     assert!(shows(&h, "ATTACKED BRIGAND"));
     assert!(!shows(&h, "Brigand"));
 }
 
 #[test]
 fn the_unit_list_is_painted_in_the_test_language() {
-    let mut h = quick_battle();
+    let mut h = test_language_battle();
     h.keys("d");
     let on_units = |h: &Harness| match h.battle().map(BattleScreen::mode) {
         Some(Mode::MapMenu { menu }) => menu.value(menu.focus()) == Some(&MapEntry::Units),
@@ -456,20 +459,21 @@ fn the_unit_list_is_painted_in_the_test_language() {
         h.battle().map(BattleScreen::mode),
         Some(Mode::UnitList { .. })
     ));
-    assert!(shows(&h, "TEST KNIGHT "));
-    assert!(shows(&h, "TEST ARCHER "));
-    assert!(shows(&h, "Test Lord "));
-    assert!(!shows(&h, "Test Knight"));
+    assert!(h.battle_shows("TEST KNIGHT "));
+    assert!(h.battle_shows("TEST ARCHER "));
+    assert!(h.battle_shows("Test Lord "));
+    assert!(!h.battle_shows("Test Knight"));
 }
 
 /// A scene over the battle map (the debug menu's overlay) is in the
 /// player's language too.
 #[test]
 fn a_scene_over_the_map_is_in_the_test_language() {
-    let mut h = quick_battle();
+    let mut h = test_language_battle();
     h.keys("F2 Down Down Down f");
     assert_eq!(h.screens(), ["title", "game_flow", "battle", "dialogue"]);
     h.keys("f");
+    // The frame: the scene over the battle isn't the battle's view.
     assert!(shows(&h, "VILLAGE OF HETH, DUSK"));
     assert!(shows(&h, "THE RAIN HAD NOT STOPPED FOR THREE DAYS."));
 }

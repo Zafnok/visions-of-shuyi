@@ -69,7 +69,8 @@ fn into_quick_battle(h: &mut Harness) {
 /// Guides, Options).
 fn options_in_battle() -> Harness {
     let mut h = title();
-    h.keys("Down f Left f f f d Down Down Down f");
+    h.to_quick_battle().dismiss_battle_start();
+    h.keys("d Down Down Down f");
     assert_eq!(h.screens(), ["title", "game_flow", "battle", "options"]);
     h
 }
@@ -287,7 +288,7 @@ fn the_cursor_row_changes_the_battle_cursor() {
     h.keys(KEEP).keys("d");
     assert_eq!(style(&h), Some(CursorStyle::TileGlow));
     let mut h = relaunch(h);
-    h.keys("Down f Left f f f");
+    h.to_quick_battle().dismiss_battle_start();
     assert_eq!(style(&h), Some(CursorStyle::TileGlow));
 }
 
@@ -970,7 +971,8 @@ fn only_kept_changes_are_there_after_a_restart() {
 /// Tutorial).
 fn options_in_battle_with_pictures() -> Harness {
     let mut h = launch_with_pictures(None);
-    h.keys("Down f Left f f f d Down Down Down f");
+    h.to_quick_battle().dismiss_battle_start();
+    h.keys("d Down Down Down f");
     assert_eq!(h.screens(), ["title", "game_flow", "battle", "options"]);
     h
 }

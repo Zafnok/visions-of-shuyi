@@ -570,11 +570,7 @@ impl TitleScreen {
             return true;
         };
         let timeline = player.timeline();
-        let dt = if input.dt().is_finite() {
-            input.dt().max(0.0)
-        } else {
-            0.0
-        };
+        let dt = input.dt();
         #[allow(clippy::cast_precision_loss)] // far below 2^24 ms
         let secs = |ms: u32| ms as f32 / 1000.0;
         let length = secs(timeline.length_ms());
@@ -701,9 +697,7 @@ impl Screen<Shuyi> for TitleScreen {
                 .computer_mut()
                 .write(BACKDROP_KEY, backdrop.path());
         }
-        if input.dt().is_finite() {
-            self.time += input.dt().max(0.0);
-        }
+        self.time += input.dt();
         if self.voices.due(ctx) {
             let mut lines = flow::opening_lines(ctx, Start::NewGame);
             lines.extend(Self::tip_lines(ctx));

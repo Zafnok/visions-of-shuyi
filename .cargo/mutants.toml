@@ -46,7 +46,11 @@ exclude_re = [
     'range_contrast_tests\.rs:.*replace > with >= in lab',
     'replace ShopLines::holder -> Option<String> with None',
 ]
+# `crates/ui/src/screens/battle/view/texts.rs` is the tests' reader of the
+# battle views' text (ticket 1289): built only for tests and the `harness`
+# feature, it was `#[cfg(test)]` code mutants never saw before it moved.
 exclude_globs = [
+    "crates/ui/src/screens/battle/view/texts.rs",
     "crates/app/**",
     "crates/story-preview/**",
     "crates/playdate/src/pd/**",

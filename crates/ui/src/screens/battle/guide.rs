@@ -21,6 +21,7 @@ use crate::input::Action;
 use crate::screen::Ctx;
 use crate::tips::voice::GuideVoice;
 use crate::tips::{LessonView, LessonsEndView, TipView};
+use crate::widgets::Ask;
 
 /// What is over the battle's map this frame, besides the guide's boxes.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -116,6 +117,17 @@ pub(super) enum Took {
     Restart,
 }
 
+/// The question of the box at the end of the lessons ([`EndAnswer::ask`]),
+/// for [`Guide`]'s `Default`.
+#[derive(Debug, Clone)]
+struct EndAsk(Ask<EndAnswer>);
+
+impl Default for EndAsk {
+    fn default() -> Self {
+        Self(EndAnswer::ask())
+    }
+}
+
 /// The guide on one battle screen.
 #[derive(Debug, Clone, Default)]
 pub struct Guide {
@@ -135,8 +147,8 @@ pub struct Guide {
     /// The first lines of the scene this frame pushes, if it does: still
     /// kept should her set change as it goes (1296).
     pushed_lines: Vec<LineId>,
-    /// The answer the box at the end of the lessons is on (0465).
-    end_focus: usize,
+    /// The question of the box at the end of the lessons (0465).
+    end: EndAsk,
     /// What the units left to act could do, for the lessons (0464): worked
     /// out when one asks, started anew whenever the battle changes.
     doable: Doable,
@@ -423,7 +435,7 @@ impl Guide {
         clear_of: Pos,
     ) -> Option<LessonsEndView> {
         self.lessons_end_shown(m, ctx, battle)
-            .then(|| LessonsEndView::new(ctx, self.end_focus, clear_of))
+            .then(|| LessonsEndView::new(ctx, &self.end.0, clear_of))
     }
 
     /// Gives `action` to her box on screen, if any: a tip takes the keys
@@ -450,34 +462,25 @@ impl Guide {
     }
 
     /// Gives `action` to the box at the end of the lessons. Cancel does
-    /// nothing: the box asks for an answer.
+    /// nothing: the box asks for an answer. Its answers are listed top to
+    /// bottom, so left and right don't step them as the question would.
     fn lessons_end_key(&mut self, ctx: &mut Ctx, action: Action) -> Took {
-        let last = EndAnswer::ALL.len() - 1;
-        match action {
-            Action::CursorUp | Action::CursorDown => {
-                self.end_focus = if action == Action::CursorUp {
-                    self.end_focus.checked_sub(1).unwrap_or(last)
-                } else if self.end_focus == last {
-                    0
-                } else {
-                    self.end_focus + 1
-                };
-                ctx.audio.menu(MenuSound::Move);
-            }
-            Action::Confirm => {
-                ctx.audio.menu(MenuSound::Select);
-                LessonState::end_answered(ctx);
-                let answer = EndAnswer::ALL[self.end_focus];
-                if answer == EndAnswer::RestartWithLessons {
-                    self.lessons.show_again(ctx);
-                }
-                if answer != EndAnswer::KeepGoing {
-                    return Took::Restart;
-                }
-            }
-            _ => {}
+        if matches!(action, Action::CursorLeft | Action::CursorRight) {
+            return Took::Yes;
         }
-        Took::Yes
+        let Some(answer) = self.end.0.handle(action, &mut ctx.audio) else {
+            return Took::Yes;
+        };
+        ctx.audio.menu(MenuSound::Select);
+        LessonState::end_answered(ctx);
+        if answer == EndAnswer::RestartWithLessons {
+            self.lessons.show_again(ctx);
+        }
+        if answer == EndAnswer::KeepGoing {
+            Took::Yes
+        } else {
+            Took::Restart
+        }
     }
 
     /// A press on the map: the box at the end of the lessons may come up

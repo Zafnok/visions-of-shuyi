@@ -16,7 +16,7 @@ fn screen(lines: usize, focus: usize) -> RewindScreen {
     RewindScreen {
         cursor: ListCursor::new(lines).at(focus),
         entries,
-        confirming: false,
+        asking: None,
         charges_left: 3,
         charges: 3,
         frame: MapFrame {
@@ -73,6 +73,21 @@ fn the_prompt_freezes_the_choice() {
     assert_eq!(r.focused().map(|e| e.point), Some(1));
     r.step(Action::CursorUp);
     assert_eq!(r.focused().map(|e| e.point), Some(1));
+    assert_eq!(r.step(Action::Confirm), RewindEffect::Rewind(1));
+}
+
+/// Ticket 1185: the question is a yes/no `Ask`: Cancel says no and goes
+/// back to the list, Confirm then asks again and says yes.
+#[test]
+fn the_question_answers_no_to_cancel_and_yes_to_confirm() {
+    let mut r = screen(3, 0);
+    r.step(Action::Confirm);
+    assert!(r.is_confirming());
+    assert_eq!(r.step(Action::Cancel), RewindEffect::None);
+    assert!(!r.is_confirming(), "no: back to the list");
+    r.step(Action::CursorDown);
+    assert_eq!(r.focused().map(|e| e.point), Some(1));
+    r.step(Action::Confirm);
     assert_eq!(r.step(Action::Confirm), RewindEffect::Rewind(1));
 }
 
