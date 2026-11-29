@@ -5,10 +5,10 @@ type: infra
 milestone: M0 Foundation
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-11-28
 ---
 
 # 0197 — A push that would be lost on a merged branch, or red for want of the engine pin, is refused
@@ -74,12 +74,12 @@ Expected size: about 150 production lines and 120 of tests.
 
 ## Acceptance criteria
 
-- [ ] A test feeds a merged PR and sees the push refused with a message
+- [x] A test feeds a merged PR and sees the push refused with a message
       naming the PR.
-- [ ] A test feeds a stacked PR whose base merged and sees the warning.
-- [ ] A test with an active engine patch sees the push refused.
-- [ ] With no `gh`, the step warns and passes.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] A test feeds a stacked PR whose base merged and sees the warning.
+- [x] A test with an active engine patch sees the push refused.
+- [x] With no `gh`, the step warns and passes.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -87,4 +87,30 @@ Expected size: about 150 production lines and 120 of tests.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket.)*
+- `crates/xtask/src/gates/push_guard.rs`: `decide` (the guard's decisions,
+  over a `Prs` trait that `gh pr view <branch> --json
+  number,state,mergedAt,baseRefName` answers in the real run and a map
+  answers in the tests) and `cargo xtask push-guard`, which prints each
+  warning and refusal on stderr and exits 1 on a refusal.
+- `gates.rs` gains the `push-guard` gate, fast and **push-only**: `gates
+  --fast` (the pre-push hook) runs it; a full `gates` run doesn't, so the
+  full local gates can still build on the local engine checkout while
+  engine work is under way. Its CI job is named as `tickets` only to
+  satisfy the gate/job drift test; no CI job runs it (a CI run is never
+  on a merged branch or the patch).
+- Refused: the branch's PR merged (names the PR); `.cargo/engine-patch.toml`
+  exists; `Cargo.lock` has an engine package with no source (a path).
+  Warned: the PR's base isn't `main` and the base branch's PR merged
+  (names both and the `gh pr edit <n> --base main` line); `gh` missing or
+  failing, one line, and the push passes. The patch checks read the disk,
+  so they refuse even offline. A detached `HEAD`, `main` and a branch
+  with no PR pass quietly.
+- Deviation: the step is a gate that runs a new subcommand rather than
+  code inside `gates::run`, since every gate is a list of commands and
+  the summary table is built from gates.
+- Skill edits as scoped (work-ticket's stacking sentence, engine-change
+  §3.7's draft line), plus the run-gates skill's, `AGENTS.md`'s and the
+  hook's own list of what `--fast` runs.
+- Friction: estimate 150, measured 144 (1.0×).
+
+Nothing for the playtest: process tooling only.

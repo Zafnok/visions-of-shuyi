@@ -41,7 +41,8 @@ ticket-lint [--pr-branch <name>]   check tickets/{open,done} against tickets/REA
 [--check-engine]                 and look up each engine#NNNN in the engine's tickets\n  \
 ticket-next <block> [--pr-list <file>] the next free ticket number in a block, open PRs' included\n  \
 check-mentions <text>              find what GitHub would read as a mention of a user, in a PR title\n  \
-check-leaks                        find a tracked file that quotes the game's lines or map rows (ADR-0118)\n  \
+push-guard                         refuse a push to a merged PR's branch or on the local engine (0197)
+  check-leaks                        find a tracked file that quotes the game's lines or map rows (ADR-0118)\n  \
 engine [--off]                    build the game on Shuyi Engine checked out in shuyi-engine/\n  \
 engine-pin [<commit> | --check [--offline]] move the engine's pinned commit, or check it and its ledger (ADR-0063 §8)\n  \
 engine-pin --report                the engine PRs past the pin, sorted, and whether a move is due (ADR-0096)\n  \
@@ -69,6 +70,7 @@ fn main() -> ExitCode {
 fn dispatch(mut args: impl Iterator<Item = String>) -> u8 {
     match args.next().as_deref() {
         Some("gates") => gates_command(&args.collect::<Vec<_>>()),
+        Some("push-guard") => gates::push_guard::command(&repo_root()),
         Some("ticket-lint") => ticket_lint(&args.collect::<Vec<_>>()),
         Some("ticket-next") => ticket_next(&args.collect::<Vec<_>>()),
         Some("check-mentions") => check_mentions(&args.collect::<Vec<_>>()),

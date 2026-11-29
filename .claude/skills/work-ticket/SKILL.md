@@ -134,7 +134,8 @@ Set `status: in-progress` in the ticket frontmatter.
   and tells you when the branch passes 2,000 (note where it would split) or
   3,000 (can it split cleanly?). Take it seriously: finish the part that
   works alone, move the rest to a new ticket (`write-ticket`), and stack the
-  PRs if the second needs the first. If it can't split cleanly, ship it and
+  PRs if the second needs the first, retargeting the top PR to `main`
+  when the bottom one merges (`gh pr edit <top> --base main`). If it can't split cleanly, ship it and
   say why. The warning never blocks.
 - **When `pr-size` names a marker** (`<path>:<line> moves to the engine
   with engine#NNNN (game MMMM deletes it)`, ticket 0193), this branch

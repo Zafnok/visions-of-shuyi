@@ -49,7 +49,7 @@ fn a_tickets_only_diff_runs_only_what_ci_runs_for_it() {
     assert_eq!(running(&paths, false), ALWAYS);
     assert_eq!(
         running(&paths, true),
-        ["typos", "ticket-lint", "check-mentions"]
+        ["typos", "ticket-lint", "check-mentions", "push-guard"]
     );
 }
 
@@ -58,7 +58,7 @@ fn a_code_diff_runs_every_gate_but_the_doc_tests() {
     let gates = running(&["crates/core/src/lib.rs"], false);
     let expected: Vec<&str> = GATES
         .iter()
-        .filter(|g| g.ci_only.is_none() && g.name != "doc-tests")
+        .filter(|g| g.ci_only.is_none() && !g.push_only && g.name != "doc-tests")
         .map(|g| g.name)
         .collect();
     assert_eq!(gates, expected);
@@ -107,13 +107,20 @@ fn a_markdown_file_a_crate_reads_runs_its_tests_alone() {
 }
 
 #[test]
-fn fast_runs_the_four_gates_of_the_pre_push_hook() {
+fn fast_runs_the_five_gates_of_the_pre_push_hook() {
+    let five = [
+        "fmt",
+        "typos",
+        "ticket-lint",
+        "check-mentions",
+        "push-guard",
+    ];
     let fast: Vec<&str> = GATES.iter().filter(|g| g.fast).map(|g| g.name).collect();
-    assert_eq!(fast, ["fmt", "typos", "ticket-lint", "check-mentions"]);
-    assert_eq!(
-        running(&["crates/core/src/lib.rs"], true),
-        ["fmt", "typos", "ticket-lint", "check-mentions"]
-    );
+    assert_eq!(fast, five);
+    assert_eq!(running(&["crates/core/src/lib.rs"], true), five);
+    // The push guard is the hook's alone: a full run may build on the
+    // local engine checkout.
+    assert!(!running(&["crates/core/src/lib.rs"], false).contains(&"push-guard"));
     let hook = read("scripts/git-hooks/pre-push");
     assert!(hook.contains("cargo xtask gates --fast"), "{hook}");
 }
@@ -492,8 +499,8 @@ fn the_summary_ends_naming_head_and_lists_each_result() {
         ),
         (&GATES[2], Plan::Run, Some(Outcome::NotRun)),
         (&GATES[3], Plan::NotNeeded("why".into()), None),
-        (&GATES[4], Plan::CiOnly("needs Valgrind"), None),
-        (&GATES[5], Plan::Run, None),
+        (&GATES[5], Plan::CiOnly("needs Valgrind"), None),
+        (&GATES[6], Plan::Run, None),
     ];
     let text = summary(&header, &rows);
     assert!(text.starts_with("**Local gates** (`cargo xtask gates`): 2 changed file(s) against `origin/main` (`def456`)."), "{text}");
@@ -547,4 +554,127 @@ fn the_summary_ends_naming_head_and_lists_each_result() {
 #[test]
 fn git_s_lines_drop_the_empty_ones() {
     assert_eq!(lines("a\n\nb\n"), ["a", "b"]);
+}
+
+mod push_guard {
+    use std::collections::BTreeMap;
+
+    use super::super::push_guard::{Pr, Prs, Verdict, decide, parse_pr};
+    use crate::engine::{CRATES, PATCH_FILE};
+
+    /// `gh`'s answers by branch; a branch missing has no PR; `None` is
+    /// `gh` failing (no `gh`, no network).
+    struct Answers(Option<BTreeMap<&'static str, Pr>>);
+
+    impl Prs for Answers {
+        fn pr(&self, branch: &str) -> Result<Option<Pr>, String> {
+            let answers = self.0.as_ref().ok_or("gh did not run: not found")?;
+            Ok(answers.get(branch).cloned())
+        }
+    }
+
+    fn pr(number: u64, state: &str, base: &str) -> Pr {
+        Pr {
+            number,
+            state: state.to_owned(),
+            merged_at: (state == "MERGED").then(|| "2026-11-27T10:00:00Z".to_owned()),
+            base: base.to_owned(),
+        }
+    }
+
+    fn answers(prs: &[(&'static str, Pr)]) -> Answers {
+        Answers(Some(prs.iter().cloned().collect()))
+    }
+
+    /// A lock whose first engine crate comes from `source` (`None`: a path).
+    fn lock(source: Option<&str>) -> String {
+        let name = CRATES[0].0;
+        let source = source.map_or_else(String::new, |s| format!("source = \"{s}\"\n"));
+        format!("version = 4\n\n[[package]]\nname = \"{name}\"\nversion = \"0.1.0\"\n{source}")
+    }
+
+    const PINNED: Option<&str> = Some("git+https://github.com/Zafnok/shuyi-engine?rev=abc#abc");
+
+    #[test]
+    fn a_push_to_a_merged_pr_s_branch_is_refused_naming_the_pr() {
+        let prs = answers(&[("t1358-x", pr(841, "MERGED", "t1357-y"))]);
+        let verdict = decide(&prs, Some("t1358-x"), false, &lock(PINNED));
+        assert_eq!(verdict.refusals.len(), 1, "{verdict:?}");
+        assert!(verdict.refusals[0].contains("PR #841"), "{verdict:?}");
+        assert!(verdict.warnings.is_empty(), "{verdict:?}");
+    }
+
+    #[test]
+    fn a_stacked_pr_whose_base_merged_is_told_to_retarget() {
+        let prs = answers(&[
+            ("top", pr(841, "OPEN", "bottom")),
+            ("bottom", pr(840, "MERGED", "main")),
+        ]);
+        let verdict = decide(&prs, Some("top"), false, &lock(PINNED));
+        assert!(verdict.refusals.is_empty(), "{verdict:?}");
+        assert_eq!(verdict.warnings.len(), 1, "{verdict:?}");
+        let warning = &verdict.warnings[0];
+        assert!(
+            warning.contains("#840") && warning.contains("retarget #841 to `main`"),
+            "{warning}"
+        );
+    }
+
+    #[test]
+    fn an_open_pr_and_a_branch_without_one_pass_quietly() {
+        let prs = answers(&[
+            ("top", pr(2, "OPEN", "bottom")),
+            ("bottom", pr(1, "OPEN", "main")),
+            ("alone", pr(3, "OPEN", "main")),
+            ("given-up", pr(4, "CLOSED", "main")),
+        ]);
+        for branch in ["top", "alone", "given-up", "new", "main"] {
+            assert_eq!(
+                decide(&prs, Some(branch), false, &lock(PINNED)),
+                Verdict::default(),
+                "{branch}"
+            );
+        }
+        assert_eq!(decide(&prs, None, false, &lock(PINNED)), Verdict::default());
+    }
+
+    #[test]
+    fn an_active_engine_patch_is_refused() {
+        let verdict = decide(&answers(&[]), Some("x"), true, &lock(None));
+        assert_eq!(verdict.refusals.len(), 1, "{verdict:?}");
+        assert!(verdict.refusals[0].contains(PATCH_FILE), "{verdict:?}");
+        assert!(
+            verdict.refusals[0].contains("cargo xtask engine --off"),
+            "{verdict:?}"
+        );
+    }
+
+    #[test]
+    fn a_lock_naming_the_local_checkout_is_refused() {
+        let verdict = decide(&answers(&[]), Some("x"), false, &lock(None));
+        assert_eq!(verdict.refusals.len(), 1, "{verdict:?}");
+        assert!(verdict.refusals[0].starts_with("Cargo.lock"), "{verdict:?}");
+    }
+
+    #[test]
+    fn without_gh_it_warns_once_and_passes() {
+        let verdict = decide(&Answers(None), Some("x"), false, &lock(PINNED));
+        assert!(verdict.refusals.is_empty(), "{verdict:?}");
+        assert_eq!(verdict.warnings.len(), 1, "{verdict:?}");
+        assert!(verdict.warnings[0].contains("not checked"), "{verdict:?}");
+        // The patch is read from disk: it is refused even offline.
+        assert_eq!(
+            decide(&Answers(None), Some("x"), true, "").refusals.len(),
+            1
+        );
+    }
+
+    #[test]
+    fn gh_s_answer_parses() {
+        let json = r#"{"baseRefName":"main","mergedAt":"2026-11-27T10:00:00Z","number":841,"state":"MERGED"}"#;
+        assert_eq!(parse_pr(json), Ok(pr(841, "MERGED", "main")));
+        let open = r#"{"baseRefName":"t1","mergedAt":null,"number":7,"state":"OPEN"}"#;
+        assert_eq!(parse_pr(open), Ok(pr(7, "OPEN", "t1")));
+        assert!(parse_pr(r#"{"state":"OPEN"}"#).is_err());
+    }
 }
