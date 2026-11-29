@@ -15,6 +15,11 @@ use crate::map_view::glyph::units::{HP_BAR_H, HP_BAR_INSET, HP_BAR_W, hp_bar};
 use crate::map_view::grid::CELL_PX;
 use crate::map_view::scene::UnitView;
 
+/// How wide the ring of the ground's mark round a unit's tile is, in
+/// pixels, on a tile that keeps its mark under a unit (the seize point,
+/// 0488).
+pub const RING_PX: i32 = 2;
+
 /// How far through its fall (0404) a unit is gone, for a screen with no
 /// fading: the glyph skin's letters have faded out by then.
 pub const GONE: f32 = 0.5;
@@ -71,6 +76,9 @@ fn reached(share: f32, at: f32) -> bool {
 /// letters, then its HP line (`hp_line`). A unit a battle note is about
 /// ([`highlight`](UnitView::highlight)), or one a blow just landed on, is
 /// flipped. One past the middle of its fall is gone: the terrain shows.
+/// On a tile whose mark shows under a unit (`ring`, the seize point's
+/// ink: 0488), its tile is drawn [`RING_PX`] in from each side, so a ring
+/// of the mark stays round it.
 pub fn draw_unit(
     buf: &mut GlyphBuffer,
     palette: &Palette,
@@ -78,16 +86,22 @@ pub fn draw_unit(
     unit: &UnitView,
     (x, y): (i32, i32),
     clip: PxRect,
+    ring: Option<Rgb>,
 ) {
     if reached(unit.fade, GONE) {
         return;
     }
     let look = look(unit, inks);
+    // With a ring, the cells keep the mark and the tile is laid inside it.
+    let (cell_fill, inset_fill) = match ring {
+        Some(ring) => (Some(ring), look.tile),
+        None => (look.tile, None),
+    };
     let mut label = unit.label.chars();
     for i in 0..TILE_W_CELLS {
         let glyph = label.next().unwrap_or(' ');
         if let Some(&cell) = buf.get(x + i, y) {
-            let bg = look.tile.unwrap_or(cell.bg);
+            let bg = cell_fill.unwrap_or(cell.bg);
             buf.set(x + i, y, Cell::new(glyph, look.letters, bg));
         }
     }
@@ -98,6 +112,15 @@ pub fn draw_unit(
             buf.add_overlay(Overlay::new(rect, color, layer));
         }
     };
+    if let Some(fill) = inset_fill {
+        let inner = Rect::new(
+            tile.x + RING_PX,
+            tile.y + RING_PX,
+            tile.w - 2 * RING_PX,
+            tile.h - 2 * RING_PX,
+        );
+        add(inner, fill, Layer::Under);
+    }
     if let Some(outline) = look.outline {
         for side in outline_sides(tile) {
             add(side, outline, Layer::Under);

@@ -50,9 +50,9 @@ aaaaaaaaaaaaaaaaaaaahhhhiiiijjjjooooookkkkmmmmmmaaaaaaaaaaaaaaaaaaaaaabcgggccccc
 aaaaaaaaaaaaaaaaaaaahhiiiippppoooooojjjjkkkkjjjjaaaaaaaaaaaaaaaaaaaaaabcgggccccccccccccccccccccccccb
 aaaaaaaaaaaaaaaaaaaajjiiiijjoojjjjjjqqjjjjjjrrjjaaaaaaaaaaaaaaaaaaaaaabccccccccccccccccccccccccccccb
 aaaaaaaaaaaaaaaaaaaajjjjoooooojjjjjjjjssssssssjjaaaaaaaaaaaaaaaaaaaaaabccccccccccccccccccccccccccccb
-aaaaaaaaaaaaaaaaaaaajjkkoottjjrrjjjjjjssuurrssjjaaaaaaaaaaaaaaaaaaaaaabcgggcccccccccgggccccccccccccb
-aaaaaaaaaaaaaaaaaaaakkkkoottjjjjjjjjjjssuuuussjjaaaaaaaaaaaaaaaaaaaaaabcggggccccccccgggccccccccccccb
-aaaaaaaaaaaaaaaaaaaakklloojjjjjjjjjjjjssssvvssjjaaaaaaaaaaaaaaaaaaaaaabcggcccccccccccccccccccccccccb
+aaaaaaaaaaaaaaaaaaaajjkkoottjjuujjjjjjssvvrrssjjaaaaaaaaaaaaaaaaaaaaaabcgggcccccccccgggccccccccccccb
+aaaaaaaaaaaaaaaaaaaakkkkoottjjjjjjjjjjssvvvvssjjaaaaaaaaaaaaaaaaaaaaaabcggggccccccccgggccccccccccccb
+aaaaaaaaaaaaaaaaaaaakklloojjjjjjjjjjjjsssswwssjjaaaaaaaaaaaaaaaaaaaaaabcggcccccccccccccccccccccccccb
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabccccccccccccccccccccccccccccb
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabccccccccccccccccccccccccccccb
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabccccccccccccccccccccccccccccb
@@ -64,7 +64,7 @@ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabccccccccc
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabccccccccccccccccccccccccccccb
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabccccccccccccccccccccccccccccb
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
-awxxxxxxxxxxxxxxxxxaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaawwwwwwwwwwwxxxxxxxxxxxxxxaaaaaaaaaaaaaaaaaa
+axyyyyyyyyyyyyyyyyyaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaxxxxxxxxxxxyyyyyyyyyyyyyyaaaaaaaaaaaaaaaaaa
 --- legend ---
 a = fg:#cbc0a4 bg:black
 b = fg:#68583f bg:#1b1612
@@ -86,11 +86,18 @@ q = fg:#cf684e bg:#1b1b10
 r = fg:#cba45e bg:#2b2317
 s = fg:#979185 bg:#211f1f
 t = fg:#7ba4db bg:#1b1b10
-u = fg:#686056 bg:#191716
-v = fg:#976839 bg:#211f1f
-w = fg:#cbc0a4 bg:#483f2d
-x = fg:#7d725e bg:black
+u = fg:#cba45e bg:#215a55
+v = fg:#686056 bg:#191716
+w = fg:#976839 bg:#211f1f
+x = fg:#cbc0a4 bg:#483f2d
+y = fg:#7d725e bg:black
 --- overlays ---
+under 242,272 16x2  #072222
+under 256,258 2x16  #072222
+under 240,256 16x1  #51a3a3
+under 255,256 1x16  #51a3a3
+under 240,271 16x1  #51a3a3
+under 240,256 1x16  #51a3a3
 over  209,270 14x2  #87ac4e
 over  209,286 14x2  #87ac4e
 over  289,238 14x2  #87ac4e

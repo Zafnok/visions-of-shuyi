@@ -6,7 +6,7 @@
 //   #ffffff white, #000000 black, #010101 black with a white edge round
 //   a glyph, #808080 grey (a 50% checker), #e0e0e0 dots, #c0c0c0
 //   diagonals, #404040 dashes, #ff00ff a rectangle that flips the pixels
-//   under it.
+//   under it, #a0a0a0 vertical lines.
 // It must have every name of assets/data/palette.ron (a content test checks
 // it) and may add names of its own for the Playdate's skins; the map must
 // have a row for each.
@@ -50,6 +50,10 @@
     "danger_zone": "#404040",
     // The exit area of an escape map (0319; *Claude's starting look*).
     "exit_area": "#808080",
+    // The tile a Seize map is won on (0488; *the agent's starting look*):
+    // apart from the other ranges, from the unit effect's purple and
+    // from the throne's and gate's grounds.
+    "seize_point": "#a0a0a0",
 
     // A unit under a timed effect: not shown on the Playdate's map (1037;
     // the design doesn't say), so these are unused there.

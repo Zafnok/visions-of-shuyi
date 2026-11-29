@@ -42,6 +42,10 @@
     "danger_zone": "#e0b8a8",
     // The exit area of an escape map (0319; *Claude's starting look*).
     "exit_area": "#e0d498",
+    // The tile a Seize map is won on (0488; *the agent's starting look*):
+    // apart from the other ranges, from the unit effect's purple and
+    // from the throne's and gate's grounds.
+    "seize_point": "#78c8c0",
 
     // Units under a timed effect: background, then the bonus and penalty arrows
     "effect": "#c8b0d8",

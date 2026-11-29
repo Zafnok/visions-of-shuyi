@@ -1021,7 +1021,7 @@ pub(crate) mod tests {
         for s in [own, with_lord(&sheets(&c))] {
             let features = features(&c);
             // The fields, the ranges, the cursors and the spread (0923).
-            assert_eq!(features.len(), 23 + 5 + 6 + 1);
+            assert_eq!(features.len(), 23 + range::ALL.len() + 6 + 1);
             for f in features {
                 assert_ne!(f.without, f.with, "{}: no change", f.name);
                 let (without, with) = (painted(&c, &s, &f.without), painted(&c, &s, &f.with));

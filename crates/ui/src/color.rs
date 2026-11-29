@@ -72,6 +72,7 @@ ui_colors! {
     HealRange => "heal_range",
     DangerZone => "danger_zone",
     ExitArea => "exit_area",
+    SeizePoint => "seize_point",
     Effect => "effect",
     Cursor => "cursor",
     Path => "path",
