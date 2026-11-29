@@ -18,6 +18,7 @@ mod clean_targets;
 mod code_lines;
 mod engine;
 mod gates;
+mod ids;
 mod leaks;
 mod mentions;
 #[cfg(test)]
@@ -41,7 +42,11 @@ gates [--fast] [--full] [--list] [--base <ref>]\n                               
 the local gates the diff needs, fast to slow, and a summary naming HEAD (0145)\n  \
 ticket-lint [--pr-branch <name>]   check tickets/{open,done} against tickets/README.md\n    \
 [--check-engine]                 and look up each engine#NNNN in the engine's tickets\n  \
-ticket-next <block> [--pr-list <file>] the next free ticket number in a block, open PRs' included\n  \
+next-id ticket <block> | adr [--pr-list <file>]\n                                     \
+the next ticket or ADR number free on origin/main, here and in open PRs (0144)\n  \
+ticket-next <block> [--pr-list <file>] the same as `next-id ticket <block>` (0131)\n  \
+id-check --main <rev> [--pr <n>] [--post-status] [--pr-list <file>]\n                                     \
+fail a PR adding a ticket or ADR number an earlier open PR or main holds (0144)\n  \
 check-mentions <text>              find what GitHub would read as a mention of a user, in a PR title\n  \
 push-guard                         refuse a push to a merged PR's branch or on the local engine (0197)
   check-leaks                        find a tracked file that quotes the game's lines or map rows (ADR-0118)\n  \
@@ -75,6 +80,8 @@ fn dispatch(mut args: impl Iterator<Item = String>) -> u8 {
         Some("push-guard") => gates::push_guard::command(&repo_root()),
         Some("ticket-lint") => ticket_lint(&args.collect::<Vec<_>>()),
         Some("ticket-next") => ticket_next(&args.collect::<Vec<_>>()),
+        Some("next-id") => next_id(&args.collect::<Vec<_>>()),
+        Some("id-check") => ids::check_command(&repo_root(), &args.collect::<Vec<_>>()),
         Some("check-mentions") => check_mentions(&args.collect::<Vec<_>>()),
         Some("check-leaks") => leaks::command(&repo_root(), &args.collect::<Vec<_>>()),
         Some("engine") => engine(&args.collect::<Vec<_>>()),
@@ -186,10 +193,7 @@ fn ticket_next(args: &[String]) -> u8 {
         }
     };
     let root = repo_root();
-    let prs = match pr_list {
-        Some(file) => std::fs::read_to_string(file).map_err(|e| format!("{file}: {e}")),
-        None => tickets::open_pr_files(&root),
-    };
+    let prs = read_prs(&root, pr_list);
     let branch = Command::new("git")
         .current_dir(&root)
         .args(["branch", "--show-current"])
@@ -197,7 +201,12 @@ fn ticket_next(args: &[String]) -> u8 {
         .ok()
         .map(|out| String::from_utf8_lossy(&out.stdout).trim().to_owned())
         .filter(|name| !name.is_empty());
-    match tickets::ticket_next(&root, block, prs, branch.as_deref()) {
+    let on_main: Vec<String> = ids::held(&ids::tree_paths(&root, "origin/main"))
+        .into_keys()
+        .filter(|(kind, _)| *kind == ids::Kind::Ticket)
+        .map(|(_, id)| id)
+        .collect();
+    match tickets::ticket_next(&root, block, prs, branch.as_deref(), &on_main) {
         Ok(next) => {
             println!("{}", next.number);
             for note in next.notes {
@@ -208,6 +217,51 @@ fn ticket_next(args: &[String]) -> u8 {
         Err(e) => {
             eprintln!("ticket-next: {e}");
             1
+        }
+    }
+}
+
+/// The open PRs' files: `gh`'s answer, or `--pr-list`'s file.
+fn read_prs(root: &Path, pr_list: Option<&String>) -> Result<String, String> {
+    match pr_list {
+        Some(file) => std::fs::read_to_string(file).map_err(|e| format!("{file}: {e}")),
+        None => ids::open_prs(root),
+    }
+}
+
+/// `next-id ticket <block> | adr [--pr-list <file>]` (ticket 0144): the
+/// next number free on `origin/main`, here and in the files open PRs add.
+/// `ticket` is `ticket-next`; `adr` reads `docs/adr/` the same way.
+fn next_id(args: &[String]) -> u8 {
+    match args.split_first() {
+        Some((kind, rest)) if kind == "ticket" => ticket_next(rest),
+        Some((kind, rest)) if kind == "adr" => {
+            let pr_list = match rest {
+                [] => None,
+                [flag, file] if flag == "--pr-list" => Some(file),
+                _ => {
+                    eprintln!("usage: cargo xtask next-id adr [--pr-list <file>]");
+                    return 2;
+                }
+            };
+            let root = repo_root();
+            let local: Vec<String> = std::fs::read_dir(root.join("docs/adr"))
+                .into_iter()
+                .flatten()
+                .flatten()
+                .map(|entry| format!("docs/adr/{}", entry.file_name().to_string_lossy()))
+                .collect();
+            let main = ids::held(&ids::tree_paths(&root, "origin/main"));
+            let (number, notes) = ids::next_adr(&local, &main, read_prs(&root, pr_list));
+            println!("{number}");
+            for note in notes {
+                eprintln!("{note}");
+            }
+            0
+        }
+        _ => {
+            eprintln!("usage: cargo xtask next-id ticket <block> | adr [--pr-list <file>]");
+            2
         }
     }
 }
@@ -1335,6 +1389,8 @@ mod tests {
         for own in [
             "ticket-lint",
             "ticket-next",
+            "next-id",
+            "id-check",
             "check-mentions",
             "check-leaks",
             "engine",

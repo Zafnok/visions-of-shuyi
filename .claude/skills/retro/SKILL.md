@@ -157,6 +157,11 @@ Then, for each surviving action item, in the report's order:
   against open PRs too, tickets 0131 and 0144). Link the report from its
   Context.
 - Covered → amend the open ticket's scope and say so in the report.
+  **Hold an amendment of a ticket an open PR is working** (its branch is
+  `tNNNN-…`, or it moves the ticket to `done/`) until that PR merges, then
+  amend the done ticket or file a new one: CI's `id-check` warns on such
+  an edit (ticket 0144; #751 rescoped 0257 under #748 and took 5 merges
+  of `main`).
 - A design question → a `00xx` ticket for `ask-nick`, never an answer.
 
 Fill the "ticket it became" column, then open **one PR** with the report

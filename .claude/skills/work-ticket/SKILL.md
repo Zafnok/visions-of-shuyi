@@ -315,12 +315,15 @@ tickets anymore."
 ## 6. Commit and PR
 
 - Commit messages: `[NNNN] imperative summary`.
-- **Before opening the PR, check the ticket numbers** (ticket 0131): run
-  `cargo xtask ticket-lint` (also in the gates) and, for each new ticket
-  the branch adds, `cargo xtask ticket-next <its block>`. If it names an
-  open PR holding your number, another session filed it first: renumber
-  yours on the branch (the file, its `id`, and every mention of it) to
-  the number it prints.
+- **Ticket and ADR numbers** (tickets 0131, 0144): CI's `tickets` job
+  fails a PR that adds a ticket id or ADR number an open PR opened earlier
+  also adds, or that `main` already holds, naming the other (the commit
+  status `ids` turns red too when a merge to `main` takes the number). To
+  catch it before pushing, run `cargo xtask next-id ticket <its block>`
+  (or `next-id adr`) for each new one. Either way, renumber yours on the
+  branch: the file, its `id` or ADR number, and every mention of it.
+  **After the last merge of `main`**, re-read the PR body and fix any
+  ticket or ADR number in it that changed.
 - Push and open a PR:
   - Title: `[NNNN] <ticket title>`
   - **No bare `@word` in a PR title, PR body, commit message or comment.**
@@ -352,7 +355,7 @@ tickets anymore."
   `sync_with_base_branch` tool in an app worktree) only for a conflict or when
   the PR needs something that landed on `main`. An acceptance grep that
   proves something is gone (§4) needs it: merge, run the grep again, then
-  merge the PR. **Merge `main` only for a real conflict** (or those two
+  merge the PR (and re-read the PR body's numbers, above). **Merge `main` only for a real conflict** (or those two
   needs), never to bring the branch up to date: every merge re-runs every
   check, and the PR waits on them again (the feedback-latency retro,
   2026-11-24, ticket 1352).
