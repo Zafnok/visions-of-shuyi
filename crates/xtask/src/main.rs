@@ -17,6 +17,7 @@ mod ci_rules;
 mod clean_targets;
 mod code_lines;
 mod engine;
+mod friction_check;
 mod gates;
 mod leaks;
 mod mentions;
@@ -45,6 +46,7 @@ ticket-next <block> [--pr-list <file>] the next free ticket number in a block, o
 check-mentions <text>              find what GitHub would read as a mention of a user, in a PR title\n  \
 push-guard                         refuse a push to a merged PR's branch or on the local engine (0197)
   check-leaks                        find a tracked file that quotes the game's lines or map rows (ADR-0118)\n  \
+friction-check                     fail when an engine-friction sweep is due and no sweep ticket is filed (1174)\n  \
 engine [--off]                    build the game on Shuyi Engine checked out in shuyi-engine/\n  \
 engine-pin [<commit> | --check [--offline]] move the engine's pinned commit, or check it and its ledger (ADR-0063 §8)\n  \
 engine-pin --report                the engine PRs past the pin, sorted, and whether a move is due (ADR-0096)\n  \
@@ -76,6 +78,7 @@ fn dispatch(mut args: impl Iterator<Item = String>) -> u8 {
         Some("ticket-lint") => ticket_lint(&args.collect::<Vec<_>>()),
         Some("ticket-next") => ticket_next(&args.collect::<Vec<_>>()),
         Some("check-mentions") => check_mentions(&args.collect::<Vec<_>>()),
+        Some("friction-check") => friction_check::command(&repo_root()),
         Some("check-leaks") => leaks::command(&repo_root(), &args.collect::<Vec<_>>()),
         Some("engine") => engine(&args.collect::<Vec<_>>()),
         Some("engine-pin") => engine_pin(&args.collect::<Vec<_>>()),
@@ -1337,6 +1340,7 @@ mod tests {
             "ticket-next",
             "check-mentions",
             "check-leaks",
+            "friction-check",
             "engine",
             "engine-pin",
             "clean-merged-targets",

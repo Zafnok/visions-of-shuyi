@@ -299,11 +299,12 @@ The order:
      cuts), **1186** (one rule for a broken content file,
      engine#2233), **1187** (friction estimates against a reference,
      the signals in the PR). None is on the Act 1 critical path.
-   - **Then the second friction sweep**, when the `11xx` block closes:
-     **1174** (an area column in the friction log, `cargo xtask
-     friction-check` in the gates, net lines for refactors) writes the
-     sweep ticket, blocked by the block's other open tickets, so it is
-     scheduled, not left to whichever session notices.
+   - **Then the next friction sweep**, when the `11xx` block closes:
+     **1432** (the fourth sweep; 1397 ran the third on Nick's request),
+     written by **1174** (an area column in the friction log, `cargo
+     xtask friction-check` in the gates, net lines for refactors) and
+     blocked by the block's other open tickets, so it is scheduled, not
+     left to whichever session notices.
 3. **Then the engine's own tickets, in its repository:** its MVP
    (parity), then what comes after, and the parked tickets. Our game's
    own multiplayer stays **0053**'s decision, after launch.

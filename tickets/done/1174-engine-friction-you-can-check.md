@@ -5,10 +5,10 @@ type: infra
 milestone: "Engine: carve"
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-11-29
 ---
 
 # 1174 — Engine friction you can check
@@ -376,27 +376,27 @@ by the `engine-change` skill's *Ticket and follow-up*.
 
 ## Acceptance criteria
 
-- [ ] `docs/engine/friction.md` has an *Areas* list, and every row of its
+- [x] `docs/engine/friction.md` has an *Areas* list, and every row of its
       table has an `Area` from that list and a `Net`.
-- [ ] `cargo xtask code-lines` prints a `net` column on every row and on
+- [x] `cargo xtask code-lines` prints a `net` column on every row and on
       `total (game)`; the table test covers a negative net.
-- [ ] The `engine-friction` skill's steps 2, 3 and 7, its *Sweep*
+- [x] The `engine-friction` skill's steps 2, 3 and 7, its *Sweep*
       section and both worked examples match the new rule and columns.
-- [ ] `cargo xtask friction-check` passes on this branch, printing the
+- [x] `cargo xtask friction-check` passes on this branch, printing the
       per-area counts; each unit test in step 4.7 passes.
-- [ ] Adding three counting rows on one area to a copy of the log (a unit
+- [x] Adding three counting rows on one area to a copy of the log (a unit
       test) makes it fail with the message in step 4.4.
-- [ ] The `run-gates` skill and `.github/workflows/ci.yml` run
+- [x] The `run-gates` skill and `.github/workflows/ci.yml` run
       `cargo xtask friction-check`.
-- [ ] ADR-0092 has the amendment.
-- [ ] The second sweep ticket exists in `tickets/open/` with its
+- [x] ADR-0092 has the amendment.
+- [x] The second sweep ticket exists in `tickets/open/` with its
       `**Sweep trigger:**` line and the `blocked_by` in step 6, and
       `docs/ROADMAP.md` names it.
-- [ ] `docs/engine/friction.md` has the two `1174 (area review)` rows of
+- [x] `docs/engine/friction.md` has the two `1174 (area review)` rows of
       step 7, each leftover with an outcome, and every engine ticket they
       file has its game follow-up.
-- [ ] `cargo xtask ticket-lint` passes.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] `cargo xtask ticket-lint` passes.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -406,5 +406,72 @@ by the `engine-change` skill's *Ticket and follow-up*.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+**What was done.**
+- `docs/engine/friction.md`: an *Areas* list and `Area` and `Net`
+  columns, every row backfilled (94 rows). The nets of the rows before
+  this ticket were measured on each PR's squash commit with
+  `code_lines::count` (a throwaway test, not kept); they match the
+  ticket's table within a line or two (1162 −69, 1163 −25, 0509 +654).
+  The opening paragraph says what counts and that `friction-check`
+  counts it.
+- `cargo xtask code-lines` prints `net` (`+2`, `-5`, `0`) on every row
+  and both totals; a new test covers a negative net.
+- `cargo xtask friction-check` (`crates/xtask/src/friction_check.rs`):
+  both triggers, the messages of step 4.4, the per-area counts on
+  success. `check(repo_root)` returns the line or the problems, for
+  0181's `check-pr` to call. It runs in the gates' *tickets' checks*
+  (after `engine-pin --check`) and in CI's `tickets` job after the
+  ticket lint. `changes.yml` lists `docs/ROADMAP.md` and
+  `docs/engine/friction.md` as read by xtask, which the xtask test of
+  Markdown files the code reads requires.
+- The refactor rule, the Area and Net of a row, the check as the fourth
+  signal and in *When a sweep runs*, the `**Sweep trigger:**` line and
+  the worked examples' rows in the `engine-friction` skill; a line in
+  `run-gates`.
+- ADR-0092's amendment and its index row.
+- The next sweep, **1432**, with `**Sweep trigger:** milestone \`11xx\``
+  and `blocked_by` every other open `11xx` ticket; the roadmap names it.
+- The two `1174 (area review)` rows of step 7.
+
+**Deviations.**
+- **The second sweep already ran.** Since this ticket was written, 1397
+  (2026-11-27, on Nick's request) swept the whole game and called
+  itself the third (0506's was the second). So the scheduled sweep is
+  the fourth, and "the last sweep" the check counts from is 1397's rows:
+  only seven rows follow them (tooling 1, voice 1 count).
+- **The `11xx` block is full**, so the sweep ticket is 1432 (from
+  `ticket-next`), and the skill says to number a sweep with
+  `ticket-next` rather than "in `11xx`". The milestone check reads
+  blocks from the roadmap and doesn't care where the sweep ticket's
+  number is. Its `blocked_by` is today's open `11xx` tickets (1168,
+  1170, 1172, 1178, 1180, 1182, 1184, 1186, 1195), not the list of the
+  ticket's step 6, which had changed; 1174 itself is left out, since
+  this PR closes it.
+- **Six more areas** joined the list for rows logged after the ticket
+  was written: `fonts`, `tactics rules`, `motion`, `input`, `voice`,
+  `playtest` (the ticket allows a new area in the PR that first needs
+  it). `drawing` also covers text padded in cells, `grid skin` the kit's
+  moving tiles and effects, and `tooling` the tool program and the
+  importers.
+- **The `write-ticket`/`write-adr` amendment rule** the ticket names
+  doesn't exist; the amendment follows ADR-0117's dated
+  *Amendment (date, ticket)* paragraphs.
+- **Step 7 filed nothing.** Every leftover is held by an open ticket
+  (0068, 1170, 1418; 1186, 1220, 1223, 1270) or accepted as under about
+  20 lines with one user. 1185 (done) had already given the questions
+  their shared painter, and 1397 filed the full-screen question (1418).
+- An open sweep ticket quiets the area trigger, as step 4.2 says ("a
+  sweep covers the whole game"). 1432 is open from today until the
+  `11xx` block closes, so the area trigger stays quiet until then; the
+  success line names the open sweep so that is visible. If that wait
+  turns out long, a later ticket can make a sweep with unmet
+  `blocked_by` not count.
+
+**Engine friction:** estimate 250 (the ticket's own split: a table
+reader, two checks and messages, beside `tickets.rs`' lint), measured
+349 (net +346), 1.4×, under 2×; signals: workaround no · third copy no ·
+budget no.
+
+**PR size:** estimate 1,200, measured about 1,240.
+
+Nothing for the playtest: no game change (process tooling and docs).

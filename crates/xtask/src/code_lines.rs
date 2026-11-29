@@ -12,7 +12,9 @@ counts production Rust lines added and removed per crate between the base\n\
 untracked files included. Left out: files under tests/, tests.rs and\n\
 *_tests.rs, #[cfg(test)] items, blank lines and comment-only lines.\n\
 A changed line counts once as removed and once as added, so \"added\" is\n\
-the measure the engine-friction rule compares with its estimate (ADR-0092).\n\
+the measure the engine-friction rule compares with its estimate (ADR-0092);\n\
+\"net\" is added - removed, and at zero or below the change is a refactor\n\
+whose ratio triggers nothing (ticket 1174).\n\
 --base 4b825dc642cb6eb9a060e54bf8d69288fbee4904 (git's empty tree) counts\n\
 the whole working tree.";
 
@@ -255,9 +257,13 @@ fn char_literal_len(chars: &[char]) -> usize {
 pub fn table(rows: &[CrateLines]) -> String {
     let width = rows.iter().fold(14, |w, r| w.max(r.krate.len()));
     let line = |name: &str, added: usize, removed: usize| {
-        format!("{name:<width$}  {added:>7}  {removed:>7}\n")
+        let net = net(added, removed);
+        format!("{name:<width$}  {added:>7}  {removed:>7}  {net:>7}\n")
     };
-    let mut out = format!("{:<width$}  {:>7}  {:>7}\n", "crate", "added", "removed");
+    let mut out = format!(
+        "{:<width$}  {:>7}  {:>7}  {:>7}\n",
+        "crate", "added", "removed", "net"
+    );
     for row in rows {
         out += &line(&row.krate, row.added, row.removed);
     }
@@ -274,6 +280,15 @@ pub fn table(rows: &[CrateLines]) -> String {
         out += &line("total (engine)", added, removed);
     }
     out
+}
+
+/// Added minus removed, with its sign: `+67`, `-151`, `0` (ticket 1174).
+fn net(added: usize, removed: usize) -> String {
+    match added.cmp(&removed) {
+        std::cmp::Ordering::Greater => format!("+{}", added - removed),
+        std::cmp::Ordering::Less => format!("-{}", removed - added),
+        std::cmp::Ordering::Equal => "0".to_owned(),
+    }
 }
 
 /// A diff of `path`, untracked, as all added lines.
@@ -522,16 +537,29 @@ mod tests {
         ];
         assert_eq!(
             table(&rows),
-            "crate               added  removed\n\
-             crates/core             1        0\n\
-             crates/ui               2        1\n\
-             engine/crates/ui        4        3\n\
-             total (game)            3        1\n\
-             total (engine)          4        3\n"
+            "crate               added  removed      net\n\
+             crates/core             1        0       +1\n\
+             crates/ui               2        1       +1\n\
+             engine/crates/ui        4        3       +1\n\
+             total (game)            3        1       +2\n\
+             total (engine)          4        3       +1\n"
         );
         assert_eq!(
             table(&[]),
-            "crate             added  removed\ntotal (game)          0        0\n"
+            "crate             added  removed      net\ntotal (game)          0        0        0\n"
+        );
+    }
+
+    /// A refactor: more removed than added shows a negative net.
+    #[test]
+    fn the_net_column_goes_negative_when_more_is_removed() {
+        let rows = [row("crates/ui", 9, 14), row("crates/core", 2, 2)];
+        assert_eq!(
+            table(&rows),
+            "crate             added  removed      net\n\
+             crates/ui             9       14       -5\n\
+             crates/core           2        2        0\n\
+             total (game)         11       16       -5\n"
         );
     }
 
