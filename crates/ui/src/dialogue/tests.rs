@@ -1010,17 +1010,24 @@ proptest! {
         pick in 0usize..3,
     ) {
         use trpg_content::dialogue::Cast;
+        // The game's content and its cast don't depend on the case: loaded
+        // once, not in each of the 256 (ticket 0128).
+        static GAME: std::sync::LazyLock<(trpg_content::Content, Cast)> =
+            std::sync::LazyLock::new(|| {
+                let content = trpg_content::load_embedded().unwrap_or_else(|e| panic!("{e}"));
+                let cast = Cast::new(
+                    &content.new_game,
+                    &content.battles,
+                    &content.chapters,
+                    &content.supports,
+                )
+                .with_places(&trpg_content::worldmap::place_scenes(), &content.battles);
+                (content, cast)
+            });
         if trpg_content::bundle::skip_without_the_game() {
             return Ok(());
         }
-        let content = trpg_content::load_embedded().unwrap_or_else(|e| panic!("{e}"));
-        let cast = Cast::new(
-            &content.new_game,
-            &content.battles,
-            &content.chapters,
-            &content.supports,
-        )
-        .with_places(&trpg_content::worldmap::place_scenes(), &content.battles);
+        let (content, cast) = &*GAME;
         prop_assert!(!cast.may_be_absent.is_empty());
         let army = cast.may_be_absent.iter().zip(&there).filter(|(_, t)| **t);
         let army: Vec<CharacterId> = army.map(|(c, _)| c.clone()).collect();
