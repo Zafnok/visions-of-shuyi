@@ -31,10 +31,6 @@
 # `FormatRules`, a unit struct, which is what `Default::default()` is: that
 # mutant changes nothing (ticket 0764).
 #
-# `lab` in `crates/ui/src/map_view/range_contrast_tests.rs` switches from
-# its straight part to the cube root where the two meet, so `>` and `>=`
-# there give the same colour (ticket 1319).
-#
 # The default `ShopLines::holder` (`crates/ui/src/screens/shop.rs`) names no
 # holder, so `None` changes nothing (ticket 1216).
 exclude_re = [
@@ -43,14 +39,23 @@ exclude_re = [
     "story_import::gh",
     'FlowScreen>::actions.*Some\(vec!\[\]\)',
     "ShuyiPreview>::rules",
-    'range_contrast_tests\.rs:.*replace > with >= in lab',
     'replace ShopLines::holder -> Option<String> with None',
 ]
 # `crates/ui/src/screens/battle/view/texts.rs` is the tests' reader of the
 # battle views' text (ticket 1289): built only for tests and the `harness`
 # feature, it was `#[cfg(test)]` code mutants never saw before it moved.
+#
+# Mutants skip a module behind `#[cfg(test)]` but not one behind a compound
+# `cfg(all(test, ...))`, such as `range_contrast_tests.rs` (`#801` lost a
+# round of shards to its `lab`): every such module file is listed here, and
+# an xtask test fails on one that isn't (ticket 0199). `crates/core/src/
+# testing.rs` is the tests' fixtures, built only for tests and the
+# `testing` feature the other crates' tests turn on. Not `harness.rs`: the
+# `harness` feature builds it outside tests, so it stays mutated.
 exclude_globs = [
     "crates/ui/src/screens/battle/view/texts.rs",
+    "crates/ui/src/map_view/range_contrast_tests.rs",
+    "crates/core/src/testing.rs",
     "crates/app/**",
     "crates/story-preview/**",
     "crates/playdate/src/pd/**",

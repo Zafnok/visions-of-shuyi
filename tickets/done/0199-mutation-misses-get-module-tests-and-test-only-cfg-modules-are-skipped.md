@@ -5,10 +5,10 @@ type: infra
 milestone: M0 Foundation
 model: sonnet-5 / gpt-6.1-terra
 effort: low
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-11-28
 ---
 
 # 0199 — Mutation misses in the battle screen get module tests, and test-only modules behind a compound cfg are skipped
@@ -63,12 +63,12 @@ Expected size: about 40 production lines and 40 of tests.
 
 ## Acceptance criteria
 
-- [ ] `cargo mutants --list` names nothing in the two excluded files.
-- [ ] The new test fails on a stand-in `cfg(all(test, …))` module that
+- [x] `cargo mutants --list` names nothing in the two excluded files.
+- [x] The new test fails on a stand-in `cfg(all(test, …))` module that
       isn't listed.
 - [ ] The next retro counts PRs with a mutant-fix commit against this
       window's baseline (about 30 of 60).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -76,4 +76,26 @@ Expected size: about 40 production lines and 40 of tests.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket.)*
+- `.cargo/mutants.toml`: `range_contrast_tests.rs` and
+  `crates/core/src/testing.rs` are in `exclude_globs`, with a comment on
+  why; the `exclude_re` for `lab()` is gone. `cargo mutants --list
+  --workspace` lists 21,960 mutants, none in the two files; `harness.rs`
+  still has its 101.
+- `crates/xtask/src/mutants_rules.rs` (test-only) finds the module files
+  declared under `cfg(all(test, …))` (`mod name;`, any visibility, stacked
+  attributes, spacing) and reads `exclude_globs`; the test
+  `every_compound_cfg_test_module_is_excluded_from_mutants` in xtask's
+  `main.rs` walks `crates/` (not xtask's own, whose tests hold such modules
+  as text) and fails on one not listed. Checked by deleting the
+  `range_contrast_tests.rs` line: it failed naming the file.
+- Deviation: an inline `#[cfg(all(test, …))] mod tests { … }` has no file
+  of its own for a glob, so the check leaves it out (one today, in
+  `crates/content/src/dialogue/named.rs`). If mutants there show up as
+  missed, an `exclude_re` on its line range or a plain `#[cfg(test)]`
+  is the fix.
+- run-gates: the merged sentence replaced the "most PRs that needed a
+  second round" one.
+- The third criterion (the next retro's count against about 30 of 60) is
+  for that retro to check.
+
+Nothing for the playtest: process and test tooling only.

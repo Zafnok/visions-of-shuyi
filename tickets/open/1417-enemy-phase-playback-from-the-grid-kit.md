@@ -24,6 +24,10 @@ Engine ticket 3256 adds it to the grid kit as `MovePlayback`, with the
 pacing as data. The game keeps its `PACING` numbers, its unit list and
 what follows the move (the combat's playback).
 
+2026-11-28, 1228: `AiAction::camera` now mixes the origin with
+`shuyi_core::ease::Lerp` (halves round up) in place of its `f32` lerp;
+engine 3256 already ports the camera on `Lerp`, so it covers this.
+
 ## Nick input
 
 None.

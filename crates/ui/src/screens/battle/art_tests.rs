@@ -311,6 +311,46 @@ fn broken_sword(c: &Ctx) -> BattleState {
     })
 }
 
+/// A wide art name (two cells a character) pads the arts menu's name
+/// column in cells: the cost and source columns line up with the English
+/// names' (ticket 1422, as 0263 did for the other menus).
+#[test]
+fn a_wide_art_name_keeps_the_arts_columns_in_line() {
+    let mut c = ctx();
+    let arts = &mut c.game.content.arts.arts;
+    arts.get_mut(&ArtId::new("guard_break")).unwrap().name = "姝怡".into();
+    let state = swordsman(&c, 20);
+    let found = art_lines(&state, UnitId(1), p(7, 2));
+    let wide = shuyi_assets::font::CellWidths::wide("姝怡".chars());
+    let menu = arts_menu(&state, Words::ENGLISH.with_widths(&wide), &found);
+    let lines: Vec<String> = menu
+        .items()
+        .iter()
+        .map(|i| text_of(&i.label).to_owned())
+        .collect();
+    assert!(lines.iter().any(|l| l.starts_with("姝怡")), "{lines:?}");
+    let column = |marker| -> Vec<usize> {
+        lines
+            .iter()
+            .map(|l| crate::screens::cells_before(l, marker, &wide))
+            .collect()
+    };
+    let costs = column("dur");
+    assert!(
+        costs.windows(2).all(|w| w[0] == w[1]),
+        "{costs:?} {lines:?}"
+    );
+    // Each line's width in cells is the same: the source column pads too.
+    let widths: Vec<usize> = lines
+        .iter()
+        .map(|l| shuyi_assets::lang::text_width(l, &wide))
+        .collect();
+    assert!(
+        widths.windows(2).all(|w| w[0] == w[1]),
+        "{widths:?} {lines:?}"
+    );
+}
+
 #[test]
 fn a_broken_weapon_dims_every_art_with_the_reason() {
     let mut c = ctx();

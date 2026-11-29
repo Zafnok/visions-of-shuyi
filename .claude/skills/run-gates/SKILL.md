@@ -161,8 +161,11 @@ cargo mutants --in-diff "$TEMP/pr.diff" --list
 For each mutant in code this change added, name the test assertion that
 fails under it (`replace f -> bool with true`: the assert that `f` is
 false for some input). One you can't name is a missed mutant in CI: add
-the assertion before pushing. Most PRs that needed a second round of
-pushes (14 of 44 in the 2026-11-08 retro) needed it for this.
+the assertion before pushing. A new guard, negation or comparison in
+`crates/ui/src/screens/battle/mod.rs` or `battle/glyph.rs` (9 of about 30
+misses in the 2026-11-28 retro) gets a unit test in that module's tests,
+and nobody pushes again while a `MISSED` line from the last run is
+unaddressed (ticket 0199).
 CI runs the tests with `cargo-nextest`, which does not run doc tests: a
 mutant only a doc test would catch counts as missed, so cover it with a
 unit test. A new test that takes 5 s or more goes in the slow list of
