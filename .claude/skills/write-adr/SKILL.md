@@ -7,7 +7,11 @@ metadata:
 
 # Write an ADR
 
-1. Next number: highest `docs/adr/NNNN-*.md` + 1.
+1. Next number: `cargo xtask next-id adr`, the one after the highest on
+   `origin/main`, here and in the ADRs open PRs add (ticket 0144: two
+   sessions once both took 0112). A `warning: open PRs not checked` line
+   means it read only this checkout and `main`; CI's `tickets` job checks
+   again on the PR.
 2. Copy `docs/adr/0000-template.md` to `docs/adr/NNNN-kebab-title.md`.
 3. Fill in Context (facts and forces), Decision (concrete enough to follow
    without guessing), Consequences (good and bad), Alternatives considered

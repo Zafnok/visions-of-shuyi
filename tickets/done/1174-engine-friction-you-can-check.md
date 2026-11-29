@@ -440,8 +440,8 @@ by the `engine-change` skill's *Ticket and follow-up*.
   the fourth, and "the last sweep" the check counts from is 1397's rows:
   only seven rows follow them (tooling 1, voice 1 count).
 - **The `11xx` block is full**, so the sweep ticket is 1432 (from
-  `ticket-next`), and the skill says to number a sweep with
-  `ticket-next` rather than "in `11xx`". The milestone check reads
+  `ticket-next`; since 0144, `next-id`), and the skill says to number a sweep with
+  `next-id` rather than "in `11xx`". The milestone check reads
   blocks from the roadmap and doesn't care where the sweep ticket's
   number is. Its `blocked_by` is today's open `11xx` tickets (1168,
   1170, 1172, 1178, 1180, 1182, 1184, 1186, 1195), not the list of the

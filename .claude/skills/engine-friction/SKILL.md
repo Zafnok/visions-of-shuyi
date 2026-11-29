@@ -226,7 +226,7 @@ Both are checked by `cargo xtask friction-check` in the gates (the
 sweep ticket is filed, so the session that sees the trigger (closing the
 milestone, or writing the third row) is the one whose PR turns red, and
 it writes the sweep ticket with `write-ticket` in that PR. Number it with
-`cargo xtask ticket-next` (the `11xx` block is full), titled like 1153:
+`cargo xtask next-id ticket <block>` (the `11xx` block is full), titled like 1153:
 "The Nth engine-friction sweep: measure the game's biggest jobs against
 what they should take, and file the fixes". It copies 1153's Scope, steps
 and acceptance criteria, with two changes: its Context names the

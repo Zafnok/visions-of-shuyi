@@ -535,6 +535,11 @@ jobs:
   tickets:
     name: tickets
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # id-check reads the open PRs' files and posts the status `ids` (0144).
+      pull-requests: read
+      statuses: write
     env:
       HEAD_REF: ${{ github.head_ref }}
       EVENT_NAME: ${{ github.event_name }}
@@ -588,6 +593,23 @@ jobs:
             cargo xtask ticket-lint --pr-branch "$HEAD_REF"
           else
             cargo xtask ticket-lint
+          fi
+      # A ticket id or ADR number another open PR adds first, or that main
+      # already holds under another file, fails the PR opened later, naming
+      # the other (ticket 0144). A push to main checks every open PR again
+      # and posts each verdict as the commit status `ids`, so a PR whose
+      # number a merge just took turns red. It also warns when this PR edits
+      # tickets/open/NNNN while another open PR is working NNNN.
+      - name: Check ticket and ADR numbers against open PRs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            cargo xtask id-check --main HEAD^1 --pr "$PR" --post-status
+          else
+            cargo xtask id-check --main HEAD --post-status
           fi
       # An engine-friction sweep that is due is filed in the PR that makes
       # it due: three counting rows on one area of docs/engine/friction.md,
