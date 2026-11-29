@@ -412,7 +412,7 @@ mod tests {
             ],
         );
         // "Hi " 3 + token 5 + " and " 5 + token 5 + ", boat." 7, then 5.
-        assert_eq!(row.mean_chars, (25.0 + 5.0) / 2.0);
+        assert_eq!(row.mean_chars, 15.0);
         assert_eq!(
             row.top_words,
             [("boat".to_owned(), 2), ("hi".to_owned(), 1)]
