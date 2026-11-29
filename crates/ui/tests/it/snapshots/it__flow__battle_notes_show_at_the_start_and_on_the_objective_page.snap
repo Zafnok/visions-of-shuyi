@@ -49,9 +49,9 @@ aaaaaaaaaaaaaaaaaaaaeeeeffffggggllllllhhhhjjjjjjaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaeeffffmmmmllllllgggghhhhggggaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaggffffggllggggggnnggggggooggaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaggggllllllggggggggppppppppggaaaaaaaaaaaaaaaaaaaaaa
-aaaaaaaaaaaaaaaaaaaagghhllqqggooggggggpprrooppggaaaaaaaaaaaaaaaaaaaaaa
-aaaaaaaaaaaaaaaaaaaahhhhllqqggggggggggpprrrrppggaaaaaaaaaaaaaaaaaaaaaa
-aaaaaaaaaaaaaaaaaaaahhiillggggggggggggppppssppggaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaagghhllqqggrrggggggppssooppggaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaahhhhllqqggggggggggppssssppggaaaaaaaaaaaaaaaaaaaaaa
+aaaaaaaaaaaaaaaaaaaahhiillggggggggggggppppttppggaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
@@ -81,9 +81,16 @@ n = fg:grass_bg bg:enemy
 o = fg:fort bg:fort_bg
 p = fg:stone bg:stone_bg
 q = fg:player bg:grass_bg
-r = fg:floor bg:floor_bg
-s = fg:wood bg:stone_bg
+r = fg:fort bg:#225c57
+s = fg:floor bg:floor_bg
+t = fg:wood bg:stone_bg
 --- overlays ---
+under 242,272 16x2  #072323
+under 256,258 2x16  #072323
+under 240,256 16x1  #53a7a7
+under 255,256 1x16  #53a7a7
+under 240,271 16x1  #53a7a7
+under 240,256 1x16  #53a7a7
 over  209,270 14x2  hp_high
 over  209,286 14x2  hp_high
 over  289,238 14x2  hp_high

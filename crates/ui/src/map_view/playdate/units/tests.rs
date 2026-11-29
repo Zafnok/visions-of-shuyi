@@ -6,6 +6,7 @@ use super::*;
 use crate::map_view::playdate::tests::{
     blank, c, p, painted, pd_ctx, plains, shown, tile_pixels, unit, white_at,
 };
+use crate::map_view::scene::range;
 use crate::onebit::is_white;
 
 /// `u` painted on plains, on tile (1, 1): cells (3, 1) and (4, 1), pixels
@@ -275,7 +276,7 @@ fn a_units_items_are_clipped() {
     u.highlight = true;
     let mut buf = blank();
     let clip = Rect::new(0, 0, 20, 16);
-    draw_unit(&mut buf, &ctx.palette, &inks, &u, (1, 0), clip);
+    draw_unit(&mut buf, &ctx.palette, &inks, &u, (1, 0), clip, None);
     let rects: Vec<Rect> = buf.overlays().iter().map(|o| o.rect).collect();
     let r = Rect::new;
     // Top, bottom, left (no right side); the HP left and lost; the flip.
@@ -290,4 +291,35 @@ fn a_units_items_are_clipped() {
             r(8, 0, 12, 16),
         ]
     );
+}
+
+/// A unit on the seize point (0488): its tile two pixels in from each
+/// side, with a ring of the point's mark (vertical lines) round it.
+#[test]
+fn a_unit_on_the_seize_point_keeps_a_ring_of_its_mark() {
+    let ctx = pd_ctx();
+    for faction in [Faction::Player, Faction::Enemy] {
+        let mut scene = plains(&ctx);
+        scene.push_unit(unit(faction, p(1, 1)));
+        scene.tint([p(1, 1)], range::SEIZE);
+        let buf = painted(&ctx, &scene);
+        let tile = look(&unit(faction, p(1, 1)), &Inks::of(&ctx.palette))
+            .tile
+            .unwrap();
+        assert_eq!(cells(&buf).0.bg, c("seize_point"), "{faction:?}");
+        let inner = Overlay::new(Rect::new(26, 18, 12, 12), tile, Layer::Under);
+        assert!(buf.overlays().contains(&inner), "{faction:?}");
+        let frame = shown(&buf);
+        for ((x, y), ink, near) in tile_pixels(['B', 'r'], CELL) {
+            let ring = x < 26 || x >= 38 || y < 18 || y >= 30;
+            let hp = y >= 30 && (25..39).contains(&x);
+            if ring && !ink && !near && !hp {
+                let want = white_at("seize_point", x, y);
+                assert_eq!(is_white(&frame, x, y), want, "{faction:?} ({x}, {y})");
+            }
+        }
+    }
+    // Off the point, no ring.
+    let buf = on_plains(unit(Faction::Enemy, Pos::new(0, 0)));
+    assert_eq!(cells(&buf).0.bg, c("map_enemy_tile"));
 }

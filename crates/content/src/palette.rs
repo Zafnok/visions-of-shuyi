@@ -85,6 +85,7 @@ pub const REQUIRED_COLORS: &[&str] = &[
     "heal_range",
     "danger_zone",
     "exit_area",
+    "seize_point",
     "effect",
     "cursor",
     "path",

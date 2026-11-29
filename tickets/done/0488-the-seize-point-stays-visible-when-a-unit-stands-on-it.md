@@ -5,11 +5,11 @@ type: bug
 milestone: M3 Battle UI
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: []
 blocks: ["1064"]
 nick_input: none
-completed:
+completed: 2026-11-28
 ---
 
 # 0488 — The seize point stays visible when a unit stands on it
@@ -105,18 +105,18 @@ in `add_ranges`, palette entries), plus tests.
 
 ## Acceptance criteria
 
-- [ ] On Chapter 3's battle at turn 1, `h.tints_at((16, 3))` contains
+- [x] On Chapter 3's battle at turn 1, `h.tints_at((16, 3))` contains
       `range::SEIZE` while the prior stands there (Harness test, like
       `the_exit_area_is_on_the_map` in `screens/battle/act1_tests.rs`).
-- [ ] A battle with another objective has no seize tint (test).
-- [ ] With a unit selected, its move range still shows over the seize
+- [x] A battle with another objective has no seize tint (test).
+- [x] With a unit selected, its move range still shows over the seize
       tint on other tiles, and the seize tile keeps its tint under the
       ranges' order (test of the scene's layer order).
-- [ ] Every palette has `seize_point` (the palette check passes).
-- [ ] `frame-png` pictures of Chapter 3 turn 1 around the throne, in the
+- [x] Every palette has `seize_point` (the palette check passes).
+- [x] `frame-png` pictures of Chapter 3 turn 1 around the throne, in the
       glyph look, the picture look (`--features private-assets`) and the
       Playdate skin, are in the PR.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -126,4 +126,41 @@ in `add_ranges`, palette entries), plus tests.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket.)*
+- New scene range `range::SEIZE` (colour `seize_point`, `UiColor::SeizePoint`,
+  letter `s` in the scene's text), in `range::ALL` and the palette's
+  required colours. `BattleScreen::add_ranges` tints a `Seize` objective's
+  tile with it first, beside the exit area, under every other range.
+- `seize_point` in every palette: teal (`#1a8a8a` Earthy, `#187878`
+  Moonlit, `#1c8e86` Painterly, `#78c8c0` Parchment); the Playdate's
+  `#a0a0a0`, drawn as vertical lines (`VLines`, a pattern no other role
+  uses). Purple was ruled out: it is a buffed unit's background.
+- The glyph skin and the picture skin already painted the range under a
+  unit (the glyph look keeps the tile's background behind a unit's
+  letters; the picture look lays its overlay under the sprite). **The
+  Playdate's skin did not**: a unit's tile replaces the cell's fill. Fixed
+  for this range: a unit on a seize-tinted tile is drawn
+  `RING_PX` (2) pixels in from each side, so a ring of the point's lines
+  stays round its tile (`playdate/units.rs`, `draw_unit`'s `ring`).
+- Tests: Chapter 3's throne tinted under the prior at turn 1; no seize
+  tint on an escape map or the Quick Battle; on a Seize Quick Battle the
+  point's tint lies under a selected unit's move range, which still shows
+  elsewhere; the Playdate's ring, pixel by pixel; the range names and
+  letters; the sprite skin's per-range test (now counting `range::ALL`).
+  Snapshots updated: the debug sampler's palette, two flow snapshots of a
+  Seize battle and the Playdate battle (the throne's tile).
+- **Deviation:** the exit area's sentence ("The map marks an exit area")
+  moved to the private `story/design/turn-structure.md`; the seize
+  point's mark isn't story, so its sentence is in the public
+  `turn-structure.md` (objective lines) and `look-and-feel.md`, *Range
+  tiles*, instead.
+- Pictures (Chapter 3, turn 1, around the throne):
+  `docs/screenshots/0488-glyph.png`, `0488-picture.png` (with the bought
+  art and 0460's two-tile throne), `0488-playdate.png`.
+
+### For the Act 1 playtest (1064)
+
+- *The agent's starting look:* the seize point is teal in every theme
+  (vertical lines on the Playdate, with a ring of them round a unit
+  standing on it). In the picture look the boss's sprite covers most of
+  the tile, so only a teal edge round it shows: check it reads on
+  Chapter 3's throne.

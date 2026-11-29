@@ -2,7 +2,7 @@
 //! map's objective line, its `Escape` entry and its exit area on the map;
 //! the forecast against a unit that can't be killed, and that unit drawn
 //! down on its tile once beaten; and the enemies left running when a
-//! boss falls (0845).
+//! boss falls (0845); a Seize map's point marked on the map (0488).
 
 use insta::assert_snapshot;
 use trpg_core::{
@@ -20,6 +20,7 @@ use crate::harness::Harness;
 use crate::map_view::scene::range;
 use crate::screen::tests::ctx;
 use crate::words::Words;
+use shuyi_ui::grid::scene::RangeName;
 use trpg_content::{LangCode, battle_campaign};
 use trpg_core::lead::DEFAULT_NAME;
 
@@ -129,6 +130,70 @@ fn the_exit_area_is_on_the_map() {
     assert!(h.tints_at(Pos::new(3, 5)).contains(&range::EXIT));
     assert!(h.tints_at(Pos::new(4, 5)).contains(&range::EXIT));
     assert!(!h.tints_at(Pos::new(5, 5)).contains(&range::EXIT));
+}
+
+/// The Quick Battle as a Seize map whose point is right of the lord, at
+/// (4, 5).
+fn seize() -> BattleState {
+    let c = ctx();
+    let quick = super::quick_battle(&c.game.content).unwrap_or_else(|e| panic!("{e}"));
+    let objective = Objective::Seize {
+        pos: Pos::new(4, 5),
+        by_lord: true,
+        turn_limit: None,
+    };
+    battle_with(&c, quick.map().clone(), quick.units().to_vec(), objective)
+}
+
+/// The tiles the battle map tints with `kind`.
+fn tinted(h: &Harness, kind: RangeName) -> Vec<Pos> {
+    h.map_scene().map(|s| s.tinted(kind)).unwrap_or_default()
+}
+
+/// Chapter 3's throne is marked on the map while the prior sits on it
+/// (0488). A test of the content (ADR-0118).
+#[test]
+fn chapter_3_marks_its_seize_point_under_the_boss() {
+    if trpg_content::bundle::skip_without_the_game() {
+        return;
+    }
+    let c = ctx();
+    let content = &c.game.content;
+    let def = &content.battles["ch03"];
+    let lead = LeadProfile::new(DEFAULT_NAME, LeadGender::Male);
+    let campaign = battle_campaign(content, def, GameMode::Classic, lead);
+    let (s, _) = BattleState::new(campaign.battle_setup(def, &content.tables()));
+    let throne = Pos::new(16, 3);
+    let h = Harness::with_screen(Box::new(BattleScreen::new(s)));
+    assert!(h.unit_at(throne).is_some(), "no one on the throne");
+    assert!(h.tints_at(throne).contains(&range::SEIZE));
+    assert_eq!(tinted(&h, range::SEIZE), [throne]);
+}
+
+#[test]
+fn a_map_with_another_objective_has_no_seize_point() {
+    let quick = super::quick_battle(&ctx().game.content).unwrap_or_else(|e| panic!("{e}"));
+    for state in [escape(), quick] {
+        let h = Harness::with_screen(Box::new(BattleScreen::new(state)));
+        assert_eq!(tinted(&h, range::SEIZE), [] as [Pos; 0]);
+    }
+}
+
+/// A selected unit's move range lies over the seize point: the point
+/// keeps its tint under it, and the range still shows on other tiles.
+#[test]
+fn the_seize_point_lies_under_the_ranges() {
+    let mut h = Harness::with_screen(Box::new(BattleScreen::new(seize())));
+    assert_eq!(h.tints_at(Pos::new(4, 5)), [range::SEIZE]);
+    h.keys("f");
+    assert!(matches!(
+        h.battle().map(BattleScreen::mode),
+        Some(Mode::Selected(_))
+    ));
+    let point = h.tints_at(Pos::new(4, 5));
+    assert_eq!(point.first(), Some(&range::SEIZE), "{point:?}");
+    assert!(point.contains(&range::MOVE), "{point:?}");
+    assert_eq!(h.tints_at(Pos::new(3, 4)), [range::MOVE]);
 }
 
 /// The attack skirmish (the lord at (6, 2) next to a brigand at (8, 2)

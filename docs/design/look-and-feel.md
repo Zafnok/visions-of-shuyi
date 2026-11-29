@@ -982,6 +982,14 @@ still tints: "Yes, add Still".
   the same look, without the spread. On the Playdate's one-bit screen
   the ranges spread out as above and are otherwise unchanged (it has no
   see-through tints to shimmer or shade).
+- **The objective's tiles are always marked**, under every other range
+  and under whoever stands on them: an escape map's exit area (0319) and
+  a Seize map's seize point (0488, after Chapter 3's throne was hard to
+  see with its boss on it). *The agent's starting look* for the seize
+  point: teal (`seize_point` in each theme), apart from the move, attack
+  and heal colours, the exit's olive and a buffed unit's purple; on the
+  Playdate, vertical lines, and a unit standing on it is drawn two
+  pixels smaller so a ring of the lines shows round its tile.
 
 ### Attack forecast
 

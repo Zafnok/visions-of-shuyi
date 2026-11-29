@@ -92,9 +92,14 @@ impl UnitPainter<UnitView> for OneBitUnits<'_> {
     }
 
     fn paint(&self, scene: &MapScene, grid: &Grid, buf: &mut GlyphBuffer) {
+        let seize = self.palette.get(UiColor::SeizePoint);
         for unit in &scene.units {
             if let Some(at) = cell_of(grid, unit.pos) {
-                units::draw_unit(buf, self.palette, &self.inks, unit, at, self.clip);
+                // The seize point stays marked under whoever stands there
+                // (0488): a ring of its mark round the unit's tile.
+                let marked = scene.tints_at(unit.pos).contains(&range::SEIZE);
+                let ring = marked.then_some(seize);
+                units::draw_unit(buf, self.palette, &self.inks, unit, at, self.clip, ring);
             }
         }
     }

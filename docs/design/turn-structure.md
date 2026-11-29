@@ -398,6 +398,11 @@ start and on the map menu's Objective page:
   rewards: `Save 4 houses for a reward`, `Save 4 or 5 houses for
   rewards`, `Save 4 to 6 houses for rewards` (*the agent's wording*).
 
+As the map marks an escape map's exit area, it marks a Seize map's
+seize point, always, even with a unit standing on it (ticket 0488, from
+Nick's Act 1 playtest: Chapter 3's throne was hard to find under its
+boss; the look is in `look-and-feel.md`, *Range tiles*).
+
 ## Act 1's battle rules: escape, save the village, bosses who get away
 
 Decided: 2026-10-22

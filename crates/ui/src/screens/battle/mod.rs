@@ -1900,7 +1900,8 @@ impl BattleScreen {
         self.ranges_shown = ranges_opened(from, self.ranges_shown, clock_ms(ctx));
     }
 
-    /// Lays an escape map's exit area on `scene` (always), the danger zone
+    /// Lays an escape map's exit area or a Seize map's seize point on
+    /// `scene` (always, whoever stands there), the danger zone
     /// over it, if shown, then the mode's ranges over them: a selected unit's move and attack ranges, a shown threat
     /// area, where a unit may move after its attack, or the targets being
     /// chosen from. While a spell's target is picked (0410): the enemies it
@@ -1909,10 +1910,15 @@ impl BattleScreen {
     /// become (Nick: units and terrain must look different).
     fn add_ranges(&self, scene: &mut MapScene) {
         let all = |set: &TileSet| -> Vec<Pos> { set.iter().collect() };
-        // An escape map's exit, always, under everything else.
-        if let Objective::Escape { area } = self.state.objective() {
-            let tiles = self.state.map().tiles.positions();
-            scene.tint(tiles.filter(|&p| area.contains(p)), range::EXIT);
+        // An escape map's exit or a Seize map's point, always, under
+        // everything else.
+        match self.state.objective() {
+            Objective::Escape { area } => {
+                let tiles = self.state.map().tiles.positions();
+                scene.tint(tiles.filter(|&p| area.contains(p)), range::EXIT);
+            }
+            Objective::Seize { pos, .. } => scene.tint([pos], range::SEIZE),
+            _ => {}
         }
         if let Some(zone) = self.threat.danger() {
             scene.tint(all(zone), range::DANGER);

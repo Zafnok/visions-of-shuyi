@@ -6,6 +6,7 @@
 //   #010101 (fg: Black, edge: true)   #808080 (fg: Dither50)
 //   #e0e0e0 (fg: Dots)        #c0c0c0 (fg: DiagonalDown)
 //   #404040 (fg: Checker2)    #ff00ff (fg: Black, invert: true)
+//   #a0a0a0 (fg: VLines)
 // `text` stays empty: roles of one colour share their patterns, and the
 // text's colour is shared with roles drawn black on black (the test
 // `the_text_roles_are_solid_black` keeps text undithered instead).
@@ -46,6 +47,8 @@
         "danger_zone": (fg: Checker2),
         // The exit area of an escape map (0319; *Claude's starting look*).
         "exit_area": (fg: Dither50),
+        // The tile a Seize map is won on (0488; *the agent's starting look*).
+        "seize_point": (fg: VLines),
 
         // A unit under a timed effect: not shown on the Playdate's map (1037;
         // the design doesn't say), so these are unused there.

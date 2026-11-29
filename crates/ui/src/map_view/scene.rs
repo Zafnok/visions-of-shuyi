@@ -24,7 +24,7 @@ pub type MapScene = shuyi_ui::grid::MapScene<UnitView>;
 
 /// The ranges shown on the battle map: the kit's range names, each its
 /// colour's, so a skin tints it with that colour, and the scene's text
-/// marks it with its first letter (`d`, `m`, `a`, `h`, `e`).
+/// marks it with its first letter (`d`, `m`, `a`, `h`, `e`, `s`).
 pub mod range {
     use shuyi_ui::grid::scene::RangeName;
 
@@ -40,9 +40,12 @@ pub mod range {
     pub const HEAL: RangeName = RangeName(UiColor::HealRange.name());
     /// The exit area of an escape map (0319): always shown.
     pub const EXIT: RangeName = RangeName(UiColor::ExitArea.name());
+    /// The tile a Seize objective is won on (0488): always shown, under
+    /// whoever stands on it.
+    pub const SEIZE: RangeName = RangeName(UiColor::SeizePoint.name());
 
     /// Every range.
-    pub const ALL: [RangeName; 5] = [DANGER, MOVE, ATTACK, HEAL, EXIT];
+    pub const ALL: [RangeName; 6] = [DANGER, MOVE, ATTACK, HEAL, EXIT, SEIZE];
 }
 
 /// This game's terrains, as the kit's skins and the scene's text look them

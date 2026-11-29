@@ -15,7 +15,7 @@ expression: snap
   ╁ ╂ ╃ ╄ ╅ ╆ ╇ ╈ ╉ ╊ ╋ ═ ║ ╒ ╓ ╔ ╕ ╖ ╗ ╘ ╙ ╚ ╛ ╜ ╝ ╞ ╟ ╠ ╡ ╢ ╣ ╤ ╥ ╦ ╧ ╨ ╩ ╪ ╫ ╬ ╭ ╮ ╯ ╰ ╱ ╲ ╳ ╴   
   ╵ ╶ ╷ ╸ ╹ ╺ ╻ ╼ ╽ ╾ ╿ ▀ ▁ ▂ ▃ ▄ ▅ ▆ ▇ █ ▉ ▊ ▋ ▌ ▍ ▎ ▏ ▐ ░ ▒ ▓ ▖ ▗ ▘ ▙ ▚ ▛ ▜ ▝ ▞ ▟ ■ □ ▬ ▮ ▲ △ ▶   
   ► ▼ ◀ ◄ ◆ ◊ ○ ● ◘ ◙ ◯ ☖ ☗ ☺ ☻ ☼ ♀ ♂ ♔ ♕ ♠ ♣ ♥ ♦ ♪ ♫ ⛨ ⛩ ✕                                         
- Palette (59)                                                                                       
+ Palette (60)                                                                                       
  ██ ally            ██ ash             ██ ash_bg          ██ attack_range    ██ black               
  ██ cursor          ██ danger_zone     ██ effect          ██ effect_bonus    ██ effect_penalty      
  ██ enemy           ██ exit_area       ██ exp_bar         ██ fire            ██ fire_bg             
@@ -25,9 +25,9 @@ expression: snap
  ██ key_bg          ██ key_edge        ██ mountain        ██ mountain_bg     ██ move_range          
  ██ neutral         ██ panel_bg        ██ panel_border    ██ panel_border_f  ██ path                
  ██ peak            ██ peak_bg         ██ player          ██ player_outline  ██ road                
- ██ road_bg         ██ sea             ██ stone           ██ stone_bg        ██ text                
- ██ text_dim        ██ text_highlight  ██ thicket         ██ thicket_bg      ██ water               
- ██ water_bg        ██ white           ██ wood            ██ wood_bg                                
+ ██ road_bg         ██ sea             ██ seize_point     ██ stone           ██ stone_bg            
+ ██ text            ██ text_dim        ██ text_highlight  ██ thicket         ██ thicket_bg          
+ ██ water           ██ water_bg        ██ white           ██ wood            ██ wood_bg             
  The quick brown fox jumps over the lazy dog. 0123456789 ÀÉÎÕÜ àéîõü ß ¿¡ «» ← ↑ → ↓                
  ┌─ Unit ───────────────────────────────┐  ╔═ Ranges ═════════════════════════════════════════════╗ 
  │ Aldo vs Brigand                      │  ║     move        attack        heal        danger     ║ 
@@ -58,15 +58,15 @@ aCCaddddddaaaaaaaaaaDDaddddddaaaaaaaaaaEEadddaaaaaaaaaaaaaFFaddddddaaaaaaaaaaaaa
 aGGaddddddaaaaaaaaaaHHaddddddddaaaaaaaaIIaddddddddaaaaaaaaJJadddddddddddaaaaaKKaddddddddddaaaaaaaaaa
 aLLadddddddaaaaaaaaaMMaddddddddaaaaaaaaNNaddddddddddddaaaaOOaddddddddddddddaaPPaddddaaaaaaaaaaaaaaaa
 aQQaddddaaaaaaaaaaaaRRadddddddaaaaaaaaaSSaddddddaaaaaaaaaaTTaddddddddddddddaaUUaddddaaaaaaaaaaaaaaaa
-aVVadddddddaaaaaaaaaWWadddaaaaaaaaaaaaaXXadddddaaaaaaaaaaaYYaddddddddaaaaaaaaaaaddddaaaaaaaaaaaaaaaa
-addaddddddddaaaaaaaabbaddddddddddddddaaZZadddddddaaaaaaaaa00addddddddddaaaaaa11adddddaaaaaaaaaaaaaaa
-a22addddddddaaaaaaaa33adddddaaaaaaaaaaa44addddaaaaaaaaaaaa55adddddddaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+aVVadddddddaaaaaaaaaWWadddaaaaaaaaaaaaaXXadddddddddddaaaaaYYadddddaaaaaaaaaaaZZaddddddddaaaaaaaaaaaa
+aaaaddddaaaaaaaaaaaaddaddddddddaaaaaaaabbaddddddddddddddaa00adddddddaaaaaaaaa11addddddddddaaaaaaaaaa
+a22adddddaaaaaaaaaaa33addddddddaaaaaaaa44adddddaaaaaaaaaaa55addddaaaaaaaaaaaa66adddddddaaaaaaaaaaaaa
 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
-a6677777766666666666666666666666666666666aa88777777778888888888888888888888888888888888888888888888a
-a69一一一一9丁丁9丂丂丂丂丂丂丂99999999999999999999996aa89七七七七七七七七七七七七9丄丄丄丄丄丄丄丄丄丄丄丄9丅丅丅丅丅丅丅丅丅丅丅丅9丆丆丆丆丆丆丆丆丆丆丆丆998a
-a69999万万万万万万丈丈丈三99上上上上上上上上999999999999996aa89下下9丌丌9不不9与与9丏丏99一一9丐丐9丑丑9丒丒9专专999999999999999999999998a
-a6999999999999999999999999999999999999996aa89999999999999999999999999999999999999999999999999999998a
-a6666666666666666666666666666666666666666aa88888888888888888888888888888888888888888888888888888888a
+a7788888877777777777777777777777777777777aa99888888889999999999999999999999999999999999999999999999a
+a7一丁丁丁丁一丂丂一七七七七七七七一一一一一一一一一一一一一一一一一一一一一一7aa9一丄丄丄丄丄丄丄丄丄丄丄丄一丅丅丅丅丅丅丅丅丅丅丅丅一丆丆丆丆丆丆丆丆丆丆丆丆一万万万万万万万万万万万万一一9a
+a7一一一一丈丈丈丈丈丈三三三上一一下下下下下下下下一一一一一一一一一一一一一一7aa9一丌丌一不不一与与一丏丏一丐丐一一丁丁一丑丑一丒丒一专专一且且一一一一一一一一一一一一一一一一一一一一一一一9a
+a7一一一一一一一一一一一一一一一一一一一一一一一一一一一一一一一一一一一一一一7aa9一一一一一一一一一一一一一一一一一一一一一一一一一一一一一一一一一一一一一一一一一一一一一一一一一一一一一一9a
+a7777777777777777777777777777777777777777aa99999999999999999999999999999999999999999999999999999999a
 --- legend ---
 a = fg:text bg:black
 b = fg:text_highlight bg:black
@@ -117,36 +117,37 @@ T = fg:player_outline bg:black
 U = fg:road bg:black
 V = fg:road_bg bg:black
 W = fg:sea bg:black
-X = fg:stone bg:black
-Y = fg:stone_bg bg:black
-Z = fg:thicket bg:black
-0 = fg:thicket_bg bg:black
-1 = fg:water bg:black
-2 = fg:water_bg bg:black
-3 = fg:white bg:black
-4 = fg:wood bg:black
-5 = fg:wood_bg bg:black
-6 = fg:panel_border bg:panel_bg
-7 = fg:text_highlight bg:panel_bg
-8 = fg:panel_border_focus bg:panel_bg
-9 = fg:text bg:panel_bg
-一 = fg:player bg:panel_bg
-丁 = fg:text_dim bg:panel_bg
-丂 = fg:enemy bg:panel_bg
-七 = fg:text bg:move_range
-丄 = fg:text bg:attack_range
-丅 = fg:text bg:heal_range
-丆 = fg:text bg:danger_zone
-万 = fg:hp_high bg:panel_bg
-丈 = fg:hp_mid bg:panel_bg
-三 = fg:hp_low bg:panel_bg
-上 = fg:exp_bar bg:panel_bg
-下 = fg:grass bg:panel_bg
-丌 = fg:forest bg:panel_bg
-不 = fg:water bg:panel_bg
-与 = fg:mountain bg:panel_bg
-丏 = fg:stone bg:panel_bg
-丐 = fg:#6a3528 bg:panel_bg
-丑 = fg:ally bg:panel_bg
-丒 = fg:neutral bg:panel_bg
-专 = fg:cursor bg:panel_bg
+X = fg:seize_point bg:black
+Y = fg:stone bg:black
+Z = fg:stone_bg bg:black
+0 = fg:thicket bg:black
+1 = fg:thicket_bg bg:black
+2 = fg:water bg:black
+3 = fg:water_bg bg:black
+4 = fg:white bg:black
+5 = fg:wood bg:black
+6 = fg:wood_bg bg:black
+7 = fg:panel_border bg:panel_bg
+8 = fg:text_highlight bg:panel_bg
+9 = fg:panel_border_focus bg:panel_bg
+一 = fg:text bg:panel_bg
+丁 = fg:player bg:panel_bg
+丂 = fg:text_dim bg:panel_bg
+七 = fg:enemy bg:panel_bg
+丄 = fg:text bg:move_range
+丅 = fg:text bg:attack_range
+丆 = fg:text bg:heal_range
+万 = fg:text bg:danger_zone
+丈 = fg:hp_high bg:panel_bg
+三 = fg:hp_mid bg:panel_bg
+上 = fg:hp_low bg:panel_bg
+下 = fg:exp_bar bg:panel_bg
+丌 = fg:grass bg:panel_bg
+不 = fg:forest bg:panel_bg
+与 = fg:water bg:panel_bg
+丏 = fg:mountain bg:panel_bg
+丐 = fg:stone bg:panel_bg
+丑 = fg:#6a3528 bg:panel_bg
+丒 = fg:ally bg:panel_bg
+专 = fg:neutral bg:panel_bg
+且 = fg:cursor bg:panel_bg
