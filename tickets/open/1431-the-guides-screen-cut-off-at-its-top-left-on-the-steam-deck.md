@@ -1,0 +1,89 @@
+---
+id: "1431"
+title: "The Guides screen cut off at its top left on the Steam Deck"
+type: bug
+milestone: M3 Battle UI
+model: sonnet-5 / gpt-6.1-terra
+effort: medium
+status: todo
+blocked_by: []
+nick_input: none
+completed:
+---
+
+# 1431 — The Guides screen cut off at its top left on the Steam Deck
+
+## Context
+
+Nick, 2026-11-29, playing the Linux package on a Steam Deck (engine ticket
+3032's listening copy: this game's `main` at 2a4ab1af on the scratch branch
+`scratch/engine-3032-listen`): "the Guides screen cuts off at top left even
+though its not filling the viewport".
+
+The Guides list (0458, `crates/ui/src/screens/battle/guides.rs`) is pushed
+over the battle and painted by the battle skin in a fixed box
+(`crates/ui/src/screens/battle/glyph/guides.rs`: `AREA`, `LIST_X`,
+`TEXT_X`, `PICTURE`). Since 0469 the highlighted topic's picture plays under
+its text (`guides/picture.rs`): a staged game whose map is cropped around a
+cell (`Picture::centre`) into `PICTURE`. On the Deck the frame was drawn at
+× 1 in a 1280 × 800 screen (0935 is that), so "not filling the viewport" is
+the frame's border; what is cut off is inside the frame.
+
+Not known yet: whether it is the list's box, the text or the picture that
+loses its top-left, in which topic, and whether it happens off the Deck too.
+Two likely places: the picture's crop near the map's top-left corner (a
+centre whose crop would start at a negative cell), or something painted in
+window coordinates rather than the frame's at a window bigger than the frame
+(an engine placement problem, which then goes to the engine with the
+`engine-change` skill).
+
+## Nick input
+
+None. The session reproduces it with `cargo shuyi frame-png` at the Deck's
+size (1280 × 800, the `desktop` target), every topic in turn. Only if no
+picture shows it does it ask Nick for a Deck screenshot (Steam + R1 in Game
+Mode) of what is cut off.
+
+## Scope
+
+**In:**
+- Reproduce: Guides open on each topic, at 1280 × 800 and at the frame's own
+  800 × 512, as pictures.
+- Find the cause and fix it in the game, so the whole screen (box, list,
+  text and picture) is inside the frame at every topic.
+- A test that fails before the fix: a snapshot of the topic that was cut, or
+  a test that every topic's picture crop stays inside the map and `PICTURE`.
+
+**Out (do not do):**
+- The frame's size on the Deck (0935) or the Deck's full screen (engine
+  ticket 3012).
+- New topics or pictures (1427).
+- An engine fix: if the cause is the engine's placement, write the engine
+  ticket with the `engine-change` skill and leave this ticket waiting on it.
+
+## Implementation steps
+
+1. Take `frame-png` pictures of Guides on every topic at 1280 × 800 and
+   800 × 512 (the battle with its map menu open, then Guides).
+2. Find which part is cut off and why; check `Picture`'s crop against the
+   map's edges and the skin's rectangles against the frame.
+3. Fix it, add the test, and put the before and after pictures in the PR.
+
+## Acceptance criteria
+
+- [ ] Pictures at 1280 × 800 show every topic's Guides screen whole.
+- [ ] A test that failed before the fix passes.
+- [ ] The cause is named in the completion notes (the game's, or an engine
+      ticket's number).
+- [ ] All gates in the `run-gates` skill pass.
+
+## Tests required
+
+- Unit: the crop stays inside the map and the picture's rectangle for every
+  topic, if that is the cause.
+- Snapshot: the Guides screen on the topic that was cut.
+
+## Completion notes
+
+*(Filled in by the session that completes the ticket: what was done, deviations,
+follow-up tickets created, notes for Nick.)*
