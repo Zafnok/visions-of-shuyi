@@ -33,6 +33,15 @@ whose settings live in `shuyi.ron`'s `private_assets`. Each file this
 ticket deletes is marked
 `// engine-friction: engine#3443, moves (game 1400 deletes it)`.
 
+2026-11-28 (game 0198): `workflow_guard.rs` now passes a private job's
+`rust-cache` step with the literal `save-if: false` (restore only) as
+well as `cache-targets: false`, and no longer passes the
+`cache-workspace-crates`/`cache-all-crates` "false" pair; `ci.yml`'s
+`test` and `bench` restore `deps-cache`'s `target/` that way.
+engine#3443's Scope still fails any step without `cache-targets: false`,
+so it does **not** cover this yet: its check would fail those two jobs.
+Adding it to engine#3443 waits on Nick's OK (engine-change).
+
 ## Nick input
 
 None.
