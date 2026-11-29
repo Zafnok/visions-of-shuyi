@@ -5,11 +5,11 @@ type: bug
 milestone: M3 Battle UI
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: []
 blocks: ["1064"]
 nick_input: none
-completed:
+completed: 2026-11-29
 ---
 
 # 0485 — The end-of-lessons box asks only in Chapter 1
@@ -127,23 +127,23 @@ it.
 
 ## Acceptance criteria
 
-- [ ] In a battle other than `end_box.battle`, with every lesson done and
+- [x] In a battle other than `end_box.battle`, with every lesson done and
       the box unanswered, `lessons_end_shown` is false (unit test in
       `lessons.rs`, and a Harness test where the last lesson closes in a
       second battle: no box).
-- [ ] In Chapter 1 at Short, with `terrain_magic` not done, the box shows
+- [x] In Chapter 1 at Short, with `terrain_magic` not done, the box shows
       at the first idle moment of turn 3 (Harness test in
       `crates/ui/tests/it/ch01_lessons.rs`).
-- [ ] In the demo edition, a Short run of Chapter 1 that casts no tile
+- [x] In the demo edition, a Short run of Chapter 1 that casts no tile
       spell shows the box on turn 3 (Harness test on the demo edition).
-- [ ] In Chapter 1, finishing every lesson on turns 1–2 still shows the box
+- [x] In Chapter 1, finishing every lesson on turns 1–2 still shows the box
       then (the existing acceptance tests keep passing:
       `the_box_comes_after_the_last_lesson_and_keep_going_closes_it`).
-- [ ] The box doesn't show while a lesson is open on turn 3 (test).
-- [ ] A lesson finished after the cutoff (e.g. `terrain_magic` in another
+- [x] The box doesn't show while a lesson is open on turn 3 (test).
+- [x] A lesson finished after the cutoff (e.g. `terrain_magic` in another
       battle) still closes and is kept; no box (test).
-- [ ] `tutorial.md` states the rule with Nick's words.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] `tutorial.md` states the rule with Nick's words.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -154,4 +154,39 @@ it.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket.)*
+- The cutoff is data: `end_box: (battles: [...], from_turn: N)` at the top
+  of a lessons file (`EndBox` in `crates/content/src/lesson.rs`), written
+  plainly, optional, and checked (a battle, a turn from 1, each battle
+  known). Each file's goes into `LessonTable::end_boxes`, so the story's
+  (`ch01`, turn 3) and the test files' (`test`, `quick`, turn 3) both hold
+  in a debug build. The private `content/data/lessons.ron` has the game's
+  (`Zafnok/visions-of-shuyi-assets`, branch `t0485-lessons-box-chapter-1`,
+  pin file `assets-private.d/t0485-lessons-box-chapter-1.rev`).
+- **Deviation:** `battles` is a list, not the one `battle` the ticket
+  sketched, so the test file can name both of its battles. And the public
+  stand-in `assets/data/lessons.ron` has no `end_box` (its header explains
+  the field): a debug build without the game's content has test battles but
+  no `ch01`, so naming it there fails validation. A build without the
+  content asks nowhere.
+- `LessonState::end_due` is now a method taking the battle and the turn;
+  `Moment` carries the turn; `lessons_end_shown` also waits while a lesson
+  is open; auto-end waits on the same rule.
+- Tests: unit (`lessons.rs`: battle, turn, open/waiting lesson, finished
+  elsewhere), battle screen (`lesson_tests.rs`: turn 3 in the Quick Battle,
+  over an open lesson, another battle), content (`end_box` loads and is
+  checked), Harness (`lessons.rs`: the test lesson closes in a battle no
+  `end_box` names, no box; `ch01_lessons.rs`: turn 3 at Short without the
+  tile spell, and the same on the demo edition's bundle). The "second
+  battle" Harness case is the test chapter's battle with `end_box` naming
+  only `ch01`, not a real second battle, since the test chapter has one.
+- `tutorial.md` states the rule with Nick's words and the example.
+- Friction: estimate 60, measured 62 (1.0×).
+
+### For the Act 1 playtest (1064)
+
+- *The agent's starting rule:* the end-of-lessons box asks only in Chapter
+  1, once every lesson the tutorial level shows is done or, whatever is
+  left, at the first quiet moment of turn 3 (no lesson open or waiting, no
+  tip due). Lessons left still show in later battles; closing one there
+  asks nothing. If Chapter 1 is won before turn 3 with lessons left, it is
+  never asked.

@@ -25,6 +25,16 @@
 // away the moment nobody left can, and comes back the next time its trigger
 // fires in a later turn.
 //
+// The box at the end of the lessons (tickets 0465, 0485): `end_box` at the
+// top, (battles: [...], from_turn: N). It asks only in those battles (Nick,
+// 2026-11-08: "that option should probably only appear in ch1"), at the
+// first quiet moment once every lesson the tutorial level shows is done,
+// or, whatever is left, once turn N's player phase has begun and no lesson
+// is open or waiting to open. Lessons left still show in later battles;
+// the box never asks there. A file without it asks nowhere, as this
+// stand-in: a build without the game's content has no Chapter 1 (the
+// game's own file has `end_box: (battles: ["ch01"], from_turn: 3)`).
+//
 // Fields:
 //   id        snake_case; the campaign keeps it once the lesson is done.
 //   level     Full (shows only at Full) or Short (at Full and Short).

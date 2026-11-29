@@ -90,7 +90,6 @@ use self::flight::Flight;
 use self::guide::{Guide, Marks, Moment, Over, Took};
 use self::guides::GuidesScreen;
 use self::layout::{HELP_BAR, MAP_VIEW, map_area};
-use self::lessons::LessonState;
 use self::mode::{Effect, Line, MenuEntry, Mode, Selection, list_entry};
 use self::playback::{Playback, SceneCue, TIMINGS};
 use self::progress::sounds::ProgressSound;
@@ -783,6 +782,7 @@ impl BattleScreen {
             over,
             phase: self.state.phase(),
             decided: self.state.outcome().is_some(),
+            turn: self.state.turn(),
             browsing_clear: matches!(self.mode, Mode::Idle { .. }) && self.queue.is_empty(),
             paged: self.mode.covers_guide(),
         }
@@ -988,7 +988,10 @@ impl BattleScreen {
         // (0457) is the player's to do: auto-end waits for it, and for the
         // box at the end of the lessons (0465).
         if !self.end_armed
-            || LessonState::end_due(ctx, self.battle_id.as_deref())
+            || self
+                .guide
+                .lessons
+                .end_due(ctx, self.battle_id.as_deref(), self.state.turn())
             || !matches!(self.mode, Mode::Idle { .. })
             || !self.queue.is_empty()
             || self.progress.is_some()

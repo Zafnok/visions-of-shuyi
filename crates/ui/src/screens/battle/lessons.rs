@@ -85,12 +85,18 @@ impl LessonState {
             && level.shows_at(ctx.game.campaign_tutorial.unwrap_or(TutorialLevel::Full))
     }
 
-    /// Whether the campaign has finished every lesson its tutorial level
-    /// shows in battle `battle` (at least one), and hasn't answered the box
-    /// at the end of them yet (0465). A battle with no campaign has no such
-    /// box. Zooming counts only under a look that can zoom (1304).
-    pub fn end_due(ctx: &Ctx, battle: Option<&str>) -> bool {
+    /// Whether the box at the end of the lessons is due in battle `battle`
+    /// on turn `turn` (0465, 0485): only in a battle its `end_box` names,
+    /// in a campaign that hasn't answered it yet and whose tutorial level
+    /// shows a lesson there, once every one it shows is done or, whatever
+    /// is left, from the `end_box`'s turn while no lesson is in play. A
+    /// battle with no campaign has no such box. Zooming counts only under a
+    /// look that can zoom (1304).
+    pub fn end_due(&self, ctx: &Ctx, battle: Option<&str>, turn: u32) -> bool {
         let done = &ctx.game.campaign_lessons;
+        let Some(end) = ctx.game.content.lessons.end_box(battle) else {
+            return false;
+        };
         if ctx.game.campaign_tutorial.is_none() || done.contains(END_ANSWERED) {
             return false;
         }
@@ -105,7 +111,11 @@ impl LessonState {
             .filter(|l| Self::shows(ctx, l.level) && l.starts_in(battle))
             .filter(|l| can_zoom || !zooms(l))
             .peekable();
-        shown.peek().is_some() && shown.all(|l| done.contains(&l.id))
+        if shown.peek().is_none() {
+            return false;
+        }
+        let cutoff = turn >= end.from_turn && !self.in_play();
+        cutoff || shown.all(|l| done.contains(&l.id))
     }
 
     /// The campaign keeps that the box at the end of the lessons was answered.
@@ -291,7 +301,7 @@ impl LessonState {
 #[cfg(test)]
 mod tests {
     use proptest::prelude::*;
-    use trpg_content::{Action, LessonItem, LessonLevel};
+    use trpg_content::{Action, EndBox, LessonItem, LessonLevel};
 
     use super::*;
     use crate::screen::tests::ctx;
@@ -318,11 +328,16 @@ mod tests {
         }
     }
 
-    /// A context with lessons on and `lessons` as the only ones.
+    /// A context with lessons on and `lessons` as the only ones, the box
+    /// at their end asking in battles `here` and `other` from turn 3.
     fn with(lessons: Vec<Lesson>) -> Ctx {
         let mut c = ctx();
         c.game.lessons = Lessons::On;
         c.game.content.lessons.lessons = lessons;
+        c.game.content.lessons.end_boxes = vec![EndBox {
+            battles: vec!["here".into(), "other".into()],
+            from_turn: 3,
+        }];
         c
     }
 
@@ -468,7 +483,8 @@ mod tests {
             lesson("short", LessonLevel::Short, first, &[UP]),
             elsewhere,
         ]);
-        let due = |c: &Ctx| LessonState::end_due(c, Some("here"));
+        let none = LessonState::default();
+        let due = |c: &Ctx| none.end_due(c, Some("here"), 1);
         // No campaign: never.
         c.game.campaign_lessons.insert("basic".into());
         c.game.campaign_lessons.insert("short".into());
@@ -478,10 +494,7 @@ mod tests {
         assert!(!due(&c), "nothing done yet");
         c.game.campaign_lessons.insert("short".into());
         assert!(due(&c));
-        assert!(
-            !LessonState::end_due(&c, Some("other")),
-            "one is left there"
-        );
+        assert!(!none.end_due(&c, Some("other"), 1), "one is left there");
         c.game.lessons = Lessons::Off;
         assert!(!due(&c));
         c.game.lessons = Lessons::On;
@@ -533,7 +546,49 @@ mod tests {
         let s = start(&c);
         assert_eq!(s.current(), Some("here"));
         c.game.campaign_lessons.insert("here".into());
-        assert!(!LessonState::end_due(&c, None));
+        assert!(!s.end_due(&c, Some("here"), 1));
+    }
+
+    /// Ticket 0485: the box is due only in a battle its `end_box` names;
+    /// there, from its turn on, whatever lessons are left, but not while
+    /// one is open or waiting to open; before it, only once all are done.
+    #[test]
+    fn the_end_is_due_only_in_its_battles_and_from_its_turn_whatever_is_left() {
+        let first = TipTrigger::FirstBattleStart;
+        let mut c = with(vec![
+            lesson("short", LessonLevel::Short, first, &[UP]),
+            lesson("later", LessonLevel::Short, TipTrigger::FirstLowHp, &[UP]),
+        ]);
+        c.game.campaign_tutorial = Some(TutorialLevel::Short);
+        let none = LessonState::default();
+        c.game.campaign_lessons.insert("short".into());
+        assert!(!none.end_due(&c, Some("here"), 2), "one left before turn 3");
+        assert!(
+            none.end_due(&c, Some("here"), 3),
+            "turn 3: whatever is left"
+        );
+        assert!(none.end_due(&c, Some("here"), 7));
+        assert!(!none.end_due(&c, Some("elsewhere"), 3), "not its battle");
+        assert!(!none.end_due(&c, None, 3), "no battle's");
+        // A lesson open or waiting to open holds it on turn 3.
+        let mut s = LessonState::default();
+        s.fire(TipTrigger::FirstLowHp);
+        s.absorb(&c, Some("here"), 3);
+        assert_eq!(s.current(), Some("later"));
+        assert!(!s.end_due(&c, Some("here"), 3), "waiting to open");
+        s.mark_open();
+        assert!(!s.end_due(&c, Some("here"), 3), "open");
+        // Finished in another battle: kept, and no box there.
+        assert!(s.tick(&mut c, UP));
+        assert!(c.game.campaign_lessons.contains("later"));
+        assert!(!s.end_due(&c, Some("elsewhere"), 3));
+        assert!(none.end_due(&c, Some("here"), 1), "all done");
+        // Nothing to show at None: never, cutoff or not.
+        c.game.campaign_tutorial = Some(TutorialLevel::None);
+        assert!(!none.end_due(&c, Some("here"), 3));
+        c.game.campaign_tutorial = Some(TutorialLevel::Short);
+        LessonState::end_answered(&mut c);
+        assert!(!none.end_due(&c, Some("here"), 3), "once per campaign");
     }
 
     /// No unit left: nothing that takes one can be done.

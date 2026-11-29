@@ -104,7 +104,7 @@ pub use keymap::{
 pub use lang::{
     Lang, LangCode, LangInfo, LangPack, LangStatus, LineEntry, LineText, MadeBy, Orphan,
 };
-pub use lesson::{DoneWhen, Lesson, LessonItem, LessonLevel, LessonTable};
+pub use lesson::{DoneWhen, EndBox, Lesson, LessonItem, LessonLevel, LessonTable};
 pub use lighting::{Light, Lighting};
 pub use map::{MapDef, MapLegend, MapLook};
 pub use names::Names;
