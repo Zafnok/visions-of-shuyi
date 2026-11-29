@@ -117,8 +117,9 @@ Line Pierce kill ~:3832): they already call `exp_for_combat`.
 - [x] A unit test: a Lv 8 unit killing a Lv 6 enemy gets **38**, a Lv 12
       unit killing a Lv 7 enemy **28**.
 - [x] Property tests (below) pass.
-- [x] The winnable tests pass with re-recorded playthroughs and the bots
-      are in their bands on Chapters 1 to 4 (tables in the PR).
+- [x] The winnable tests pass with re-recorded playthroughs.
+- [ ] The bots are in their bands on Chapters 1 to 4 (tables in the PR):
+      **not met**, see the Completion notes.
 - [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
@@ -168,6 +169,19 @@ Line Pierce kill ~:3832): they already call `exp_for_combat`.
   (the Lead down two levels by Chapter 5, Hollis and Aske up), Rue
   about where she was. The bots' bands and per-unit EXP shares, before
   (main's last run) and after (this PR's CI run), are in the PR.
+- **The bands, seeds 1–100** (Casual / Normal / Hardcore, before → after):
+  - ch01: 58 ~ / 50 / 66 → 48 / 53 / 66, all in band now;
+  - ch02: 49 / 54 / 86 ⚠ → 54 / 51 / 73, all in band now;
+  - ch03: 74 ⚠ / 72 / 60 → 79 ⚠ / 74 / 48 ~ maybe too hard;
+  - ch04: 60 ~ / 37 ✗ / 55 → 57 ~ / 37 ✗ / 45 ~ maybe too hard.
+
+  So the criterion isn't met. Chapter 3 Casual and Chapter 4 Normal were
+  out on main already (0876's). Hardcore in Chapters 3 and 4 slipped to
+  "maybe": its interval still reaches the band, and no second seed range
+  was run (a Hardcore try of Chapter 3 is about 18 core-minutes).
+- **The EXP shares barely move in the bots' play** (Rue 21–35%, as
+  before). The bots fight Act 1 at small level gaps, where the rule
+  changes least; the cut bites from 2 levels above the enemy.
 
 ### For the Act 1 playtest (1064)
 
