@@ -5,11 +5,11 @@ type: feature
 milestone: M5 Progression
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: ["0081", "0527", "0531"]
 blocks: ["1064"]
 nick_input: none
-completed:
+completed: 2026-11-29
 ---
 
 # 0610 — EXP for a level gap: a steeper slope, the kill bonus never below 7
@@ -112,14 +112,14 @@ Line Pierce kill ~:3832): they already call `exp_for_combat`.
 
 ## Acceptance criteria
 
-- [ ] `exp_for_combat` gives the formula above; every worked example
+- [x] `exp_for_combat` gives the formula above; every worked example
       above is an exact unit test.
-- [ ] A unit test: a Lv 8 unit killing a Lv 6 enemy gets **38**, a Lv 12
+- [x] A unit test: a Lv 8 unit killing a Lv 6 enemy gets **38**, a Lv 12
       unit killing a Lv 7 enemy **28**.
-- [ ] Property tests (below) pass.
-- [ ] The winnable tests pass with re-recorded playthroughs and the bots
+- [x] Property tests (below) pass.
+- [x] The winnable tests pass with re-recorded playthroughs and the bots
       are in their bands on Chapters 1 to 4 (tables in the PR).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -134,4 +134,49 @@ Line Pierce kill ~:3832): they already call `exp_for_combat`.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket.)*
+- `exp_for_combat` (`crates/core/src/progression.rs`) now gives 0081's
+  rule: `hit = (31 + 2d) / 3`, a hit `clamp(2 × hit, 2, 100)`, a kill
+  `clamp(2 × (max(0, hit) + max(7, 20 + 5d)) + boss 40, 2, 100)`. Every
+  number is a constant at the top of the file (`HIT_BASE`,
+  `HIT_GAP_WEIGHT`, `HIT_DIVISOR`, `KILL_BONUS_BASE`, `KILL_BONUS_SLOPE`,
+  `KILL_BONUS_FLOOR`). `battle.rs` is unchanged: it already calls it.
+- Tests: the design doc's 14 worked examples as exact rows, Rue's two
+  kills (38, 28), the clamp and rounding edges moved to the new numbers
+  on purpose, and two new property tests (never 0 after the pace, never
+  over `MAX_AWARD`, a kill never under 14 nor under a hit; the award
+  never rises with the unit's level). `battle::tests::progression`'s kill
+  test moved from a +4 gap (now capped at 100, a level up) to +2 (82).
+- `progression.md` needed no change: every number in it checked out.
+- **Re-balance.** Every recorded playthrough broke (Chapter 1 already on
+  turn 6), so all seven were recorded again in story order, Chapter 5
+  and `salt_road` too since they play from Chapter 4's army (the ticket
+  named 1 to 4): all win, nobody lost. Chapter 2 now saves 4 houses of 5
+  (its test wants 3), Chapter 4 is won on turn 6 (was 12), Chapter 2 on
+  4 (was 2), Chapter 3 on 8 (was 7). The bots' own 24 lines
+  (`crates/bots/wins/`, ADR-0130) were recorded again with `cargo xtask
+  bot-wins --all`: every line wins, nobody lost.
+- The army the recorded playthroughs bring (level.EXP), before → after:
+
+  | Arriving at | Lead | Hollis | Tamsin | Aske | Maud | Rue | Joss |
+  | ----------- | ---- | ------ | ------ | ---- | ---- | --- | ---- |
+  | Ch 2 | 5.39 → 5.25 | 4.29 → 3.83 | 6.03 → 5.35 | 3.41 → 3.43 | 2.37 → 2.37 | 3.73 → 3.73 | |
+  | Ch 3 | 5.80 → 6.94 | 4.70 → 6.40 | 7.44 → 6.38 | 3.62 → 3.64 | 2.82 → 2.82 | 4.68 → 5.00 | 3.00 → 3.00 |
+  | Ch 4 | 12.45 → 11.55 | 5.89 → 8.77 | 9.07 → 8.67 | 5.77 → 7.49 | 4.37 → 4.87 | 9.11 → 10.25 | 3.57 → 3.87 |
+  | after Ch 4 | 15.22 → 13.32 | 9.38 → 10.22 | 10.10 → 9.88 | 8.04 → 9.46 | 5.78 → 5.80 | 13.14 → 13.20 | 6.10 → 6.10 |
+
+  One recording each, so its luck shows: the army is closer together
+  (the Lead down two levels by Chapter 5, Hollis and Aske up), Rue
+  about where she was. The bots' bands and per-unit EXP shares, before
+  (main's last run) and after (this PR's CI run), are in the PR.
+
+### For the Act 1 playtest (1064)
+
+- Whether a unit far ahead of the enemy still snowballs: a kill now
+  gives 60 at equal levels, 38 two levels above, 30 three above, then
+  about 20 to 28 down to the floor of 14. Watch Rue and the Lead in
+  Chapters 3 and 4.
+- *The agent's starting rule* (0081, in `progression.md`): `hit` stops
+  at 0 inside the kill formula, so a gap of 16 levels or more doesn't
+  eat the kill bonus's floor. It matters only far above Act 1's levels.
+- A unit below its enemy earns a little more than before (a kill one
+  level up 72, was 66): whether catching up feels too quick.

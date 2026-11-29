@@ -4,15 +4,32 @@
 // Game roster, in its order.
 [
     // Turn 1
-    Act(unit:(2),dest:(x:13,y:13),action:UseSkill(skill:("brace"),target:None)),
-    Act(unit:(1),dest:(x:12,y:12),action:Attack(target:(9),slot:1,active:None,art:None)),
-    Act(unit:(6),dest:(x:13,y:14),action:Cast(spell:("fire"),target:Unit((9)),active:None)),
-    Act(unit:(4),dest:(x:4,y:11),action:Evacuate),
-    Act(unit:(5),dest:(x:11,y:12),action:Cast(spell:("heal"),target:Unit((1)),active:None)),
-    Act(unit:(3),dest:(x:11,y:10),action:Evacuate),
+    Act(unit:(2),dest:(x:12,y:12),action:Attack(target:(9),slot:1,active:None,art:None)),
+    Act(unit:(6),dest:(x:13,y:13),action:Cast(spell:("fire"),target:Unit((9)),active:Some(("overcast")))),
+    Act(unit:(1),dest:(x:11,y:10),action:Evacuate),
+    Act(unit:(3),dest:(x:4,y:11),action:Evacuate),
     EndPhase,
     // Turn 2
-    Act(unit:(3),dest:(x:9,y:6),action:Attack(target:(11),slot:0,active:Some(("lance_rush")),art:None)),
+    Act(unit:(1),dest:(x:12,y:10),action:Attack(target:(10),slot:1,active:None,art:None)),
+    Act(unit:(3),dest:(x:4,y:12),action:Attack(target:(7),slot:0,active:Some(("lance_rush")),art:None)),
+    Act(unit:(2),dest:(x:13,y:9),action:Attack(target:(10),slot:0,active:None,art:Some(("unhorse")))),
+    Act(unit:(6),dest:(x:17,y:13),action:Evacuate),
     EndPhase,
-    // Some(Victory) on turn 2; lost: []; houses saved: 5 of 5
+    // Turn 3
+    Act(unit:(6),dest:(x:19,y:13),action:Cast(spell:("fire"),target:Tile((x:21,y:13)),active:None)),
+    Act(unit:(2),dest:(x:9,y:9),action:UseSkill(skill:("brace"),target:None)),
+    Act(unit:(1),dest:(x:8,y:9),action:UseSkill(skill:("inspire"),target:None)),
+    Act(unit:(5),dest:(x:8,y:11),action:Cast(spell:("vigil_light"),target:Unit((1)),active:None)),
+    Act(unit:(3),dest:(x:9,y:14),action:Wait),
+    Act(unit:(4),dest:(x:8,y:15),action:Wait),
+    EndPhase,
+    // Turn 4
+    Act(unit:(1),dest:(x:8,y:8),action:Attack(target:(14),slot:0,active:None,art:Some(("guard_break")))),
+    Act(unit:(3),dest:(x:9,y:7),action:Attack(target:(11),slot:0,active:None,art:Some(("long_thrust")))),
+    Act(unit:(2),dest:(x:9,y:6),action:Attack(target:(11),slot:1,active:None,art:None)),
+    Act(unit:(5),dest:(x:9,y:8),action:Wait),
+    Act(unit:(4),dest:(x:8,y:10),action:Wait),
+    Act(unit:(6),dest:(x:19,y:8),action:Wait),
+    EndPhase,
+    // Some(Victory) on turn 4; lost: []; houses saved: 4 of 5
 ]

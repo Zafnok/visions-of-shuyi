@@ -272,7 +272,9 @@ fn the_company_ledger_plays_from_the_map_to_the_map() {
     // The notes and the banner.
     h.keys("f f");
     playthrough::play_in_game(&mut h, &playthrough::commands("ledger", LEDGER));
-    for _ in 0..40 {
+    // The battle's moves still playing out on screen, then the results:
+    // ten turns take about 35 steps (0610's recording).
+    for _ in 0..80 {
         match h.top_screen() {
             "dialogue" => skip_scenes(&mut h),
             "world_map" => break,
