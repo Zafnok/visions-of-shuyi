@@ -764,8 +764,8 @@ fn paint_banner(ctx: &Ctx, banner: &BannerView, buf: &mut GlyphBuffer) {
         None,
     );
     let row = |dy| Rect::new(rect.x, rect.y + dy, rect.w, 1);
-    buf.print_centred(row(2), &banner.title, c(color));
-    buf.print_centred(row(3), &banner.subtitle, c(UiColor::Text));
+    buf.print_centered(row(2), &banner.title, c(color));
+    buf.print_centered(row(3), &banner.subtitle, c(UiColor::Text));
 }
 
 /// The objective banner's size for `lines` under `title`: the lines,
@@ -807,7 +807,7 @@ fn paint_objective_banner(ctx: &Ctx, banner: &BannerView, buf: &mut GlyphBuffer)
         &frames::framed(ctx, frames::PANEL, look.with_border(c(color))),
         None,
     );
-    buf.print_centred(
+    buf.print_centered(
         Rect::new(rect.x, rect.y + 2, rect.w, 1),
         &banner.title,
         c(color),

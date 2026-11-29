@@ -390,7 +390,7 @@ impl BattleScreen {
         // Refitted on the first frame if the game's skin shows another.
         let view = MapSkin::glyph().view_tiles(MAP_VIEW);
         Self {
-            camera: Camera::centred_on(start, w, h, view),
+            camera: Camera::centered_on(start, w, h, view),
             view,
             cursor: Cursor::new(start),
             mode: Mode::after_command(&state),
@@ -1111,7 +1111,7 @@ impl BattleScreen {
         self.camera = self.camera_in(view);
         self.view = view;
         if let Some((pos, camera)) = &mut self.player_view {
-            *camera = Camera::centred_on(*pos, w, h, view);
+            *camera = Camera::centered_on(*pos, w, h, view);
         }
         if let Mode::AiAction(a) = &mut self.mode {
             let mut to = self.camera;
@@ -2362,7 +2362,7 @@ fn fit_camera(
         return camera;
     }
     let tiles = &state.map().tiles;
-    Camera::centred_on(cursor, tiles.width(), tiles.height(), view)
+    Camera::centered_on(cursor, tiles.width(), tiles.height(), view)
 }
 
 /// Whole milliseconds of `ctx`'s clock, which only goes forward: a map

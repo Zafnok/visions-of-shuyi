@@ -67,6 +67,18 @@ machine. Engine ADR-0155 plans real-time rooms. Lockstep itself (the rest
 of 1140), the relay and the other layers above aren't built: say so in
 the size of each option.
 
+**Since the pin move of 2026-11-29 (`230080db` → `4a7b556f`):** the
+real-time rooms are built, for games that run on a fixed tick
+(`TickSim`), not for turns: a server-authoritative room with bots in its
+empty seats and players dropping in and out (#642, 2614), a client that
+follows a room's frames behind a jitter buffer, checks its hash and
+resyncs (#658, 2621), and a quick-play director that seats a player in a
+room with a free seat (#669, 2615). A turn-based match doesn't run on a
+room as they stand; name them in an option only as what the engine has
+for real-time games, and the bot-in-an-empty-seat idea as one a
+co-op or PvP option could borrow (the game's own bots, `crates/bots`,
+already play a side).
+
 What Steam gives (Nick: "doesn't steam provide servers somehow"), as told
 to him on 2026-10-05; **re-check against Valve's Steamworks documentation
 on the day**:

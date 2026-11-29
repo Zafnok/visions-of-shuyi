@@ -69,15 +69,12 @@ pub const STANDARD_EXPRESSIONS: [&str; 5] = ["neutral", "happy", "angry", "sad",
 
 /// The game's dialogue box and reply menu: what scripts and the language
 /// packs' lines are checked against.
-pub const LIMITS: DialogueLimits = DialogueLimits {
-    box_width: BOX_WIDTH,
-    box_lines: BOX_LINES,
-    max_text: MAX_TEXT_LEN,
-    max_option: MAX_OPTION_LEN,
-    min_options: 2,
-    max_options: 3,
-    max_reaction_texts: MAX_REACTION_TEXTS,
-};
+pub const LIMITS: DialogueLimits = DialogueLimits::new(BOX_WIDTH, BOX_LINES)
+    .with_max_text(MAX_TEXT_LEN)
+    .with_max_option(MAX_OPTION_LEN)
+    .with_min_options(2)
+    .with_max_options(3)
+    .with_max_reaction_texts(MAX_REACTION_TEXTS);
 
 /// One step of a scene, in script order: the engine's, with the game's
 /// [`Stage`] directives.
@@ -616,7 +613,7 @@ pub fn scripts_from_sources<F: AsRef<str>, S: AsRef<str>>(
         .map(|(file, source)| {
             let (scenes, e) = parse_dlg(file.as_ref(), source.as_ref());
             errors.extend(e);
-            engine::DialogueFile { scenes }
+            engine::DialogueFile::new(scenes)
         })
         .collect();
     ScriptsLoad::of(files, errors).finish(characters, portraits, names, audio)

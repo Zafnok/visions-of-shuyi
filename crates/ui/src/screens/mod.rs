@@ -85,7 +85,7 @@ impl<V> Skins<V> {
     }
 }
 
-pub(crate) use shuyi_ui::screens::{centre_x, print_centred};
+pub(crate) use shuyi_ui::screens::{center_x, print_centered};
 
 /// The text key of the line under a yes/no question naming its keys
 /// (`{Confirm} yes / {Cancel} no`), for [`Ask::yes_no`](crate::widgets::Ask::yes_no).

@@ -113,8 +113,8 @@ impl PreviewGame<Shuyi> for ShuyiPreview {
         let Err(ContentErrors(mut problems)) = loaded.content else {
             return Vec::new();
         };
-        let by_file = sources.iter().map(|(file, _)| DialogueFile {
-            scenes: scenes.iter().filter(|s| s.file == *file).cloned().collect(),
+        let by_file = sources.iter().map(|(file, _)| {
+            DialogueFile::new(scenes.iter().filter(|s| s.file == *file).cloned().collect())
         });
         if let Err(found) = scripts_from_parsed(by_file, &FormatRules) {
             problems.retain(|p| !found.contains(p));

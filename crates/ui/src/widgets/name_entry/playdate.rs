@@ -130,11 +130,7 @@ mod tests {
     fn the_typing_box_shows_the_name_and_the_hint() {
         let ctx = pd_ctx();
         let mut buf = blank();
-        let typing = TypingView {
-            title: "First name".to_owned(),
-            typed: "Ell".to_owned(),
-            hint: "Type a name".to_owned(),
-        };
+        let typing = TypingView::new("First name", "Ell", "Type a name");
         paint_typing(&ctx, &mut buf, Rect::new(2, 4, 46, 7), &typing);
         let shown = rows(&buf);
         assert!(shown[4].starts_with("╔═ First name ═"));

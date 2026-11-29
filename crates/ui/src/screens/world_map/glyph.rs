@@ -354,7 +354,7 @@ pub(super) fn paint_panel(ctx: &Ctx, view: &WorldMapView, buf: &mut GlyphBuffer)
     let panel = &view.panel;
     let title = format!(" {} ", panel.title);
     let top = Rect::new(PANEL.x, PANEL.y, PANEL.w, 1);
-    buf.print_centred(top, &title, c(UiColor::TextHighlight));
+    buf.print_centered(top, &title, c(UiColor::TextHighlight));
     let x = PANEL.x + 2;
     buf.print(x, PANEL.y + 1, &panel.act, c(UiColor::TextDim), bg);
     buf.print(x, PANEL.y + 3, &panel.kind, c(UiColor::TextHighlight), bg);

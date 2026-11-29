@@ -27,7 +27,7 @@ use crate::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Rect};
 use crate::portrait::draw_portrait;
 use crate::prelude::*;
 use crate::screen::Ctx;
-use crate::screens::print_centred;
+use crate::screens::print_centered;
 use shuyi_ui::dialogue::text_box::{
     self,
     glyph::{BoxPlace, NarrationAlign},
@@ -103,7 +103,7 @@ fn paint_caption(ctx: &Ctx, buf: &mut GlyphBuffer, view: &DialogueView) {
     let c = |u| ctx.palette.get(u);
     if let Some(caption) = &view.caption {
         let text = format!(" {caption} ");
-        print_centred(buf, 0, &text, c(UiColor::TextHighlight), c(UiColor::Black));
+        print_centered(buf, 0, &text, c(UiColor::TextHighlight), c(UiColor::Black));
     }
 }
 
@@ -183,7 +183,7 @@ pub fn draw_face(ctx: &Ctx, buf: &mut GlyphBuffer, face: &FaceFrame) {
     let plate = Rect::new(x, y + FRAME.1, FRAME.0, 1);
     buf.fill_rect(plate, Cell::new(' ', c(UiColor::Text), bg));
     // check-text: not a data name (the view's own)
-    buf.print_centred(plate, face.name, c(name_fg));
+    buf.print_centered(plate, face.name, c(name_fg));
 }
 
 /// Where the text box goes: rows 25–31, the text from column 4 of row 27,

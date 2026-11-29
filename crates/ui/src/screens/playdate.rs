@@ -100,7 +100,7 @@ pub fn clear(ctx: &Ctx, buf: &mut GlyphBuffer) {
 /// the buffer's width).
 pub fn centred(ctx: &Ctx, buf: &mut GlyphBuffer, y: i32, text: &str) {
     let ink = inks(ctx);
-    crate::screens::print_centred(buf, y, text, ink.text, ink.ground);
+    crate::screens::print_centered(buf, y, text, ink.text, ink.ground);
 }
 
 /// A window at `rect`: white inside a double black frame, `title` (if

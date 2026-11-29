@@ -11,7 +11,7 @@ use crate::color::UiColor;
 use crate::glyph_buffer::{Cell, GlyphBuffer};
 use crate::input::Action;
 use crate::screen::{Ctx, FrameInput, Screen, Shuyi, Transition};
-use crate::screens::print_centred;
+use crate::screens::print_centered;
 use crate::widgets::help::{help_line, key_name};
 
 /// The cinematic played: `assets-test/cinematics/test.ron`.
@@ -86,7 +86,7 @@ impl Screen<Shuyi> for CinematicScreen {
             buf.print(2, 2, &missing, text, black);
         }
         let help = help_line(&[(Some(key_name(ctx.help_keys(), Action::Cancel)), "back")]);
-        print_centred(buf, i32::from(buf.height()) - 1, &help, dim, black);
+        print_centered(buf, i32::from(buf.height()) - 1, &help, dim, black);
     }
 
     fn as_any(&self) -> Option<&dyn core::any::Any> {

@@ -17,7 +17,7 @@ use crate::glyph_buffer::{Cell, GlyphBuffer};
 use crate::input::Action;
 use crate::map_view::Place;
 use crate::screen::{Ctx, FrameInput, Screen, Shuyi, Transition};
-use crate::screens::{DialogueScreen, print_centred};
+use crate::screens::{DialogueScreen, print_centered};
 use crate::widgets::help::{help_line, key_name};
 
 /// Row of the "End of scene" line.
@@ -80,9 +80,9 @@ pub fn paint(ctx: &Ctx, view: &ScenePreviewView, buf: &mut GlyphBuffer) {
     let c = |u| ctx.palette.get(u);
     let black = c(UiColor::Black);
     buf.fill_rect(buf.bounds(), Cell::new(' ', c(UiColor::Text), black));
-    print_centred(buf, END_ROW, &view.ended, c(UiColor::TextHighlight), black);
+    print_centered(buf, END_ROW, &view.ended, c(UiColor::TextHighlight), black);
     let bottom = i32::from(buf.height()) - 1;
-    print_centred(buf, bottom, &view.help, c(UiColor::TextDim), black);
+    print_centered(buf, bottom, &view.help, c(UiColor::TextDim), black);
 }
 
 impl Screen<Shuyi> for ScenePreviewScreen {

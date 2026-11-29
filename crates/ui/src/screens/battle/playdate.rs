@@ -495,8 +495,8 @@ fn paint_banner(ctx: &Ctx, banner: &BannerView, area: Rect, buf: &mut GlyphBuffe
     );
     pd::window(ctx, buf, rect, "");
     let row = |dy| Rect::new(rect.x, rect.y + dy, rect.w, 1);
-    buf.print_centred(row(2), &banner.title, ink.text);
-    buf.print_centred(row(3), &banner.subtitle, ink.text);
+    buf.print_centered(row(2), &banner.title, ink.text);
+    buf.print_centered(row(3), &banner.subtitle, ink.text);
 }
 
 /// Paints the objective banner (0481) in a window in the middle of
@@ -509,7 +509,7 @@ fn paint_objective_banner(ctx: &Ctx, banner: &BannerView, area: Rect, buf: &mut 
     let (w, h) = (w.min(area.w), h.min(area.h));
     let rect = Rect::new(area.x + (area.w - w) / 2, area.y + (area.h - h) / 2, w, h);
     pd::window(ctx, buf, rect, "");
-    buf.print_centred(
+    buf.print_centered(
         Rect::new(rect.x, rect.y + 2, rect.w, 1),
         &banner.title,
         ink.text,

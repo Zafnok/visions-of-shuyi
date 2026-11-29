@@ -110,7 +110,7 @@ All in `shuyi_core` (`shuyi::core` from the game crate):
 
 | Item | What it is |
 | ---- | ---------- |
-| `Pos`, `Dir` | a tile (`Pos::new(x, y)`, `step(dir)`, `Pos::manhattan`), and the four steps, `Dir::ALL` in a fixed order |
+| `Pos`, `Dir` | a tile (`Pos::new(x, y)`, `step(dir)`, `Pos::manhattan`), and the four steps, `Dir::ALL` in a fixed order, `dir.opposite()` the way back |
 | `Grid<T>` | a rectangle of tiles: `get`, `get_mut`, `in_bounds`, `positions`, `neighbors4` |
 | `TerrainId` | a terrain, a number the game names (`TERRAIN_NAMES` in the template) |
 | `TileSet` | a set of tiles of one grid |
@@ -186,15 +186,17 @@ function hands that to `check` as the file's error.
 ## The screen
 
 The stage screen holds the rules' state and sends commands:
-`UiAction::Right` becomes `Command::Step(Dir::Right)`. It keeps the
-commands and events it sent, for its tools. It never moves a piece
-itself.
+`UiAction::Right` becomes `Command::Step(Dir::Right)`. A click on one
+of the four tiles beside your piece (`GridSkin::tile_at`, a press and a
+release on the same tile) sends the same `Command::Step`, so a stage
+played with the pointer keeps the same record. It keeps the commands
+and events it sent, for its tools. It never moves a piece itself.
 
 What it shows is plain data, and a skin paints it:
 
 - `MapScene<U>` (`shuyi::ui::grid`): the visible tiles' terrain
   (`set_terrain`) and the units on them (`push_unit`), each a `MapUnit`
-  of the game's (`id`, `pos`, `text`). `Camera::centred_on` picks the
+  of the game's (`id`, `pos`, `text`). `Camera::centered_on` picks the
   visible part.
 - `GlyphSkin` paints a scene, two glyph cells a tile, through `Looks`
   (the palette, the game's `Terrains`, the map's lights). The game's
@@ -233,8 +235,9 @@ Branch on the `code`, and read its page with `cargo shuyi explain
   rules don't know; the error has its line and column.
 - `SH2001` from `import`: the header's RON doesn't read.
 - `check` with an error and no code: the map reads, but the rules make
-  no stage of it (its message says why). `import` finds the line of a
-  map's own errors.
+  no stage of it (its message says why). A map's own errors come with
+  their code and line from `check` as from `import`, on the map's path
+  (`files/stage.map`).
 - `SH2103`, `SH2104` from `lint`: the rules broke their fence
   (`shuyi-gates`).
 - `SH3001`: the game's tools don't offer the operation: a game with no

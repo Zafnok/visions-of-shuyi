@@ -11,10 +11,10 @@ use crate::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, PanelLook, Rect};
 use crate::prelude::*;
 use crate::screen::Ctx;
 use crate::screens::clip;
-use crate::screens::{centre_x, print_centred};
+use crate::screens::{center_x, print_centered};
 use crate::widgets::AskView;
 use shuyi_assets::lang::text_width;
-use shuyi_ui::screens::print_centred_styled;
+use shuyi_ui::screens::print_centered_styled;
 
 /// The panel, in cells: Load Game's.
 const PANEL: Rect = Rect::new(2, 1, 96, 26);
@@ -56,7 +56,7 @@ pub fn paint(ctx: &Ctx, view: &ImportView, buf: &mut GlyphBuffer) {
         .with_title(high);
     buf.panel(PANEL, &look, Some(&view.title));
     if let Some(waiting) = &view.waiting {
-        print_centred(buf, PANEL.y + PANEL.h / 2, waiting, high, bg);
+        print_centered(buf, PANEL.y + PANEL.h / 2, waiting, high, bg);
     }
     let lines = [
         (&view.file, dim),
@@ -83,10 +83,10 @@ pub fn paint(ctx: &Ctx, view: &ImportView, buf: &mut GlyphBuffer) {
         paint_question(ctx, question, buf);
     }
     if let Some(message) = &view.message {
-        print_centred(buf, MESSAGE_ROW, message, c(UiColor::HpLow), black);
+        print_centered(buf, MESSAGE_ROW, message, c(UiColor::HpLow), black);
     }
     let bottom = i32::from(buf.height()) - 1;
-    print_centred_styled(
+    print_centered_styled(
         buf,
         bottom,
         &view.help,
@@ -121,7 +121,7 @@ fn paint_row(ctx: &Ctx, row: &ImportRowView, buf: &mut GlyphBuffer, y: i32) {
 fn paint_question(ctx: &Ctx, question: &AskView<bool>, buf: &mut GlyphBuffer) {
     let c = |u| ctx.palette.get(u);
     let (bg, text) = (c(UiColor::PanelBg), c(UiColor::Text));
-    print_centred(
+    print_centered(
         buf,
         QUESTION_ROW,
         &question.text,
@@ -134,7 +134,7 @@ fn paint_question(ctx: &Ctx, question: &AskView<bool>, buf: &mut GlyphBuffer) {
         .map(|a| format!(" {} ", a.label))
         .collect();
     let line = labels.join(ANSWER_GAP);
-    let mut x = centre_x(buf, text_width(&line, buf.widths()));
+    let mut x = center_x(buf, text_width(&line, buf.widths()));
     for (answer, label) in question.answers.iter().zip(&labels) {
         let (fg, back) = if answer.focused {
             (bg, c(UiColor::PanelBorderFocus))

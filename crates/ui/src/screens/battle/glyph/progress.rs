@@ -131,7 +131,7 @@ fn paint_gains(ctx: &Ctx, page: &GainsView, buf: &mut GlyphBuffer) {
         // The row through the frame's middle, the label centred by cells.
         let (frame, mid) = (PORTRAIT_FRAME, PORTRAIT_FRAME.h / 2);
         let row = Rect::new(frame.x, frame.y + mid, frame.w, 1);
-        buf.print_centred(row, &page.placeholder, c(UiColor::TextDim));
+        buf.print_centered(row, &page.placeholder, c(UiColor::TextDim));
     }
     let x = LEVEL_TEXT_X;
     let hi = c(UiColor::TextHighlight);

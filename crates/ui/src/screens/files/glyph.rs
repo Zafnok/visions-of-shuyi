@@ -8,7 +8,7 @@ use crate::color::UiColor;
 use crate::glyph_buffer::GlyphBuffer;
 use crate::prelude::*;
 use crate::screen::Ctx;
-use crate::screens::{clip, print_centred};
+use crate::screens::{clip, print_centered};
 use shuyi_assets::font::CellWidths;
 use shuyi_assets::lang::text_width;
 
@@ -24,7 +24,7 @@ pub fn paint_place(ctx: &Ctx, place: &PlaceView, buf: &mut GlyphBuffer) {
         ctx.palette.get(UiColor::TextDim),
         ctx.palette.get(UiColor::Black),
     );
-    print_centred(buf, y, &line, dim, black);
+    print_centered(buf, y, &line, dim, black);
 }
 
 /// `label` and `path` on one line of at most `width` cells as `widths`

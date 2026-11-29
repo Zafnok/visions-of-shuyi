@@ -13,9 +13,9 @@ use crate::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, PanelLook, Rect};
 use crate::portrait::draw_portrait;
 use crate::prelude::*;
 use crate::screen::Ctx;
-use crate::screens::print_centred;
+use crate::screens::print_centered;
 use crate::widgets::name_entry::glyph::{paint_grid, paint_typing};
-use shuyi_ui::screens::print_centred_styled;
+use shuyi_ui::screens::print_centered_styled;
 
 /// Row of the heading.
 const HEADING_ROW: i32 = 1;
@@ -44,7 +44,7 @@ pub fn paint(ctx: &Ctx, view: &LeadSelectView, buf: &mut GlyphBuffer) {
     let black = c(UiColor::Black);
     buf.fill_rect(buf.bounds(), Cell::new(' ', c(UiColor::Text), black));
     let highlight = c(UiColor::TextHighlight);
-    print_centred(buf, HEADING_ROW, &view.heading, highlight, black);
+    print_centered(buf, HEADING_ROW, &view.heading, highlight, black);
     let on_genders = view.cursor == Some(Row::Gender);
     for (gender, x) in view.genders.iter().zip(FRAME_X) {
         paint_gender(ctx, buf, gender, on_genders, x);
@@ -57,7 +57,7 @@ pub fn paint(ctx: &Ctx, view: &LeadSelectView, buf: &mut GlyphBuffer) {
         paint_typing(&ctx.palette, buf, TYPE_BOX, typing);
     }
     let bottom = i32::from(buf.height()) - 1;
-    print_centred_styled(
+    print_centered_styled(
         buf,
         bottom,
         &view.help,
@@ -118,7 +118,7 @@ fn paint_rows(ctx: &Ctx, view: &LeadSelectView, buf: &mut GlyphBuffer) {
     let family_x = name_x + buf.text_cells(first) + 1;
     buf.print(family_x, NAME_ROW, family, c(UiColor::TextDim), black);
     let start = format!("[ {} ]", view.start);
-    print_centred(buf, START_ROW, &start, c(lit(Row::Start)), black);
+    print_centered(buf, START_ROW, &start, c(lit(Row::Start)), black);
 }
 
 #[cfg(test)]

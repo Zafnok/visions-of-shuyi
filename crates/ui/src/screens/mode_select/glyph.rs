@@ -9,9 +9,9 @@ use super::view::ModeSelectView;
 use crate::color::UiColor;
 use crate::glyph_buffer::{Cell, GlyphBuffer};
 use crate::screen::Ctx;
-use crate::screens::{centre_x, print_centred};
+use crate::screens::{center_x, print_centered};
 use crate::widgets::menu::glyph as menu_glyph;
-use shuyi_ui::screens::print_centred_styled;
+use shuyi_ui::screens::print_centered_styled;
 
 /// Row of the heading.
 const HEADING_ROW: i32 = 8;
@@ -25,7 +25,7 @@ pub fn paint(ctx: &Ctx, view: &ModeSelectView, buf: &mut GlyphBuffer) {
     let c = |u| ctx.palette.get(u);
     let black = c(UiColor::Black);
     buf.fill_rect(buf.bounds(), Cell::new(' ', c(UiColor::Text), black));
-    print_centred(
+    print_centered(
         buf,
         HEADING_ROW,
         &view.heading,
@@ -33,7 +33,7 @@ pub fn paint(ctx: &Ctx, view: &ModeSelectView, buf: &mut GlyphBuffer) {
         black,
     );
     let (w, _) = menu_glyph::size(ctx, &view.menu);
-    let x = centre_x(buf, usize::try_from(w).unwrap_or(0));
+    let x = center_x(buf, usize::try_from(w).unwrap_or(0));
     menu_glyph::paint(ctx, &view.menu, buf, x, MENU_ROW);
     for (y, line) in (TEXT_ROW..).step_by(2).zip(&view.lines) {
         let fg = if line.focused {
@@ -41,10 +41,10 @@ pub fn paint(ctx: &Ctx, view: &ModeSelectView, buf: &mut GlyphBuffer) {
         } else {
             UiColor::TextDim
         };
-        print_centred(buf, y, &line.text, c(fg), black);
+        print_centered(buf, y, &line.text, c(fg), black);
     }
     let bottom = i32::from(buf.height()) - 1;
-    print_centred_styled(
+    print_centered_styled(
         buf,
         bottom,
         &view.help,

@@ -11,10 +11,10 @@ use crate::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, PanelLook, Rect};
 use crate::prelude::*;
 use crate::screen::Ctx;
 use crate::screens::clip;
-use crate::screens::{centre_x, files, print_centred};
+use crate::screens::{center_x, files, print_centered};
 use crate::widgets::ask::glyph as ask_glyph;
 use crate::widgets::menu::glyph as menu_glyph;
-use shuyi_ui::screens::print_centred_styled;
+use shuyi_ui::screens::print_centered_styled;
 
 /// Row of the question.
 const QUESTION_ROW: i32 = 10;
@@ -49,12 +49,12 @@ pub fn paint_prompt(ctx: &Ctx, view: &SavePromptView, buf: &mut GlyphBuffer) {
     let black = c(UiColor::Black);
     buf.fill_rect(buf.bounds(), Cell::new(' ', c(UiColor::Text), black));
     let highlight = c(UiColor::TextHighlight);
-    print_centred(buf, QUESTION_ROW, &view.question, highlight, black);
+    print_centered(buf, QUESTION_ROW, &view.question, highlight, black);
     let (w, _) = menu_glyph::size(ctx, &view.menu);
-    let x = centre_x(buf, usize::try_from(w).unwrap_or(0));
+    let x = center_x(buf, usize::try_from(w).unwrap_or(0));
     menu_glyph::paint(ctx, &view.menu, buf, x, MENU_ROW);
     let bottom = i32::from(buf.height()) - 1;
-    print_centred_styled(
+    print_centered_styled(
         buf,
         bottom,
         &view.help,
@@ -82,9 +82,9 @@ pub fn paint_slots(ctx: &Ctx, view: &SlotPickerView, buf: &mut GlyphBuffer) {
         paint_slot(ctx, slot, buf, y);
     }
     if let Some(message) = &view.message {
-        print_centred(buf, MESSAGE_ROW, message, c(UiColor::HpLow), black);
+        print_centered(buf, MESSAGE_ROW, message, c(UiColor::HpLow), black);
     } else if let Some(notice) = &view.notice {
-        print_centred(buf, MESSAGE_ROW, notice, c(UiColor::TextHighlight), black);
+        print_centered(buf, MESSAGE_ROW, notice, c(UiColor::TextHighlight), black);
     }
     if let Some(place) = &view.place {
         files::paint_place(ctx, place, buf);
@@ -93,7 +93,7 @@ pub fn paint_slots(ctx: &Ctx, view: &SlotPickerView, buf: &mut GlyphBuffer) {
         ask_glyph::paint(&ctx.palette, question, buf);
     }
     let bottom = i32::from(buf.height()) - 1;
-    print_centred_styled(
+    print_centered_styled(
         buf,
         bottom,
         &view.help,
