@@ -128,6 +128,15 @@
          license: "Custom (Electric Lemon)",
          private: ["tilesets/tiny_tales.png", "tilesets/tiny_tales.ron"]),
 
+        // ByteWright's Weather Overlays (1316): the petals, leaves, snow,
+        // ash and fireflies that drift over the battle map, as drawn.
+        (id: "bytewright_weather_overlays", group: Art,
+         title: "Weather Overlays", author: "ByteWright",
+         source: "https://itch.io/s/216178/everything-so-far-", license: "Custom (ByteWright)",
+         private: ["effects/petals_spring.png", "effects/leaves_summer.png",
+                   "effects/leaves_autumn.png", "effects/snow_light.png", "effects/ash.png",
+                   "effects/fireflies.png"]),
+
         // The battle map's house, throne and burning wood (0460, chosen in
         // 0471), packed into the same image. edermunizz and ArMM1998 ask no
         // credit for these paid packs; Minifantasy's licence requires one

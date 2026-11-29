@@ -20,6 +20,7 @@
 //! pictures of [`EDGE_MARKS_PATH`] with terrain tiles, the glyph skin's
 //! arrows on glyph terrain.
 
+pub mod drift;
 pub mod moving;
 pub mod trees;
 pub mod units;
@@ -79,6 +80,8 @@ pub struct SpriteUnits<'a> {
     pub map: Option<&'a trpg_core::Grid<trpg_core::TerrainId>>,
     /// The index in the buffer's items of the first the ground painted.
     pub ground_from: usize,
+    /// The effect drifting over the map, if any (ticket 1316).
+    pub drift: Option<&'a drift::Drift>,
 }
 
 impl UnitPainter<UnitView> for SpriteUnits<'_> {
@@ -121,6 +124,9 @@ impl UnitPainter<UnitView> for SpriteUnits<'_> {
             }
             .paint_over(scene, grid, buf);
             return;
+        }
+        if let Some(drift) = self.drift {
+            drift::paint(self.ctx, drift, scene, grid, self.map, buf);
         }
         let Some(image) = self.ctx.game.content.images.id(EDGE_MARKS_PATH) else {
             return;

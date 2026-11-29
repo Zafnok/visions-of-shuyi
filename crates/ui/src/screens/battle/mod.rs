@@ -108,6 +108,7 @@ use super::dialogue::DialogueScreen;
 use crate::audio::{MenuSound, SoundId};
 use crate::glyph_buffer::GlyphBuffer;
 use crate::input::Action;
+use crate::map_view::sprite::drift::Drift;
 use crate::map_view::{CursorView, MapScene, MapSkin, Place, UnitView, range};
 use crate::screen::{
     Ctx, FrameInput, IdleMotion, Screen, ScreenResult, Shuyi, SkinSet, Transition,
@@ -2100,6 +2101,7 @@ impl BattleScreen {
             message,
             scene: self.scene(ctx),
             map: Some(self.state.map().tiles.clone()),
+            drift: battle.and_then(|b| Drift::of_battle(ctx, b)),
             help,
             debug_hint: super::debug_hint(ctx),
             forecast,

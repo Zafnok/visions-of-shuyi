@@ -1,0 +1,13 @@
+// Green summer leaves drifting over the battle map (ticket 1316, 0096's palette):
+// ByteWright's Weather Overlays, `overlays/seasons/leaves_summer_16px` (its .json gives
+// the frames and speed), the picture in assets-private/game/effects/.
+// Format: assets/effects/README.md.
+(
+    image: "effects/leaves_summer.png",
+    frame_px: (256, 256),
+    columns: 16,
+    frames: 96,
+    fps: 12,
+    // The Playdate (Reduced) and below show none (0096).
+    motion: (stills: {Reduced: (show: Nothing), Minimal: (show: Nothing)}),
+)

@@ -148,6 +148,7 @@ mod tests {
                 "elv_games",
                 "electric_lemon_lonesome_forest",
                 "electric_lemon_classic_dungeons",
+                "bytewright_weather_overlays",
                 "edermunizz_castle_and_village",
                 "armm1998_tilefantasy_castle",
                 "minifantasy_raided_village",

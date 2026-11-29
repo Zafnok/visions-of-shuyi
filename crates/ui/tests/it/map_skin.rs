@@ -152,8 +152,9 @@ fn the_skin_never_changes_the_game() {
 /// file's `light`, here set by hand) under the public tileset with layers:
 /// the scene names the light; every picture of the ground (each tile's
 /// own, the pictures between tiles, the fort and the bridge) carries
-/// dusk's shade; the ranges' washes, the units, their bars and the cursor
-/// are as at noon. Under the glyph skin the frame is noon's.
+/// dusk's shade, and so does the effect drifting over the map (ticket
+/// 1316); the ranges' washes, the units, their bars and the cursor are as
+/// at noon. Under the glyph skin the frame is noon's.
 #[test]
 fn quick_battle_at_dusk_shades_the_ground_only() {
     let start = |skin: &str, light: Option<&str>| {
@@ -183,13 +184,18 @@ fn quick_battle_at_dusk_shades_the_ground_only() {
     let (lit, plain) = (dusk.snapshot_of(MAP_VIEW), noon.snapshot_of(MAP_VIEW));
     assert_eq!(lit.lines().count(), plain.lines().count());
     let shade = " shade=350:620,560,460";
-    let mut shaded = 0;
+    let (mut shaded, mut drifting) = (0, 0);
     for (lit, plain) in lit.lines().zip(plain.lines()) {
         if lit == plain {
             assert!(!lit.contains("shade="), "{lit}");
             continue;
         }
         assert_eq!(lit.replacen(shade, "", 1), plain);
+        if lit.contains(" effects/test_drift.png ") {
+            assert!(lit.starts_with("over  sprite "), "{lit}");
+            drifting += 1;
+            continue;
+        }
         assert!(lit.starts_with("under sprite "), "{lit}");
         assert!(lit.contains(" tilesets/test_auto.png "), "{lit}");
         assert!(!lit.contains("solid="), "{lit}");
@@ -197,6 +203,7 @@ fn quick_battle_at_dusk_shades_the_ground_only() {
     }
     // Every tile of the 15 × 10 map, and the pictures between them.
     assert!(shaded > 150, "{shaded}");
+    assert!(drifting > 0, "{drifting}");
     // The units aren't the tileset image's ground: none is shaded.
     let units = lit.lines().filter(|l| l.contains("tilesets/test_units"));
     assert!(units.clone().count() > 0);

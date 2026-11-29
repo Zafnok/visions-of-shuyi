@@ -438,6 +438,8 @@ fn every_bought_file_has_a_credit() {
             "Lonesome Forest (modified: stones recolored)",
             // The candle in Veyne Hall's study (ticket 1384).
             "Classic Dungeons",
+            // The effects drifting over the battle map (ticket 1316).
+            "Weather Overlays",
             // The house, the throne and the burning wood's flames (0460).
             "Castle and Village",
             "Tile Fantasy: Castle",
@@ -592,4 +594,31 @@ fn a_burning_wood_has_moving_flames_and_the_throne_stands_tall() {
             .collect();
         assert_eq!(standing, [8, -8, 24], "look {name}");
     }
+}
+
+/// With the bought art, every effect that drifts over the battle map has
+/// its frame sheet (ticket 1316): a path written wrong in an effect file
+/// would otherwise draw nothing, silently.
+#[test]
+fn every_effect_has_its_picture_with_the_private_assets() {
+    let content = trpg_content::load_embedded().unwrap_or_else(|errors| panic!("{errors}"));
+    let shipped = content
+        .effects
+        .effects
+        .iter()
+        .filter(|(id, _)| !id.starts_with("test"));
+    let mut ids = Vec::new();
+    for (id, effect) in shipped {
+        assert!(effect.image.is_some(), "effect \"{id}\" has no picture");
+        ids.push(id.as_str());
+    }
+    let kinds = [
+        "ash",
+        "fireflies",
+        "leaves_autumn",
+        "leaves_summer",
+        "petals_spring",
+        "snow_light",
+    ];
+    assert_eq!(ids, kinds);
 }

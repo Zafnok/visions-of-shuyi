@@ -1,0 +1,15 @@
+// Fireflies drifting over the battle map (ticket 1316, 0096's palette),
+// glowing: their light is their own, never shaded by the map's. ByteWright's
+// Weather Overlays, `overlays/ambient/fireflies_16px` (its .json gives the
+// frames and speed), the picture in assets-private/game/effects/.
+// Format: assets/effects/README.md.
+(
+    image: "effects/fireflies.png",
+    frame_px: (256, 256),
+    columns: 16,
+    frames: 96,
+    fps: 12,
+    glows: true,
+    // The Playdate (Reduced) and below show none (0096).
+    motion: (stills: {Reduced: (show: Nothing), Minimal: (show: Nothing)}),
+)

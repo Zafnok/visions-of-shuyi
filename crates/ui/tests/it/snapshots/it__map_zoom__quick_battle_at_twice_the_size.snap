@@ -310,6 +310,69 @@ over  354,284 44x4  hp_high
 over  354,140 44x4  hp_high
 over  402,428 44x4  hp_high
 over  162,380 44x4  hp_high
+over  sprite -26,20 64x64  effects/test_drift.png 96,0 32x32 clip=16,48 22x36
+over  sprite 38,20 64x64  effects/test_drift.png 96,0 32x32 clip=38,48 64x36
+over  sprite 102,20 64x64  effects/test_drift.png 96,0 32x32 clip=102,48 64x36
+over  sprite 166,20 64x64  effects/test_drift.png 96,0 32x32 clip=166,48 64x36
+over  sprite 230,20 64x64  effects/test_drift.png 96,0 32x32 clip=230,48 64x36
+over  sprite 294,20 64x64  effects/test_drift.png 96,0 32x32 clip=294,48 64x36
+over  sprite 358,20 64x64  effects/test_drift.png 96,0 32x32 clip=358,48 64x36
+over  sprite 422,20 64x64  effects/test_drift.png 96,0 32x32 clip=422,48 64x36
+over  sprite 486,20 64x64  effects/test_drift.png 96,0 32x32 clip=486,48 58x36
+over  sprite -26,84 64x64  effects/test_drift.png 96,0 32x32 clip=16,84 22x64
+over  sprite 38,84 64x64  effects/test_drift.png 96,0 32x32
+over  sprite 102,84 64x64  effects/test_drift.png 96,0 32x32
+over  sprite 166,84 64x64  effects/test_drift.png 96,0 32x32
+over  sprite 230,84 64x64  effects/test_drift.png 96,0 32x32
+over  sprite 294,84 64x64  effects/test_drift.png 96,0 32x32
+over  sprite 358,84 64x64  effects/test_drift.png 96,0 32x32
+over  sprite 422,84 64x64  effects/test_drift.png 96,0 32x32
+over  sprite 486,84 64x64  effects/test_drift.png 96,0 32x32 clip=486,84 58x64
+over  sprite -26,148 64x64  effects/test_drift.png 96,0 32x32 clip=16,148 22x64
+over  sprite 38,148 64x64  effects/test_drift.png 96,0 32x32
+over  sprite 102,148 64x64  effects/test_drift.png 96,0 32x32
+over  sprite 166,148 64x64  effects/test_drift.png 96,0 32x32
+over  sprite 230,148 64x64  effects/test_drift.png 96,0 32x32
+over  sprite 294,148 64x64  effects/test_drift.png 96,0 32x32
+over  sprite 358,148 64x64  effects/test_drift.png 96,0 32x32
+over  sprite 422,148 64x64  effects/test_drift.png 96,0 32x32
+over  sprite 486,148 64x64  effects/test_drift.png 96,0 32x32 clip=486,148 58x64
+over  sprite -26,212 64x64  effects/test_drift.png 96,0 32x32 clip=16,212 22x64
+over  sprite 38,212 64x64  effects/test_drift.png 96,0 32x32
+over  sprite 102,212 64x64  effects/test_drift.png 96,0 32x32
+over  sprite 166,212 64x64  effects/test_drift.png 96,0 32x32
+over  sprite 230,212 64x64  effects/test_drift.png 96,0 32x32
+over  sprite 294,212 64x64  effects/test_drift.png 96,0 32x32
+over  sprite 358,212 64x64  effects/test_drift.png 96,0 32x32
+over  sprite 422,212 64x64  effects/test_drift.png 96,0 32x32
+over  sprite 486,212 64x64  effects/test_drift.png 96,0 32x32 clip=486,212 58x64
+over  sprite -26,276 64x64  effects/test_drift.png 96,0 32x32 clip=16,276 22x64
+over  sprite 38,276 64x64  effects/test_drift.png 96,0 32x32
+over  sprite 102,276 64x64  effects/test_drift.png 96,0 32x32
+over  sprite 166,276 64x64  effects/test_drift.png 96,0 32x32
+over  sprite 230,276 64x64  effects/test_drift.png 96,0 32x32
+over  sprite 294,276 64x64  effects/test_drift.png 96,0 32x32
+over  sprite 358,276 64x64  effects/test_drift.png 96,0 32x32
+over  sprite 422,276 64x64  effects/test_drift.png 96,0 32x32
+over  sprite 486,276 64x64  effects/test_drift.png 96,0 32x32 clip=486,276 58x64
+over  sprite -26,340 64x64  effects/test_drift.png 96,0 32x32 clip=16,340 22x64
+over  sprite 38,340 64x64  effects/test_drift.png 96,0 32x32
+over  sprite 102,340 64x64  effects/test_drift.png 96,0 32x32
+over  sprite 166,340 64x64  effects/test_drift.png 96,0 32x32
+over  sprite 230,340 64x64  effects/test_drift.png 96,0 32x32
+over  sprite 294,340 64x64  effects/test_drift.png 96,0 32x32
+over  sprite 358,340 64x64  effects/test_drift.png 96,0 32x32
+over  sprite 422,340 64x64  effects/test_drift.png 96,0 32x32
+over  sprite 486,340 64x64  effects/test_drift.png 96,0 32x32 clip=486,340 58x64
+over  sprite -26,404 64x64  effects/test_drift.png 96,0 32x32 clip=16,404 22x28
+over  sprite 38,404 64x64  effects/test_drift.png 96,0 32x32 clip=38,404 64x28
+over  sprite 102,404 64x64  effects/test_drift.png 96,0 32x32 clip=102,404 64x28
+over  sprite 166,404 64x64  effects/test_drift.png 96,0 32x32 clip=166,404 64x28
+over  sprite 230,404 64x64  effects/test_drift.png 96,0 32x32 clip=230,404 64x28
+over  sprite 294,404 64x64  effects/test_drift.png 96,0 32x32 clip=294,404 64x28
+over  sprite 358,404 64x64  effects/test_drift.png 96,0 32x32 clip=358,404 64x28
+over  sprite 422,404 64x64  effects/test_drift.png 96,0 32x32 clip=422,404 64x28
+over  sprite 486,404 64x64  effects/test_drift.png 96,0 32x32 clip=486,404 58x28
 over  sprite 526,200 16x26  images/edge_marks.png 0,0 8x13
 over  160,288 10x6  black
 over  160,288 6x10  black

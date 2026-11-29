@@ -14,6 +14,7 @@ use super::glyph::{GLYPH, GlyphUnits};
 use super::playdate::{ONE_BIT, OneBitUnits};
 use super::scene::{MapScene, TerrainLooks, UnitView};
 use super::sprite::SpriteUnits;
+use super::sprite::drift::Drift;
 use crate::glyph_buffer::{GlyphBuffer, Rect};
 use crate::screen::Ctx;
 use crate::settings::{MapZoom, RangeStyle, ThreatArrows};
@@ -173,6 +174,21 @@ impl MapSkin {
         area: Rect,
         buf: &mut GlyphBuffer,
     ) {
+        self.paint_drifting(ctx, scene, map, None, area, buf);
+    }
+
+    /// [`paint_on`](Self::paint_on) the battle map, with `drift` drifting
+    /// over it (ticket 1316): the picture look paints it, at the tier it
+    /// plays at; the glyph looks show none.
+    pub fn paint_drifting(
+        &self,
+        ctx: &Ctx,
+        scene: &MapScene,
+        map: Option<&Grid<TerrainId>>,
+        drift: Option<&Drift>,
+        area: Rect,
+        buf: &mut GlyphBuffer,
+    ) {
         let ground_from = buf.items().len();
         // engine-friction: engine#2359, moves (game 1357 deletes it)
         // The frame of the tileset's moving tiles at the scene's clock, if
@@ -201,6 +217,7 @@ impl MapSkin {
                     tileset,
                     map,
                     ground_from,
+                    drift,
                 }),
                 Units::OneBit => paint(&OneBitUnits::new(ctx, area)),
             }

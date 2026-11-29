@@ -15,9 +15,11 @@ fn all_embedded_assets_load() {
 #[test]
 fn every_moving_look_names_its_stills() {
     let content = trpg_content::load_embedded().unwrap_or_else(|errors| panic!("{errors}"));
-    // Each tileset's cells that loop through frames (1315).
-    // TODO(1316): each map effect of drifting particles.
-    let looks = trpg_content::tileset::moving_rows(content.tilesets.values());
+    // Each tileset's cells that loop through frames (1315), and each
+    // effect that drifts over the map (1316).
+    let mut looks = trpg_content::tileset::moving_rows(content.tilesets.values());
+    looks.extend(trpg_content::effect::moving_rows(&content.effects));
+    assert!(looks.iter().any(|(name, _)| name.starts_with("effect ")));
     let report = trpg_content::motion::check(looks);
     assert_eq!(report.problems, Vec::<String>::new());
     for todo in &report.todo {
