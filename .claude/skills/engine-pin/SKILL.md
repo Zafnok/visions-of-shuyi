@@ -27,6 +27,11 @@ review that needs a design call goes to a ticket (`write-ticket`; the
 A game ticket that moves the pin itself (`engine-change` §3.6 and §7)
 does steps 4 to 7 for the engine PRs its move passes, in its own PR.
 
+A pin move that lands green on `main` reports to the engine on its own:
+CI's `engine-status` job sets a `visions-of-shuyi` status on the pinned
+engine commit (ticket 1426), and an engine release waits for a green one
+(engine#3551).
+
 ## Steps
 
 1. **Read the issue** (`gh issue view <n>`): the four sections, why the

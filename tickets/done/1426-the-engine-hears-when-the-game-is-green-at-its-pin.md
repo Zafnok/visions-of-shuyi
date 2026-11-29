@@ -5,10 +5,10 @@ type: infra
 milestone: "Engine: carve"
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: []
 nick_input: setup
-completed:
+completed: 2026-11-28
 ---
 
 # 1426 — The engine hears when the game is green at its pin
@@ -119,5 +119,26 @@ engine's `notify-dependents.yml` does without its token.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done, deviations,
-follow-up tickets created, notes for Nick.)*
+- **`engine-status`**, a job in `.github/workflows/ci.yml` after
+  `ci-result`, runs on every push to `main`, red runs too (`if: always()
+  && github.event_name == 'push' && github.ref == 'refs/heads/main'`),
+  in the `engine-status` environment with `permissions: {}` and no
+  checkout. It reads `shuyi-engine.rev` at `github.sha` with `gh api`
+  (the run's own token: the repository is public) and sets a commit
+  status on `Zafnok/shuyi-engine` at that commit.
+- **For engine#3551:** context **`visions-of-shuyi`**; state
+  **`success`** when `ci-result` passed, **`failure`** for any other
+  result (failure, cancelled, skipped); `target_url` the run's URL;
+  `description` `visions-of-shuyi <12 hex> on main is green at this
+  pin` (or `red (ci-result: <result>)`). The game never sets `pending`
+  or `error`.
+- Without `ENGINE_STATUS_TOKEN`: a `::notice::` and exit 0. A pin it
+  can't read, a pin that isn't 40 hex, or a status call that fails: a
+  `::warning::` and exit 0, never a red `main`.
+- The `engine-pin` skill says a green pin move on `main` reports on its
+  own and that an engine release waits for it.
+- zizmor (`--min-severity medium`, as CI runs it): no findings.
+- Deviation: none. The setup and the read-only checks after it are in
+  the PR body; the environment check and the first status on the pin go
+  in the PR's comments once Nick has done the setup and the PR merged.
+- Nothing for the playtest: CI only.

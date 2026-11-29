@@ -51,9 +51,10 @@ pub const CI_ONLY_WORKFLOWS: &[(&str, &str)] = &[
 ];
 
 /// The jobs of [`GATE_WORKFLOWS`] that are no gate: the classifier and the
-/// check that reads the other jobs' results.
+/// check that reads the other jobs' results, and the report of that check
+/// to the engine on `main` (ticket 1426), which a pull request never runs.
 #[cfg(test)]
-pub const NOT_GATES: &[&str] = &["changes", "ci-result"];
+pub const NOT_GATES: &[&str] = &["changes", "ci-result", "engine-status"];
 
 /// Which of `changes.yml`'s outputs a gate's job runs under.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
