@@ -86,16 +86,16 @@ fn a_kill_gives_the_kill_award_after_the_fall() {
     let mut units = cast();
     units[1] = armed(units[1].clone(), 10);
     units[3].pos = p(3, 2);
-    units[3].level = 5;
+    units[3].level = 3;
     let mut s = start(leveled(units));
     let events = act(&mut s, 2, p(2, 2), attack(4));
-    // d = +4: 2 × (35 / 3 + 32) = 2 × 43 = 86; CP 2 + 2.
+    // d = +2: 2 × ((31 + 4) / 3 + (20 + 10)) = 2 × 41 = 82; CP 2 + 2.
     let n = events.len();
     assert_eq!(
         events[n - 4..],
         [
             Event::UnitFell { unit: UnitId(4) },
-            exp(2, 86),
+            exp(2, 82),
             cp(2, "fighter", 4),
             Event::UnitActed { unit: UnitId(2) },
         ]

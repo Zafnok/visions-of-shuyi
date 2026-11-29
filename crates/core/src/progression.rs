@@ -3,7 +3,8 @@
 //!
 //! # Rules
 //!
-//! - **EXP** ([`exp_for_combat`] and friends): FE GBA's shape, doubled. `100`
+//! - **EXP** ([`exp_for_combat`] and friends): FE GBA's shape, doubled, with
+//!   the level gap counting double and a floor under the kill bonus (0081). `100`
 //!   EXP make a character level; EXP carries over. Only Player-faction units
 //!   gain EXP and class points; an Ally-faction unit's EXP goes into the
 //!   battle's EXP pool instead (see [`crate::battle`]).
@@ -59,6 +60,25 @@ pub const MIN_COMBAT_EXP: u32 = 2;
 /// Extra kill EXP for a boss.
 pub const BOSS_KILL_BONUS: i64 = 40;
 
+/// The base of `hit` (`progression.md`, *EXP formulas*): `hit = (31 + 2d) / 3`.
+pub const HIT_BASE: i64 = 31;
+
+/// How much the level gap `d` weighs in `hit` (Nick, 0081: double).
+pub const HIT_GAP_WEIGHT: i64 = 2;
+
+/// The divisor of `hit`.
+pub const HIT_DIVISOR: i64 = 3;
+
+/// The kill bonus at equal levels: `max(7, 20 + 5d)`.
+pub const KILL_BONUS_BASE: i64 = 20;
+
+/// How much each level of gap moves the kill bonus (0081: 5, was 3).
+pub const KILL_BONUS_SLOPE: i64 = 5;
+
+/// The least kill bonus, however far above its target a unit is (0081:
+/// Awakening's 7), so a kill gives at least `2 × 7 = 14` before the pace.
+pub const KILL_BONUS_FLOOR: i64 = 7;
+
 /// EXP for healing an ally with a spell.
 pub const HEAL_EXP: u32 = 24;
 
@@ -92,11 +112,13 @@ pub enum CombatResult {
 }
 
 /// EXP for a unit of `unit_level` after a combat against a target of
-/// `target_level` (`progression.md`, *EXP formulas*). With
-/// `d = target_level − unit_level`:
+/// `target_level` (`progression.md`, *EXP formulas*; Nick, 0081). With
+/// `d = target_level − unit_level` (shown levels: promotion adds nothing)
+/// and `hit = (31 + 2d) / 3` (`/` toward zero):
 /// - no damage: `2`;
-/// - damage: `clamp(2 × ((31 + d) / 3), 2, 100)`;
-/// - kill: `clamp(2 × ((31 + d) / 3 + max(0, 20 + 3d)) + (boss ? 40 : 0), 2, 100)`.
+/// - damage: `clamp(2 × hit, 2, 100)`;
+/// - kill: `clamp(2 × (max(0, hit) + max(7, 20 + 5d)) + (boss ? 40 : 0), 2, 100)`,
+///   so a kill always gives at least 14 and more than a hit.
 pub fn exp_for_combat(
     unit_level: Level,
     target_level: Level,
@@ -105,13 +127,14 @@ pub fn exp_for_combat(
 ) -> u32 {
     let d = i64::from(target_level) - i64::from(unit_level);
     // Rust's `/` rounds toward zero, as the design asks.
-    let base = (31 + d) / 3;
+    let hit = (HIT_BASE + HIT_GAP_WEIGHT * d) / HIT_DIVISOR;
     let exp = match result {
         CombatResult::NoDamage => return MIN_COMBAT_EXP,
-        CombatResult::Damaged => 2 * base,
+        CombatResult::Damaged => 2 * hit,
         CombatResult::Killed => {
             let boss = if target_is_boss { BOSS_KILL_BONUS } else { 0 };
-            2 * (base + (20 + 3 * d).max(0)) + boss
+            let bonus = (KILL_BONUS_BASE + KILL_BONUS_SLOPE * d).max(KILL_BONUS_FLOOR);
+            2 * (hit.max(0) + bonus) + boss
         }
     };
     let exp = exp.clamp(i64::from(MIN_COMBAT_EXP), i64::from(MAX_AWARD));

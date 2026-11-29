@@ -166,16 +166,23 @@ fn roll_under(
 
 #[test]
 fn exp_matches_the_design_examples() {
-    // (unit level, target level, result, boss, EXP): the 8 rows.
+    // (unit level, target level, result, boss, EXP): `progression.md`'s
+    // worked examples (0081), the old value in the comment.
     let rows = [
-        (10, 10, Damaged, false, 20),
-        (10, 15, Damaged, false, 24),
-        (10, 10, Killed, false, 60),
-        (10, 15, Killed, false, 94),
-        (10, 5, Killed, false, 26),
-        (20, 10, Killed, false, 14),
-        (10, 10, Killed, true, 100),
-        (10, 30, NoDamage, true, 2),
+        (10, 10, Damaged, false, 20), // 20
+        (10, 15, Damaged, false, 26), // 24
+        (10, 10, Killed, false, 60),  // 60
+        (10, 11, Killed, false, 72),  // 66
+        (10, 15, Killed, false, 100), // 94
+        (8, 6, Killed, false, 38),    // 46
+        (8, 6, Damaged, false, 18),   // 18
+        (10, 7, Killed, false, 30),   // 40
+        (12, 7, Killed, false, 28),   // 26
+        (12, 7, Damaged, false, 14),  // 16
+        (20, 10, Killed, false, 20),  // 14
+        (20, 10, Damaged, false, 6),  // 14
+        (10, 10, Killed, true, 100),  // 100
+        (10, 30, NoDamage, true, 2),  // 2
     ];
     for (me, them, result, boss, exp) in rows {
         assert_eq!(
@@ -187,22 +194,35 @@ fn exp_matches_the_design_examples() {
 }
 
 #[test]
+fn rue_kills_a_guard_below_her() {
+    // Chapter 3: Rue Lv 8 against a Lv 6 guard; Chapter 4: Lv 12 against Lv 7.
+    assert_eq!(exp_for_combat(8, 6, Killed, false), 38);
+    assert_eq!(exp_for_combat(12, 7, Killed, false), 28);
+}
+
+#[test]
 fn exp_is_clamped_to_2_and_100() {
-    // Far below: 2 × ((31 − 40) / 3) = −6 → 2.
+    // Far below: hit = (31 − 80) / 3 = −16 → a hit gives 2; a kill keeps
+    // the floor, 2 × (0 + 7) = 14.
     assert_eq!(exp_for_combat(50, 10, Damaged, false), 2);
-    assert_eq!(exp_for_combat(50, 10, Killed, false), 2);
-    assert_eq!(exp_for_combat(10, 50, Damaged, false), 46);
+    assert_eq!(exp_for_combat(50, 10, Killed, false), 14);
+    assert_eq!(exp_for_combat(10, 50, Damaged, false), 74);
     assert_eq!(exp_for_combat(10, 50, Killed, false), 100);
     // Huge levels don't overflow.
-    assert_eq!(exp_for_combat(Level::MAX, 1, Killed, true), 2);
-    // A boss 10 levels below: 2 × (7 + 0) + 40 = 54.
-    assert_eq!(exp_for_combat(20, 10, Killed, true), 54);
+    assert_eq!(exp_for_combat(Level::MAX, 1, Killed, true), 54);
+    assert_eq!(exp_for_combat(Level::MAX, 1, Damaged, false), 2);
+    // A boss 10 levels below: 2 × (3 + 7) + 40 = 60.
+    assert_eq!(exp_for_combat(20, 10, Killed, true), 60);
     assert_eq!(exp_for_combat(1, Level::MAX, Killed, false), 100);
     assert_eq!(exp_for_combat(1, Level::MAX, NoDamage, false), 2);
-    // `/` rounds toward zero: d = −32 gives (−1) / 3 = 0, not −1.
-    assert_eq!(exp_for_combat(33, 1, Damaged, false), 2);
-    // d = −1: 30 / 3 = 10; kill 2 × (10 + 17) = 54.
-    assert_eq!(exp_for_combat(6, 5, Killed, false), 54);
+    // `/` rounds toward zero: d = −16 gives (−1) / 3 = 0, not −1.
+    assert_eq!(exp_for_combat(17, 1, Damaged, false), 2);
+    assert_eq!(exp_for_combat(17, 1, Killed, false), 14);
+    // d = −1: 29 / 3 = 9; kill 2 × (9 + 15) = 48.
+    assert_eq!(exp_for_combat(6, 5, Killed, false), 48);
+    // The floor starts at d = −3 (20 − 15 = 5 < 7).
+    assert_eq!(exp_for_combat(10, 8, Killed, false), 38);
+    assert_eq!(exp_for_combat(10, 6, Killed, false), 28);
 }
 
 #[test]
@@ -794,6 +814,42 @@ proptest! {
         for fixed in [exp_for_heal(), exp_for_tile_cast(), exp_for_active_skill()] {
             prop_assert!(paced_exp(&t, high, fixed) <= paced_exp(&t, low, fixed));
         }
+    }
+
+    /// The level-gap rule (0081, 0610): never 0 after the pace, never over
+    /// [`MAX_AWARD`], a kill never under 14 nor under a hit at the same
+    /// levels.
+    #[test]
+    fn a_combat_award_is_never_0_and_a_kill_never_under_14(
+        level in 1..=Level::MAX,
+        target in 1..=Level::MAX,
+        result in prop::sample::select(vec![NoDamage, Damaged, Killed]),
+        boss in any::<bool>(),
+    ) {
+        let t = paced_table();
+        let exp = exp_for_combat(level, target, result, boss);
+        prop_assert!(exp <= MAX_AWARD);
+        prop_assert!(paced_exp(&t, level, exp) >= 1);
+        let kill = exp_for_combat(level, target, Killed, boss);
+        prop_assert!(kill >= 14);
+        prop_assert!(kill >= exp_for_combat(level, target, Damaged, boss));
+        prop_assert!(exp_for_combat(level, target, Damaged, boss) >= MIN_COMBAT_EXP);
+    }
+
+    /// For a fixed target and result, the award before the pace never
+    /// rises as the unit's level rises (monotone in the gap).
+    #[test]
+    fn the_award_never_rises_with_the_units_level(
+        low in 1..=Level::MAX,
+        up in 0..=Level::MAX,
+        target in 1..=Level::MAX,
+        result in prop::sample::select(vec![NoDamage, Damaged, Killed]),
+        boss in any::<bool>(),
+    ) {
+        let high = low.saturating_add(up);
+        prop_assert!(
+            exp_for_combat(high, target, result, boss) <= exp_for_combat(low, target, result, boss)
+        );
     }
 
     #[test]

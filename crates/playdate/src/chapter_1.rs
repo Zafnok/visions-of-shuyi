@@ -119,6 +119,17 @@ fn play_chapter_1() -> Vec<String> {
         }
         send(&mut h, &command);
     }
+    // The others' phases after the last command, as the PC's test plays
+    // them: a win can come in the enemy's phase (0610's recording).
+    loop {
+        skip_scenes(&mut h);
+        let state = battle(&h);
+        if state.outcome().is_some() || state.phase() == Phase::Player {
+            break;
+        }
+        let theirs = next_command(&state, &ai).unwrap_or(Command::EndPhase);
+        send(&mut h, &theirs);
+    }
     assert_eq!(battle(&h).outcome(), Some(Outcome::Victory));
     // The boss's last words, the banner, the results, the victory scenes,
     // "Save your progress?".
