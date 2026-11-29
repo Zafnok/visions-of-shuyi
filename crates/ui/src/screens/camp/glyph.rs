@@ -8,9 +8,9 @@ use super::view::CampView;
 use crate::color::UiColor;
 use crate::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, PanelLook, Rect};
 use crate::screen::Ctx;
-use crate::screens::print_centred;
+use crate::screens::print_centered;
 use crate::widgets::menu::glyph as menu_glyph;
-use shuyi_ui::screens::print_centred_styled;
+use shuyi_ui::screens::print_centered_styled;
 
 /// Row of the heading.
 const HEADING_ROW: i32 = 2;
@@ -24,7 +24,7 @@ pub fn paint(ctx: &Ctx, view: &CampView, buf: &mut GlyphBuffer) {
     let c = |u| ctx.palette.get(u);
     let black = c(UiColor::Black);
     buf.fill_rect(buf.bounds(), Cell::new(' ', c(UiColor::Text), black));
-    print_centred(
+    print_centered(
         buf,
         HEADING_ROW,
         &view.heading,
@@ -50,7 +50,7 @@ pub fn paint(ctx: &Ctx, view: &CampView, buf: &mut GlyphBuffer) {
         }
     }
     let bottom = i32::from(buf.height()) - 1;
-    print_centred_styled(
+    print_centered_styled(
         buf,
         bottom,
         &view.help,

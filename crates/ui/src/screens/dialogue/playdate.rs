@@ -114,7 +114,7 @@ fn paint_caption(ctx: &Ctx, buf: &mut GlyphBuffer, caption: Option<&str>) {
             usize::from(buf.width()),
             buf.widths(),
         );
-        crate::screens::print_centred(buf, 0, &text, ink.text, ink.ground);
+        crate::screens::print_centered(buf, 0, &text, ink.text, ink.ground);
     }
 }
 

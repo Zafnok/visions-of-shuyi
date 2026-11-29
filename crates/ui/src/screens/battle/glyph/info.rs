@@ -115,7 +115,7 @@ pub fn paint(ctx: &Ctx, view: &InfoView, buf: &mut GlyphBuffer) {
     if !drawn {
         // The row through the box's middle, the label centred by cells.
         let row = Rect::new(PORTRAIT.x, PORTRAIT.y + PORTRAIT.h / 2, PORTRAIT.w, 1);
-        pen.buf.print_centred(row, &view.portrait, dim);
+        pen.buf.print_centered(row, &view.portrait, dim);
     }
     paint_left(&mut pen, view);
     paint_middle(&mut pen, view);

@@ -131,7 +131,7 @@ mod tests {
         assert!(scene.backdrop().is_none());
         // The path and the cursor are rectangles on it.
         assert_ne!(scene.overlays(), [] as [shuyi_ui::frame::Overlay; 0]);
-        assert!(near(screen.centre(), (112.0, 64.0)));
+        assert!(near(screen.center(), (112.0, 64.0)));
         assert_eq!(screen.zoom(), 1);
         // The test tileset's tiles are 24 px: 336 × 192, in whole cells.
         ctx.game.map_skin = skin_named(&ctx.game.content, "sprite").unwrap();
@@ -139,7 +139,7 @@ mod tests {
         let scene = screen.picture().unwrap();
         assert_eq!((scene.width(), scene.height()), (42, 12));
         assert_ne!(scene.sprites(), [] as [shuyi_ui::frame::Sprite; 0]);
-        assert!(near(screen.centre(), (168.0, 96.0)));
+        assert!(near(screen.center(), (168.0, 96.0)));
     }
 
     #[test]
@@ -241,7 +241,7 @@ mod tests {
             &frame(&[], 60.0, &[CursorRight, CursorDown]),
         );
         assert!(near(screen.origin_px(), (128.0, 72.0)));
-        assert!(near(screen.centre(), (176.0, 100.0)));
+        assert!(near(screen.center(), (176.0, 100.0)));
         update(
             &mut screen,
             &mut ctx,
@@ -254,7 +254,7 @@ mod tests {
             &frame(&[], 60.0, &[CursorLeft, CursorUp]),
         );
         assert!(near(screen.origin_px(), (0.0, 0.0)));
-        assert!(near(screen.centre(), (48.0, 28.0)));
+        assert!(near(screen.center(), (48.0, 28.0)));
         // A bad frame time moves nothing.
         for dt in [f32::NAN, f32::INFINITY, -1.0] {
             update(
@@ -275,29 +275,29 @@ mod tests {
         let mut screen = scene_camera(&ctx);
         zoom_to(&mut screen, &mut ctx, 4);
         pan(&mut screen, &mut ctx, -20.0, 10.0);
-        assert!(near(screen.centre(), (92.0, 74.0)));
+        assert!(near(screen.center(), (92.0, 74.0)));
         // 4× → 1×: the whole scene fits, so the centre is its middle.
         update(&mut screen, &mut ctx, &frame(&[Action::Confirm], 0.0, &[]));
         assert!(near(screen.origin_px(), (-80.0, -48.0)));
-        assert!(near(screen.centre(), (112.0, 64.0)));
+        assert!(near(screen.center(), (112.0, 64.0)));
         // → 2× → 3×: 128 × 74.67 shown, still from the middle.
         update(
             &mut screen,
             &mut ctx,
             &frame(&[Action::Confirm; 2], 0.0, &[]),
         );
-        assert!(near(screen.centre(), (112.0, 64.0)));
+        assert!(near(screen.center(), (112.0, 64.0)));
         // 3× → 4× near the top-left corner: the point is kept.
         pan(&mut screen, &mut ctx, -60.0, -20.0);
-        assert!(near(screen.centre(), (64.0, 44.0)));
+        assert!(near(screen.center(), (64.0, 44.0)));
         update(&mut screen, &mut ctx, &frame(&[Action::Confirm], 0.0, &[]));
-        assert!(near(screen.centre(), (64.0, 44.0)));
+        assert!(near(screen.center(), (64.0, 44.0)));
         assert!(near(screen.origin_px(), (16.0, 16.0)));
         // At 3× the window's middle can't be nearer the edge than half of
         // what it shows: 64 and 37.33.
         zoom_to(&mut screen, &mut ctx, 3);
         pan(&mut screen, &mut ctx, -500.0, -500.0);
-        assert!(near(screen.centre(), (64.0, 112.0 / 3.0)));
+        assert!(near(screen.center(), (64.0, 112.0 / 3.0)));
         assert!(near(screen.origin_px(), (0.0, 0.0)));
     }
 

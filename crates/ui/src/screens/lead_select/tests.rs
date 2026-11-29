@@ -503,11 +503,11 @@ fn the_view_with_the_typing_box_open() {
     assert_eq!(view.name_row.first, "Elly");
     assert_eq!(
         view.typing,
-        Some(TypingView {
-            title: "First name".to_owned(),
-            typed: "Elly".to_owned(),
-            hint: "Type a name on your keyboard.".to_owned(),
-        })
+        Some(TypingView::new(
+            "First name",
+            "Elly",
+            "Type a name on your keyboard."
+        ))
     );
     assert_eq!(view.grid, None);
     assert_eq!(

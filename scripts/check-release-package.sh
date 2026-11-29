@@ -23,6 +23,10 @@ out=$2
 art=${3:-}
 bin=visions-of-shuyi
 pack=trpg-app.pack
+# shuyi.ron's `app` part: the export names the `.app` after `name`, and the
+# Linux desktop entry and icons after `id` (engine#3049).
+app_folder="Visions of Shuyi.app"
+app_id=com.zafnok.visionsofshuyi
 report="$out/export-report.json"
 
 fail() { echo "check: $*"; exit 1; }
@@ -49,12 +53,23 @@ beside() {
 
 case "$target" in
   windows) expected=$({ beside ""; printf '%s\n' "$bin.exe" HOW-TO-OPEN.txt; } | sed "s|^|$folder/|") ;;
-  linux) expected=$({ beside ""; echo "$bin"; } | sed "s|^|$folder/|") ;;
+  linux)
+    expected=$({
+      beside ""
+      echo "$bin"
+      # The identity the export writes from the `app` part: the desktop entry,
+      # and the icon at each hicolor side up to its 512 px.
+      echo "share/applications/$app_id.desktop"
+      for side in 16 32 48 64 128 256 512; do
+        echo "share/icons/hicolor/${side}x$side/apps/$app_id.png"
+      done
+    } | sed "s|^|$folder/|")
+    ;;
   macos)
-    contents="$bin.app/Contents"
+    contents="$app_folder/Contents"
     expected=$({
       beside "$contents/Resources/"
-      printf '%s\n' HOW-TO-OPEN.txt "$contents/Info.plist" \
+      printf '%s\n' HOW-TO-OPEN.txt "$contents/Info.plist" "$contents/Resources/AppIcon.icns" \
         "$contents/_CodeSignature/CodeResources" "$contents/MacOS/$bin"
     } | sed "s|^|$folder/|")
     ;;
@@ -145,7 +160,7 @@ case "$target" in
       fail "GLIBC_$newest is above the floor"
     ;;
   macos)
-    app="$out/$folder/$bin.app"
+    app="$out/$folder/$app_folder"
     codesign --verify --strict --verbose=2 "$app"
     no_assets_text "$app/Contents/MacOS/$bin"
     codesign -dv "$app" 2>&1 | grep -q 'Signature=adhoc' || fail "not signed ad hoc"

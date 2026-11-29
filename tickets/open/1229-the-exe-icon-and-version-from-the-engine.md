@@ -5,8 +5,8 @@ type: infra
 milestone: "Engine: carve"
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: blocked
-blocked_by: ["engine#3049"]
+status: todo
+blocked_by: []
 nick_input: none
 completed:
 ---
@@ -47,20 +47,30 @@ release package check and the engine's resource test.
 ## Scope
 
 **In:**
-- Move the pin past engine#3049 (`engine-change` skill §7, the
-  `engine-pin` skill), unless an open `engine-pin` PR has done so.
+- ~~Move the pin past engine#3049 (`engine-change` skill §7, the
+  `engine-pin` skill), unless an open `engine-pin` PR has done so.~~
+  (done by the pin move of 2026-11-29, `230080db` → `4a7b556f`)
 - `crates/tools/src/icon.rs`: `fn ico`, `ICO_SIZES`, the `icon.ico`
   write in `build` and the `ico_header_points_at_the_pictures` test go;
   `every_option_draws_at_every_size` keeps the sizes the PNGs need.
 - `assets/icon/icon.ico` goes, with its lines in
   `crates/content/playdate-bundle.txt` and the bundle test that names it
   (`crates/content/src/bundle.rs`, around line 398).
-- `crates/app/build.rs`: `embed_windows_resources` (both `cfg`s) goes;
+- ~~`crates/app/build.rs`: `embed_windows_resources` (both `cfg`s) goes;
   its wasm `--allow-undefined` line stays. The `winresource` build
-  dependency goes from `crates/app/Cargo.toml` and `Cargo.lock`.
-- `crates/story-preview/build.rs` copies that function and embeds
+  dependency goes from `crates/app/Cargo.toml` and `Cargo.lock`.~~
+- ~~`crates/story-preview/build.rs` copies that function and embeds
   `icon.ico` too (ticket 1269): it goes, or moves to the engine's
-  export, in the same PR, with its `winresource` dependency.
+  export, in the same PR, with its `winresource` dependency.~~
+  Both done by the pin move of 2026-11-29, `230080db` → `4a7b556f`: the export links the engine's resource, so the
+  game's second one went with the pin. The `.app` folder renames 3049
+  asked of the pin move (`shuyi.ron`'s `disclosure` lists,
+  `scripts/check-release-package.sh`, `game_tools/tests.rs`) went too,
+  with the Linux package's desktop entry and icons and the `.app`'s
+  `AppIcon.icns` in the release check. What is left: the `.ico` writer,
+  `icon.ico` and its lists, and the docs.
+- `icon/icon.ico` is also listed in `shuyi.ron`'s pack entries (four
+  lists, by `grep -n "icon/icon.ico" shuyi.ron`): its lines go with it.
 - The module docs of `icon.rs` and `build.rs`, and any doc that says
   where the exe's icon comes from, name the engine's export.
 
@@ -77,7 +87,7 @@ moved; if not, change that row here, and 1233 leaves it.
 
 ## Implementation steps
 
-1. Move the pin (as above). Read 3049's completion notes: the `.ico`
+1. ~~Move the pin (as above).~~ (done by the pin move of 2026-11-29, `230080db` → `4a7b556f`) Read 3049's completion notes: the `.ico`
    sizes, whether its 16 and 32 px pictures come from `app.icon_sizes`,
    and the `windres` it needs (MSYS2's binutils, already in
    `release.yml`'s Windows setup).

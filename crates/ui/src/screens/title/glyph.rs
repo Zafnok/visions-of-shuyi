@@ -22,11 +22,11 @@ use crate::console::{ConsoleSizes, ConsoleSpec};
 use crate::glyph_buffer::{Cell, GlyphBuffer, Layer, PxRect, Rect, Sprite};
 use crate::prelude::*;
 use crate::screen::Ctx;
-use crate::screens::{centre_x, paint_debug_hint};
+use crate::screens::{center_x, paint_debug_hint};
 use crate::tips::glyph::{MARGIN, paint_frame_sized, paint_text};
 use crate::widgets::menu::glyph as menu_glyph;
 use crate::widgets::word_wrap;
-use shuyi_ui::screens::print_centred_styled;
+use shuyi_ui::screens::print_centered_styled;
 
 /// Console pixels per logo pixel: a cell's width, the size of the blocks
 /// the lettering is made of.
@@ -397,7 +397,7 @@ pub fn paint(ctx: &Ctx, view: &TitleView, buf: &mut GlyphBuffer) {
     let bottom = i32::from(buf.height()) - 1;
     if let Some(prompt) = &view.prompt {
         let len = buf.text_cells(prompt);
-        let left = centre_x(buf, text_width(prompt, buf.widths()));
+        let left = center_x(buf, text_width(prompt, buf.widths()));
         let right = left + len + PICTURE_GAP;
         let w = i32::try_from(KEYBOARD_PICTURE[0].chars().count()).unwrap_or(0);
         // A band behind the line and its pictures: readable on any backdrop.
@@ -413,7 +413,7 @@ pub fn paint(ctx: &Ctx, view: &TitleView, buf: &mut GlyphBuffer) {
     }
     if let Some(menu) = &view.menu {
         let (w, h) = menu_glyph::size(ctx, menu);
-        let x = centre_x(buf, usize::try_from(w).unwrap_or(0));
+        let x = center_x(buf, usize::try_from(w).unwrap_or(0));
         menu_glyph::paint(ctx, menu, buf, x, MENU_ROW);
         buf.dim(Rect::new(x, MENU_ROW, w, h), solid);
         if let Some(note) = &view.note {
@@ -423,7 +423,7 @@ pub fn paint(ctx: &Ctx, view: &TitleView, buf: &mut GlyphBuffer) {
         if let Some(notice) = &view.notice {
             // On a band of its own, a blank cell wider on each side.
             let len = text_width(notice, buf.widths());
-            let at = centre_x(buf, len + 2);
+            let at = center_x(buf, len + 2);
             let band = Rect::new(at, MENU_ROW + h + 1, i32::try_from(len).unwrap_or(0) + 2, 1);
             buf.fill_rect(band, Cell::new(' ', dim, panel));
             buf.print(at + 1, MENU_ROW + h + 1, notice, c(UiColor::HpLow), panel);
@@ -436,10 +436,10 @@ pub fn paint(ctx: &Ctx, view: &TitleView, buf: &mut GlyphBuffer) {
         if view.cinematic.is_some() {
             // Over the cinematic: its letters alone, no strip behind them.
             let colors = |role| fade(ctx.palette.text_colors(role, dim));
-            print_centred_styled(buf, bottom, help, colors);
+            print_centered_styled(buf, bottom, help, colors);
         } else {
             let on = ctx.palette.text_colors_on(dim, c(UiColor::Black));
-            print_centred_styled(buf, bottom, help, |role| fade(on(role)));
+            print_centered_styled(buf, bottom, help, |role| fade(on(role)));
         }
     }
     if let Some(hint) = &view.debug_hint {

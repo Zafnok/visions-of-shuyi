@@ -80,7 +80,7 @@ impl Place {
     /// cursor, ranges or path.
     pub fn scene(&self, centre: Pos, view: (i32, i32)) -> MapScene {
         let (w, h) = (self.tiles.width(), self.tiles.height());
-        let origin = Camera::centred_on(centre, w, h, view).origin;
+        let origin = Camera::centered_on(centre, w, h, view).origin;
         let mut scene = MapScene::new(origin, view);
         scene.set_terrain(|pos| self.tiles.get(pos).copied());
         scene.look.clone_from(&self.look);

@@ -142,7 +142,7 @@ impl Format for AsciiDlg {
     ) -> Result<Self::Asset, Vec<ContentError>> {
         let (scenes, errors) = dialogue::parse_dlg(file.shown(), text(file, bytes)?);
         if errors.is_empty() {
-            Ok(DialogueFile { scenes })
+            Ok(DialogueFile::new(scenes))
         } else {
             Err(errors)
         }

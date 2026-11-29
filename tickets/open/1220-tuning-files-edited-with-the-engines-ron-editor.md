@@ -5,8 +5,8 @@ type: infra
 milestone: "Engine: carve"
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: blocked
-blocked_by: ["engine#2244"]
+status: todo
+blocked_by: []
 nick_input: none
 completed:
 ---
@@ -43,8 +43,9 @@ skirmish generator's written files stay the same text.
 ## Scope
 
 **In:**
-- Move the pin past engine#2244's merge (`engine-change` skill §7, the
-  `engine-pin` skill), unless an open `engine-pin` PR already has.
+- ~~Move the pin past engine#2244's merge (`engine-change` skill §7, the
+  `engine-pin` skill), unless an open `engine-pin` PR already has.~~
+  (done by the pin move of 2026-11-29, `230080db` → `4a7b556f`)
 - `tune.rs`: `BattleText::parse` takes the enemy entries' spans from
   `ron_text::parse(source)?.at(&["enemies"])`'s items; `foe_text` uses
   `ron_text::set_field(&text, &[], key, value)`; `text` uses the engine's
@@ -77,7 +78,7 @@ columns; if not, write it as the rows are today, and 1174 backfills it.
 
 ## Implementation steps
 
-1. **Pin** (as above).
+1. ~~**Pin** (as above).~~ (done by the pin move of 2026-11-29, `230080db` → `4a7b556f`)
 2. Read engine#2244's `ron_text` docs, `tune.rs`, `tune/tests.rs`,
    `bots/src/skirmish.rs` (`add_place`, `add_to_pool`) and
    `bots/src/skirmish/tests.rs`.

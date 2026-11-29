@@ -16,9 +16,9 @@ use crate::prelude::*;
 use crate::screen::Ctx;
 use crate::screens::battle::glyph::shop as shop_glyph;
 use crate::screens::playdate::to_usize;
-use crate::screens::print_centred;
+use crate::screens::print_centered;
 use crate::widgets::ListCursor;
-use shuyi_ui::screens::print_centred_styled;
+use shuyi_ui::screens::print_centered_styled;
 use trpg_content::Portrait;
 
 /// Shown for an empty slot.
@@ -71,16 +71,16 @@ pub fn paint(ctx: &Ctx, view: &PreparationsView, buf: &mut GlyphBuffer) {
         PrepBody::Shop(shop) => shop_glyph::paint_box(ctx, shop, SHOP_BOX, buf),
         PrepBody::Options => {}
         PrepBody::Fight(ready) => {
-            print_centred(buf, READY_ROW, ready, c(UiColor::Text), black);
+            print_centered(buf, READY_ROW, ready, c(UiColor::Text), black);
         }
     }
     // The question takes the message's place.
     let question = view.leave_question.as_ref().map(|ask| &ask.text);
     if let Some(message) = question.or(view.message.as_ref()) {
-        print_centred(buf, MESSAGE_ROW, message, c(UiColor::TextHighlight), black);
+        print_centered(buf, MESSAGE_ROW, message, c(UiColor::TextHighlight), black);
     }
     let bottom = i32::from(buf.height()) - 1;
-    print_centred_styled(
+    print_centered_styled(
         buf,
         bottom,
         &view.help,

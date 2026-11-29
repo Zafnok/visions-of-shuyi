@@ -10,7 +10,7 @@ use crate::color::UiColor;
 use crate::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, PanelLook, Rect};
 use crate::prelude::*;
 use crate::screen::Ctx;
-use shuyi_ui::screens::print_centred_styled;
+use shuyi_ui::screens::print_centered_styled;
 
 /// The panel, in cells.
 const PANEL: Rect = Rect::new(2, 1, 96, 29);
@@ -72,7 +72,7 @@ pub fn paint(ctx: &Ctx, view: &CreditsView, buf: &mut GlyphBuffer) {
         buf.print(mark_x, last_y, &MORE_BELOW.to_string(), dim, bg);
     }
     let bottom = i32::from(buf.height()) - 1;
-    print_centred_styled(
+    print_centered_styled(
         buf,
         bottom,
         &view.help,

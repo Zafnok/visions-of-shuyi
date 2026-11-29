@@ -108,7 +108,7 @@ pub fn plate_behind(ctx: &Ctx, buf: &mut GlyphBuffer, text: Rect) {
 pub fn centred_title(ctx: &Ctx, buf: &mut GlyphBuffer, row: Rect, title: &str, fg: Rgb) {
     let shown = format!(" {title} ");
     let cells = buf.text_cells(&shown).min(row.w);
-    buf.print_centred(row, &shown, fg);
+    buf.print_centered(row, &shown, fg);
     let x = row.x + (row.w - cells) / 2;
     plate_behind(ctx, buf, Rect::new(x + 1, row.y, cells - 2, 1));
 }

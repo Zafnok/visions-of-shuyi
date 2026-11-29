@@ -806,7 +806,7 @@ fn the_disclosure_list_names_the_music_voices_and_licenses_a_package_ships() {
     }
     assert!(shipped.len() > 40, "the music wasn't found: {shipped:?}");
     for path in shipped {
-        let in_app = format!("visions-of-shuyi.app/Contents/Resources/{path}");
+        let in_app = format!("Visions of Shuyi.app/Contents/Resources/{path}");
         assert!(allowed.contains(&path), "{path}");
         assert!(allowed.contains(&in_app), "{in_app}");
     }
@@ -831,7 +831,7 @@ fn the_demo_edition_holds_the_full_games_files_and_its_canaries_only_the_later_c
     assert!(repo_root().join("crates/content/demo/bundle.txt").is_file());
     let part = demo.disclosure.clone().unwrap();
     let mut desktop_and_web = full.allowed_files.clone();
-    desktop_and_web.retain(|f| !f.starts_with("visions-of-shuyi.app/"));
+    desktop_and_web.retain(|f| !f.starts_with("Visions of Shuyi.app/"));
     assert_eq!(part.allowed_files, desktop_and_web);
     for path in &full.forbidden_paths {
         assert!(part.forbidden_paths.contains(path), "{path}");
@@ -1700,7 +1700,7 @@ fn the_disclosure_lists_name_every_file_of_the_pack() {
     }
     assert!(
         full.allowed_files
-            .contains(&"visions-of-shuyi.app/Contents/Resources/trpg-app.pack".to_owned())
+            .contains(&"Visions of Shuyi.app/Contents/Resources/trpg-app.pack".to_owned())
     );
     let full_pack = Bundle::new(bundle::pack_layers()).files_under("");
     let demo_bundle = Bundle::new(bundle::demo_layers());

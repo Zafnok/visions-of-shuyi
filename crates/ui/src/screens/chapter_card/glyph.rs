@@ -13,7 +13,7 @@ use super::ChapterCardView;
 use crate::color::{Rgb, UiColor};
 use crate::glyph_buffer::{Cell, GlyphBuffer, Layer, Paint, PxRect, Rect, Sprite};
 use crate::screen::Ctx;
-use crate::screens::print_centred;
+use crate::screens::print_centered;
 
 /// The rules' rows, from the console's middle row: above and below.
 pub const RULE_ROWS: (i32, i32) = (-5, 4);
@@ -42,7 +42,7 @@ pub fn paint(ctx: &Ctx, view: &ChapterCardView, buf: &mut GlyphBuffer) {
     let mid = i32::from(buf.height()) / 2;
     let rule = rule(RULE_HALF);
     for dy in [RULE_ROWS.0, RULE_ROWS.1] {
-        print_centred(buf, mid + dy, &rule, c(UiColor::PanelBorder), black);
+        print_centered(buf, mid + dy, &rule, c(UiColor::PanelBorder), black);
     }
     let cell_h = i32::from(buf.spec().cell_h);
     let lettering = ctx.game.content.title.lettering.as_ref();
@@ -56,7 +56,7 @@ pub fn paint(ctx: &Ctx, view: &ChapterCardView, buf: &mut GlyphBuffer) {
         let centre = (buf.pixel_bounds().w / 2, y * cell_h + drop);
         let drawn = sheet.is_some_and(|s| letter(buf, s, text, centre, c(color)));
         if !drawn {
-            print_centred(buf, y, text, c(color), black);
+            print_centered(buf, y, text, c(color), black);
         }
     }
 }

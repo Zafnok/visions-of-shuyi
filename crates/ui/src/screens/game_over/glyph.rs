@@ -16,12 +16,12 @@ use crate::console::{ConsoleSizes, ConsoleSpec};
 use crate::glyph_buffer::{Cell, GlyphBuffer, Layer, Paint, PxRect, Sprite};
 use crate::screen::Ctx;
 use crate::screens::title::glyph::{LOGO_SCALE, logo_sprite};
-use crate::screens::{centre_x, print_centred};
+use crate::screens::{center_x, print_centered};
 use crate::widgets::menu::glyph as menu_glyph;
 use shuyi_ui::GameData;
 #[cfg(not(feature = "std"))]
 use shuyi_ui::float::Float;
-use shuyi_ui::screens::print_centred_styled;
+use shuyi_ui::screens::print_centered_styled;
 use shuyi_ui::text::StyledText;
 
 /// Row of "To be continued"'s heading.
@@ -126,7 +126,7 @@ fn paint_help(ctx: &Ctx, help: &StyledText, buf: &mut GlyphBuffer) {
     let colors = ctx
         .palette
         .text_colors_on(c(UiColor::TextDim), c(UiColor::Black));
-    print_centred_styled(buf, bottom, help, colors);
+    print_centered_styled(buf, bottom, help, colors);
 }
 
 /// Paints Game Over over the whole of `buf`. While the lost battle still
@@ -158,12 +158,12 @@ pub fn paint(ctx: &Ctx, view: &GameOverView, buf: &mut GlyphBuffer) {
         } else {
             // No picture of the words: the heading as text.
             let fg = c(UiColor::TextHighlight).scale(words);
-            print_centred(buf, WORDS_ROW + 1, &view.heading, fg, black);
+            print_centered(buf, WORDS_ROW + 1, &view.heading, fg, black);
         }
     }
     if let Some(menu) = &view.menu {
         let (w, _) = menu_glyph::size(ctx, menu);
-        let x = centre_x(buf, usize::try_from(w).unwrap_or(0));
+        let x = center_x(buf, usize::try_from(w).unwrap_or(0));
         menu_glyph::paint(ctx, menu, buf, x, MENU_ROW);
     }
     if let Some(help) = &view.help {
@@ -176,7 +176,7 @@ pub fn paint_to_be_continued(ctx: &Ctx, view: &ToBeContinuedView, buf: &mut Glyp
     let c = |u| ctx.palette.get(u);
     clear(ctx, buf);
     let fg = c(UiColor::TextHighlight);
-    print_centred(buf, HEADING_ROW, &view.heading, fg, c(UiColor::Black));
+    print_centered(buf, HEADING_ROW, &view.heading, fg, c(UiColor::Black));
     paint_help(ctx, &view.help, buf);
 }
 
