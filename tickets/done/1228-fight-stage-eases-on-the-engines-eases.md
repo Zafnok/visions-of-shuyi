@@ -5,10 +5,10 @@ type: infra
 milestone: "Engine: carve"
 model: sonnet-5 / gpt-6.1-terra
 effort: low
-status: todo
+status: done
 blocked_by: ["engine#2109"]
 nick_input: none
-completed:
+completed: 2026-11-28
 ---
 
 # 1228 — The fight stage's eases on the engine's eases
@@ -75,20 +75,20 @@ do (1217 leaves `camera` to this ticket).
 
 ## Acceptance criteria
 
-- [ ] `cargo xtask ticket-lint --check-engine` passes with the pin past
+- [x] `cargo xtask ticket-lint --check-engine` passes with the pin past
       engine 2109.
-- [ ] `motion.rs` has no `fn ease_in` or `fn ease_out`, and
+- [x] `motion.rs` has no `fn ease_in` or `fn ease_out`, and
       `AiAction::camera` no hand lerp (`grep`).
-- [ ] `motion.rs`'s tests pass unchanged (their tolerance, `1e-4`, is
+- [x] `motion.rs`'s tests pass unchanged (their tolerance, `1e-4`, is
       above `ease_f32`'s 2/65536), NaN cases included.
-- [ ] `ai_phase.rs`'s pan tests (`pans_then_highlights_then_walks` and
+- [x] `ai_phase.rs`'s pan tests (`pans_then_highlights_then_walks` and
       the others reading `camera()`) pass with their expected tiles; a
       changed one is only an exact half on an up or left pan, named in
       the completion notes.
-- [ ] Every fight-stage snapshot passes, or the completion notes list
+- [x] Every fight-stage snapshot passes, or the completion notes list
       each one moved (at most a pixel) with the before and after
       pictures.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -97,5 +97,34 @@ do (1217 leaves `camera` to this ticket).
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+- `motion.rs`: the private `ease_out` and `ease_in` are gone; `run_up`
+  and `go_back` call `ease_f32(&Ease::Out(Family::Quad), …)` and
+  `ease_f32(&Ease::In(Family::Quad), …)`.
+- `AiAction::camera` turns its part into 1/65536 and mixes the origin
+  with `Lerp::mix` over `(i32, i32)`; the closure, its `f32` arithmetic
+  and its `allow` are gone. One `expect` stays, for turning the part
+  (0 to 65 536) into an `i32`.
+- The three `engine-friction: engine#2109` markers went with the code.
+- Tests: every `motion.rs` and `ai_phase.rs` test passes unchanged, NaN
+  cases included; no pan test changed its tiles.
+- Pictures: `cargo shuyi frame-png` sheets, before and after, of Chapter
+  1's first player fight (40 frames, 34 ms apart: the run-up, the hit
+  and the return) and of the enemy phase after it (40 frames, 0.1 s
+  apart: the pans). Both are identical pixel for pixel. The fight drawn
+  was not a critical, so the wind-up was checked only by the unit tests
+  (`run_up(_, true)`), which pass unchanged.
+- One difference in behavior, not reachable from a frame's time: an
+  infinite part now counts as the end (`ease_f32` clamps it) where the
+  old guard counted it as 0. NaN still counts as 0.
+- Engine friction: estimate 6 added production lines, measured 14 added
+  and 27 removed (`cargo xtask code-lines`), 2.3×, accepted: the extra
+  lines are the two `use` lines, the `expect` and `rustfmt` splitting the
+  dash's call over four lines.
+- `pr-size` named the `engine#3256` marker on `impl AiAction`: engine 3256
+  already ports the camera on `Lerp`; a dated line went into 1417's
+  Context.
+
+### For the Act 1 playtest (1064)
+
+Nothing for the playtest: the curves are the same; the pictures match
+pixel for pixel.
