@@ -147,7 +147,7 @@ jobs:
       # many fail (`.config/nextest.toml`'s `ci` profile, ticket 0174), and
       # the Ubuntu leg collects the coverage SonarCloud reads, so the suite
       # runs once instead of again under llvm-cov.
-      - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+      - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
           tool: ${{ matrix.os == 'ubuntu-latest' && 'cargo-nextest,cargo-llvm-cov' || 'cargo-nextest' }}
       - name: Name the proptest seed
@@ -211,7 +211,7 @@ jobs:
       - name: Install macroquad system libraries
         if: steps.cache.outputs.cache-hit != 'true' && matrix.os == 'ubuntu-latest'
         run: sudo apt-get update && sudo apt-get install -y libasound2-dev libx11-dev libxi-dev libgl1-mesa-dev libudev-dev
-      - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+      - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         if: steps.cache.outputs.cache-hit != 'true' && matrix.deps == 'test'
         with:
           tool: ${{ matrix.os == 'ubuntu-latest' && 'cargo-nextest,cargo-llvm-cov' || 'cargo-nextest' }}
@@ -688,7 +688,7 @@ jobs:
           # main's, past the 10 GB cap (ticket 0174).
           save-if: ${{ github.ref == 'refs/heads/main' }}
           key: export
-      - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+      - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
           tool: cargo-about
       - run: |
