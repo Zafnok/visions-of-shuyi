@@ -11,8 +11,8 @@
 use shuyi_core::prelude::{Grid, flow_field};
 use trpg_content::Content;
 use trpg_core::{
-    BattleState, Command, Faction, Objective, Outcome, Phase, Pos, SimRng, UnitAction,
-    legal_commands, next_command,
+    BattleState, Command, Faction, Objective, Outcome, Phase, Pos, RandomSource, SimRng,
+    UnitAction, legal_commands, next_command,
 };
 
 /// A win that counts for [`record`]'s search.
@@ -282,17 +282,11 @@ fn useful(state: &BattleState) -> Vec<Command> {
 fn choose(roll: u32, ai: Option<Command>, legal: &[Command], rng: &mut SimRng) -> Command {
     let acts =
         |c: &&Command| matches!(c, Command::Act { action, .. } if *action != UnitAction::Wait);
-    let pick = |from: Vec<&Command>, rng: &mut SimRng| {
-        let n = u32::try_from(from.len()).unwrap_or(0);
-        (n > 0).then(|| from[rng.roll_below(n) as usize].clone())
-    };
+    let mut pick = |from: Vec<&Command>| rng.pick(&from).map(|&c| c.clone());
     let command = match roll {
         0..=4 => ai,
-        5..=7 => pick(legal.iter().filter(acts).collect(), rng).or(ai),
-        8 => pick(
-            legal.iter().filter(|c| **c != Command::EndPhase).collect(),
-            rng,
-        ),
+        5..=7 => pick(legal.iter().filter(acts).collect()).or(ai),
+        8 => pick(legal.iter().filter(|c| **c != Command::EndPhase).collect()),
         _ => Some(Command::EndPhase),
     };
     command.unwrap_or(Command::EndPhase)

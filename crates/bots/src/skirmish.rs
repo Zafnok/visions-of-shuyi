@@ -12,7 +12,7 @@ use std::fmt::Write as _;
 use trpg_content::Content;
 use trpg_content::battle::tune::add_to_list;
 use trpg_content::worldmap::WorldMapDef;
-use trpg_core::{BotsArmy, ClassDef, Level, NodeCondition, Pos, SimRng};
+use trpg_core::{BotsArmy, ClassDef, Level, NodeCondition, Pos, RandomSource, SimRng};
 
 use crate::army::{roster_by, story_chapters, tier_at};
 
@@ -130,7 +130,8 @@ pub fn generate(
     let enemies: Vec<String> = enemy_tiles()
         .take(ENEMIES as usize)
         .map(|(x, y)| {
-            let template = &templates[rng.roll_below(len(&templates)) as usize];
+            // Never empty: `templates` refuses a request with none.
+            let template = rng.pick(&templates).map_or("", String::as_str);
             let level = around(request.level, cap, &mut rng);
             format!("(template: \"{template}\", level: Some({level}), pos: ({x}, {y}))")
         })
@@ -251,7 +252,7 @@ fn map_text(ground: &[&str], world: &str, x: i32, y: i32, rng: &mut SimRng) -> S
             let tile = if clear {
                 '.'
             } else {
-                tile_of(ground[rng.roll_below(len(ground)) as usize])
+                rng.pick(ground).map_or('.', |g| tile_of(g))
             };
             out.push(tile);
         }
@@ -285,10 +286,6 @@ fn enemy_tiles() -> impl Iterator<Item = (i32, i32)> {
 /// A level 1 off `level` at most, within the cap: "around lv 35".
 fn around(level: Level, cap: Level, rng: &mut SimRng) -> Level {
     (level + rng.roll_below(3)).saturating_sub(1).clamp(1, cap)
-}
-
-fn len<T>(list: &[T]) -> u32 {
-    u32::try_from(list.len()).unwrap_or(u32::MAX)
 }
 
 /// The earliest of `chapters` in the story, or the story's last chapter.
