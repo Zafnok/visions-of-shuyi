@@ -454,6 +454,8 @@ mod tests {
             rhythm("wren", 4.5, 0.58),
             rhythm("maud", 9.0, 0.20),
             rhythm("ash", 4.0, 0.70),
+            // Short share close, median two words apart.
+            rhythm("tam", 6.0, 0.56),
             small,
         ];
         assert_eq!(
