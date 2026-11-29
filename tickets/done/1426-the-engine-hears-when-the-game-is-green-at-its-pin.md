@@ -141,4 +141,21 @@ engine's `notify-dependents.yml` does without its token.
 - Deviation: none. The setup and the read-only checks after it are in
   the PR body; the environment check and the first status on the pin go
   in the PR's comments once Nick has done the setup and the PR merged.
+- **Setup, done by Nick on 2026-11-28.** The token never expires (Nick's
+  choice), so the setup's step 3, the renewal, doesn't apply. If it is
+  ever revoked, the job warns and `main` stays green. Checked read-only:
+
+  ```text
+  $ gh api repos/Zafnok/visions-of-shuyi/environments/engine-status
+  {"deployment_branch_policy":{"custom_branch_policies":true,"protected_branches":false},
+   "name":"engine-status","protection_rules":[{"type":"branch_policy", ...}]}
+  $ gh api .../environments/engine-status/deployment-branch-policies
+  {"name":"main","type":"branch"}
+  $ gh api .../environments/engine-status/secrets
+  {"created_at":"2026-11-29T01:07:43Z","name":"ENGINE_STATUS_TOKEN"}
+  ```
+
+  The status on the pin can only be read after the merge: the first push
+  to `main` is the test (`gh api
+  repos/Zafnok/shuyi-engine/commits/<pin>/statuses`).
 - Nothing for the playtest: CI only.
