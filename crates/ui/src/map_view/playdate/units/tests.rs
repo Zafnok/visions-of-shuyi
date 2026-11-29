@@ -311,7 +311,7 @@ fn a_unit_on_the_seize_point_keeps_a_ring_of_its_mark() {
         assert!(buf.overlays().contains(&inner), "{faction:?}");
         let frame = shown(&buf);
         for ((x, y), ink, near) in tile_pixels(['B', 'r'], CELL) {
-            let ring = x < 26 || x >= 38 || y < 18 || y >= 30;
+            let ring = !(26..38).contains(&x) || !(18..30).contains(&y);
             let hp = y >= 30 && (25..39).contains(&x);
             if ring && !ink && !near && !hp {
                 let want = white_at("seize_point", x, y);

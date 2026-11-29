@@ -147,7 +147,7 @@ fn seize() -> BattleState {
 
 /// The tiles the battle map tints with `kind`.
 fn tinted(h: &Harness, kind: RangeName) -> Vec<Pos> {
-    h.map_scene().map(|s| s.tinted(kind)).unwrap_or_default()
+    h.map_scene().map_or_default(|s| s.tinted(kind))
 }
 
 /// Chapter 3's throne is marked on the map while the prior sits on it
