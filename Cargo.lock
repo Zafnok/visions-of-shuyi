@@ -1436,6 +1436,7 @@ dependencies = [
  "libm",
  "once_cell",
  "proptest",
+ "ron",
  "serde",
  "shuyi-assets",
  "shuyi-core",

@@ -16,6 +16,11 @@
 //! `playdate-bundle.txt` leaves out (ticket 1036), and
 //! `playdate_left_out.rs`, the paths of those, in `assets/` or the content.
 //!
+//! Every list here is read by one parser, `src/demo_bundle.rs`'s `Plan`
+//! (ticket 1288). The Playdate's, the writer's preview's and the trial's
+//! only leave files out, so a `keep` or `swap` line in them stops the
+//! build (`Plan::only_leaves_out`).
+//!
 //! The Playdate's table holds a one-bit picture in place of each PNG it
 //! draws one-bit (ticket 1040, ADR-0085): `src/playdate_images.rs` says
 //! which and how, and this converts them into `OUT_DIR/onebit/`.
@@ -48,12 +53,18 @@
 //! its export names `story-trial/`, the build gets the `demo_edition` cfg
 //! as the demo's does, and every table leaves out that list's paths, so
 //! it holds only Chapter 1's names and characters and no script.
+//!
+//! The three editions are the table `EDITIONS`: each one's content root,
+//! whether it gets the `demo_edition` cfg, and its list of what every
+//! table leaves out, handed down to each table.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use shuyi_assets::bitmap::EXTENSION;
 use shuyi_assets::bitmap::convert::png_pixels;
+
+use demo_bundle::Plan;
 
 /// The Playdate's one-bit pictures: which and how (the game's table, also
 /// `trpg_content::playdate_images`).
@@ -95,9 +106,19 @@ const TRIAL: &str = "story-trial";
 /// Its list of what it leaves out.
 const TRIAL_LIST: &str = "story-trial/bundle.txt";
 
-/// What every table leaves out: the list of the preview's edition or the
-/// trial's, in its build.
-static LEFT_OUT: std::sync::OnceLock<demo_bundle::Plan> = std::sync::OnceLock::new();
+/// An edition this game's content build cuts (`shuyi.ron`'s `editions`),
+/// picked by its content root, which its export names as `SHUYI_CONTENT`:
+/// that root (relative to this crate), whether its build is the demo's
+/// tables (the `demo_edition` cfg), and its list of what every table
+/// leaves out, if any.
+struct Edition(&'static str, bool, Option<&'static str>);
+
+/// The editions (tickets 0914, 0764, 0771).
+const EDITIONS: &[Edition] = &[
+    Edition(DEMO, true, None),
+    Edition(PREVIEW, false, Some(PREVIEW_LIST)),
+    Edition(TRIAL, true, Some(TRIAL_LIST)),
+];
 
 /// The bought art, relative to this crate (ADR-0040).
 const PRIVATE: &str = "../../assets-private/game";
@@ -134,29 +155,12 @@ fn main() {
     println!("cargo:rerun-if-changed={TRIAL}");
     println!("cargo:rerun-if-env-changed=SHUYI_CONTENT");
     println!("cargo::rustc-check-cfg=cfg(demo_edition)");
-    let mut demo = false;
-    if let Some(root) = std::env::var_os("SHUYI_CONTENT") {
-        let named = Path::new(&root).canonicalize().ok();
-        let is = |dir: &str| named.is_some() && named == Path::new(dir).canonicalize().ok();
-        if is(DEMO) {
-            println!("cargo:rustc-cfg=demo_edition");
-            demo = true;
-        } else if is(PREVIEW) {
-            leave_out(PREVIEW_LIST);
-        } else if is(TRIAL) {
-            println!("cargo:rustc-cfg=demo_edition");
-            demo = true;
-            leave_out(TRIAL_LIST);
-        } else {
-            panic!(
-                "SHUYI_CONTENT is {}, which is no edition's content root this game has: \
-                 crates/content/demo is the demo's, crates/content/story-preview the \
-                 writer's preview's, crates/content/story-trial the trial's web \
-                 preview's (shuyi.ron's `editions`)",
-                root.display()
-            );
-        }
+    let edition = std::env::var_os("SHUYI_CONTENT").map(|root| edition_of(&root));
+    let demo = edition.is_some_and(|e| e.1);
+    if demo {
+        println!("cargo:rustc-cfg=demo_edition");
     }
+    let left_out = edition.and_then(|e| e.2).map(read_leave_out);
     let private = std::env::var_os("CARGO_FEATURE_PRIVATE_ASSETS").is_some();
     if private {
         assert!(
@@ -171,14 +175,38 @@ fn main() {
     }
     let content = Path::new(CONTENT).is_dir();
     watch_content(content);
-    write_file_tables(private, content, demo);
+    write_file_tables(private, content, demo, left_out.as_ref());
 }
 
-/// Leaves what the list at `path` names out of every table ([`LEFT_OUT`]).
-fn leave_out(path: &str) {
+/// The edition whose content root is `root`, of [`EDITIONS`].
+fn edition_of(root: &std::ffi::OsStr) -> &'static Edition {
+    let named = Path::new(root).canonicalize().ok();
+    let is = |dir: &str| named.is_some() && named == Path::new(dir).canonicalize().ok();
+    EDITIONS.iter().find(|e| is(e.0)).unwrap_or_else(|| {
+        panic!(
+            "SHUYI_CONTENT is {}, which is no edition's content root this game has: \
+             crates/content/demo is the demo's, crates/content/story-preview the \
+             writer's preview's, crates/content/story-trial the trial's web \
+             preview's (shuyi.ron's `editions`)",
+            Path::new(root).display()
+        )
+    })
+}
+
+/// The list at `path` (`demo_bundle::Plan::parse`).
+fn read_plan(path: &str) -> Plan {
     let list = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("reading {path}: {e}"));
-    let plan = demo_bundle::Plan::parse(&list).unwrap_or_else(|e| panic!("{path}: {e}"));
-    let _ = LEFT_OUT.set(plan);
+    Plan::parse(&list).unwrap_or_else(|e| panic!("{path}: {e}"))
+}
+
+/// The list at `path`, one that only leaves files out (the Playdate's, the
+/// writer's preview's, the trial's): a `keep` or `swap` line in it stops
+/// the build.
+fn read_leave_out(path: &str) -> Plan {
+    let plan = read_plan(path);
+    plan.only_leaves_out()
+        .unwrap_or_else(|e| panic!("{path}: {e}"));
+    plan
 }
 
 /// Tells cargo when the content layer changes (ADR-0117): the content when
@@ -212,8 +240,9 @@ fn watch_content(content: bool) {
 /// sorted by path (`/`-separated, relative to its folder), so the bundle can
 /// binary-search it (`shuyi_embed::table_source`). With `private`, the private layers too
 /// ([`playdate_table`], [`whole_table`]); with `content`, the content's;
-/// without, they are empty.
-fn write_file_tables(private: bool, content: bool, demo: bool) {
+/// without, they are empty. Every table leaves out what `out`, the list of
+/// the writer's preview or the trial's, leaves out.
+fn write_file_tables(private: bool, content: bool, demo: bool, out: Option<&Plan>) {
     let files = files_of(ASSETS);
     let content_files = if content {
         files_of(CONTENT)
@@ -223,13 +252,14 @@ fn write_file_tables(private: bool, content: bool, demo: bool) {
     let mut both: Vec<String> = files.iter().chain(&content_files).cloned().collect();
     both.sort_unstable();
     both.dedup();
-    if let (Some(plan), true) = (LEFT_OUT.get(), content) {
+    if let (Some(plan), true) = (out, content) {
         plan.left_out(&both, None)
             .unwrap_or_else(|e| panic!("the edition's list of what it leaves out: {e}"));
     }
-    let list = std::fs::read_to_string(PLAYDATE_LIST)
-        .unwrap_or_else(|e| panic!("reading {PLAYDATE_LIST}: {e}"));
-    let left_out = left_out(&list, &both).unwrap_or_else(|e| panic!("{PLAYDATE_LIST}: {e}"));
+    let list = read_leave_out(PLAYDATE_LIST);
+    let left_out = list
+        .left_out(&both, None)
+        .unwrap_or_else(|e| panic!("{PLAYDATE_LIST}: {e}"));
     let kept: Vec<String> = files
         .iter()
         .filter(|f| !left_out.contains(f))
@@ -245,9 +275,9 @@ fn write_file_tables(private: bool, content: bool, demo: bool) {
             as_is(path)
         }
     };
-    write_out("bundle_files.rs", &table(files.iter(), as_is));
-    write_out("playdate_files.rs", &table(kept.iter(), playdate));
-    write_out("test_files.rs", &whole_table(TEST));
+    write_out("bundle_files.rs", &table(files.iter(), as_is, out));
+    write_out("playdate_files.rs", &table(kept.iter(), playdate, out));
+    write_out("test_files.rs", &whole_table(TEST, out));
     let empty = || String::from("&[]\n");
     let (playdate_content, own) = if content {
         let below = Below {
@@ -255,8 +285,8 @@ fn write_file_tables(private: bool, content: bool, demo: bool) {
             files: &files,
         };
         (
-            playdate_table(CONTENT, "onebit-content", &list, &below),
-            whole_table(CONTENT),
+            playdate_table(CONTENT, "onebit-content", &list, &below, out),
+            whole_table(CONTENT, out),
         )
     } else {
         (empty(), empty())
@@ -269,9 +299,9 @@ fn write_file_tables(private: bool, content: bool, demo: bool) {
             files: &both,
         };
         (
-            playdate_table(PRIVATE, "onebit-private", &list, &below),
-            whole_table(PRIVATE),
-            whole_table(PRIVATE_TEST),
+            playdate_table(PRIVATE, "onebit-private", &list, &below, out),
+            whole_table(PRIVATE, out),
+            whole_table(PRIVATE_TEST, out),
         )
     } else {
         (empty(), empty(), empty())
@@ -284,7 +314,7 @@ fn write_file_tables(private: bool, content: bool, demo: bool) {
         &shuyi_embed::paths_source(&left_out),
     );
     if content {
-        write_demo(&both, &content_files, private);
+        write_demo(&both, &content_files, private, out);
     } else {
         write_no_demo(demo);
     }
@@ -315,11 +345,10 @@ fn write_no_demo(demo: bool) {
 /// content has, sorted, each read from there) and the edition's file,
 /// `demo_private_files.rs` of `assets-private/game/` with `private` (empty
 /// without), each without what `demo/bundle.txt` leaves out, the files it
-/// cuts written cut into `OUT_DIR/demo/` and `OUT_DIR/demo-private/`.
-fn write_demo(files: &[String], content: &[String], private: bool) {
-    let list =
-        std::fs::read_to_string(DEMO_LIST).unwrap_or_else(|e| panic!("reading {DEMO_LIST}: {e}"));
-    let mut plan = demo_bundle::Plan::parse(&list).unwrap_or_else(|e| panic!("{DEMO_LIST}: {e}"));
+/// cuts written cut into `OUT_DIR/demo/` and `OUT_DIR/demo-private/`, and
+/// without what `out` (the trial's list) leaves out.
+fn write_demo(files: &[String], content: &[String], private: bool, out: Option<&Plan>) {
+    let mut plan = read_plan(DEMO_LIST);
     let mut art = if private {
         files_of(PRIVATE)
     } else {
@@ -353,16 +382,16 @@ fn write_demo(files: &[String], content: &[String], private: bool) {
             demo_copy(&plan, folder(path), "demo", path)
         }
     };
-    write_out("demo_files.rs", &table(kept.iter(), source));
+    write_out("demo_files.rs", &table(kept.iter(), source, out));
     art.retain(|f| !plan.leaves_out(f));
     let source = |path: &String| demo_copy(&plan, PRIVATE, "demo-private", path);
-    write_out("demo_private_files.rs", &table(art.iter(), source));
+    write_out("demo_private_files.rs", &table(art.iter(), source, out));
 }
 
 /// Where the demo's table reads the file at `path` in `folder`: the file,
-/// or its cut copy (`demo_bundle::Plan::rewrite`), written into `OUT_DIR`'s
+/// or its cut copy (`Plan::rewrite`), written into `OUT_DIR`'s
 /// folder `dir`.
-fn demo_copy(plan: &demo_bundle::Plan, folder: &str, dir: &str, path: &String) -> PathBuf {
+fn demo_copy(plan: &Plan, folder: &str, dir: &str, path: &String) -> PathBuf {
     let Ok(text) = std::fs::read_to_string(Path::new(folder).join(path)) else {
         return as_is(folder, path);
     };
@@ -383,14 +412,14 @@ fn as_is(folder: &str, path: &String) -> PathBuf {
 }
 
 /// The table of every file in `folder`; empty if it isn't there, as
-/// `assets-private/test/` may not be.
-fn whole_table(folder: &str) -> String {
+/// `assets-private/test/` may not be, without what `out` leaves out.
+fn whole_table(folder: &str, out: Option<&Plan>) -> String {
     let files = if Path::new(folder).is_dir() {
         files_of(folder)
     } else {
         Vec::new()
     };
-    table(files.iter(), |path| as_is(folder, path))
+    table(files.iter(), |path| as_is(folder, path), out)
 }
 
 /// The layers a Playdate layer lies over, for the battler sidecars it
@@ -403,15 +432,20 @@ struct Below<'a> {
 
 /// The Playdate's table of a layer over `assets/`, the folder `layer`: the
 /// bought art in `assets-private/game/` (ticket 1061) or the content in
-/// `assets-private/content/` (ADR-0117). Every file but those `list` leaves
-/// out, each picture the Playdate draws one-bit converted into `OUT_DIR`'s
+/// `assets-private/content/` (ADR-0117). Every file but those `list` (the
+/// Playdate's) and `out` leave out, each picture the Playdate draws one-bit converted into `OUT_DIR`'s
 /// folder `dir`, or, when a touched-up `<stem>.1bit` lies beside the PNG
 /// (ticket 1042), that file as it is. A fighter's scale is its sidecar's
 /// here, else the one in the layers `below`, as the layered bundle reads it.
-fn playdate_table(layer: &'static str, dir: &str, list: &str, below: &Below<'_>) -> String {
+fn playdate_table(
+    layer: &'static str,
+    dir: &str,
+    list: &Plan,
+    below: &Below<'_>,
+    out: Option<&Plan>,
+) -> String {
     let mut files = files_of(layer);
-    let rules = rules(list);
-    files.retain(|path| !rules.iter().any(|rule| matches(rule, path)));
+    files.retain(|path| !list.leaves_out(path));
     let touched = playdate_images::touch_ups(&files);
     files.retain(|path| !touched.values().any(|file| file == path));
     let mut to_convert: Vec<String> = files
@@ -441,7 +475,7 @@ fn playdate_table(layer: &'static str, dir: &str, list: &str, below: &Below<'_>)
             as_is(layer, path)
         }
     };
-    table(files.iter(), source)
+    table(files.iter(), source, out)
 }
 
 /// Whether `path` is a battler sidecar (`battlers/<name>.ron`), which sets
@@ -453,15 +487,15 @@ fn is_sidecar(path: &str) -> bool {
 }
 
 /// The table expression of `files`, each read from its `source`, but those
-/// the writer's preview or the trial's leaves out in its build
-/// ([`LEFT_OUT`]).
+/// `out` (the writer's preview's list or the trial's, in its build) leaves
+/// out.
 fn table<'a>(
     files: impl Iterator<Item = &'a String>,
     source: impl Fn(&String) -> PathBuf,
+    out: Option<&Plan>,
 ) -> String {
-    let left_out = |path: &str| LEFT_OUT.get().is_some_and(|plan| plan.leaves_out(path));
     let entries: Vec<shuyi_embed::Entry> = files
-        .filter(|path| !left_out(path))
+        .filter(|path| !out.is_some_and(|plan| plan.leaves_out(path)))
         .map(|path| shuyi_embed::Entry {
             path: path.clone(),
             file: source(path),
@@ -525,47 +559,6 @@ fn write_out(name: &str, contents: &str) {
             .unwrap_or_else(|e| panic!("making {}: {e}", folder.display()));
     }
     std::fs::write(&out, contents).unwrap_or_else(|e| panic!("writing {}: {e}", out.display()));
-}
-
-/// The rules of `list` with their line numbers: each line but blank ones
-/// and `#` comments.
-fn rules(list: &str) -> Vec<(usize, &str)> {
-    list.lines()
-        .enumerate()
-        .map(|(n, line)| (n + 1, line.trim()))
-        .filter(|(_, line)| !line.is_empty() && !line.starts_with('#'))
-        .collect()
-}
-
-/// Whether a rule of `playdate-bundle.txt` leaves out the file at `path`:
-/// the rule is a file's path or a folder's (`audio/sfx/`, everything below
-/// it).
-fn matches(&(_, rule): &(usize, &str), path: &str) -> bool {
-    if rule.ends_with('/') {
-        path.starts_with(rule)
-    } else {
-        path == rule
-    }
-}
-
-/// The paths of `files` (sorted: `assets/`'s and the content's) that
-/// `list` leaves out ([`matches`]). A rule that matches none of them is an
-/// error.
-fn left_out(list: &str, files: &[String]) -> Result<Vec<String>, String> {
-    let mut out = Vec::new();
-    for rule in rules(list) {
-        let before = out.len();
-        out.extend(files.iter().filter(|path| matches(&rule, path)).cloned());
-        if out.len() == before {
-            return Err(format!(
-                "line {}: `{}` is no file under assets/ or assets-private/content/",
-                rule.0, rule.1
-            ));
-        }
-    }
-    out.sort_unstable();
-    out.dedup();
-    Ok(out)
 }
 
 /// The paths of the files of the layer `folder`, sorted, but the

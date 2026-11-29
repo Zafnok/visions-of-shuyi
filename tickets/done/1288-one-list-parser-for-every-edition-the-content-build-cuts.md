@@ -5,10 +5,10 @@ type: infra
 milestone: Later
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-11-28
 ---
 
 # 1288 — One list parser for every edition the content build cuts
@@ -108,23 +108,23 @@ Expected size: about 60 lines written, about 200 removed (net −140), without t
 
 ## Acceptance criteria
 
-- [ ] `crates/content/build.rs` has no `fn rules`, `fn matches`,
+- [x] `crates/content/build.rs` has no `fn rules`, `fn matches`,
       `fn left_out`, `fn leave_out` or `static LEFT_OUT`.
-- [ ] A `keep` line added to `story-trial/bundle.txt` or
+- [x] A `keep` line added to `story-trial/bundle.txt` or
       `playdate-bundle.txt` stops the build with an error that names the
       file (tried locally, then reverted).
-- [ ] The tests in `crates/content/src/demo_bundle/tests.rs` that check
+- [x] The tests in `crates/content/src/demo_bundle/tests.rs` that check
       exact output pass with unchanged expected strings. Error-message
       tests may change their text.
-- [ ] `crates/ui/tests/it/demo.rs`, the bundle tests in
+- [x] `crates/ui/tests/it/demo.rs`, the bundle tests in
       `crates/content/src/bundle.rs`, `crates/playdate/src/chapter_1.rs`'s
       tests and `crates/tools/src/game_tools/tests.rs`'s disclosure tests
       pass.
-- [ ] `cargo xtask code-lines` shows `crates/content` smaller than on main.
-- [ ] `cargo build -p trpg-content` passes with `SHUYI_CONTENT` set to
+- [x] `cargo xtask code-lines` shows `crates/content` smaller than on main.
+- [x] `cargo build -p trpg-content` passes with `SHUYI_CONTENT` set to
       the absolute path of `crates/content/demo`, then of
       `crates/content/story-trial` (the editions `demo.yml` exports).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -140,5 +140,36 @@ Expected size: about 60 lines written, about 200 removed (net −140), without t
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done, deviations,
-follow-up tickets created, notes for Nick.)*
+Done, steps 1–3 and 5 as written (step 4 was removed from the ticket).
+
+- `Plan::only_leaves_out` (`demo_bundle.rs`) refuses a `keep` or `swap`
+  line by the file it names; `+` and `art` path lines stay allowed.
+- build.rs reads every list through `Plan`: `read_plan` for the demo's,
+  `read_leave_out` (parse, then `only_leaves_out`) for the Playdate's,
+  the preview's and the trial's. `rules`, `matches`, the free `left_out`,
+  `leave_out` and `static LEFT_OUT` are gone. `playdate_table` filters by
+  `Plan::leaves_out`, so a `+` line in the Playdate's list now works too.
+- The editions are `const EDITIONS: &[Edition]`, a tuple struct (root,
+  `demo_edition`, leave-out list), one row each; `rustfmt` spreads a
+  named-field literal over five lines, which made the crate bigger than
+  main. The list is passed down as `out: Option<&Plan>` through
+  `write_file_tables`, `write_demo`, `playdate_table` and `whole_table`
+  to `table`.
+- Tests: `only_leaves_out` accepts and refuses; the three leave-out lists
+  pass it; `keep_entries` keeps `kind: Sword` unchanged; a property test
+  keeps every key of a generated map, string list or struct list and
+  compares `ron::Value`s (`ron` added as a dev-dependency, already in the
+  workspace).
+- Tried locally, then reverted: a `keep` line in `playdate-bundle.txt`
+  and in `story-trial/bundle.txt` (with `SHUYI_CONTENT` the trial's root)
+  each stop the build, naming the list and the file. The demo, trial and
+  preview roots build; an unknown root panics with the old text.
+
+Deviation: the ticket's "about 200 removed (net −140)" didn't happen
+without the old step 4. `code-lines` measures `crates/content` at about
+−11 production lines net.
+
+No follow-up tickets.
+
+Nothing for the playtest: build-script refactor, no change to what any
+edition embeds.

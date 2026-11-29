@@ -3,6 +3,10 @@
 //! the rules of `crates/content/demo/bundle.txt`, the demo edition's
 //! content root, and the cut its files go through.
 //!
+//! It reads every edition's list (ticket 1288): the demo's, and the lists
+//! that only leave files out ([`Plan::only_leaves_out`]), the writer's
+//! preview's and trial's `bundle.txt` and `playdate-bundle.txt`.
+//!
 //! `build.rs` includes this file and writes the demo's table with it
 //! (`demo_files.rs`): every file of `assets/` but those the list leaves
 //! out, each RON file without its comments, and the files the list cuts
@@ -191,6 +195,22 @@ impl Plan {
             }
         }
         Ok(plan)
+    }
+
+    /// Checks a list that only leaves files out (the Playdate's, the
+    /// writer's preview's, the trial's): folder, file and `+` lines.
+    ///
+    /// # Errors
+    ///
+    /// A `keep` or `swap` line, by the file it names: such a list's build
+    /// cuts nothing, so the line would go unheeded.
+    pub fn only_leaves_out(&self) -> Result<(), String> {
+        let cut = self.keeps.keys().chain(self.swaps.keys()).next();
+        cut.map_or(Ok(()), |path| {
+            Err(format!(
+                "`{path}` is cut, but this list only leaves files out: no `keep` or `swap` line"
+            ))
+        })
     }
 
     /// The paths of `files` (all of `assets/`, sorted) the demo leaves out,
