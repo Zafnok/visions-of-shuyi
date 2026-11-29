@@ -5,11 +5,11 @@ type: content
 milestone: Post–Chapter 1
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: blocked
+status: done
 blocked_by: ["1324", "1332", "1383"]
 blocks: ["1064"]
 nick_input: answer-first
-completed:
+completed: 2026-11-29
 ---
 
 # 1335 — Chapter 1 gets its ambient sounds
@@ -88,10 +88,10 @@ script lines.
 
 ## Acceptance criteria
 
-- [ ] A content test: every Chapter 1 place names the bed 1324
+- [x] A content test: every Chapter 1 place names the bed 1324
       picked (and none for a place picked "none").
-- [ ] A test: the chapter's recorded playthrough replays identically.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] A test: the chapter's recorded playthrough replays identically.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -104,3 +104,55 @@ The data is the same everywhere; the tiers (1314) decide what plays.
 GBA: no target.
 
 ## Completion notes
+
+- **The beds:** five files in `assets/audio/ambience/`, each premixed by
+  `import.py` (its new `BEDS`: layers, each a 42 s stretch levelled like
+  a music track and set by Nick's dB, summed, the 2 s after 40 s faded
+  into the start, a limiter): `meadow_river` (the battle),
+  `dawn_fire` (the yard), `river_leaves` (the Red Company),
+  `crows_river` (after the fight), `hall_night` (Veyne Hall). The fire
+  layer is the title's crackle file, repeated (it is already a 40 s
+  loop). The whole-bed −6 of the two scenes over the battle map is their
+  cues' `volume: 90` (6 dB on the engine's curve), so the file stays
+  levelled and the offset stays tunable.
+- **Hum and buzz scan** (a 0.5 Hz spectrum, a bin 8 dB over its ±15 Hz
+  neighbours in most 2 s windows; it finds the old meadow's 145/290 Hz
+  buzz in every window): the meadow, the wind in the leaves, the crows
+  and the fire are clean; the dawn chorus has 50 Hz mains hum (and faint
+  100, 150 Hz), the clock a 40–49 Hz rumble, the creek a faint 46.5 Hz
+  tone, the hall's hush a drifting 80–100 Hz (its howl, left as heard).
+  Filters: the dawn chorus, the crows and the clock a 4-pole high-pass
+  at 90 Hz (the ticket's), the dawn chorus also notches at 100 and
+  150 Hz, the creek a high-pass at 60 Hz. The finished beds scan clean.
+- **Seams:** the clock ticks every 0.99991 s, so its stretch starts
+  0.3 s before a tick and the crossfade lays the ticks on each other.
+  Each seam's level and sample step are in the beds' normal range.
+- **Stretches** (none recorded by 1324; Claude's): from 0:20 for each
+  layer, but the creek from 1:20 and 2:10 in the two scenes' beds (a
+  different stretch of water from the battle's) and the leaves from 1:20
+  in the Red Company's, the clock from 0:10.43.
+- **Data:** a new private `content/data/ambience.ron` (the public file
+  can't name the private maps: an unknown map fails validation) with the
+  five ambiences and the two places; the battle file's `ambience:
+  "meadow"`; `ch01_prebattle` and `ch01_victory` each get `@ambience`
+  after their `@place battle` (no words changed). The public stand-in's
+  `meadow` now plays the battle's bed, so the test files' battles and
+  world map play it in a build without the content.
+- **Removed:** the 1322 Summer Meadow file, its cue, credit, download,
+  `THIRD_PARTY_ASSETS.md` row, notice and pack entries. Every new
+  recording is credited (`audio.ron` in both repositories,
+  `THIRD_PARTY_ASSETS.md`, `NOTICES-game.txt`); the campfire's row names
+  its two beds too.
+- **Tests:** `crates/ui/tests/it/ch01_ambience.rs` (skips without the
+  content): the battle starts its bed alone; each of the four scenes
+  plays its picked bed once its place shows; no Chapter 1 ambience has a
+  bed by light, the places name theirs, and the two scenes' beds sit at
+  90. The other tests' meadow cue renamed.
+- **Friction:** no Rust production code (data, the importer, tests).
+
+### For the Act 1 playtest (1064)
+
+**No gameplay rule decided.** To judge by ear: each place's mix as
+premixed against Nick's slider levels; the stretches Claude picked (above);
+the loops' seams (40 s each); whether the dawn chorus and the clock lost
+anything audible to the high-pass.

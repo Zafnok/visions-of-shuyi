@@ -113,8 +113,14 @@ DOWNLOADS = [
     ("freesound/384890_984733-hq.ogg", FS + "384/384890_984733-hq.ogg", "5d20c49236fd1f3cacb3e0408e0a25632a1e98f7836b8cb33d61a6587a48827c"),
     ("freesound/274898_4869300-hq.ogg", FS + "274/274898_4869300-hq.ogg", "d8e6a07ec5f1e9fecbcf2eb17dc66c87ca5b8b8aa6454a0e094ffb716bf7e168"),
     ("freesound/729396_12863902-hq.ogg", FS + "729/729396_12863902-hq.ogg", "6071be52747563d6b7ac515cedce56b589bac4af8421829c20e3559062f10bc1"),
-    # Ticket 1332: the places' sound beds (1322).
-    ("freesound/409143_85211-hq.ogg", FS + "409/409143_85211-hq.ogg", "daeeb9f2c84a860fe840717e5271b54bec022383d42c376ba2d7ac50de6e4d30"),
+    # Ticket 1335: the layers of Chapter 1's sound beds (1324).
+    ("freesound/416206_4536481-hq.ogg", FS + "416/416206_4536481-hq.ogg", "9038419eafc55415e779fe2534b0293f82f1884756ab6b232e4009a6fcbc2db1"),
+    ("freesound/690326_11519060-hq.ogg", FS + "690/690326_11519060-hq.ogg", "48bfeb218f93858cef59a41130191d3b6a87351152b1038ee165d7607b1f359f"),
+    ("freesound/751473_801011-hq.ogg", FS + "751/751473_801011-hq.ogg", "d95bbd9135e592acf5bfc0bbead98a22ab720090eb2988af45711d3a9f1c051e"),
+    ("freesound/611453_13531950-hq.ogg", FS + "611/611453_13531950-hq.ogg", "06e89414a5c5899731f375ca65eabdccf06772ecad2dfb3be68ddf1be4d2d6c2"),
+    ("freesound/563572_5985747-hq.ogg", FS + "563/563572_5985747-hq.ogg", "8869f00807fe6294eb192778e2a82704321e0c300931e27fb10a31c9e9eb6f91"),
+    ("freesound/557380_8698364-hq.ogg", FS + "557/557380_8698364-hq.ogg", "4d7dd813e67040bb7edaec323e18d58f1cdff8d56b5ee6b65d7bcf6b426d09ba"),
+    ("freesound/434841_1738686-hq.ogg", FS + "434/434841_1738686-hq.ogg", "1499dfe50e2cd88980fe5b2f30a4f5fab7aa444fb98d8180a21e2abb706bdb14"),
 ]
 
 # (game file in music/, original, file inside the zip or None)
@@ -236,14 +242,53 @@ SFX = [
 ]
 
 
-# The places' sound beds (ticket 1322, audio.md *Ambience*): each levelled
-# like a music track (MUSIC_LUFS; Nick: "ambient should be same volume as
-# music"), mono, a 30-40 s stretch with its next 2 s faded into its start so
-# it loops without a seam, as the crackle's is. (game file in
-# assets/audio/ambience/, original, the stretch's start and length in s)
+# The places' sound beds (ticket 1322, audio.md *Ambience*), one file per
+# place premixed from its layers (ticket 1335; Chapter 1's mixes are
+# Nick's, 1324, audio.md *Chapter 1's beds*). Each layer is a stretch of
+# its recording, mono, levelled like a music track (MUSIC_LUFS; Nick:
+# "ambient should be same volume as music"), then set by its dB; the
+# layers are summed, the bed's next 2 s faded into its start so it loops
+# without a seam, as the crackle's is, and a limiter keeps the peaks under
+# the ceiling. A layer's source is an original, or a game file of sfx/
+# (already a loop: it is repeated). A place's whole-bed offset is its
+# cue's volume in audio.ron, not here.
+BED_LENGTH_S = 40
+
+# Hum and rumble (1324: checked before import; Nick hears steady tones):
+# the quiet layers lose what is under about 90 Hz (a 4-pole high-pass),
+# the dawn chorus also its mains hum's harmonics at 100 and 150 Hz.
+LOW_CUT = "highpass=f=90,highpass=f=90"
+# The creek has a faint steady tone at 46.5 Hz: it loses what is under 60.
+CREEK_CUT = "highpass=f=60,highpass=f=60"
+MAINS_NOTCH = ("bandreject=f=100:width_type=q:w=8,"
+               "bandreject=f=150:width_type=q:w=8")
+
+MEADOW = "freesound/416206_4536481-hq.ogg"   # Hungary meadow (Alcappuccino)
+CREEK = "freesound/690326_11519060-hq.ogg"   # Kervijen creek (bruno.auzet)
+LEAVES = "freesound/751473_801011-hq.ogg"    # Soft wind in the trees (Borgory)
+DAWN = "freesound/611453_13531950-hq.ogg"    # Dawn chorus (Synge101)
+CROWS = "freesound/563572_5985747-hq.ogg"    # Wind in forest with crows (Cinetony)
+HUSH = "freesound/557380_8698364-hq.ogg"     # Empty church, wind (Tonmeister88)
+CLOCK = "freesound/434841_1738686-hq.ogg"    # Kitchen wall clock (giddster)
+FIRE = "sfx/campfire_02.ogg"                 # The title's crackle
+
+# (game file in assets/audio/ambience/, [(source, stretch start in s, dB,
+# extra filters or None)])
 BEDS = [
-    # Summer Meadow (baryy), the day bed Nick picked: 40 s from 0:20.
-    ("summer_meadow.ogg", "freesound/409143_85211-hq.ogg", 20, 40),
+    # Chapter 1's battle: meadow, river, wind in the leaves.
+    ("meadow_river.ogg", [(MEADOW, 20, -6, None), (CREEK, 20, -6, CREEK_CUT),
+                          (LEAVES, 20, -3, None)]),
+    # The letter (the yard at dawn): dawn chorus, fire.
+    ("dawn_fire.ogg", [(DAWN, 20, -9, LOW_CUT + "," + MAINS_NOTCH), (FIRE, 0, 0, None)]),
+    # The Red Company (over the battle's map): river and leaves, no birds.
+    ("river_leaves.ogg", [(CREEK, 80, -4, CREEK_CUT), (LEAVES, 80, -4, None)]),
+    # After the fight (over the battle's map): crows in the wind, river.
+    ("crows_river.ogg", [(CROWS, 20, -9, LOW_CUT), (CREEK, 130, -3, CREEK_CUT)]),
+    # Veyne Hall at night: the hall's hush, fire, a clock. The clock's
+    # stretch starts 0.3 s before a tick, and it ticks every 0.99991 s, so
+    # the seam's crossfade lays its ticks on each other.
+    ("hall_night.ogg", [(HUSH, 20, -8, None), (FIRE, 0, -10, None),
+                        (CLOCK, 10.43, -3, LOW_CUT)]),
 ]
 
 
@@ -270,7 +315,8 @@ def sha256(path):
 
 def download(only):
     """Fetch the originals (only those `only`'s outputs need, if given)."""
-    needed = {orig for out, orig, *_ in MUSIC + SFX + BEDS if out in only}
+    needed = {orig for out, orig, *_ in MUSIC + SFX if out in only}
+    needed |= {layer[0] for out, layers in BEDS if out in only for layer in layers}
     for name, url, digest in DOWNLOADS:
         if only and name not in needed:
             continue
@@ -363,28 +409,54 @@ def convert_sfx(only):
         print(f"sfx   {out:32} M {momentary:6.1f} LUFS, peak {peak:5.1f} dBTP, gain {gain:+5.1f} dB")
 
 
+def bed_layer(out, index, layer):
+    """One layer of a bed, levelled and set by its dB, as a WAV in originals/."""
+    source, start, db, extra = layer
+    if source.startswith("sfx/"):
+        # A game file that is already a loop: repeated to fill the stretch.
+        src, loop = os.path.join(SFX_OUT, source[len("sfx/"):]), ["-stream_loop", "2"]
+    else:
+        src, loop = source_path(source, None), []
+    end = start + BED_LENGTH_S + 2
+    base = ",".join(f for f in [
+        extra,
+        "pan=mono|c0=0.5*c0+0.5*c1" if channels(src) == 2 else None,
+        "aresample=44100:resampler=soxr",
+        f"atrim=start={start}:end={end},asetpts=PTS-STARTPTS",
+    ] if f)
+    log = run([*loop, "-i", src, "-af", f"{base},ebur128=framelog=info", "-f", "null", "-"])
+    integrated = float(re.search(r"I:\s+(-?[\d.]+) LUFS", log[log.rindex("Summary:"):]).group(1))
+    gain = MUSIC_LUFS - integrated + db
+    dest = os.path.join(ORIGINALS, "beds", f"{out[:-4]}_{index}.wav")
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    run(["-y", *loop, "-i", src, "-af", f"{base},volume={gain:.2f}dB",
+         "-ac", "1", "-ar", "44100", "-c:a", "pcm_f32le", dest])
+    print(f"      {source:34} I {integrated:6.1f} LUFS, {db:+3} dB: gain {gain:+5.1f} dB")
+    return dest
+
+
 def convert_beds(only):
     os.makedirs(AMBIENCE_OUT, exist_ok=True)
-    for out, original, start, length in BEDS:
+    for out, layers in BEDS:
         if only and out not in only:
             continue
-        src = source_path(original, None)
-        base = ",".join(f for f in [
-            "pan=mono|c0=0.5*c0+0.5*c1" if channels(src) == 2 else None,
-            "aresample=44100:resampler=soxr",
-            loop_cut(start, length, 2),
-        ] if f)
-        integrated, _, peak = loudness(src, base)
-        # A quiet field recording's chirps reach the peak ceiling long
-        # before the bed reaches the music's loudness: the gain is the
-        # loudness's, and a limiter keeps the chirps under the ceiling.
-        gain = MUSIC_LUFS - integrated
-        limit = 10 ** (PEAK_CEILING_DBTP / 20)
+        print(f"bed   {out}")
+        parts = [bed_layer(out, i, layer) for i, layer in enumerate(layers)]
+        inputs = [arg for part in parts for arg in ("-i", part)]
+        streams = "".join(f"[{i}:a]" for i in range(len(parts)))
+        # A field recording's chirps reach the peak ceiling long before the
+        # bed reaches the music's loudness: a limiter keeps them under it,
+        # 2 dB lower, since its samples' peaks miss the true peak and the
+        # encoder's (it reached +1 dBTP at the ceiling).
+        limit = 10 ** ((PEAK_CEILING_DBTP - 2) / 20)
+        graph = (f"{streams}amix=inputs={len(parts)}:normalize=0:duration=longest,"
+                 + loop_cut(0, BED_LENGTH_S, 2)
+                 + f",alimiter=limit={limit:.3f}:level=0")
         dest = os.path.join(AMBIENCE_OUT, out)
-        run(["-y", "-i", src, "-map_metadata", "-1", "-af",
-             f"{base},volume={gain:.2f}dB,alimiter=limit={limit:.3f}:level=0",
+        run(["-y", *inputs, "-map_metadata", "-1", "-filter_complex", graph,
              "-ac", "1", "-ar", "44100", "-c:a", "libvorbis", "-q:a", str(SFX_QUALITY), dest])
-        print(f"bed   {out:32} I {integrated:6.1f} LUFS, peak {peak:5.1f} dBTP, gain {gain:+5.1f} dB")
+        integrated, _, peak = loudness(dest, None)
+        print(f"      = I {integrated:6.1f} LUFS, peak {peak:5.1f} dBTP")
 
 
 def probe(path, entries):

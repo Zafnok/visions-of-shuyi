@@ -20,7 +20,8 @@ python assets-src/audio/import.py --check  # print each output's loudness
 python assets-src/audio/import.py new_sunrise_v1.ogg  # redo only the named outputs
 ```
 
-It writes `music/*.ogg` and `assets/audio/sfx/*.ogg`. Which cue uses which
+It writes `music/*.ogg`, `assets/audio/sfx/*.ogg` and the places' beds,
+`assets/audio/ambience/*.ogg`. Which cue uses which
 file, and every credit: `assets/audio/audio.ron`. To add a work, add its
 download (URL and SHA-256) and its conversion to the lists at the top of
 `import.py`, then a cue and a credit in `audio.ron` and a row in
@@ -57,6 +58,25 @@ For each **sound** (`SFX`):
    Tails are never cut (Nick wanted the magic crits whole).
 2. Measures loudness as above, after those filters.
 3. Encodes: `ffmpeg -i <src> -map_metadata -1 -af <filters>,volume=<gain>dB -ac 1 -ar 44100 -c:a libvorbis -q:a 6 assets/audio/sfx/<name>.ogg`.
+
+For each **bed** (`BEDS`, the places' ambience: ADR-0132, ticket 1335):
+
+1. Each layer: a 42 s stretch of its recording (or of a game sound that
+   is already a loop, repeated: the title's crackle), its own filters (a
+   high-pass against hum and rumble, Nick hears steady tones: `LOW_CUT`,
+   `CREEK_CUT`, `MAINS_NOTCH`), mono, levelled to −20 LUFS integrated like
+   a music track, then set by its dB (the mixes Nick set in 1324,
+   `docs/design/audio.md`, *Chapter 1's beds*), written to
+   `originals/beds/`.
+2. The layers summed, the 2 s after the first 40 s faded into its start so
+   it loops without a seam, and a limiter 3 dB under full scale (its
+   sample peaks miss the true peak and the encoder's).
+3. Encoded as the sounds are, mono. A place's whole-bed offset is its
+   cue's `volume` in `audio.ron` (90 is 6 dB under).
+
+Before a new layer goes in, scan it for steady narrow peaks under 700 Hz
+(hum, an insect's buzz): Nick rejected the 1322 meadow for one, even
+filtered.
 
 **Gain** (ADR-0027): linear, to −20 LUFS integrated for music and −18 LUFS
 momentary maximum for sounds, but never pushing the true peak above

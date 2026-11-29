@@ -1217,7 +1217,7 @@ fn a_scene_plays_its_places_bed_and_fades_it_out_as_it_closes() {
     next_line(&mut s, &mut c);
     assert_eq!(
         bed(&c).as_deref(),
-        Some("bed_summer_meadow"),
+        Some("bed_meadow_river"),
         "the battle's"
     );
     next_line(&mut s, &mut c);
@@ -1248,15 +1248,15 @@ fn a_scene_over_the_battle_without_a_place_keeps_the_battles_bed() {
     let mut c = ctx();
     c.change_settings(|s| s.text_speed = TextSpeed::Instant)
         .unwrap();
-    crate::ambience::play(&mut c, "battle", Some("bed_summer_meadow"), false, 0.1);
+    crate::ambience::play(&mut c, "battle", Some("bed_meadow_river"), false, 0.1);
     let mut s = over(&scene(vec![narrate("One.")]));
     s.update(&mut c, &frame(&[], 0.0, false));
-    assert_eq!(bed(&c).as_deref(), Some("bed_summer_meadow"));
+    assert_eq!(bed(&c).as_deref(), Some("bed_meadow_river"));
     assert!(matches!(
         press(&mut s, &mut c, Action::Confirm),
         Transition::Pop
     ));
-    assert_eq!(bed(&c).as_deref(), Some("bed_summer_meadow"));
+    assert_eq!(bed(&c).as_deref(), Some("bed_meadow_river"));
 }
 
 /// Ticket 1383: a scene over the battle's map plays the bed its
@@ -1313,7 +1313,7 @@ fn a_scene_names_its_own_ambience_until_its_next_place() {
     next_line(&mut s, &mut c);
     assert_eq!(
         bed(&c).as_deref(),
-        Some("bed_summer_meadow"),
+        Some("bed_meadow_river"),
         "the place's again"
     );
 }

@@ -582,7 +582,11 @@
         // against the bundle). The bought art stays inside the program.
         allowed_pack_entries: [
             "NOTICES-game.txt",
-            "audio/ambience/summer_meadow.ogg",
+            "audio/ambience/crows_river.ogg",
+            "audio/ambience/dawn_fire.ogg",
+            "audio/ambience/hall_night.ogg",
+            "audio/ambience/meadow_river.ogg",
+            "audio/ambience/river_leaves.ogg",
             "audio/audio.ron",
             "audio/licenses/CC-BY-3.0.txt",
             "audio/licenses/CC-BY-4.0.txt",
@@ -1000,7 +1004,11 @@
                 // The demo's pack (ADR-0120): what its cut bundle keeps.
                 allowed_pack_entries: [
                     "NOTICES-game.txt",
-                    "audio/ambience/summer_meadow.ogg",
+                    "audio/ambience/crows_river.ogg",
+                    "audio/ambience/dawn_fire.ogg",
+                    "audio/ambience/hall_night.ogg",
+                    "audio/ambience/meadow_river.ogg",
+                    "audio/ambience/river_leaves.ogg",
                     "audio/audio.ron",
                     "audio/licenses/CC-BY-3.0.txt",
                     "audio/licenses/CC-BY-4.0.txt",
@@ -1274,7 +1282,11 @@
                 // The game's pack (the project's part) without the scripts.
                 allowed_pack_entries: [
                     "NOTICES-game.txt",
-                    "audio/ambience/summer_meadow.ogg",
+                    "audio/ambience/crows_river.ogg",
+                    "audio/ambience/dawn_fire.ogg",
+                    "audio/ambience/hall_night.ogg",
+                    "audio/ambience/meadow_river.ogg",
+                    "audio/ambience/river_leaves.ogg",
                     "audio/audio.ron",
                     "audio/licenses/CC-BY-3.0.txt",
                     "audio/licenses/CC-BY-4.0.txt",
@@ -1560,7 +1572,11 @@
                 // The demo's pack without its script.
                 allowed_pack_entries: [
                     "NOTICES-game.txt",
-                    "audio/ambience/summer_meadow.ogg",
+                    "audio/ambience/crows_river.ogg",
+                    "audio/ambience/dawn_fire.ogg",
+                    "audio/ambience/hall_night.ogg",
+                    "audio/ambience/meadow_river.ogg",
+                    "audio/ambience/river_leaves.ogg",
                     "audio/audio.ron",
                     "audio/licenses/CC-BY-3.0.txt",
                     "audio/licenses/CC-BY-4.0.txt",

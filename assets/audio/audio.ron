@@ -83,8 +83,21 @@
         // The places' sound beds (ticket 1332; data/ambience.ron says which
         // place plays which), levelled like the music, at full volume: the
         // Ambience volume sets how loud they are.
-        (id: "bed_summer_meadow", files: ["ambience/summer_meadow.ogg"], volume: 100,
-         looped: true, group: "ambience", credit: Credit("summer_meadow")),
+        // Chapter 1's (ticket 1335; Nick's mixes, 1324): each premixed from
+        // its layers by import.py. The two over the battle's map sit 6 dB
+        // under the others (volume 90; audio.md, Chapter 1's beds).
+        (id: "bed_meadow_river", files: ["ambience/meadow_river.ogg"], volume: 100,
+         looped: true, group: "ambience",
+         credit: Credits(["hungary_meadow", "kervijen_creek", "soft_wind_trees"])),
+        (id: "bed_dawn_fire", files: ["ambience/dawn_fire.ogg"], volume: 100,
+         looped: true, group: "ambience", credit: Credits(["dawn_chorus", "campfire_02"])),
+        (id: "bed_river_leaves", files: ["ambience/river_leaves.ogg"], volume: 90,
+         looped: true, group: "ambience", credit: Credits(["kervijen_creek", "soft_wind_trees"])),
+        (id: "bed_crows_river", files: ["ambience/crows_river.ogg"], volume: 90,
+         looped: true, group: "ambience", credit: Credits(["wind_forest_crows", "kervijen_creek"])),
+        (id: "bed_hall_night", files: ["ambience/hall_night.ogg"], volume: 100,
+         looped: true, group: "ambience",
+         credit: Credits(["empty_church_wind", "campfire_02", "wall_clock_ticking"])),
     ],
     music: [
         (id: "title", file: "new_sunrise_v1.ogg", volume: 100, length_ms: 133743, credit: Credit("new_sunrise")),
@@ -327,9 +340,36 @@
          source: "https://freesound.org/s/729396/", license: "CC0-1.0",
          tags: ["sfx", "title_campfire", "fire", "ambience", "loop"],
          note: "HQ preview; 40 s from 1:00, compressed and looped"),
-        (id: "summer_meadow", title: "Summer Meadow", author: "baryy",
-         source: "https://freesound.org/s/409143/", license: "CC0-1.0",
-         tags: ["ambience", "bed", "meadow", "birds", "insects", "day", "loop"],
-         note: "HQ preview; 40 s from 0:20, mono, levelled like the music and looped"),
+        // The layers of the places' beds (ticket 1335; 1324's picks): each a
+        // 42 s stretch of the HQ preview, mono, levelled like the music and
+        // mixed into its beds by import.py.
+        (id: "hungary_meadow", title: "Hungary Meadow Afternoon Birds Crickets", author: "Alcappuccino",
+         source: "https://freesound.org/s/416206/", license: "CC0-1.0",
+         tags: ["ambience", "bed", "meadow", "birds", "crickets", "day"],
+         note: "HQ preview; from 0:20"),
+        (id: "kervijen_creek", title: "Kervijen babbling creek travelling.wav", author: "bruno.auzet",
+         source: "https://freesound.org/s/690326/", license: "CC0-1.0",
+         tags: ["ambience", "bed", "river", "creek", "water"],
+         note: "HQ preview; from 0:20, 1:20 and 2:10, under 60 Hz cut"),
+        (id: "soft_wind_trees", title: "Soft Wind in the Trees - Leaves rustle", author: "Borgory",
+         source: "https://freesound.org/s/751473/", license: "CC0-1.0",
+         tags: ["ambience", "bed", "wind", "leaves", "trees"],
+         note: "HQ preview; from 0:20 and 1:20"),
+        (id: "dawn_chorus", title: "Dawn chorus.wav", author: "Synge101",
+         source: "https://freesound.org/s/611453/", license: "CC0-1.0",
+         tags: ["ambience", "bed", "birds", "dawn"],
+         note: "HQ preview; from 0:20, under 90 Hz cut and its mains hum notched out"),
+        (id: "wind_forest_crows", title: "Wind in forest with crows", author: "Cinetony",
+         source: "https://freesound.org/s/563572/", license: "CC0-1.0",
+         tags: ["ambience", "bed", "wind", "trees", "crows"],
+         note: "HQ preview; from 0:20, under 90 Hz cut"),
+        (id: "empty_church_wind", title: "AMB_Wind_Howling_empty Church close to window", author: "Tonmeister88",
+         source: "https://freesound.org/s/557380/", license: "CC0-1.0",
+         tags: ["ambience", "bed", "indoor", "wind", "hall", "night"],
+         note: "HQ preview; from 0:20"),
+        (id: "wall_clock_ticking", title: "Kitchen Wall Clock Ticking 2", author: "giddster",
+         source: "https://freesound.org/s/434841/", license: "CC0-1.0",
+         tags: ["ambience", "bed", "indoor", "clock"],
+         note: "HQ preview; from 0:10.43, under 90 Hz cut"),
     ],
 )

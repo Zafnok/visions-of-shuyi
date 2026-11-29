@@ -184,7 +184,7 @@ mod tests {
         );
         assert!(outs.contains("audio/sfx/menu_move.wav"));
         assert!(outs.contains("music/new_sunrise_v1.wav"));
-        assert!(!outs.contains("audio/ambience/summer_meadow.wav"));
+        assert!(!outs.contains("audio/ambience/meadow_river.wav"));
         // A track that is in the manifest and not on the list stays out.
         let left = manifest.music.iter().find(|(cue, _)| !music.contains(*cue));
         let (_, track) = left.expect("a track the Playdate doesn't ship");

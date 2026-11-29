@@ -108,7 +108,7 @@ like the music by `assets-src/audio/import.py`. Which place plays which is
     // Each ambience's beds, by light (data/lighting.ron). Every ambience
     // has a "noon" bed, which a light without its own plays.
     ambiences: {
-        "meadow": {"noon": "bed_summer_meadow", "night": "bed_crickets"},
+        "meadow": {"noon": "bed_meadow_river", "night": "bed_crickets"},
     },
     // The ambience a scene plays over `@place <map>`, by map id.
     places: {"harrowby_yard": "meadow"},
