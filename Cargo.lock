@@ -1408,6 +1408,7 @@ dependencies = [
  "proptest",
  "ron",
  "serde",
+ "shuyi-assets",
  "shuyi-core",
  "trpg-content",
  "trpg-core",
