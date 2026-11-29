@@ -40,6 +40,7 @@ pub const FORWARDED: &[&str] = &[
     "bot-wins",
     "skirmish",
     "lines",
+    "voices",
     "check-script",
     "voice",
     // The Playdate.

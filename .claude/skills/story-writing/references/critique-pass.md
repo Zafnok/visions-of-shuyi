@@ -17,6 +17,13 @@ remembers for being clever: the scene is robots. If it can't tell the
 speakers apart, the voices are one voice. If it would skip, the scene is
 too long there.
 
+Beside it, the numbers: run `cargo xtask voices ch01_` on the chapter
+(or a scene id). One row per speaker (sentence length, short sentences,
+contractions, questions, boxes ending on a closer, top words), then the
+pairs with a `similar rhythm`. Each pair is two voices to pull apart,
+with the character sheets; a pair the cold read also mixed up comes
+first. It is advice, never a gate.
+
 **2. The editor's list.** Fix every hit; if more than a couple of boxes
 in a scene fail, redraft the scene from its card instead of patching:
 

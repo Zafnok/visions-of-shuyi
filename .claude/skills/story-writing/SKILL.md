@@ -485,8 +485,8 @@ writing the lead"); the validator enforces the limits below.
 ## Critique pass (mandatory before committing a script)
 
 Follow [`references/critique-pass.md`](references/critique-pass.md):
-the cold read by a fresh subagent, then the editor's list. Fix every
-hit, then update `assets-private/story/ledger.md` with what changed for each character.
+the cold read by a fresh subagent with `cargo xtask voices` beside it,
+then the editor's list. Fix every hit, then update `assets-private/story/ledger.md` with what changed for each character.
 
 ## Translating
 

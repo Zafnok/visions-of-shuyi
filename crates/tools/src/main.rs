@@ -39,6 +39,7 @@ mod title_art;
 mod ui_import;
 mod voice;
 mod voice_test;
+mod voices;
 
 use std::env;
 use std::path::{Path, PathBuf};
@@ -61,6 +62,7 @@ bot-wins (<battle-id> | --all)     record the bots' own wins, the lines their ar
 skirmish new --at <x,y> --level <n> generate a skirmish whose bots land in their bands (skirmish --help)\n  \
 portrait-import <busts> <id>       cut bought busts into portraits (portrait-import --help)\n  \
 lines [scene]                      list every dialogue line with its line id (lines --help)\n  \
+voices [scene-or-prefix]           a voice profile of each speaker, for writers (voices --help)\n  \
 check-script [file]                check the dialogue scripts (check-script --help)\n  \
 story-import <n> [--dry-run]       take a mirror pull request Nick approved into the assets repository\n  \
 voice <status|generate|script|audit> the voice clips of the dialogue lines (voice --help)\n  \
@@ -105,6 +107,7 @@ fn dispatch(mut args: impl Iterator<Item = String>) -> u8 {
         Some("skirmish") => skirmish::command(&repo_root(), &args.collect::<Vec<_>>()),
         Some("portrait-import") => portrait_import(&args.collect::<Vec<_>>()),
         Some("lines") => lines(&args.collect::<Vec<_>>()),
+        Some("voices") => voices(&args.collect::<Vec<_>>()),
         Some("check-script") => check_script(&args.collect::<Vec<_>>()),
         Some("story-import") => {
             story_import::command(&repo_root(), &args.collect::<Vec<_>>(), &story_import::gh)
@@ -627,6 +630,34 @@ fn lines(args: &[String]) -> u8 {
     }
 }
 
+fn voices(args: &[String]) -> u8 {
+    if args.iter().any(|a| a == "--help") {
+        println!("{}", voices::USAGE);
+        return 0;
+    }
+    let filter = match args {
+        [] => None,
+        [filter] => Some(filter.as_str()),
+        _ => {
+            eprintln!("{}", voices::USAGE);
+            return 2;
+        }
+    };
+    let report = trpg_content::load_embedded()
+        .map_err(|errors| errors.to_string())
+        .and_then(|content| voices::profile(&content.dialogue, filter));
+    match report {
+        Ok(report) => {
+            print!("{report}");
+            0
+        }
+        Err(e) => {
+            eprintln!("voices: {e}");
+            1
+        }
+    }
+}
+
 fn check_script(args: &[String]) -> u8 {
     if args.iter().any(|a| a == "--help") {
         println!("{}", check_script::USAGE);
@@ -759,6 +790,15 @@ mod tests {
     }
 
     #[test]
+    fn voices_profiles_a_chapter_and_fails_on_an_unknown_one() {
+        assert_eq!(dispatch(args(&["voices", "ch01_"]).into_iter()), 0);
+        assert_eq!(voices(&args(&["test_"])), 0);
+        assert_eq!(voices(&args(&["--help"])), 0);
+        assert_eq!(voices(&args(&["nope"])), 1);
+        assert_eq!(voices(&args(&["a", "b"])), 2);
+    }
+
+    #[test]
     fn lines_lists_a_scene_and_fails_on_an_unknown_one() {
         assert_eq!(dispatch(args(&["lines", "test_intro"]).into_iter()), 0);
         assert_eq!(lines(&[]), 0);
@@ -867,6 +907,7 @@ mod tests {
             "playtest",
             "bot-wins",
             "lines",
+            "voices",
             "check-script",
             "voice",
             "skirmish",
