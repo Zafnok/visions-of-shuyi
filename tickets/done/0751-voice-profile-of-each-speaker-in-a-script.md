@@ -5,10 +5,10 @@ type: feature
 milestone: M6 Story & dialogue
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-11-28
 ---
 
 # 0751 — A voice profile of each speaker in a script
@@ -77,12 +77,12 @@ None. A writers' tool, verified by its tests.
 
 ## Acceptance criteria
 
-- [ ] `cargo xtask voices ch01_` prints one row per Chapter 1 speaker and
+- [x] `cargo xtask voices ch01_` prints one row per Chapter 1 speaker and
       the similar pairs.
-- [ ] Unit tests: sentence splitting with name tokens and `...`; medians
+- [x] Unit tests: sentence splitting with name tokens and `...`; medians
       on a small made-up script; a pair flagged as similar and a pair not.
-- [ ] `cargo xtask voices nope` exits non-zero with a clear message.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] `cargo xtask voices nope` exits non-zero with a clear message.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -93,4 +93,37 @@ None. A writers' tool, verified by its tests.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket.)*
+- `cargo xtask voices [scene-or-prefix]` (`crates/tools/src/voices.rs`):
+  a scene id picks that scene, otherwise every scene whose id starts with
+  the argument, nothing picks every scene. One row per speaker, most boxes
+  first: boxes, median/mean characters per box, median words per
+  sentence, short share (4 words or fewer), contractions per 100 words,
+  questions per box, closer share and the top five uncommon words, then
+  `similar rhythm: <a> and <b>` lines.
+- Tunable constants: a similar pair is within 1 word of median and 5
+  points of short share; speakers with fewer than 10 sentences aren't
+  compared (a lead with 4 short lines would match anyone). A name token
+  counts as one word and 5 characters. Contractions are words ending in
+  `n't`, `'re`, `'ve`, `'ll`, `'d`, `'m`, `'em`, or one of the `'s` forms
+  that aren't possessives (`it's`, `that's`, ...).
+- On Chapter 1 today (21 scenes) it flags retainer and `*`, sergeant and
+  keeper, heretic and poacher.
+
+**Deviations.**
+- The command lives in `crates/tools` beside `lines.rs`, not in
+  `crates/xtask` as step 2 says: since ADR-0129 `lines` is the game's tool
+  program's and `xtask` forwards it (`FORWARDED`, and its usage line).
+  The dispatch test sits beside `lines`' in `crates/tools/src/main.rs`.
+- The critique-pass line went in the story-writing skill's
+  `references/critique-pass.md` (where the cold read is) with a pointer in
+  `SKILL.md`. `docs/story/writers-guide.md` is now in the private
+  repository and is the hired writer's guide; that writer works from the
+  mirror with `story-check`, not `cargo`, and its section 8 is now "What a
+  rewrite costs". So the guide is unchanged: adding the profile to the
+  writer's `story-check` would be its own ticket.
+
+Friction: estimate 150 (the ticket's, judged by `lines.rs`), measured
+325 (2.2×), accepted because the word lists, token handling and table
+were not in the estimate; a row in `docs/engine/friction.md`.
+
+Nothing for the playtest: a writers' tool that changes no game text or rule.
