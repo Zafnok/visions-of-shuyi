@@ -1215,11 +1215,7 @@ fn a_scene_plays_its_places_bed_and_fades_it_out_as_it_closes() {
     s.update(&mut c, &frame(&[], 0.0, false));
     assert_eq!(bed(&c).as_deref(), Some("hall_bed"));
     next_line(&mut s, &mut c);
-    assert_eq!(
-        bed(&c).as_deref(),
-        Some("bed_meadow_river"),
-        "the battle's"
-    );
+    assert_eq!(bed(&c).as_deref(), Some("bed_meadow_river"), "the battle's");
     next_line(&mut s, &mut c);
     assert_eq!(bed(&c), None, "none in black");
     // A scene that started its bed fades it out as it closes.
