@@ -446,3 +446,27 @@ fn the_help_line_holds_its_keys_in_order() {
     let want = spans_of(ctx.help_keys(), &["Cursor", "Confirm"]);
     assert_eq!(key_spans(&s.view(&ctx).help), want);
 }
+
+/// The help line is on the screen's bottom row, whole and centered.
+#[test]
+fn the_help_line_is_on_the_bottom_row() {
+    use crate::console::{ConsoleSizes, ConsoleSpec};
+    use crate::glyph_buffer::{Cell, GlyphBuffer};
+    let ctx = ctx();
+    let s = CampScreen::new(&ctx, bonded(&ctx));
+    let blank = Cell::new(
+        ' ',
+        ctx.palette.get(crate::color::UiColor::Text),
+        ctx.palette.get(crate::color::UiColor::Black),
+    );
+    let mut buf = GlyphBuffer::with_spec(ConsoleSpec::PC, blank);
+    let view = s.view(&ctx);
+    glyph::paint(&ctx, &view, &mut buf);
+    let bottom = i32::from(buf.height()) - 1;
+    let row: String = (0..i32::from(buf.width()))
+        .map(|x| buf.get(x, bottom).map_or(' ', |c| c.glyph))
+        .collect();
+    let help = view.help.plain();
+    assert_ne!(help.trim(), "");
+    assert_eq!(row.trim(), help.trim(), "row {bottom}: {row:?}");
+}

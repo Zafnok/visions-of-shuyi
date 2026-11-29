@@ -15,3 +15,29 @@ fn the_screen_declares_its_keys_and_opens_only_with_files() {
     assert_declares(&screen, ACTIONS);
     assert!(screen.is_waiting());
 }
+
+/// The help line is on the screen's bottom row, whole and centered.
+#[test]
+fn the_help_line_is_on_the_bottom_row() {
+    use crate::console::{ConsoleSizes, ConsoleSpec};
+    use crate::glyph_buffer::{Cell, GlyphBuffer};
+    let mut c = ctx();
+    c.platform.storage_place = StoragePlace::Folder("C:/saves".to_owned());
+    let screen = ImportScreen::open(&mut c, Channel::Profile);
+    let screen = screen.unwrap_or_else(|| panic!("no screen"));
+    let blank = Cell::new(
+        ' ',
+        c.palette.get(crate::color::UiColor::Text),
+        c.palette.get(crate::color::UiColor::Black),
+    );
+    let mut buf = GlyphBuffer::with_spec(ConsoleSpec::PC, blank);
+    let view = screen.view(&c);
+    glyph::paint(&c, &view, &mut buf);
+    let bottom = i32::from(buf.height()) - 1;
+    let row: String = (0..i32::from(buf.width()))
+        .map(|x| buf.get(x, bottom).map_or(' ', |cell| cell.glyph))
+        .collect();
+    let help = view.help.plain();
+    assert_ne!(help.trim(), "");
+    assert_eq!(row.trim(), help.trim(), "row {bottom}: {row:?}");
+}
