@@ -1,3 +1,5 @@
+use proptest::prelude::*;
+
 use super::*;
 
 fn files(paths: &[&str]) -> Vec<String> {
@@ -567,4 +569,126 @@ fn a_pack_naming_every_name_loads_in_the_demo() {
         whole.contains("no such key in the data"),
         "uncut, the pack fails: {whole}"
     );
+}
+
+/// A list that only leaves files out (the Playdate's, the writer's
+/// preview's, the trial's, ticket 1288) takes folder, file and `+` lines,
+/// and refuses a `keep` or a `swap` by the file it names.
+#[test]
+fn a_leave_out_list_refuses_keep_and_swap_lines() {
+    let plan = |text: &str| Plan::parse(text).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(
+        plan("dialogue/\nicon/icon.ico\n+ dialogue/ch01.dlg\n").only_leaves_out(),
+        Ok(())
+    );
+    let keep = plan("dialogue/\nkeep data/names.ron: lead\n").only_leaves_out();
+    assert!(
+        keep.as_ref().is_err_and(|e| e.contains("`data/names.ron`")),
+        "{keep:?}"
+    );
+    let swap = plan("swap chapters/ch01.ron: a => b\n").only_leaves_out();
+    assert!(
+        swap.as_ref()
+            .is_err_and(|e| e.contains("`chapters/ch01.ron`")),
+        "{swap:?}"
+    );
+}
+
+/// Every edition list that only leaves files out is one (ticket 1288).
+#[test]
+fn the_leave_out_lists_only_leave_files_out() {
+    let lists = [
+        (
+            "playdate-bundle.txt",
+            include_str!("../../playdate-bundle.txt"),
+        ),
+        (
+            "story-preview/bundle.txt",
+            include_str!("../../story-preview/bundle.txt"),
+        ),
+        (
+            "story-trial/bundle.txt",
+            include_str!("../../story-trial/bundle.txt"),
+        ),
+    ];
+    for (name, list) in lists {
+        let plan = Plan::parse(list).unwrap_or_else(|e| panic!("{name}: {e}"));
+        assert_eq!(plan.only_leaves_out(), Ok(()), "{name}");
+    }
+}
+
+/// An entry whose struct holds an enum variant is kept as it is.
+#[test]
+fn keep_entries_keeps_an_enum_variant_unchanged() {
+    let text = "[\n(id: \"lead\", kind: Sword, at: Some(Left)),\n(id: \"rival\", kind: Bow),\n]\n";
+    let cut = keep_entries(text, None, &keys(&["lead"])).unwrap_or_else(|e| panic!("{e}"));
+    assert!(
+        cut.contains("(id: \"lead\", kind: Sword, at: Some(Left))"),
+        "{cut}"
+    );
+    assert!(!cut.contains("rival"), "{cut}");
+}
+
+/// A RON value for an entry: a string, a number, an enum variant, or a
+/// struct of those.
+fn arb_value() -> impl Strategy<Value = String> {
+    let leaf = prop_oneof![
+        "[a-z ]{0,6}".prop_map(|s| format!("{s:?}")),
+        (0u16..999).prop_map(|n| n.to_string()),
+        prop_oneof![Just("Sword"), Just("Bow"), Just("None")].prop_map(str::to_owned),
+    ];
+    leaf.prop_recursive(2, 8, 3, |inner| {
+        prop_oneof![
+            inner.clone().prop_map(|v| format!("Some({v})")),
+            proptest::collection::vec(inner, 1..3).prop_map(|vs| {
+                let fields: Vec<String> = vs
+                    .iter()
+                    .enumerate()
+                    .map(|(i, v)| format!("f{i}: {v}"))
+                    .collect();
+                format!("({})", fields.join(", "))
+            }),
+        ]
+    })
+}
+
+/// A map, a list of strings, or a list of structs with `id`s: its text
+/// and its keys.
+fn arb_table() -> impl Strategy<Value = (String, BTreeSet<String>)> {
+    let names = || proptest::collection::btree_set("[a-z]{1,6}", 1..6);
+    let map = (names(), proptest::collection::vec(arb_value(), 6)).prop_map(|(keys, values)| {
+        let entries: Vec<String> = keys
+            .iter()
+            .zip(&values)
+            .map(|(k, v)| format!("    {k:?}: {v},\n"))
+            .collect();
+        (format!("{{\n{}}}\n", entries.concat()), keys)
+    });
+    let strings = names().prop_map(|keys| {
+        let entries: Vec<String> = keys.iter().map(|k| format!("    {k:?},\n")).collect();
+        (format!("[\n{}]\n", entries.concat()), keys)
+    });
+    let structs =
+        (names(), proptest::collection::vec(arb_value(), 6)).prop_map(|(keys, values)| {
+            let entries: Vec<String> = keys
+                .iter()
+                .zip(&values)
+                .map(|(k, v)| format!("    (id: {k:?}, kind: {v}),\n"))
+                .collect();
+            (format!("[\n{}]\n", entries.concat()), keys)
+        });
+    prop_oneof![map, strings, structs]
+}
+
+proptest! {
+    /// Keeping every key keeps every entry as it was: the same value.
+    #[test]
+    fn keep_entries_with_every_key_keeps_the_value((text, keys) in arb_table()) {
+        let cut = keep_entries(&text, None, &keys).map_err(TestCaseError::fail)?;
+        let value = |t: &str| ron::from_str::<ron::Value>(t).map_err(|e| e.to_string());
+        prop_assert_eq!(value(&cut), value(&text));
+        for line in text.lines().skip(1).filter(|l| l.len() > 1) {
+            prop_assert!(cut.contains(line.trim()), "{} lost {}", cut, line);
+        }
+    }
 }

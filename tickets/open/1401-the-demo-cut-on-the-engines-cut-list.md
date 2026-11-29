@@ -29,6 +29,13 @@ hook for a game's own rules. The file is marked
 for every edition (the Playdate's `playdate-bundle.txt` included). That
 leaves this ticket one parser to move, not two.
 
+2026-11-28, 1288: added `Plan::only_leaves_out`, which refuses a `keep`
+or `swap` line in a list that only leaves files out (the Playdate's, the
+preview's, the trial's); build.rs calls it on those three. engine#3444's
+Scope doesn't cover it: keep it game-side here (a check of the parsed
+plan, or of the list's lines before the engine parses them), unless the
+engine ticket gains a way to ask a plan whether it cuts anything.
+
 ## Nick input
 
 None.
