@@ -26,14 +26,14 @@ insta = "1"
 # `shuyi-engine.rev`: `cargo xtask engine-pin <commit>` moves both. The
 # crates the Playdate builds without `std` have their default features off
 # here; a crate that needs `std` turns it on.
-shuyi-core = { git = "https://github.com/Zafnok/shuyi-engine", rev = "230080db7c4b4d04ffd89010bc72ef6eeebaa78c", default-features = false }
-shuyi-assets = { git = "https://github.com/Zafnok/shuyi-engine", rev = "230080db7c4b4d04ffd89010bc72ef6eeebaa78c", default-features = false }
-shuyi-ui = { git = "https://github.com/Zafnok/shuyi-engine", rev = "230080db7c4b4d04ffd89010bc72ef6eeebaa78c", default-features = false }
-shuyi-platform = { git = "https://github.com/Zafnok/shuyi-engine", rev = "230080db7c4b4d04ffd89010bc72ef6eeebaa78c", default-features = false }
-shuyi = { git = "https://github.com/Zafnok/shuyi-engine", rev = "230080db7c4b4d04ffd89010bc72ef6eeebaa78c" }
-shuyi-app = { git = "https://github.com/Zafnok/shuyi-engine", rev = "230080db7c4b4d04ffd89010bc72ef6eeebaa78c" }
-shuyi-cli = { git = "https://github.com/Zafnok/shuyi-engine", rev = "230080db7c4b4d04ffd89010bc72ef6eeebaa78c" }
-shuyi-embed = { git = "https://github.com/Zafnok/shuyi-engine", rev = "230080db7c4b4d04ffd89010bc72ef6eeebaa78c" }
+shuyi-core = { git = "https://github.com/Zafnok/shuyi-engine", rev = "0b9914ed7be8cbb3f72440f9652089e8834ad821", default-features = false }
+shuyi-assets = { git = "https://github.com/Zafnok/shuyi-engine", rev = "0b9914ed7be8cbb3f72440f9652089e8834ad821", default-features = false }
+shuyi-ui = { git = "https://github.com/Zafnok/shuyi-engine", rev = "0b9914ed7be8cbb3f72440f9652089e8834ad821", default-features = false }
+shuyi-platform = { git = "https://github.com/Zafnok/shuyi-engine", rev = "0b9914ed7be8cbb3f72440f9652089e8834ad821", default-features = false }
+shuyi = { git = "https://github.com/Zafnok/shuyi-engine", rev = "0b9914ed7be8cbb3f72440f9652089e8834ad821" }
+shuyi-app = { git = "https://github.com/Zafnok/shuyi-engine", rev = "0b9914ed7be8cbb3f72440f9652089e8834ad821" }
+shuyi-cli = { git = "https://github.com/Zafnok/shuyi-engine", rev = "0b9914ed7be8cbb3f72440f9652089e8834ad821" }
+shuyi-embed = { git = "https://github.com/Zafnok/shuyi-engine", rev = "0b9914ed7be8cbb3f72440f9652089e8834ad821" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
@@ -85,3 +85,6 @@ debug = "line-tables-only"
 [profile.playdate-dev]
 inherits = "dev"
 panic = "abort"
+
+[patch.crates-io]
+quad-alsa-sys = { git = "https://github.com/Zafnok/shuyi-engine", rev = "0b9914ed7be8cbb3f72440f9652089e8834ad821" }
