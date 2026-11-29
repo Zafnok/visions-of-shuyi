@@ -11,6 +11,7 @@
 //! from it each frame.
 
 use crate::prelude::*;
+use shuyi_core::Lerp;
 use shuyi_ui::HurryClock;
 use trpg_core::{Pos, Unit, UnitId};
 
@@ -249,7 +250,6 @@ impl AiAction {
         self.t >= self.pan_len() && !self.walking()
     }
 
-    // engine-friction: engine#2109, moves (game 1228 deletes it)
     /// The camera's origin during the pan (it slides a tile at a time, in
     /// a straight line); where it ends up afterwards.
     pub fn camera(&self) -> Pos {
@@ -257,15 +257,12 @@ impl AiAction {
         if len <= 0.0 || self.t >= len {
             return self.pan.1;
         }
-        let k = self.t / len;
+        // The part done, in 1/65536 (`ONE`, 65 536, as an `f32`).
+        #[expect(clippy::cast_possible_truncation, reason = "0 to 65 536")]
+        let k = (self.t / len * 65_536.0).round() as i32;
         let (from, to) = self.pan;
-        let lerp = |a: i32, b: i32| {
-            // Tile offsets are small: exact in f32.
-            #[allow(clippy::cast_precision_loss, clippy::cast_possible_truncation)]
-            let d = ((b - a) as f32 * k).round() as i32;
-            a + d
-        };
-        Pos::new(lerp(from.x, to.x), lerp(from.y, to.y))
+        let (x, y) = Lerp::mix((from.x, from.y), (to.x, to.y), k);
+        Pos::new(x, y)
     }
 
     /// The units as drawn: as they were before the action, the acting unit

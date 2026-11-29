@@ -7,6 +7,9 @@
 //! Every function here is pure and has no unit of length: the skin turns
 //! a [`Pose`] into pixels. Times are in seconds. *Tunable.*
 
+use shuyi_core::{Ease, Family};
+use shuyi_ui::ease::ease_f32;
+
 /// How far a critical's striker leans back before it runs, in
 /// [`Pose::lunge`]'s negative unit.
 pub const WIND_UP: f32 = 1.0;
@@ -62,46 +65,27 @@ pub enum Blow {
     Heal,
 }
 
-// engine-friction: engine#2109, moves (game 1228 deletes it)
-/// `t` clamped to 0..=1, slowing toward 1 (a bad number counts as 0).
-fn ease_out(t: f32) -> f32 {
-    let t = if t.is_finite() {
-        t.clamp(0.0, 1.0)
-    } else {
-        0.0
-    };
-    1.0 - (1.0 - t) * (1.0 - t)
-}
-
-// engine-friction: engine#2109, moves (game 1228 deletes it)
-/// `t` clamped to 0..=1, speeding up from 0 (a bad number counts as 0).
-fn ease_in(t: f32) -> f32 {
-    let t = if t.is_finite() {
-        t.clamp(0.0, 1.0)
-    } else {
-        0.0
-    };
-    t * t
-}
-
 /// The striker's [`Pose::lunge`] `part` (0 to 1) of the way through its
 /// run-up: straight to the target, slowing as it arrives; a critical
 /// leans back first, then dashes.
 pub fn run_up(part: f32, critical: bool) -> f32 {
     if !critical {
-        return ease_out(part);
+        return ease_f32(&Ease::Out(Family::Quad), part);
     }
     // Each part stays at its end outside its own time, so they add up:
     // the lean back is done when the dash starts.
-    let back = ease_out(part / WIND_UP_PART);
-    let dash = ease_in((part - WIND_UP_PART) / (1.0 - WIND_UP_PART));
+    let back = ease_f32(&Ease::Out(Family::Quad), part / WIND_UP_PART);
+    let dash = ease_f32(
+        &Ease::In(Family::Quad),
+        (part - WIND_UP_PART) / (1.0 - WIND_UP_PART),
+    );
     -WIND_UP * back + (1.0 + WIND_UP) * dash
 }
 
 /// The striker's [`Pose::lunge`] `since` seconds after its strike landed:
 /// at the target for [`HOLD_S`], then back home within [`RETURN_S`].
 pub fn go_back(since: f32) -> f32 {
-    1.0 - ease_out((since - HOLD_S) / RETURN_S)
+    1.0 - ease_f32(&Ease::Out(Family::Quad), (since - HOLD_S) / RETURN_S)
 }
 
 /// The target's pose `since` seconds after `blow` landed.
