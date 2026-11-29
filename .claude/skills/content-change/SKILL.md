@@ -128,8 +128,10 @@ after its private pull request merged, it may finish that way.
   `content/tests/`.
 - No build that embeds the content is uploaded as a workflow artifact
   or kept in the Actions cache (ADR-0117 §4): a new job that checks out
-  the content gives its `rust-cache` step `cache-targets: false`, as the
-  xtask test `no_job_with_private_files_caches_or_uploads_a_build` checks.
+  the content gives its `rust-cache` step `cache-targets: false`, or
+  restores `ci.yml`'s `deps-cache` with `save-if: false` and never saves
+  (ticket 0198), as the xtask test
+  `no_job_with_private_files_caches_or_uploads_a_build` checks.
 - **No bare `@word`** in either repository's titles, bodies, commits or
   comments: GitHub reads it as a mention. A dialogue directive goes in
   backticks (`` `@music` ``) or loses its `@`.

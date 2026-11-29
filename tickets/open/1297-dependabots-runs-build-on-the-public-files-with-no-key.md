@@ -35,7 +35,10 @@ build and pass every gate": the secret contradicts it.
 
 The game's CI already keeps the engine's other new rule (no job that
 checks out the private files caches `target/`: every such `rust-cache`
-has `cache-targets: false`).
+has `cache-targets: false`). 2026-11-28 (ticket 0198): `test` and `bench`
+now restore the dependencies' `target/` that `deps-cache` saves from a
+checkout without the private files, with `save-if: false`; they still
+save nothing.
 
 ## Nick input
 
