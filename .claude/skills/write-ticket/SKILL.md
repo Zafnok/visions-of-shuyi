@@ -16,14 +16,15 @@ without asking questions.
    milestone/system the work belongs to. Bugs go in the block of the system
    they're in (a combat bug → `03xx`). Post–Chapter 1 features → `10xx`+.
 2. **Pick the number:** the next unused number in that block across
-   `tickets/open/`, `tickets/done/` *and* the ticket files open pull
+   `tickets/open/`, `tickets/done/`, `origin/main` *and* the ticket files open pull
    requests add (two sessions building side by side once filed the same
    0855 and turned `main` red; ticket 0131):
    ```bash
-   cargo xtask ticket-next 03
+   cargo xtask next-id ticket 03
    ```
-   It prints the number, and names the PR holding any number past the
-   local highest. A `warning: open PRs not checked` line means `gh` or the
+   It prints the number free on `origin/main`, here and in open PRs
+   (ticket 0144), and names the PR holding any number past the local
+   highest. A `warning: open PRs not checked` line means `gh` or the
    network was missing: the number is only the local answer, so check
    again before opening the PR (the `work-ticket` skill, §6).
 3. Copy `tickets/TEMPLATE.md` to `tickets/open/NNNN-short-kebab-title.md`.

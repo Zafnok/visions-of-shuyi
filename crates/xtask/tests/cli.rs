@@ -128,3 +128,71 @@ fn ticket_next_without_gh_warns_and_exits_0() {
         "{stderr}"
     );
 }
+
+/// Ticket 0144: `next-id adr` skips an ADR number an open PR adds.
+#[test]
+fn next_id_adr_skips_the_number_an_open_pr_adds() {
+    let run = |prs: &str, name: &str| {
+        let file = temp_path(name);
+        std::fs::write(&file, prs).unwrap_or_else(|e| panic!("write {}: {e}", file.display()));
+        let output = xtask()
+            .args(["next-id", "adr", "--pr-list"])
+            .arg(&file)
+            .output()
+            .unwrap_or_else(|e| panic!("spawn xtask: {e}"));
+        let _ = std::fs::remove_file(&file);
+        assert_eq!(output.status.code(), Some(0));
+        (
+            String::from_utf8_lossy(&output.stdout).trim().to_owned(),
+            String::from_utf8_lossy(&output.stderr).trim().to_owned(),
+        )
+    };
+    let (local, _) = run("[]", "adr-none");
+    let prs = format!(
+        r#"[{{"number": 540, "files": [{{"path": "docs/adr/{local}-x.md", "changeType": "ADDED"}}]}}]"#
+    );
+    let (next, said) = run(&prs, "adr-one");
+    let expected = local
+        .parse::<u16>()
+        .unwrap_or_else(|e| panic!("{local}: {e}"))
+        + 1;
+    assert_eq!(next, format!("{expected:04}"));
+    assert_eq!(said, format!("{local} is taken by PR #540"));
+}
+
+/// Ticket 0144: of two open PRs adding the same ticket id, the one opened
+/// later fails `id-check --pr`, naming the other; the first passes.
+#[test]
+fn id_check_fails_the_later_pr_and_names_the_first() {
+    let file = temp_path("id-check");
+    let prs = r#"[
+      {"number": 533, "createdAt": "2026-11-08T10:00:00Z", "headRefName": "a", "headRefOid": "x",
+       "files": [{"path": "tickets/open/9998-first.md", "changeType": "ADDED"}]},
+      {"number": 532, "createdAt": "2026-11-08T11:00:00Z", "headRefName": "b", "headRefOid": "y",
+       "files": [{"path": "tickets/open/9998-second.md", "changeType": "ADDED"}]}
+    ]"#;
+    std::fs::write(&file, prs).unwrap_or_else(|e| panic!("write {}: {e}", file.display()));
+    let check = |pr: &str| {
+        xtask()
+            .args(["id-check", "--main", "HEAD", "--pr", pr, "--pr-list"])
+            .arg(&file)
+            .env_remove("GITHUB_ACTIONS")
+            .output()
+            .unwrap_or_else(|e| panic!("spawn xtask: {e}"))
+    };
+    let later = check("532");
+    let first = check("533");
+    let _ = std::fs::remove_file(&file);
+    let said = String::from_utf8_lossy(&later.stderr);
+    assert_eq!(later.status.code(), Some(1), "{said}");
+    assert!(
+        said.contains("ticket 9998 of PR #532: PR #533, opened first, adds it too"),
+        "{said}"
+    );
+    assert_eq!(
+        first.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&first.stderr)
+    );
+}
