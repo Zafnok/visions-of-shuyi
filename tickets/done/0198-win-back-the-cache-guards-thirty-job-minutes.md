@@ -137,9 +137,9 @@ Not checked before the merge: the second criterion (Windows and macOS
 only be read once `deps-cache` has saved on `main`; this PR's own run
 builds the caches' contents (a workflow changed) without saving them.
 
-Follow-up: engine#3443 (which game 1400 waits on) does not yet accept a
-restore-only `save-if: false` step; noted in 1400, the engine ticket's
-change waits on Nick's OK.
+Follow-up: engine#3443 (which game 1400 ports) did not accept a
+restore-only `save-if: false` step; with Nick's OK it is amended in
+shuyi-engine PR 692, and 1400's Context says so.
 
 Engine friction: none: CI configuration and its test, about 30
 production lines as estimated.
