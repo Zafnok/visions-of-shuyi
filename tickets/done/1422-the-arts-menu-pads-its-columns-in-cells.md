@@ -5,10 +5,10 @@ type: bug
 milestone: "Engine: carve"
 model: sonnet-5 / gpt-6.1-terra
 effort: low
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-11-28
 ---
 
 # 1422 — The Combat Arts menu pads its columns in cells
@@ -56,9 +56,9 @@ None. It is checked by a snapshot test.
 
 ## Acceptance criteria
 
-- [ ] The new test fails before the fix and passes after it.
-- [ ] The English arts-menu snapshots are unchanged.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] The new test fails before the fix and passes after it.
+- [x] The English arts-menu snapshots are unchanged.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -66,4 +66,17 @@ None. It is checked by a snapshot test.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket.)*
+- `arts_menu` (`crates/ui/src/screens/battle/art_list.rs`) pads the name
+  and the source with the game's `pad_cells`, and right-aligns the cost
+  by padding it on the left to `COST_W` cells measured by `text_width`.
+  1410 isn't done, so the game's `pad_cells` is used.
+- New test `a_wide_art_name_keeps_the_arts_columns_in_line`
+  (`art_tests.rs`): renames Guard Break to `姝怡` and checks that `dur`
+  starts at the same cell on every line and every line is as wide. It
+  failed before the fix (`[19, 21, 19]`) and passes after.
+- No English snapshot changed.
+
+### For the Act 1 playtest (1064)
+
+Nothing for the playtest: a layout fix for wide glyphs, checked by its
+test.

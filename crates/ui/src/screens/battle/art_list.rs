@@ -21,8 +21,10 @@ use super::info::stat_name;
 use super::mode::Line;
 use super::skills::{effect_text, mods_text, skill_cost, skill_name, timed_text};
 use super::view::{MenuHeader, UsesView};
+use crate::screens::pad_cells;
 use crate::widgets::menu::{Menu, MenuItem, SuffixKind};
 use crate::words::Words;
+use shuyi_assets::lang::text_width;
 
 /// What an attack is made with: the plain weapon, a Combat Art or a combat
 /// active (one at most, `combat-arts.md`).
@@ -505,8 +507,12 @@ pub fn source_label(state: &BattleState, words: Words<'_>, technique: &Technique
     }
 }
 
-/// Width of the name column.
+/// Width of the name column, in cells.
 const NAME_W: usize = 14;
+/// Width of the cost column, in cells (right-aligned).
+const COST_W: usize = 6;
+/// Width of the source column, in cells.
+const SOURCE_W: usize = 6;
 
 /// The arts menu: `Guard Break     −4 dur  D`, `Overwatch  −5 dur  B  ends
 /// action` for an art used as an action of its own, a dimmed line with its
@@ -517,14 +523,19 @@ pub fn arts_menu(state: &BattleState, words: Words<'_>, lines: &[ArtLine]) -> Me
     let items = lines
         .iter()
         .map(|c| {
-            let name = c.technique.name(state, words);
+            // Padded in cells, not characters, so wide names line up
+            // (tickets 0263, 1422).
+            let widths = words.widths();
+            let name = pad_cells(&c.technique.name(state, words), NAME_W, widths);
             let cost = cost_label(state, words, &c.technique);
+            let cost_pad = " ".repeat(COST_W.saturating_sub(text_width(&cost, widths)));
             let source = source_label(state, words, &c.technique);
             let label = if c.technique.is_action(state) {
                 let ends = words.text("battle.art.ends_action");
-                format!("{name:<NAME_W$}  {cost:>6}  {source}  {ends}")
+                format!("{name}  {cost_pad}{cost}  {source}  {ends}")
             } else {
-                format!("{name:<NAME_W$}  {cost:>6}  {source:<6}")
+                let source = pad_cells(&source, SOURCE_W, widths);
+                format!("{name}  {cost_pad}{cost}  {source}")
             };
             let item = MenuItem::new(label).with_value(Line::Art(c.clone()));
             let item = match &c.blocked {
