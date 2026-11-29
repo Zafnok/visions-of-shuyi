@@ -6,7 +6,7 @@ milestone: M8 Release
 model: sonnet-5 / gpt-6.1-terra
 effort: low
 status: todo
-blocked_by: ["engine#3276"]
+blocked_by: ["engine#3279"]
 nick_input: none
 completed:
 ---
@@ -21,13 +21,13 @@ every game made with the engine, and for Visions of Shuyi to show it
 Shuyi Engine" card unless they turn it off*).
 
 - engine#2874 draws the engine's logo and the card's pictures.
-- engine#3276 shows the card before a game's first screen, for 2 seconds
+- engine#3279 shows the card before a game's first screen, for 2 seconds
   or until a press, on the window and the Playdate. It never shows
   headless, when a session record plays, or under `cargo shuyi run
   --watch`. A game turns it off with `Start::no_intro()`.
 
 The card is on by default, so the game shows it as soon as its pin
-passes engine#3276, with no code of its own. This ticket checks that it
+passes engine#3279, with no code of its own. This ticket checks that it
 sits well in the game's start, turns it off where it doesn't belong, and
 credits the engine.
 
@@ -46,9 +46,9 @@ What is left to judge by playing goes on the Act 1 playtest's checklist
 ## Scope
 
 **In:**
-- **The pin.** The first step moves the pin past engine#3276
+- **The pin.** The first step moves the pin past engine#3279
   (`engine-change` §7), or waits for the open `engine-pin` PR that does.
-  The pin review reads engine#3276's `Behaviour:` line.
+  The pin review reads engine#3279's `Behaviour:` line.
 - **The game's start keeps the card:** `trpg_ui::start::start` doesn't
   call `no_intro`. The order is the engine's card, then the game's
   loading card (`Card::text(title)`) if the files are still arriving,
@@ -69,7 +69,7 @@ What is left to judge by playing goes on the Act 1 playtest's checklist
 
 **Out (do not do):**
 - The engine's card itself, its time, its pictures, where it shows
-  (engine#3276, engine#2874).
+  (engine#3279, engine#2874).
 - A studio or publisher card of the game's own.
 - Changing the loading card, the title screen or the crash notice.
 - Turning the card off in any other build of the game (the web, the
@@ -77,7 +77,7 @@ What is left to judge by playing goes on the Act 1 playtest's checklist
 
 ## Implementation steps
 
-1. Move the pin past engine#3276, or rebase on the `engine-pin` PR that
+1. Move the pin past engine#3279, or rebase on the `engine-pin` PR that
    does.
 2. `crates/ui/src/story_preview.rs`: `.no_intro()` on the `Start` it
    builds.
@@ -93,7 +93,7 @@ What is left to judge by playing goes on the Act 1 playtest's checklist
 
 ## Acceptance criteria
 
-- [ ] The pin is at or past the engine commit that closed engine#3276.
+- [ ] The pin is at or past the engine commit that closed engine#3279.
 - [ ] `trpg_ui::story_preview::start`'s `Start` has `intro` off (a unit
       test reads it); `trpg_ui::start::start`'s has it on.
 - [ ] The credits screen lists Shuyi Engine under Software (its snapshot
