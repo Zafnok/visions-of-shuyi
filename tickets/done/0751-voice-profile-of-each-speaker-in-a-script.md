@@ -123,7 +123,7 @@ None. A writers' tool, verified by its tests.
   writer's `story-check` would be its own ticket.
 
 Friction: estimate 150 (the ticket's, judged by `lines.rs`), measured
-300 (2.0×), accepted because the word lists, token handling and table
+325 (2.2×), accepted because the word lists, token handling and table
 were not in the estimate; a row in `docs/engine/friction.md`.
 
 Nothing for the playtest: a writers' tool that changes no game text or rule.
