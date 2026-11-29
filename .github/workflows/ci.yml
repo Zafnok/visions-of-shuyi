@@ -812,3 +812,62 @@ jobs:
           RUN_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/ci-result.sh
+
+  # Tells the engine whether the game is green at the engine commit it pins
+  # (ticket 1426): a commit status on that commit, red runs included. The
+  # context `visions-of-shuyi` is the one the engine's release check reads
+  # (`cargo xtask game-green`, engine#3551:
+  # https://github.com/Zafnok/shuyi-engine/blob/main/tickets/open/3551-a-release-waits-for-the-games-green-report.md);
+  # rename it on both sides or not at all. Only a push to main: a PR's pin
+  # may never merge. The token is ENGINE_STATUS_TOKEN, a fine-grained token
+  # with only Commit statuses: write on Zafnok/shuyi-engine, a secret of the
+  # `engine-status` environment, which only main may deploy to.
+  engine-status:
+    name: engine-status
+    needs: [ci-result]
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: engine-status
+    permissions: {}
+    steps:
+      # Everything goes in through env, never into the script itself. A
+      # failure to report is a warning, never a red main.
+      - name: Set the status on the pinned engine commit
+        env:
+          STATUS_TOKEN: ${{ secrets.ENGINE_STATUS_TOKEN }}
+          READ_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.ci-result.result }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$STATUS_TOKEN" ]; then
+            echo "::notice::No ENGINE_STATUS_TOKEN in the engine-status environment; the engine is not told (ticket 1426's setup)."
+            exit 0
+          fi
+          if ! pin=$(GH_TOKEN="$READ_TOKEN" gh api -H "Accept: application/vnd.github.raw" \
+              "repos/$REPO/contents/shuyi-engine.rev?ref=$SHA" 2>&1); then
+            echo "::warning::Could not read shuyi-engine.rev at $SHA: $(printf '%s' "$pin" | tr '\n' ' ')"
+            exit 0
+          fi
+          pin=$(printf '%s' "$pin" | tr -d '[:space:]')
+          if ! printf '%s' "$pin" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "::warning::shuyi-engine.rev at $SHA is not a full commit: $pin"
+            exit 0
+          fi
+          if [ "$RESULT" = "success" ]; then
+            state=success
+            words="green"
+          else
+            state=failure
+            words="red (ci-result: $RESULT)"
+          fi
+          description="visions-of-shuyi ${SHA:0:12} on main is $words at this pin"
+          if out=$(GH_TOKEN="$STATUS_TOKEN" gh api --method POST \
+              "repos/Zafnok/shuyi-engine/statuses/$pin" \
+              -f state="$state" -f context=visions-of-shuyi \
+              -f target_url="$RUN_URL" -f description="$description" 2>&1); then
+            echo "Set visions-of-shuyi: $state on Zafnok/shuyi-engine@$pin ($description)"
+          else
+            echo "::warning::Could not set the status on Zafnok/shuyi-engine@$pin: $(printf '%s' "$out" | tr '\n' ' '). If the token expired, make a new one as ticket 1426's setup says and replace the secret in the engine-status environment."
+          fi
