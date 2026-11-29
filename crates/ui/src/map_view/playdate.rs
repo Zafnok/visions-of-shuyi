@@ -18,6 +18,7 @@ use shuyi_ui::grid::glyph::{
     CursorLook, FlashLook, GlyphSkin, GlyphStyle, RangeLook, ThreatLook, cell_of,
 };
 use shuyi_ui::grid::skin::{MapColors, UnitPainter};
+use trpg_core::Pos;
 
 use super::glyph::{GLYPH, MAP_COLORS};
 use super::grid::{Grid, px_rect};
@@ -93,12 +94,18 @@ impl UnitPainter<UnitView> for OneBitUnits<'_> {
 
     fn paint(&self, scene: &MapScene, grid: &Grid, buf: &mut GlyphBuffer) {
         let seize = self.palette.get(UiColor::SeizePoint);
+        // The seize point stays marked under whoever stands there (0488):
+        // a ring of its mark round the unit's tile. Read from its layer
+        // alone: `tints_at` builds every tile's list, per unit.
+        let points: Vec<Pos> = scene
+            .ranges
+            .iter()
+            .filter(|layer| layer.kind == range::SEIZE)
+            .flat_map(|layer| layer.tiles.iter().copied())
+            .collect();
         for unit in &scene.units {
             if let Some(at) = cell_of(grid, unit.pos) {
-                // The seize point stays marked under whoever stands there
-                // (0488): a ring of its mark round the unit's tile.
-                let marked = scene.tints_at(unit.pos).contains(&range::SEIZE);
-                let ring = marked.then_some(seize);
+                let ring = points.contains(&unit.pos).then_some(seize);
                 units::draw_unit(buf, self.palette, &self.inks, unit, at, self.clip, ring);
             }
         }
