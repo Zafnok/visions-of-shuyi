@@ -614,7 +614,7 @@ Nothing for the game: 13 PRs (#596, #597, #599, #600, #607, #609, #610, #616, #6
 
 Nothing for the game: 3 PRs (#632, #636, #643). #632 is a test of the engine's preview server; #636 and #643 are the engine site's blog and a post on it.
 
-## 2026-11-29: 230080db → 4a7b556f (56 engine PRs), #PRNUM
+## 2026-11-29: 230080db → 4a7b556f (56 engine PRs), #926
 
 | Engine PR | Ticket | What | Decision |
 | --- | --- | --- | --- |
