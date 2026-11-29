@@ -13,7 +13,7 @@ use trpg_ui::input::RIGHT_HANDED;
 
 /// The beds playing now (a fading one included).
 fn beds(h: &Harness) -> Vec<String> {
-    let beds = h.sounds_playing().into_iter().map(|s| s.cue.clone());
+    let beds = h.sounds_playing().iter().map(|s| s.cue.clone());
     beds.filter(|cue| cue.starts_with("bed_")).collect()
 }
 
