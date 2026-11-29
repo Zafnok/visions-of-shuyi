@@ -20,6 +20,8 @@ mod engine;
 mod gates;
 mod leaks;
 mod mentions;
+#[cfg(test)]
+mod mutants_rules;
 mod playtest_notes;
 mod pr_size;
 mod tickets;
@@ -777,6 +779,43 @@ mod tests {
         }
         assert!(steps >= 20, "{steps}");
         assert!(problems.is_empty(), "{}", problems.join("\n"));
+    }
+
+    /// Every module file behind a compound `cfg(all(test, …))`, which
+    /// `cargo mutants` still mutates, is in `mutants.toml`'s
+    /// `exclude_globs` (ticket 0199).
+    #[test]
+    fn every_compound_cfg_test_module_is_excluded_from_mutants() {
+        let root = repo_root();
+        let toml = std::fs::read_to_string(root.join(".cargo/mutants.toml")).unwrap();
+        let globs = mutants_rules::exclude_globs(&toml);
+        let mut modules = Vec::new();
+        let mut folders = vec![root.join("crates")];
+        while let Some(folder) = folders.pop() {
+            for entry in std::fs::read_dir(&folder).unwrap() {
+                let path = entry.unwrap().path();
+                let name = path.file_name().unwrap().to_string_lossy();
+                // xtask's own tests hold such modules as text.
+                if path.is_dir() && name != "target" && name != "xtask" {
+                    folders.push(path);
+                } else if name.ends_with(".rs") {
+                    let rel = path
+                        .strip_prefix(&root)
+                        .unwrap()
+                        .to_string_lossy()
+                        .replace('\\', "/");
+                    let text = std::fs::read_to_string(&path).unwrap();
+                    modules.extend(mutants_rules::compound_test_modules(&rel, &text));
+                }
+            }
+        }
+        let range = "crates/ui/src/map_view/range_contrast_tests.rs".to_owned();
+        assert!(modules.contains(&range), "{modules:?}");
+        for module in &modules {
+            assert!(root.join(module).is_file(), "{module}");
+        }
+        let missing = mutants_rules::not_excluded(&modules, &globs);
+        assert!(missing.is_empty(), "add to exclude_globs: {missing:?}");
     }
 
     /// `changes.yml` counts a change to the workflows on [`ci_rules::LIGHT`]
