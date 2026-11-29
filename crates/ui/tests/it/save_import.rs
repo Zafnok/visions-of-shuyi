@@ -238,6 +238,9 @@ fn a_file_of_another_build_imports_when_its_saves_are_this_version() {
 }
 
 /// A storage that fails the first write of one key, and works again.
+///
+/// Kept (0264): the test re-arms the fault mid-test, on a handle the screen
+/// doesn't own, and checks it was used; `FaultyStorage`'s faults are fixed.
 #[derive(Debug)]
 struct FailsOnce {
     inner: Box<dyn Storage>,
