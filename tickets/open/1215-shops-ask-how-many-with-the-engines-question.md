@@ -21,6 +21,8 @@ completed:
 
 2026-11-28 (1421): `paint_sell` measures its lines with `GlyphBuffer::text_cells` in place of the file's private `cells`; nothing else changed. No gap in the engine ticket.
 
+2026-11-28 (1216): `SellConfirm` and its one stepper now live in the shop flow, `crates/ui/src/screens/shop.rs` (`ShopPicker::step_sell`, the view's `sell_view`); the three shops no longer step it. The stepping is unchanged (up adds 1, down takes 1, `1..=count`, Confirm sells, Cancel backs out), now with its sounds played by the picker on the queue it is handed. The engine ticket's copy needs no change.
+
 The game/engine boundary audit of 2026-11-03 found that the shops' "Sell
 how many?" box names nothing of the game. Today it is the game's
 `SellConfirm { line, count }` (`crates/ui/src/screens/battle/shop.rs:197`),

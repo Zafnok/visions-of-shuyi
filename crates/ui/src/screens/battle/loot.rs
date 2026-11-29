@@ -6,7 +6,7 @@ use crate::prelude::*;
 
 use trpg_core::{BattleState, Event, Loot};
 
-use super::shop::gold_text;
+use crate::screens::shop::gold_text;
 use crate::words::Words;
 
 /// The line for what `events` gave a player: the last chest opened or

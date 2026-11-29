@@ -34,6 +34,9 @@
 # `lab` in `crates/ui/src/map_view/range_contrast_tests.rs` switches from
 # its straight part to the cube root where the two meet, so `>` and `>=`
 # there give the same colour (ticket 1319).
+#
+# The default `ShopLines::holder` (`crates/ui/src/screens/shop.rs`) names no
+# holder, so `None` changes nothing (ticket 1216).
 exclude_re = [
     "Debuffs>::visit_(none|unit)",
     "engine::(gain_problems|check_with_gains)",
@@ -41,6 +44,7 @@ exclude_re = [
     'FlowScreen>::actions.*Some\(vec!\[\]\)',
     "ShuyiPreview>::rules",
     'range_contrast_tests\.rs:.*replace > with >= in lab',
+    'replace ShopLines::holder -> Option<String> with None',
 ]
 # `crates/ui/src/screens/battle/view/texts.rs` is the tests' reader of the
 # battle views' text (ticket 1289): built only for tests and the `harness`

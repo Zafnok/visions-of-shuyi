@@ -544,9 +544,7 @@ impl WorldMapScreen {
         let items = shops
             .iter()
             .enumerate()
-            .map(|(i, s)| {
-                MenuItem::new(ctx.text(super::battle::shop::kind_key(s.kind))).with_value(i)
-            })
+            .map(|(i, s)| MenuItem::new(ctx.text(super::shop::kind_key(s.kind))).with_value(i))
             .collect();
         self.open = Open::Town(town.to_owned(), Menu::new(items));
         Transition::None
@@ -822,7 +820,7 @@ impl WorldMapScreen {
                     }
                 }
                 NodeKind::Town { shops, .. } => {
-                    let key = super::battle::shop::kind_key;
+                    let key = super::shop::kind_key;
                     lines.extend(shops.iter().map(|s| ctx.text(key(s.kind)).to_owned()));
                 }
                 _ => {}

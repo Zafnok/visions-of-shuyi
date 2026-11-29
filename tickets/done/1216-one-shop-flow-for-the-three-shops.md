@@ -5,10 +5,10 @@ type: infra
 milestone: "Engine: carve"
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-11-28
 ---
 
 # 1216 — One shop flow for the three shops
@@ -110,14 +110,14 @@ cursor; if not, nothing to do (1238 adds it to the picker).
 
 ## Acceptance criteria
 
-- [ ] `SellConfirm`'s stepping, the special-sale `Ask` and the view
+- [x] `SellConfirm`'s stepping, the special-sale `Ask` and the view
       building each appear once, in `screens/shop.rs`.
-- [ ] No `AudioQueue::new` outside tests in `crates/ui/src/screens`.
-- [ ] Every shop snapshot (battle, Preparations, town) is unchanged.
-- [ ] Production lines of the three files and the new module fall by
+- [x] No `AudioQueue::new` outside tests in `crates/ui/src/screens`.
+- [x] Every shop snapshot (battle, Preparations, town) is unchanged.
+- [x] Production lines of the three files and the new module fall by
       about 200 (`cargo xtask code-lines`, before and after in the
       completion notes).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -128,5 +128,77 @@ cursor; if not, nothing to do (1238 adds it to the picker).
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+**Done.** `crates/ui/src/screens/shop.rs` holds the shop flow once: the
+shared items moved from `battle/shop.rs` (`Tab`, `SellConfirm`, the
+`HELP*` and `SELL_SPECIAL` keys, `gold_text`, `kind_key`,
+`wont_take_key`, `stat_line`, `new_uses`), one `ShopRow<T>`, and a
+`ShopPicker` with the key dispatch, `choose`, the sale-count stepper,
+the special weapon's `Ask` and the view (`line`, `sell_view`,
+`special_view`, the help key). It plays its sounds on the `AudioQueue`
+it is handed; the battle's throwaway `AudioQueue::new(AUDIO)` and its
+`ShopEffect` are gone. One cursor: the picker's `ListCursor`, its length
+set on each step and after each trade, its window kept (1238). Three
+row builders serve the shops: `buy_rows` (all three), `stock_sales`
+(Preparations and the town, which built the same rows from a `Stock`)
+and `repair_row` (all three). The three screens keep their trader and
+what `Leave` does: the battle's `BattleTrader` (its transactions, the
+preview, the pack copy looked up again after each sale), `Preparations`
+itself as the Shop tab's trader, and the town's short-lived
+`TownTrader { campaign, shop, items }`.
+
+**Deviations.**
+- The trait is split: `ShopLines` (kind, items, gold, rows, holder) and
+  `Trader: ShopLines` (`make`). A view only reads, and the town's adapter
+  borrows the campaign `&` for the view and `&mut` for a step
+  (`TownTrader<'a, C>` over `Deref`/`DerefMut`), which one trait with
+  `make` could not take from `&self`.
+- `ShopRow` has no holder field: the holder's name comes from the
+  trade (`ShopLines::holder(words, trade)`), which already names the
+  unit in Preparations and the town; the battle names none (its Repair
+  lines show no holder, as before).
+- `make` takes the row and the count, so the battle's re-lookup of the
+  pack copy stays inside its trader.
+- One sound now matches across the shops in a case no player reaches:
+  a sale whose line is gone plays Cancel (the battle's), where
+  Preparations and the town played nothing. A Preparations Buy or
+  Repair line the party can't pay for is refused before the core is
+  asked (the same denied sound as when the core refused it).
+- 1185 landed while this PR was open (#911) and took the battle's
+  throwaway queue out of `step_special` too; the merge keeps this
+  flow's version, which replaces that code. 1238 is done: the picker keeps the remembered window. 1275 (the forge) is
+  still open, so the hook chain's Forge tab and `note` field are its to
+  move.
+
+**Tests.** `screens/shop/tests.rs` tests the picker on a fake trader:
+the dispatch (wrap, tabs, a one-tab shop, Cancel leaves), the count's
+ends, the special question (No, Cancel, Yes), a line sold out and the
+highlight on a line after it, the 1238 window, the sounds, the view (a
+holder, a specialty store's refusal, the help keys, a shop inside
+another screen), and the moved `gold_text`, `stat_line` and key tests.
+Each screen keeps the tests of its own trader; the ones repeated in all
+three (wrap, tabs, the window, the count's ends, the special question's
+answers) are on the picker only. Every shop snapshot is unchanged.
+CI's mutation testing found six gaps in the screens' own tests (the
+battle trader's taken-or-not answer, `focus`, `selling_special`, the
+town's `deals` and its stock holder), each now asserted. The default
+`ShopLines::holder` already returns `None`, so that mutant changes nothing
+and is excluded in `.cargo/mutants.toml`, with the reason.
+
+**Size.** `cargo xtask code-lines`, production Rust: 829 added, 1,121
+removed (net −292). The four files: before 1,710 lines (`battle/shop.rs`
+778, `preparations/shop.rs` 429, `town.rs` 503), after 1,485
+(`screens/shop.rs` 687, `battle/shop.rs` 364, `town.rs` 232,
+`preparations/shop.rs` 202). Friction: estimate 360, measured 829
+(2.3×), accepted as a game-side structure (a changed line counts as
+added; row in `docs/engine/friction.md`). `cargo xtask pr-size` is at
+about 3,150: one refactor whose module only pays once all three shops
+use it, and whose tests moved with it; split in two, the shared copy and
+two old copies would live side by side and the tests be touched twice.
+
+**Follow-ups.** None new; 1215's Context has a dated line saying where
+`SellConfirm` and its stepper live now.
+
+### For the Act 1 playtest (1064)
+
+Nothing for the playtest: no change a player sees (the snapshots and
+sounds are unchanged).

@@ -128,7 +128,7 @@ pub fn class_level(words: Words<'_>, class: &str, level: impl shuyi_ui::text::To
 }
 
 /// A range as text: `1` or `1-2`.
-pub(super) fn range_text(min: u32, max: u32) -> String {
+pub(crate) fn range_text(min: u32, max: u32) -> String {
     if min == max {
         min.to_string()
     } else {
