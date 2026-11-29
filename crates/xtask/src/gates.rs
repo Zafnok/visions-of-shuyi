@@ -283,6 +283,10 @@ pub const GATES: &[Gate] = &[
         "exports the web package with the crates' licenses report, for the bench's package budget",
     ),
     gate("bench", "bench", CODE).ci_only("counts instructions with Valgrind on a runner"),
+    // On a push to main whatever changed; on a pull request only when a
+    // workflow did, to check its builds (ticket 0198).
+    gate("deps-cache", "deps-cache", Filter::Output("workflows"))
+        .ci_only("saves the dependencies' builds to main's Actions cache"),
     gate("sonar", "sonar", Filter::Always)
         .ci_only("the SonarCloud scan of clippy's and the tests' reports"),
     gate("zizmor", "zizmor", Filter::Either("code", "workflows"))

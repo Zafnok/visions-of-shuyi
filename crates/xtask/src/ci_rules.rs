@@ -40,8 +40,9 @@ fn indent(line: &str) -> usize {
     line.len() - line.trim_start().len()
 }
 
-/// The rust-cache steps of the workflow `file` with text `text` that don't
-/// carry [`SAVE_IF`]: one line each, naming the file and the line.
+/// The rust-cache steps of the workflow `file` with text `text` that carry
+/// neither [`SAVE_IF`] nor `save-if: false` (restore only, ticket 0198):
+/// one line each, naming the file and the line.
 pub fn caches_saving_off_main(file: &str, text: &str) -> Vec<String> {
     let lines: Vec<&str> = text.lines().collect();
     let mut problems = Vec::new();
@@ -64,7 +65,9 @@ pub fn caches_saving_off_main(file: &str, text: &str) -> Vec<String> {
                 || (indent(text) >= keys
                     && !(indent(text) == item && text.trim_start().starts_with("- ")))
         });
-        let saves_on_main = step.into_iter().any(|l| uncomment(l).trim() == SAVE_IF);
+        let saves_on_main = step
+            .into_iter()
+            .any(|l| matches!(uncomment(l).trim(), SAVE_IF | "save-if: false"));
         if !saves_on_main {
             problems.push(format!(
                 "{file}:{}: a rust-cache step without `{SAVE_IF}` saves a cache from every \
@@ -284,6 +287,22 @@ jobs:
         assert_eq!(caches_saving_off_main("x.yml", &commented).len(), 2);
         let next_step = "      - uses: Swatinem/rust-cache@abc\n      - uses: x/y@abc\n        with:\n          save-if: ${{ github.ref == 'refs/heads/main' }}\n";
         assert_eq!(caches_saving_off_main("x.yml", next_step).len(), 1);
+        // Restore only passes; `save-if: true` doesn't.
+        let restore_only = CACHED.replacen(
+            "save-if: ${{ github.ref == 'refs/heads/main' }}",
+            "save-if: false",
+            1,
+        );
+        assert_eq!(
+            caches_saving_off_main("x.yml", &restore_only),
+            Vec::<String>::new()
+        );
+        let always = CACHED.replacen(
+            "save-if: ${{ github.ref == 'refs/heads/main' }}",
+            "save-if: true",
+            1,
+        );
+        assert_eq!(caches_saving_off_main("x.yml", &always).len(), 1);
     }
 
     fn files(list: &[(&str, &str)]) -> Vec<(String, String)> {

@@ -3,7 +3,10 @@
 //! them where a public repository hands it out: in the Actions cache or an
 //! artifact (ADR-0117 §4, ticket 0171). A build made where the content is
 //! checked out embeds it, and a fork's pull request can restore `main`'s
-//! caches and download any artifact.
+//! caches and download any artifact. Such a job's rust-cache keeps no
+//! `target/` (`cache-targets: false`) or saves nothing (`save-if: false`,
+//! restoring the dependencies `ci.yml`'s `deps-cache` saves from a checkout
+//! without the private files: ticket 0198).
 //!
 //! It reads the workflows as text, as the test beside it reads
 //! `changes.yml`: jobs are the two-space-indented keys under `jobs:`, steps
@@ -187,13 +190,13 @@ pub fn check(file: &str, text: &str) -> Vec<String> {
             match step.uses() {
                 Some("Swatinem/rust-cache") => {
                     let targets_off = step.value("cache-targets") == Some("false");
-                    let defaults_stated = step.value("cache-workspace-crates") == Some("false")
-                        && step.value("cache-all-crates") == Some("false");
-                    if !targets_off && !defaults_stated {
+                    // Only the literal: an expression may be true on main.
+                    let restore_only = step.value("save-if") == Some("false");
+                    if !targets_off && !restore_only {
                         problem(
                             "the job checks out the private files: rust-cache needs \
-                             `cache-targets: false`, or `cache-workspace-crates: \"false\"` and \
-                             `cache-all-crates: \"false\"` (ADR-0117 §4, ticket 0171)"
+                             `save-if: false` (restore only, ticket 0198) or \
+                             `cache-targets: false` (ticket 0171), ADR-0117 §4"
                                 .to_string(),
                         );
                     }
@@ -293,8 +296,7 @@ mod tests {
             job(
                 "b",
                 "      - uses: Swatinem/rust-cache@abc # v2\n        with:\n          \
-                 key: b\n          cache-workspace-crates: \"false\"\n          \
-                 cache-all-crates: \"false\"\n      \
+                 shared-key: deps-test\n          save-if: false\n      \
                  - uses: actions/upload-artifact@abc\n        with:\n          \
                  path: reports/\n"
             ),
@@ -326,6 +328,41 @@ mod tests {
         assert!(problems[1].starts_with(
             "made-up.yml: job `build`: step `Swatinem/rust-cache@abc`: the job checks out"
         ));
+    }
+
+    #[test]
+    fn a_rust_cache_that_saves_target_fails_however_it_is_worded() {
+        // Each keeps `target/` and saves it, on main at least.
+        let saves = [
+            "shared-key: deps-test\n          save-if: ${{ github.ref == 'refs/heads/main' }}\n",
+            "shared-key: deps-test\n          save-if: true\n",
+            "shared-key: deps-test\n",
+            "cache-workspace-crates: \"false\"\n          cache-all-crates: \"false\"\n",
+            "cache-targets: true\n          save-if: \"true\"\n",
+        ];
+        for with in saves {
+            let text = format!(
+                "{HEAD}{}",
+                job(
+                    "test",
+                    &format!(
+                        "      - uses: Swatinem/rust-cache@abc # v2\n        with:\n          \
+                         {with}"
+                    )
+                )
+            );
+            let problems = check("made-up.yml", &text);
+            assert_eq!(problems.len(), 1, "{with}: {problems:#?}");
+            assert!(problems[0].contains("`save-if: false`"), "{}", problems[0]);
+        }
+        // The same steps in a job without the private files save freely.
+        for with in saves {
+            let text = format!(
+                "{HEAD}  deps-cache:\n    runs-on: ubuntu-latest\n    steps:\n      \
+                 - uses: Swatinem/rust-cache@abc # v2\n        with:\n          {with}"
+            );
+            assert_eq!(check("made-up.yml", &text), Vec::<String>::new(), "{with}");
+        }
     }
 
     #[test]

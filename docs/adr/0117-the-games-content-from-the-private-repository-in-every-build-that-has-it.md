@@ -1,8 +1,8 @@
 # ADR-0117: The game's content from the private repository, in every build that has it
 
-- **Status:** Accepted (0156); extends ADR-0040 and ADR-0057; §4 amended 2026-11-17 (0171)
+- **Status:** Accepted (0156); extends ADR-0040 and ADR-0057; §4 amended 2026-11-17 (0171) and 2026-11-28 (0198)
 - **Date:** 2026-11-12
-- **Related tickets:** 0153, 0156, 0157, 0158, 0159, 0160, 0171
+- **Related tickets:** 0153, 0156, 0157, 0158, 0159, 0160, 0171, 0198
 
 ## Context
 
@@ -129,6 +129,32 @@ xtask above, and caches no `target` with `actions/cache`. The xtask test
 that doesn't (the allowed uploads are a constant beside it, in
 `crates/xtask/src/workflow_guard.rs`). Engine#2596 gave new games'
 templates the same guard.
+
+**Amendment (2026-11-28, ticket 0198): the dependencies' builds come back,
+saved where the content isn't.** Keeping no `target/` cost about 38
+job-minutes a run (the median of 10 `main` runs each side of the change;
+the table is in 0198), most of it the third-party crates compiled again
+in every job. So `ci.yml`'s `deps-cache` job, which checks out **no**
+private file, builds what `test` (each OS) and `bench` build, on the public
+files, and saves that `target/` on `main` under a shared key
+(`deps-test`, `deps-bench`), only when the key (toolchain, `Cargo.lock`,
+manifests) is new. `test` and `bench` restore it with `save-if: false`:
+they never save, so nothing built with the content reaches a cache.
+rust-cache's cleaning still deletes the workspace's own builds before
+the save, but the rule no longer rests on it: the job that saves has
+nothing private to keep. The other jobs with the content keep
+`cache-targets: false`. The guard now passes a rust-cache step in a job
+with the private files only with `cache-targets: false` or the literal
+`save-if: false` (an expression may be true on `main`), and no longer
+passes `cache-workspace-crates: "false"` with `cache-all-crates: "false"`,
+which saved `target/` and leaned on the cleaning 0171 found leaky.
+
+The other choice, `cache-targets: true` in the jobs with the content and
+their workspace and private outputs deleted by a step before the save,
+was not taken: its safety would rest on a list of folders to delete
+(0171 found two the cleaning missed, `target/playdate/` and
+`target/doc/`), which a new tool's output folder would silently break, and
+each job would keep a cache of its own against the 10 GB cap.
 
 ### 5. The tools that read `assets/` from disk read the same view
 

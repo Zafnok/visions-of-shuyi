@@ -129,16 +129,14 @@ jobs:
           content: "true"
           required: "true"
       - run: rustup show
-      # No target/ in the cache (ticket 0171): this job checks out the private
+      # Restore only, always (ticket 0198): this job checks out the private
       # content (ADR-0117), a build here embeds it, and a fork's pull request
-      # can restore main's cache.
-      # Its cost: about +3 to +6 minutes a leg (0171's measure, macOS the most).
+      # can restore main's cache. The dependencies' builds come from
+      # `deps-cache`, which saves them from a checkout without the content.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          # Restore only, except on main: a pull request's caches evicted
-          # main's, past the 10 GB cap (ticket 0174).
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-          cache-targets: false
+          shared-key: deps-test
+          save-if: false
       - name: Install macroquad system libraries
         if: matrix.os == 'ubuntu-latest'
         run: sudo apt-get update && sudo apt-get install -y libasound2-dev libx11-dev libxi-dev libgl1-mesa-dev libudev-dev
@@ -176,6 +174,68 @@ jobs:
           name: coverage-report
           path: lcov.info
           retention-days: 1
+
+  # The dependencies' builds for `test` and `bench`, the one cache of a
+  # `target/` that a job with the private content restores (ticket 0198,
+  # ADR-0117 §4). This job checks out no private file, so nothing it builds
+  # holds the content, and rust-cache deletes the workspace's own builds
+  # before the save besides. It saves on main only, and only when the key
+  # (toolchain, Cargo.lock, manifests) is new: then it builds what those
+  # jobs build, on the public files. A pull request that changes a workflow
+  # runs it too, to check the builds, and saves nothing.
+  deps-cache:
+    name: deps-cache
+    needs: changes
+    if: github.event_name == 'push' || needs.changes.outputs.workflows == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, deps: test }
+          - { os: macos-latest, deps: test }
+          - { os: ubuntu-latest, deps: test }
+          - { os: ubuntu-latest, deps: bench }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup show
+      # The same inputs as the jobs that restore it, so the keys match.
+      - id: cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: deps-${{ matrix.deps }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          lookup-only: true
+      - name: Install macroquad system libraries
+        if: steps.cache.outputs.cache-hit != 'true' && matrix.os == 'ubuntu-latest'
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libx11-dev libxi-dev libgl1-mesa-dev libudev-dev
+      - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+        if: steps.cache.outputs.cache-hit != 'true' && matrix.deps == 'test'
+        with:
+          tool: ${{ matrix.os == 'ubuntu-latest' && 'cargo-nextest,cargo-llvm-cov' || 'cargo-nextest' }}
+      # `test`'s builds: nextest's tests (and on Ubuntu the doc tests'
+      # libraries), and on Ubuntu the same under llvm-cov, which builds in a
+      # folder of its own. `-E 'none()'` builds every test and runs none.
+      - name: Build the tests' dependencies
+        if: steps.cache.outputs.cache-hit != 'true' && matrix.deps == 'test'
+        run: cargo nextest run --workspace --locked --profile ci --no-run
+      - name: Build the coverage run's dependencies
+        if: steps.cache.outputs.cache-hit != 'true' && matrix.deps == 'test' && matrix.os == 'ubuntu-latest'
+        run: cargo llvm-cov nextest --workspace --locked --no-report -E 'none()' --no-tests=pass
+      # `bench`'s builds: the tool program `cargo shuyi` runs, then the one
+      # `cargo shuyi bench` builds, in the profile the engine's bench.rs
+      # names (`shuyi-bench`, with these three settings). If the engine
+      # changes them, `bench` only misses the cache.
+      - name: Build the bench's dependencies
+        if: steps.cache.outputs.cache-hit != 'true' && matrix.deps == 'bench'
+        run: |
+          cargo build -p trpg-tools --locked
+          cargo build -p trpg-tools --locked --profile shuyi-bench \
+            --config 'profile.shuyi-bench.inherits="release"' \
+            --config profile.shuyi-bench.debug-assertions=true \
+            --config profile.shuyi-bench.strip=false
 
   # A docs-only PR that changes a Markdown file the code reads runs the
   # tests of the crates that read it, and nothing else (ADR-0098). A PR
@@ -680,17 +740,14 @@ jobs:
           sudo apt-get install -y --no-install-recommends libasound2-dev libx11-dev libxi-dev \
             libgl1-mesa-dev libudev-dev valgrind
           valgrind --version
-      # No target/ in the cache (ticket 0171): this job checks out the private
+      # Restore only, always (ticket 0198): this job checks out the private
       # content (ADR-0117), a build here embeds it, and a fork's pull request
-      # can restore main's cache.
-      # Its cost: about +3.5 minutes (0171's measure).
+      # can restore main's cache. The dependencies' builds come from
+      # `deps-cache`, which saves them from a checkout without the content.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          # Restore only, except on main: a pull request's caches evicted
-          # main's, past the 10 GB cap (ticket 0174).
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-          cache-targets: false
-          key: bench
+          shared-key: deps-bench
+          save-if: false
       - name: The web package the export job made
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
