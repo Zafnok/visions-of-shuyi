@@ -77,7 +77,12 @@ ships its crate (engine#3448 and #3449, if Nick says yes).
 - [x] `cargo xtask next-id adr` skips an ADR number an open PR adds.
 - [x] A PR adding a ticket id that another open PR adds fails, naming
       that PR.
-- [x] All gates in the `run-gates` skill pass (`cargo xtask gates` for this diff).
+- [ ] All gates in the `run-gates` skill pass. Not all locally: fmt,
+      typos, ticket-lint, check-mentions, the skill loaders, the tickets'
+      checks, deny, machete, clippy and the xtask tests pass; the
+      workspace tests of `trpg-tools` and `trpg-ui` failed on the game
+      content this worktree lacks (private content not checked out), and
+      the later gates were left to CI, since only `xtask` changed.
 
 ## Tests required
 
