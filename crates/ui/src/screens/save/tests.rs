@@ -9,7 +9,7 @@ use crate::save::{SLOTS, SaveError, read};
 use crate::screen::tests::ctx;
 use crate::screens::popped_with;
 use crate::screens::save::SlotEntryView;
-use crate::storage::{Storage, StorageError};
+use crate::storage::{FaultyStorage, Storage};
 use crate::words::Words;
 
 fn campaign(c: &Ctx, name: &str, playtime_s: u64) -> Campaign {
@@ -456,30 +456,17 @@ fn cancel_goes_back_without_a_result() {
     assert_eq!(read(&c.storage, &slot_key(1)), Ok(None));
 }
 
-/// A storage that can't be written to.
-#[derive(Debug)]
-struct ReadOnly;
-
-impl Storage for ReadOnly {
-    fn read(&self, _key: &str) -> Result<Option<String>, StorageError> {
-        Ok(None)
-    }
-    fn write(&mut self, _key: &str, _value: &str) -> Result<(), StorageError> {
-        Err(StorageError::Backend("disk full".into()))
-    }
-    fn delete(&mut self, _key: &str) -> Result<(), StorageError> {
-        Ok(())
-    }
-    fn list(&self) -> Result<Vec<String>, StorageError> {
-        Ok(Vec::new())
-    }
-}
-
 #[test]
 fn a_failed_save_says_so_and_stays_open() {
     let mut c = ctx();
-    c.storage =
-        crate::profiles::ProfileStore::new(Box::new(ReadOnly), crate::profiles::ProfileId::FIRST);
+    c.storage = crate::profiles::ProfileStore::new(
+        Box::new(
+            FaultyStorage::new()
+                .failing_writes()
+                .with_error("disk full"),
+        ),
+        crate::profiles::ProfileId::FIRST,
+    );
     let mut s = SlotPickerScreen::save(&c, campaign(&c, "Mara", 0));
     assert_eq!(press(&mut s, &mut c, &[Action::Confirm]), "None");
     assert_eq!(sounds(&mut c), [DENIED]);

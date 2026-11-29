@@ -5,10 +5,10 @@ type: infra
 milestone: M1 Engine
 model: sonnet-5 / gpt-6.1-terra
 effort: low
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-11-29
 ---
 
 # 0264 — The game's storage test doubles on the engine's FaultyStorage
@@ -87,11 +87,11 @@ None. Tests only; nothing a player sees changes.
 
 ## Acceptance criteria
 
-- [ ] `grep -rn "impl Storage for" crates/ui/src crates/ui/tests` finds
+- [x] `grep -rn "impl Storage for" crates/ui/src crates/ui/tests` finds
       only `OtherProfile` and any double kept with its reason.
-- [ ] The tests of `screens::options`, `screens::save`, `it::save` and
+- [x] The tests of `screens::options`, `screens::save`, `it::save` and
       `it::save_import` pass with their assertions unchanged.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -99,5 +99,25 @@ None. Tests only; nothing a player sees changes.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+- `crates/ui/Cargo.toml`: a `[dev-dependencies]` entry turns on
+  shuyi-ui's `toy` for the tests. `Cargo.lock` is unchanged (no new
+  crate, so nothing new for `cargo deny`).
+- Replaced by `FaultyStorage`: both `ReadOnly`s (options:
+  `failing_writes().failing_deletes().with_error("full")`; save:
+  `failing_writes().with_error("disk full")`), `Refused`
+  (`failing_all().with_error(REFUSED)`), and `Flaky`'s delete switch
+  (`FaultyStorage::over(memory).failing_deletes().with_error("locked")`).
+- **Kept, with the reason in a comment (deviations from the plan):**
+  - `Flaky`'s suspend-write switch, now `SuspendWriteFails`:
+    `failing_key` fails the key's reads too, and
+    `a_failed_suspend_stays_in_the_battle` reads the suspend save
+    (`stored`, which panics on an error) to check it was never written.
+    `failing_write(n)` would hang on the count of earlier writes.
+  - `FailsOnce`: the test re-arms the fault mid-test through an
+    `Arc<Mutex<_>>` the screen doesn't own and asserts it was used, the
+    ticket's own named exception.
+- No assertion changed. Measured: 0 production lines; the tests lose
+  about 45 lines net (91 removed, 45 added, most of the added being
+  `cargo fmt`'s builder chains and the two kept doubles' comments).
+
+Nothing for the playtest: tests only.

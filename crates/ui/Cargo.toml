@@ -73,5 +73,7 @@ shuyi-assets = { workspace = true, features = ["std", "sample-actions"] }
 shuyi-platform = { workspace = true, features = ["std", "harness"] }
 # Counts the path searches a menu makes (1247).
 trpg-core = { path = "../core", features = ["search-count"] }
+# The engine's `FaultyStorage`, the tests' failing storage (0264).
+shuyi-ui = { workspace = true, features = ["toy"] }
 proptest.workspace = true
 insta.workspace = true

@@ -10,7 +10,7 @@ use crate::input::{Action, LEFT_HANDED};
 use crate::screen::tests::ctx;
 use crate::screen::{FrameInput, ShuyiCtx};
 use crate::settings::SETTINGS_KEY;
-use crate::storage::{Storage, StorageError};
+use crate::storage::{FaultyStorage, Storage};
 use crate::tips::{TIPS_SEEN_KEY, TipsSeen};
 use shuyi_platform::prelude::Screen;
 use trpg_content::ambience::AMBIENCE;
@@ -580,31 +580,17 @@ fn reset_tips_forgets_the_tips_seen() {
     assert_eq!(s.message(), None);
 }
 
-/// A storage that reads nothing and can't be written.
-#[derive(Debug)]
-struct ReadOnly;
-
-impl Storage for ReadOnly {
-    fn read(&self, _: &str) -> Result<Option<String>, StorageError> {
-        Ok(None)
-    }
-    fn write(&mut self, _: &str, _: &str) -> Result<(), StorageError> {
-        Err(StorageError::Backend("full".into()))
-    }
-    fn delete(&mut self, _: &str) -> Result<(), StorageError> {
-        Err(StorageError::Backend("full".into()))
-    }
-    fn list(&self) -> Result<Vec<String>, StorageError> {
-        Ok(Vec::new())
-    }
-}
-
 /// Resetting the tips where the storage can't be written says so. (A
 /// change that can't be kept is the engine's
 /// `a_failed_save_keeps_the_change_says_so_and_stays`.)
 #[test]
 fn a_tips_reset_that_cant_be_saved_says_so() {
-    let mut c = ctx().with_storage(Box::new(ReadOnly));
+    let mut c = ctx().with_storage(Box::new(
+        FaultyStorage::new()
+            .failing_writes()
+            .failing_deletes()
+            .with_error("full"),
+    ));
     let mut s = on(Row::ResetTips);
     press(&mut s, &mut c, &[Action::Confirm]);
     press(&mut s, &mut c, &[Action::Confirm]);

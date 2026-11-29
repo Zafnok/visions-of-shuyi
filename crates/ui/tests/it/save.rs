@@ -12,6 +12,7 @@ use trpg_ui::harness::Harness;
 use trpg_ui::input::RIGHT_HANDED;
 use trpg_ui::profiles::ProfileId;
 use trpg_ui::save::{SUSPEND_KEY, SaveError, slot_key};
+use trpg_ui::storage::FaultyStorage;
 use trpg_ui::{Ctx, MemoryStorage, Storage};
 
 /// The lead's unit in the test battle (its first slot).
@@ -545,44 +546,35 @@ fn the_quick_battle_suspends_too() {
     assert_eq!(campaign(&h).chapter, "quick");
 }
 
-/// A storage whose writes or deletes of the suspend save can be made to
-/// fail.
+/// A storage whose writes of the suspend save fail.
+///
+/// Kept (0264): `FaultyStorage::failing_key` fails the key's reads too, and
+/// the test reads the suspend save to see it was never written.
 #[derive(Debug, Default)]
-struct Flaky {
-    inner: MemoryStorage,
-    fail_suspend_write: bool,
-    fail_delete: bool,
-}
+struct SuspendWriteFails(MemoryStorage);
 
-impl Storage for Flaky {
+impl Storage for SuspendWriteFails {
     fn read(&self, key: &str) -> Result<Option<String>, trpg_ui::StorageError> {
-        self.inner.read(key)
+        self.0.read(key)
     }
     fn write(&mut self, key: &str, value: &str) -> Result<(), trpg_ui::StorageError> {
-        if self.fail_suspend_write && key == ProfileId::FIRST.key(SUSPEND_KEY) {
+        if key == ProfileId::FIRST.key(SUSPEND_KEY) {
             return Err(trpg_ui::StorageError::Backend("disk full".into()));
         }
-        self.inner.write(key, value)
+        self.0.write(key, value)
     }
     fn delete(&mut self, key: &str) -> Result<(), trpg_ui::StorageError> {
-        if self.fail_delete {
-            return Err(trpg_ui::StorageError::Backend("locked".into()));
-        }
-        self.inner.delete(key)
+        self.0.delete(key)
     }
     fn list(&self) -> Result<Vec<String>, trpg_ui::StorageError> {
-        self.inner.list()
+        self.0.list()
     }
 }
 
 /// A suspend save that can't be written: the battle goes on, saying why.
 #[test]
 fn a_failed_suspend_stays_in_the_battle() {
-    let storage = Flaky {
-        fail_suspend_write: true,
-        ..Flaky::default()
-    };
-    let mut h = launch(Box::new(storage), false);
+    let mut h = launch(Box::new(SuspendWriteFails::default()), false);
     to_battle(&mut h);
     wait_at(&mut h, UnitId(2), Pos::new(4, 6));
     assert_eq!(moves(&h), 1);
@@ -606,28 +598,10 @@ fn a_failed_suspend_stays_in_the_battle() {
     win(&mut h);
 }
 
-/// Storage as a browser that refuses it gives it to the web build (ticket
-/// 1266): every call answers the engine's `localStorage` error.
-#[derive(Debug)]
-struct Refused;
-
-/// What the engine's `localStorage` answers with storage turned off.
+/// What the engine's `localStorage` answers with storage turned off: a
+/// browser that refuses storage gives the web build (ticket 1266) this
+/// error on every call.
 const REFUSED: &str = "localStorage is turned off or blocked in this browser";
-
-impl Storage for Refused {
-    fn read(&self, _: &str) -> Result<Option<String>, trpg_ui::StorageError> {
-        Err(trpg_ui::StorageError::Backend(REFUSED.into()))
-    }
-    fn write(&mut self, _: &str, _: &str) -> Result<(), trpg_ui::StorageError> {
-        Err(trpg_ui::StorageError::Backend(REFUSED.into()))
-    }
-    fn delete(&mut self, _: &str) -> Result<(), trpg_ui::StorageError> {
-        Err(trpg_ui::StorageError::Backend(REFUSED.into()))
-    }
-    fn list(&self) -> Result<Vec<String>, trpg_ui::StorageError> {
-        Err(trpg_ui::StorageError::Backend(REFUSED.into()))
-    }
-}
 
 /// Ticket 1266's walk in the browser, on a storage that refuses every
 /// call: the game starts at the title, a new game
@@ -637,7 +611,9 @@ impl Storage for Refused {
 fn a_storage_that_refuses_everything_still_plays_and_says_why_it_cant_save() {
     let mut ctx = Ctx::embedded()
         .unwrap_or_else(|e| panic!("{e}"))
-        .with_storage(Box::new(Refused));
+        .with_storage(Box::new(
+            FaultyStorage::new().failing_all().with_error(REFUSED),
+        ));
     ctx.game.content.new_game = trpg_content::NewGameDef::test_chapter();
     let mut h = Harness::from_game(trpg_ui::game::start(ctx));
     // No layout can be kept, so the first key asks for one, each launch;
@@ -684,17 +660,17 @@ fn a_storage_that_refuses_everything_still_plays_and_says_why_it_cant_save() {
 #[test]
 fn continue_goes_on_even_if_the_save_cant_be_deleted() {
     let (h, before) = suspended_battle();
-    let mut storage = Flaky {
-        fail_delete: true,
-        ..Flaky::default()
-    };
+    let mut memory = MemoryStorage::new();
     let old = h.into_storage();
     let key = ProfileId::FIRST.key(SUSPEND_KEY);
     let text = old.read(&key).unwrap_or_else(|e| panic!("{e}"));
     let text = text.unwrap_or_else(|| panic!("no suspend save"));
-    if let Err(e) = storage.inner.write(&key, &text) {
+    if let Err(e) = memory.write(&key, &text) {
         panic!("{e}");
     }
+    let storage = FaultyStorage::over(memory)
+        .failing_deletes()
+        .with_error("locked");
     let mut h = launch(Box::new(storage), false);
     h.keys("f");
     assert_eq!(h.screens(), ["title", "game_flow", "battle"]);
