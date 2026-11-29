@@ -14,6 +14,8 @@
 pub mod marks;
 pub mod units;
 
+use alloc::vec::Vec;
+
 use shuyi_ui::grid::glyph::{
     CursorLook, FlashLook, GlyphSkin, GlyphStyle, RangeLook, ThreatLook, cell_of,
 };
