@@ -397,14 +397,34 @@ mod tests {
         assert_eq!(lord.top_words[0], ("wheat".to_owned(), 3));
         // Boxes of 33 and 57 characters.
         assert_eq!(lord.median_chars, 45.0);
+        assert_eq!(lord.mean_chars, 45.0);
         assert_eq!(report.rows[1].speaker, ">");
         assert!(report.to_string().contains("test_lord"));
     }
 
     #[test]
+    fn a_token_counts_as_one_word_of_five_characters_and_never_a_top_word() {
+        let row = row(
+            "x".to_owned(),
+            &[
+                "Hi {n:king} and {lead|you}, boat.".to_owned(),
+                "Boat.".to_owned(),
+            ],
+        );
+        // "Hi " 3 + token 5 + " and " 5 + token 5 + ", boat." 7, then 5.
+        assert_eq!(row.mean_chars, (25.0 + 5.0) / 2.0);
+        assert_eq!(
+            row.top_words,
+            [("boat".to_owned(), 2), ("hi".to_owned(), 1)]
+        );
+        assert_eq!(untoken("{a}b{c}d"), (format!("{TOKEN}b{TOKEN}d"), 2));
+    }
+
+    #[test]
     fn a_scene_id_chooses_that_scene_and_an_unknown_one_is_an_error() {
-        let table = dialogue("@scene a\n> One.\n@end\n@scene ab\n> Two.\n@end\n");
-        assert_eq!(profile(&table, Some("a")).unwrap().scenes, 1);
+        let table = dialogue("@scene a\n> One.\n@end\n@scene ab\n> Two.\n> Three.\n@end\n");
+        let a = profile(&table, Some("a")).unwrap();
+        assert_eq!((a.scenes, a.rows[0].boxes), (1, 1));
         assert_eq!(profile(&table, None).unwrap().scenes, 2);
         assert!(profile(&table, Some("nope")).unwrap_err().contains("nope"));
     }

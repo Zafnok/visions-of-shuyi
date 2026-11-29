@@ -792,6 +792,7 @@ mod tests {
     #[test]
     fn voices_profiles_a_chapter_and_fails_on_an_unknown_one() {
         assert_eq!(dispatch(args(&["voices", "ch01_"]).into_iter()), 0);
+        assert_eq!(voices(&[]), 0);
         assert_eq!(voices(&args(&["test_"])), 0);
         assert_eq!(voices(&args(&["--help"])), 0);
         assert_eq!(voices(&args(&["nope"])), 1);
