@@ -109,6 +109,17 @@ Nick's.
   (*Claude's starting rule*). The Playdate leaves it out until it has the
   world map. `Restore defaults` puts it back On.
 
+### Unseen enemies
+
+- **Unseen enemies: Eyes / Red glow** (ticket 0088; `delves.md`, *Hints
+  of enemies you can't see*): how a dark dungeon floor hints at enemies
+  the party can't see. It starts at **Eyes** (Nick, 2026-11-30: "eyes /
+  red glow as options in the menu with eyes as the default. both looks
+  bad it wont be an option").
+- The row is under `Range look` on the PC and on the Playdate, and a save
+  from before it loads as Eyes *(Claude's starting rules)*. `Restore
+  defaults` puts it back to Eyes.
+
 ### Volumes
 
 - Music, sound and voice volume each go from **0 (silent) to 100**, and
