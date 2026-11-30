@@ -22,8 +22,9 @@ make the enemy's turn the exciting part (0085–0088, 0772, 1091–1099,
 current enemy (or beast) phase, the world drains to grey, one of your
 units gets one move, then the phase resumes from the changed board.
 Nick: "this sounds more interesting"; on the grey freeze, "yea this
-sounds ok"; of a rough animation of it, "works quite well". 1098 (a part
-broken during a stolen move gives the rare material) and 1280 use it.
+sounds ok"; of a rough animation of it, "works quite well". 1280 uses
+it. (0087, 2026-11-30: every break gives the rare material, so 1098 no
+longer reads the stolen move.)
 
 **The rules come from 0086's answers** in `docs/design/timing.md`,
 *Steal the Turn*: when (any perfect parry or only against bosses and
@@ -75,12 +76,9 @@ feels goes in Completion notes for a later playtest.
   for any AI phase. If 1095 is done, a parried beast blow steals too
   (`a_perfect_parry_in_the_beast_phase_steals_the_turn` here); if not,
   1095 adds that test.
-- **Either order with 1098:** if 1098 is done, its "broke during a
-  stolen move" query answers from `stolen()` (a test here); if not,
-  1098 reads `stolen()` itself.
 
 **Out (do not do):**
-- The Beast Phase itself (1095); rare materials (1098).
+- The Beast Phase itself (1095).
 - Bots that parry perfectly (they press Good, so never steal; tests
   script the steal).
 

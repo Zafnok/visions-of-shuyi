@@ -43,12 +43,18 @@ change it without asking. Unmarked rules are Nick's choices.
 | ----- | -------------- | ------------- | ------ |
 | Player phase | `Player` faction | the player | `PLAYER PHASE` |
 | Enemy phase | `Enemy` faction | AI | `ENEMY PHASE` |
+| Beast phase | `Beast` faction (a legendary beast, `beasts.md`) | AI | `BEAST PHASE` |
 | Other phase | `Ally` and `Neutral` factions ("green" units) | AI | `OTHER PHASE` |
 
 - Other-phase units are AI-controlled. `Ally` units fight the enemy alongside
   the player; `Neutral` units (e.g. villagers) fight no one. Hostility between
   factions is the `Faction::is_hostile_to` table from ticket 0302.
 - The player can never command Other-phase units.
+- **The Beast phase** (Nick, ticket 0087, 2026-11-30: "After Enemy"):
+  a legendary beast is a third army, hostile to every other faction, and
+  every other faction is hostile to it ([`beasts.md`](beasts.md)). Only a
+  battle with a beast has one; elsewhere it is skipped like any empty
+  phase.
 
 ## Exact sequence
 
@@ -57,6 +63,7 @@ battle start: turn = 1
 loop:
     Player phase  (turn)
     Enemy phase   (turn)
+    Beast phase   (turn)
     Other phase   (turn)
     turn += 1
 ```
