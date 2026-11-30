@@ -106,7 +106,7 @@ fn every_name_of_an_ambience_is_one() {
 fn the_test_battle_plays_the_meadow_by_day() {
     let content = crate::load_embedded().unwrap_or_else(|e| panic!("{e}"));
     let meadow = content.ambience.bed("meadow", NOON);
-    assert_eq!(meadow, Some("bed_summer_meadow"));
+    assert_eq!(meadow, Some("bed_meadow_river"));
     if crate::bundle::TEST_FILES {
         assert_eq!(content.ambience.battles["test"], "meadow");
         let world = &content.worldmaps["test_world"];

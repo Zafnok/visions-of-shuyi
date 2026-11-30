@@ -10,7 +10,7 @@ use trpg_ui::input::RIGHT_HANDED;
 use trpg_ui::screens::battle::mode::Mode;
 
 /// The bed the Quick Battle's meadow plays at noon.
-const MEADOW: &str = "bed_summer_meadow";
+const MEADOW: &str = "bed_meadow_river";
 
 /// The Quick Battle from the title, its banners closed.
 fn quick_battle_with(setup: impl FnOnce(&mut trpg_ui::screen::Ctx)) -> Harness {

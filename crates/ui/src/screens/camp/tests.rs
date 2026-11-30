@@ -213,7 +213,7 @@ fn camp_plays_its_bed_until_it_closes() {
     );
     ctx.game.content.ambience.camp = Some("meadow".into());
     update(&mut s, &mut ctx, &[Action::Cancel]);
-    assert_eq!(ctx.game.ambience.cue(), Some("bed_summer_meadow"));
+    assert_eq!(ctx.game.ambience.cue(), Some("bed_meadow_river"));
     let left = update(&mut s, &mut ctx, &[Action::Confirm]);
     assert!(popped_with::<Campaign>(left).is_some());
     assert_eq!(ctx.game.ambience.cue(), None);

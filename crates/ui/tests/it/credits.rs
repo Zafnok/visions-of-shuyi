@@ -142,7 +142,7 @@ fn scrolling_stops_at_both_ends() {
     h.keys("Up");
     assert_eq!(h.snapshot_whole(), top);
     // Long enough to reach the end, and then some.
-    h.hold("Down", 9.0);
+    h.hold("Down", 12.0);
     let bottom = h.snapshot_whole();
     assert!(glyphs(&bottom).contains('▲') && !glyphs(&bottom).contains('▼'));
     assert!(glyphs(&bottom).contains("\"Terminus Font\" by Dimitar Toshkov Zhekov"));
