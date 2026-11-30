@@ -11,12 +11,12 @@
 use trpg_content::WorldMapDef;
 use trpg_core::Pos;
 
-use super::view::{PlaceMark, WorldMapView};
+use super::view::{ListView, PlaceMark, WorldMapView};
 use crate::color::{Rgb, UiColor};
+use crate::frames;
 use crate::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Layer, Overlay, PanelLook, PxRect, Rect};
 use crate::prelude::*;
 use crate::screen::Ctx;
-use crate::widgets::menu::glyph as menu_glyph;
 
 /// The map's part of the screen, in cells.
 pub const MAP: Rect = Rect::new(0, 0, 70, 30);
@@ -163,16 +163,7 @@ pub fn paint(ctx: &Ctx, view: &WorldMapView, buf: &mut GlyphBuffer) {
     }
     paint_panel(ctx, view, buf);
     if let Some(list) = &view.list {
-        // The title on a tab above the list's box.
-        let title = format!(" {} ", list.title);
-        buf.print(
-            LIST.0 + 1,
-            LIST.1,
-            &title,
-            c(UiColor::TextHighlight),
-            c(UiColor::PanelBg),
-        );
-        menu_glyph::paint(ctx, &list.menu, buf, LIST.0, LIST.1 + 1);
+        paint_list(ctx, list, buf);
     }
     let bottom = i32::from(buf.height()) - 1;
     buf.print_styled(
@@ -345,16 +336,25 @@ pub(super) fn corner_arms(rect: PxRect) -> [PxRect; 8] {
     ]
 }
 
+/// The list's box at [`LIST`], its title on a tab above it.
+pub(super) fn paint_list(ctx: &Ctx, list: &ListView, buf: &mut GlyphBuffer) {
+    let colors = (
+        ctx.palette.get(UiColor::TextHighlight),
+        frames::bg(ctx, frames::PANEL),
+    );
+    frames::title_at(ctx, buf, (LIST.0 + 1, LIST.1), &list.title, colors);
+    frames::paint_menu(ctx, &list.menu, buf, (LIST.0, LIST.1 + 1), frames::PANEL);
+}
+
 /// The panel: the place under the cursor.
 pub(super) fn paint_panel(ctx: &Ctx, view: &WorldMapView, buf: &mut GlyphBuffer) {
     let c = |u| ctx.palette.get(u);
-    let (border, bg) = (c(UiColor::PanelBorderFocus), c(UiColor::PanelBg));
+    let (border, bg) = (c(UiColor::PanelBorderFocus), frames::bg(ctx, frames::PANEL));
     let look = PanelLook::new(BoxStyle::Double, c(UiColor::Text), bg).with_border(border);
-    buf.panel(PANEL, &look, None);
+    buf.panel(PANEL, &frames::framed(ctx, frames::PANEL, look), None);
     let panel = &view.panel;
-    let title = format!(" {} ", panel.title);
     let top = Rect::new(PANEL.x, PANEL.y, PANEL.w, 1);
-    buf.print_centered(top, &title, c(UiColor::TextHighlight));
+    frames::centred_title(ctx, buf, top, &panel.title, c(UiColor::TextHighlight));
     let x = PANEL.x + 2;
     buf.print(x, PANEL.y + 1, &panel.act, c(UiColor::TextDim), bg);
     buf.print(x, PANEL.y + 3, &panel.kind, c(UiColor::TextHighlight), bg);

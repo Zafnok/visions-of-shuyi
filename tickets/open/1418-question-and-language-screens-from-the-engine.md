@@ -33,6 +33,13 @@ That is about 220 code lines against about 75. Engine ticket 3257 adds
 a full-screen `QuestionScreen<T>`, a `LanguageScreen`, and the note on
 the engine's Language row.
 
+**2026-11-29 (1381):** the save prompt's menu (`screens/save/glyph.rs`,
+`paint_prompt`, marked for engine#3257) and the mode select's now draw
+in 1380's picture frame (`frames::paint_menu`, the `panel` frame) when
+*Window look* is on pictures. engine#3257 copies the glyph look only; the
+engine's screens take a game's frame by kind once engine#3280 lands, so
+the engine's question screen keeps the frame through that hook (1432).
+
 ## Nick input
 
 None.

@@ -13,6 +13,7 @@
 use super::view::{FULL, GameOverView, ToBeContinuedView};
 use crate::color::UiColor;
 use crate::console::{ConsoleSizes, ConsoleSpec};
+use crate::frames;
 use crate::glyph_buffer::{Cell, GlyphBuffer, Layer, Paint, PxRect, Sprite};
 use crate::screen::Ctx;
 use crate::screens::title::glyph::{LOGO_SCALE, logo_sprite};
@@ -164,7 +165,7 @@ pub fn paint(ctx: &Ctx, view: &GameOverView, buf: &mut GlyphBuffer) {
     if let Some(menu) = &view.menu {
         let (w, _) = menu_glyph::size(ctx, menu);
         let x = center_x(buf, usize::try_from(w).unwrap_or(0));
-        menu_glyph::paint(ctx, menu, buf, x, MENU_ROW);
+        frames::paint_menu(ctx, menu, buf, (x, MENU_ROW), frames::PANEL);
     }
     if let Some(help) = &view.help {
         paint_help(ctx, help, buf);
@@ -443,5 +444,13 @@ mod tests {
             (0..i32::from(ConsoleSpec::PC.rows))
                 .all(|y| (0..100).all(|x| buf.get(x, y) != Some(&old)))
         );
+    }
+
+    /// The picture look frames the menu once it shows (1381).
+    #[test]
+    fn the_picture_look_frames_the_menu() {
+        let c = crate::frames::tests::framed_ctx();
+        let buf = painted(&c, FULL);
+        crate::frames::tests::assert_menus_framed(&buf);
     }
 }

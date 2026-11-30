@@ -5,7 +5,8 @@ use shuyi_assets::image::{ImageInfo, ImageTable};
 use trpg_content::frames::{Borders, NineSlice, UiFrames};
 
 use super::*;
-use crate::glyph_buffer::BoxStyle;
+use crate::console::{ConsoleSizes, ConsoleSpec};
+use crate::glyph_buffer::{BoxStyle, Sprite};
 use crate::screen::tests::ctx;
 
 /// The bought frames' stand-ins: the embedded `frames.ron` read over
@@ -35,7 +36,9 @@ pub(crate) fn framed_ctx() -> Ctx {
 /// Asserts that the window on the cells `window` wears the frame `image`
 /// (its picture's path, `ui/panel.png`): the picture's sprites lie over
 /// the window widened by the frame's outset (5 console pixels) and cover
-/// all of it, and none lies over its inside cells.
+/// all of it, and none lies over its inside cells. Only the sprites shown
+/// within that widened window count, so a screen's other windows in the
+/// same frame (side by side, or inside this one) are left out.
 pub(crate) fn assert_framed(buf: &GlyphBuffer, image: &str, window: Rect) {
     let (cw, ch) = buf.spec().cell_px();
     let outer = Rect::new(
@@ -50,10 +53,12 @@ pub(crate) fn assert_framed(buf: &GlyphBuffer, image: &str, window: Rect) {
         (window.w - 2) * cw,
         (window.h - 2) * ch,
     );
+    let shown = outer.intersect(&buf.pixel_bounds());
+    let within = |s: &Sprite| shown.is_some_and(|o| s.clip.intersect(&o) == Some(s.clip));
     let parts: Vec<_> = buf
         .sprites()
         .into_iter()
-        .filter(|s| s.image.path() == image)
+        .filter(|s| s.image.path() == image && within(s))
         .collect();
     assert_ne!(parts.len(), 0, "no {image} sprite for {window:?}");
     let (mut x0, mut y0, mut x1, mut y1) = (i32::MAX, i32::MAX, i32::MIN, i32::MIN);
@@ -77,7 +82,8 @@ pub(crate) fn assert_framed(buf: &GlyphBuffer, image: &str, window: Rect) {
 }
 
 /// Asserts that a title plate (`ui/plate.png`) lies behind the text on the
-/// cells `text`.
+/// cells `text` (the plate whose body starts nearest it, when a screen has
+/// several titles).
 pub(crate) fn assert_plated(buf: &GlyphBuffer, text: Rect) {
     let (cw, ch) = buf.spec().cell_px();
     let behind = Rect::new(text.x * cw, text.y * ch, text.w * cw, ch);
@@ -86,7 +92,8 @@ pub(crate) fn assert_plated(buf: &GlyphBuffer, text: Rect) {
         .into_iter()
         .filter(|s| s.image.path() == "ui/plate.png")
         .collect();
-    let body = plate.iter().find(|s| s.src.w == 1);
+    let off = |s: &&Sprite| ((s.dest.x - behind.x).abs(), (s.dest.y - behind.y).abs());
+    let body = plate.iter().filter(|s| s.src.w == 1).min_by_key(off);
     let body = body.unwrap_or_else(|| panic!("no plate behind {text:?}: {plate:?}"));
     assert_eq!(
         body.dest.y,
@@ -177,4 +184,59 @@ fn a_plate_goes_behind_a_skins_own_title() {
     );
     plate_behind(&glyphs, &mut buf, Rect::new(5, 0, 8, 1));
     assert_eq!(buf.sprites().len(), 0);
+}
+
+/// Asserts that the menu `view` painted at `at` wears the side panel's
+/// frame (1381: the menus outside the battle).
+pub(crate) fn assert_menu_framed(c: &Ctx, buf: &GlyphBuffer, view: &MenuView, at: (i32, i32)) {
+    let (w, h) = menu_glyph::size(c, view);
+    assert_framed(buf, "ui/panel.png", Rect::new(at.0, at.1, w, h));
+}
+
+#[test]
+fn a_fading_menu_fades_its_frame_with_it() {
+    let c = framed_ctx();
+    let menu: crate::widgets::Menu =
+        crate::widgets::Menu::new(vec![crate::widgets::MenuItem::new("Start")]);
+    let view = menu.view();
+    let blank = crate::glyph_buffer::Cell::new(' ', Rgb::new(0, 0, 0), Rgb::new(0, 0, 0));
+    let mut buf = GlyphBuffer::with_spec(ConsoleSpec::PC, blank);
+    paint_menu_fading(&c, &view, &mut buf, (4, 4), PANEL, 0.5);
+    assert_menu_framed(&c, &buf, &view, (4, 4));
+    let frame: Vec<_> = buf.sprites();
+    assert!(frame.iter().all(|s| s.brightness == 128), "{frame:?}");
+    // Its border cells are the frame's blanks, not lines.
+    assert_eq!(buf.get(4, 4).unwrap().glyph, ' ');
+    let mut solid = GlyphBuffer::with_spec(ConsoleSpec::PC, blank);
+    paint_menu_fading(&c, &view, &mut solid, (4, 4), PANEL, 1.0);
+    assert!(solid.sprites().iter().all(|s| s.brightness == u8::MAX));
+}
+
+/// `screen` drawn on the PC's console with `c`.
+pub(crate) fn drawn(
+    screen: &dyn crate::screen::Screen<crate::screen::Shuyi>,
+    c: &Ctx,
+) -> GlyphBuffer {
+    let dark = Rgb::new(0, 0, 0);
+    let empty = crate::glyph_buffer::Cell::new(' ', dark, dark);
+    let mut buf = GlyphBuffer::with_spec(ConsoleSpec::PC, empty);
+    screen.draw(c, &mut buf);
+    buf
+}
+
+/// Asserts that `buf` holds a menu and that every menu in it (each
+/// widget's whole box, as it records it for the pointer) wears the side
+/// panel's frame (1381).
+pub(crate) fn assert_menus_framed(buf: &GlyphBuffer) {
+    let (cw, ch) = buf.spec().cell_px();
+    let boxes: Vec<_> = buf
+        .hits()
+        .iter()
+        .filter(|h| h.item == shuyi_ui::frame::Hit::AREA)
+        .map(|h| Rect::new(h.rect.x / cw, h.rect.y / ch, h.rect.w / cw, h.rect.h / ch))
+        .collect();
+    assert_ne!(boxes.len(), 0, "no menu");
+    for window in boxes {
+        assert_framed(buf, "ui/panel.png", window);
+    }
 }

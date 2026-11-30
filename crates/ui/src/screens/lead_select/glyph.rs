@@ -9,6 +9,7 @@
 use super::Row;
 use super::view::{GenderView, LeadSelectView, NameRowView};
 use crate::color::UiColor;
+use crate::frames;
 use crate::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, PanelLook, Rect};
 use crate::portrait::draw_portrait;
 use crate::prelude::*;
@@ -70,7 +71,7 @@ pub fn paint(ctx: &Ctx, view: &LeadSelectView, buf: &mut GlyphBuffer) {
 /// (`focused`).
 fn paint_gender(ctx: &Ctx, buf: &mut GlyphBuffer, gender: &GenderView, focused: bool, x: i32) {
     let c = |u| ctx.palette.get(u);
-    let bg = c(UiColor::PanelBg);
+    let bg = frames::bg(ctx, frames::PANEL);
     let (style, border) = match (gender.chosen, focused) {
         (true, true) => (BoxStyle::Double, UiColor::PanelBorderFocus),
         (true, false) => (BoxStyle::Single, UiColor::PanelBorderFocus),
@@ -78,7 +79,7 @@ fn paint_gender(ctx: &Ctx, buf: &mut GlyphBuffer, gender: &GenderView, focused: 
     };
     let frame = Rect::new(x, FRAME_Y, FRAME.0, FRAME.1);
     let look = PanelLook::new(style, c(UiColor::Text), bg).with_border(c(border));
-    buf.panel(frame, &look, None);
+    buf.panel(frame, &frames::framed(ctx, frames::PANEL, look), None);
     if let Some(art) = ctx.game.content.portraits.get(gender.portrait) {
         let dim = if gender.chosen { 0.0 } else { DIM_NOT_CHOSEN };
         let at = (x + 1, FRAME_Y + 1);

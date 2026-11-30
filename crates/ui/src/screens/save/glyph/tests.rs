@@ -243,3 +243,24 @@ fn the_overwrite_question_is_a_double_box_in_the_middle() {
         c.palette.get(UiColor::PanelBorderFocus)
     );
 }
+
+/// The picture look frames the slots' panel and the save prompt's menu
+/// (1381; the language list and the voices question share the prompt).
+#[test]
+fn the_picture_look_frames_the_slots_and_the_prompts_menu() {
+    use crate::frames::tests::{assert_framed, assert_menu_framed, framed_ctx};
+    let c = framed_ctx();
+    let mut buf = stale(&c);
+    paint_slots(&c, &view(), &mut buf);
+    assert_framed(&buf, "ui/panel.png", PANEL);
+    let prompt = SavePromptView {
+        question: "SAVE?".to_owned(),
+        menu: MenuView::new(vec![item("Yes", true), item("No", false)]),
+        help: "help".into(),
+    };
+    let mut buf = stale(&c);
+    paint_prompt(&c, &prompt, &mut buf);
+    let (w, _) = menu_glyph::size(&c, &prompt.menu);
+    let x = center_x(&buf, usize::try_from(w).unwrap_or(0));
+    assert_menu_framed(&c, &buf, &prompt.menu, (x, MENU_ROW));
+}

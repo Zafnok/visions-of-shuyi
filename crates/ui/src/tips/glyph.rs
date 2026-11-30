@@ -16,6 +16,7 @@
 
 use super::view::{FaceView, LessonView, LessonsEndView, TipView};
 use crate::color::UiColor;
+use crate::frames;
 use crate::glyph_buffer::{BoxStyle, GlyphBuffer, PanelLook, Rect};
 use crate::portrait::draw_portrait_in;
 use crate::prelude::*;
@@ -227,24 +228,37 @@ fn paint_frame(
     face: Option<&FaceView>,
     buf: &mut GlyphBuffer,
 ) -> i32 {
-    paint_frame_sized(ctx, rect, title, face.map(|f| (f, FACE_CELLS, 0.0)), buf)
+    let face = face.map(|f| (f, FACE_CELLS, 0.0));
+    paint_frame_sized(ctx, (rect, 1.0), title, face, buf)
 }
 
 /// [`paint_frame`] with the face (if any) in an area of its own size in
 /// cells, faded by its `dim` (0 none, 1 gone): the guide's note on the
-/// title (0842) has a smaller one.
+/// title (0842) has a smaller one. A box that fades in, `solid` of the
+/// way, has its frame's pictures that solid ([`frames::fade_frame`]); the
+/// caller dims its cells.
 pub(crate) fn paint_frame_sized(
     ctx: &Ctx,
-    rect: Rect,
+    (rect, solid): (Rect, f32),
     title: &str,
     face: Option<(&FaceView, (i32, i32), f32)>,
     buf: &mut GlyphBuffer,
 ) -> i32 {
     let c = |u| ctx.palette.get(u);
-    let look = PanelLook::new(BoxStyle::Double, c(UiColor::Text), c(UiColor::PanelBg))
-        .with_border(c(UiColor::PanelBorder))
-        .with_title(c(UiColor::TextHighlight));
-    buf.panel(rect, &look, Some(title));
+    let look = PanelLook::new(
+        BoxStyle::Double,
+        c(UiColor::Text),
+        frames::bg(ctx, frames::PANEL),
+    )
+    .with_border(c(UiColor::PanelBorder))
+    .with_title(c(UiColor::TextHighlight));
+    let look = frames::framed(ctx, frames::PANEL, look);
+    if look.frame.is_some() && solid < 1.0 {
+        buf.panel(rect, &look.with_frame(None).with_plate(None), Some(title));
+        frames::fade_frame(buf, rect, &look, Some(title), solid);
+    } else {
+        buf.panel(rect, &look, Some(title));
+    }
     let x = rect.x + MARGIN;
     let Some((face, face_cells, dim)) = face else {
         return x;
@@ -266,7 +280,7 @@ pub(crate) fn paint_text(
     buf: &mut GlyphBuffer,
 ) -> i32 {
     let c = |u| ctx.palette.get(u);
-    let bg = c(UiColor::PanelBg);
+    let bg = frames::bg(ctx, frames::PANEL);
     buf.print(x, y, heading, c(UiColor::TextHighlight), bg);
     for line in lines {
         y += 1;
@@ -284,7 +298,7 @@ pub fn paint(ctx: &Ctx, view: &TipView, buf: &mut GlyphBuffer) {
     paint_text(ctx, (x, rect.y + 2), &view.heading, &lines, buf);
     let (dim, bg) = (
         ctx.palette.get(UiColor::TextDim),
-        ctx.palette.get(UiColor::PanelBg),
+        frames::bg(ctx, frames::PANEL),
     );
     let colors = ctx.palette.text_colors_on(dim, bg);
     buf.print_styled(x, rect.y + rect.h - 2, &view.close, colors);
@@ -294,7 +308,7 @@ pub fn paint(ctx: &Ctx, view: &TipView, buf: &mut GlyphBuffer) {
 /// `at_bottom`, else its top edge.
 pub fn paint_lesson(ctx: &Ctx, view: &LessonView, at_bottom: bool, buf: &mut GlyphBuffer) {
     let c = |u| ctx.palette.get(u);
-    let bg = c(UiColor::PanelBg);
+    let bg = frames::bg(ctx, frames::PANEL);
     let widths = frame_widths(ctx);
     let rect = lesson_rect(view, at_bottom, &widths);
     let x = paint_frame(ctx, rect, &view.title, view.face.as_ref(), buf);
@@ -329,7 +343,7 @@ pub fn paint_lesson(ctx: &Ctx, view: &LessonView, at_bottom: bool, buf: &mut Gly
 /// highlighted, with a mark before it.
 pub fn paint_lessons_end(ctx: &Ctx, view: &LessonsEndView, at_bottom: bool, buf: &mut GlyphBuffer) {
     let c = |u| ctx.palette.get(u);
-    let bg = c(UiColor::PanelBg);
+    let bg = frames::bg(ctx, frames::PANEL);
     let widths = frame_widths(ctx);
     let rect = lessons_end_rect(view, at_bottom, &widths);
     let x = paint_frame(ctx, rect, &view.title, view.face.as_ref(), buf);
@@ -701,5 +715,24 @@ mod tests {
                 assert!(inside(r), "{}: {r:?}", lesson.id);
             }
         }
+    }
+
+    /// The picture look frames the tip and the lesson's box, the tip's title
+    /// on its plate (1381).
+    #[test]
+    fn the_picture_look_frames_the_tip_and_the_lesson() {
+        use crate::frames::tests::{assert_framed, assert_plated, framed_ctx};
+        let c = framed_ctx();
+        let tip = view(false, "Moving", &["Walk."]);
+        let buf = painted(&c, &tip);
+        let at = rect(&tip, &frame_widths(&c));
+        assert_framed(&buf, "ui/panel.png", at);
+        assert_plated(&buf, Rect::new(at.x + 3, at.y, buf.text_cells("Moving"), 1));
+        let blank = Cell::new(' ', Rgb::new(0, 0, 0), Rgb::new(0, 0, 0));
+        let mut buf = GlyphBuffer::with_spec(ConsoleSpec::PC, blank);
+        let shown = lesson(2, 2);
+        paint_lesson(&c, &shown, false, &mut buf);
+        let at = lesson_rect(&shown, false, &frame_widths(&c));
+        assert_framed(&buf, "ui/panel.png", at);
     }
 }

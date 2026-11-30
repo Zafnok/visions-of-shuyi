@@ -359,3 +359,13 @@ fn town_declares_its_actions() {
     );
     crate::screens::actions::assert_declares(&screen, crate::screens::actions::TOWN);
 }
+
+/// The town's shop wears the battle shop's frame (1380, 1381).
+#[test]
+fn the_picture_look_frames_the_shop() {
+    let c = crate::frames::tests::framed_ctx();
+    let vendor = shop(&c, "home", ShopKind::Vendor);
+    let s = TownScreen::new(army(&c), vendor, "Millbrook".into());
+    let buf = crate::frames::tests::drawn(&s, &c);
+    crate::frames::tests::assert_framed(&buf, "ui/panel.png", glyph::AREA);
+}

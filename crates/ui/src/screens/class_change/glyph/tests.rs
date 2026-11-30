@@ -371,3 +371,33 @@ fn render_view(c: &Ctx, view: &ClassChangeView) -> GlyphBuffer {
     paint(c, view, &mut buf);
     buf
 }
+
+/// The picture look frames each class's column and the question (1381).
+#[test]
+fn the_picture_look_frames_the_columns_and_the_question() {
+    use crate::frames::tests::{assert_framed, framed_ctx};
+    let mut c = framed_ctx();
+    let mut s = demo(&c, ChangeKind::Promote);
+    let buf = render(&s, &c);
+    for slot in 0..2 {
+        let x = COLUMNS_X + slot * COLUMN_W;
+        assert_framed(
+            &buf,
+            "ui/panel.png",
+            Rect::new(x, COLUMNS_Y, COLUMN_W, COLUMN_H),
+        );
+    }
+    step(&mut s, &mut c, &[CursorRight, Confirm]);
+    let buf = render(&s, &c);
+    let ch = i32::from(buf.spec().cell_h);
+    let row = (0..i32::from(buf.height()))
+        .find(|&y| text(&buf, 0, y, 100).contains("Promote Test Knight"))
+        .expect("the question");
+    let framed = |y: i32| {
+        buf.sprites()
+            .iter()
+            .any(|s| s.image.path() == "ui/panel.png" && s.clip.y <= y && y < s.clip.y + s.clip.h)
+    };
+    assert!(framed((row - 1) * ch), "a frame over the question");
+    assert!(framed((row + 3) * ch), "and under it");
+}

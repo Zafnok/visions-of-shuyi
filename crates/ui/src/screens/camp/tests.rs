@@ -470,3 +470,31 @@ fn the_help_line_is_on_the_bottom_row() {
     assert_ne!(help.trim(), "");
     assert_eq!(row.trim(), help.trim(), "row {bottom}: {row:?}");
 }
+
+/// The picture look frames the sections' menu, the list's panel and the
+/// list in it (1381).
+#[test]
+fn the_picture_look_frames_the_sections_and_the_list() {
+    use crate::console::{ConsoleSizes, ConsoleSpec};
+    use crate::frames::tests::{assert_menu_framed, framed_ctx};
+    use crate::glyph_buffer::{Cell, GlyphBuffer};
+    let c = framed_ctx();
+    let view = CampScreen::new(&c, bonded(&c)).view(&c);
+    let black = c.palette.get(crate::color::UiColor::Black);
+    let mut buf = GlyphBuffer::with_spec(ConsoleSpec::PC, Cell::new(' ', black, black));
+    glyph::paint(&c, &view, &mut buf);
+    assert_menu_framed(&c, &buf, &view.sections, glyph::SECTIONS);
+    let list = view.list.as_ref().expect("the units");
+    let at = (glyph::PANEL.x + 2, glyph::PANEL.y + 1);
+    assert_menu_framed(&c, &buf, list, at);
+    // The panel round the list: its frame's top-left corner (the list's
+    // frame lies inside it, so not `assert_framed`).
+    let (cw, ch) = buf.spec().cell_px();
+    let corner = (glyph::PANEL.x * cw - 5, glyph::PANEL.y * ch - 5);
+    assert!(
+        buf.sprites()
+            .iter()
+            .any(|s| s.image.path() == "ui/panel.png" && (s.dest.x, s.dest.y) == corner),
+        "the panel's frame"
+    );
+}

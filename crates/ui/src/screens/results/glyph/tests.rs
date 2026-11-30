@@ -211,3 +211,22 @@ fn a_bar_fills_a_fifth_of_its_cells_per_twenty_exp() {
     }
     assert_eq!(bar_cells(5, 0), 0, "a bar of nothing is empty");
 }
+
+/// The picture look frames the tally's panel (1381).
+#[test]
+fn the_picture_look_frames_the_panel() {
+    let s0 = state();
+    let c = crate::frames::tests::framed_ctx();
+    let s = ResultsScreen::new(&rewards(&s0), (&s0, Words::ENGLISH), 3, 500);
+    let mut buf = GlyphBuffer::new(
+        100,
+        32,
+        Cell::new(
+            ' ',
+            crate::color::Rgb::new(0, 0, 0),
+            crate::color::Rgb::new(0, 0, 0),
+        ),
+    );
+    s.draw(&c, &mut buf);
+    crate::frames::tests::assert_framed(&buf, "ui/panel.png", PANEL);
+}

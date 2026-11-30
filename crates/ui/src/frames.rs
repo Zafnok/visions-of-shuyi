@@ -16,9 +16,10 @@ use shuyi_ui::frame::draw::{PanelFrame, TitlePlate};
 use trpg_content::frames::{Frame, Plate};
 
 use crate::color::{Rgb, UiColor};
-use crate::glyph_buffer::{GlyphBuffer, PanelLook, Rect};
+use crate::glyph_buffer::{Cell, GlyphBuffer, PanelLook, Rect};
 use crate::screen::{Ctx, SkinSet};
 use crate::settings::WindowLook;
+use crate::widgets::menu::{MenuView, glyph as menu_glyph};
 
 /// The side panel's and the battle's boxes' frame.
 pub const PANEL: &str = "panel";
@@ -74,6 +75,75 @@ pub fn framed_with(look: PanelLook, frame: Option<Frame>, plate: Option<Plate>) 
     let [r, g, b] = f.fill;
     look.bg = Rgb::new(r, g, b);
     look
+}
+
+/// Paints the menu `view` with its top-left corner at `(x, y)`, its box
+/// in the frame called `name` (the menu widget's own look otherwise).
+/// Returns the look it drew with, for a skin's prints in its border.
+pub fn paint_menu(
+    ctx: &Ctx,
+    view: &MenuView,
+    buf: &mut GlyphBuffer,
+    (x, y): (i32, i32),
+    name: &str,
+) -> PanelLook {
+    let look = framed(ctx, name, menu_glyph::look(ctx));
+    menu_glyph::paint_with(ctx, view, buf, x, y, &look);
+    look
+}
+
+/// [`paint_menu`] for a menu that fades in, `solid` of the way
+/// (`GlyphBuffer::dim` after it fades its cells, never its sprites): the
+/// frame's pictures drawn that solid too ([`fade_frame`]).
+pub fn paint_menu_fading(
+    ctx: &Ctx,
+    view: &MenuView,
+    buf: &mut GlyphBuffer,
+    (x, y): (i32, i32),
+    name: &str,
+    solid: f32,
+) -> PanelLook {
+    let look = framed(ctx, name, menu_glyph::look(ctx));
+    if look.frame.is_none() || solid >= 1.0 {
+        menu_glyph::paint_with(ctx, view, buf, x, y, &look);
+        return look;
+    }
+    menu_glyph::paint_with(ctx, view, buf, x, y, &look.with_frame(None));
+    let (w, h) = menu_glyph::size(ctx, view);
+    fade_frame(buf, Rect::new(x, y, w, h), &look, None, solid);
+    look
+}
+
+// engine-friction: no engine ticket (accepted): `GlyphBuffer::dim` leaves
+// sprites, and a buffer's items can't be changed once added.
+/// Puts `look`'s frame (and its plate behind `title`) on the panel at
+/// `rect`, its pictures `solid` of the way bright, over a panel already
+/// painted without the frame: its border cells become the frame's blanks
+/// (with `title` on them). For a window that fades in, whose cells the
+/// skin dims by `solid` after.
+pub fn fade_frame(
+    buf: &mut GlyphBuffer,
+    rect: Rect,
+    look: &PanelLook,
+    title: Option<&str>,
+    solid: f32,
+) {
+    let mut frame = GlyphBuffer::with_spec(buf.spec(), Cell::new(' ', look.text, look.bg))
+        .with_widths(buf.widths().clone());
+    frame.panel(rect, look, title);
+    let (right, bottom) = (rect.x + rect.w - 1, rect.y + rect.h - 1);
+    for (cx, cy) in (rect.x..=right)
+        .flat_map(|cx| [(cx, rect.y), (cx, bottom)])
+        .chain((rect.y..=bottom).flat_map(|cy| [(rect.x, cy), (right, cy)]))
+    {
+        if let Some(cell) = frame.get(cx, cy) {
+            buf.set(cx, cy, *cell);
+        }
+    }
+    frame.fade(solid);
+    for sprite in frame.sprites() {
+        buf.add_sprite(sprite);
+    }
 }
 
 /// The background of a window framed as `name`: its frame's fill, or the

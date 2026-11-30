@@ -223,3 +223,14 @@ fn a_view_made_by_hand() {
     let bottom = i32::from(buf.height()) - 1;
     assert_eq!(row(&buf, bottom).trim(), "keys");
 }
+
+/// The picture look frames both portraits (1381).
+#[test]
+fn the_picture_look_frames_both_portraits() {
+    let c = crate::frames::tests::framed_ctx();
+    let buf = painted(&c, &LeadSelectScreen::new().view(&c));
+    for x in FRAME_X {
+        let frame = Rect::new(x, FRAME_Y, FRAME.0, FRAME.1);
+        crate::frames::tests::assert_framed(&buf, "ui/panel.png", frame);
+    }
+}

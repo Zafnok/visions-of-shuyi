@@ -6,16 +6,16 @@
 
 use super::view::CampView;
 use crate::color::UiColor;
+use crate::frames;
 use crate::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, PanelLook, Rect};
 use crate::screen::Ctx;
 use crate::screens::print_centered;
-use crate::widgets::menu::glyph as menu_glyph;
 use shuyi_ui::screens::print_centered_styled;
 
 /// Row of the heading.
 const HEADING_ROW: i32 = 2;
 /// Where the sections' menu box starts.
-const SECTIONS: (i32, i32) = (4, 6);
+pub(super) const SECTIONS: (i32, i32) = (4, 6);
 /// The list's panel.
 pub(super) const PANEL: Rect = Rect::new(28, 5, 68, 24);
 
@@ -31,7 +31,7 @@ pub fn paint(ctx: &Ctx, view: &CampView, buf: &mut GlyphBuffer) {
         c(UiColor::TextHighlight),
         black,
     );
-    menu_glyph::paint(ctx, &view.sections, buf, SECTIONS.0, SECTIONS.1);
+    frames::paint_menu(ctx, &view.sections, buf, SECTIONS, frames::PANEL);
     let border = if view.sections_focused {
         UiColor::TextDim
     } else {
@@ -40,13 +40,16 @@ pub fn paint(ctx: &Ctx, view: &CampView, buf: &mut GlyphBuffer) {
     let look = PanelLook::new(BoxStyle::Single, c(UiColor::Text), black)
         .with_border(c(border))
         .with_title(c(UiColor::TextHighlight));
+    let look = frames::framed(ctx, frames::PANEL, look);
     let title = Some(view.list_title.as_str()).filter(|t| !t.is_empty());
     buf.panel(PANEL, &look, title);
     let x = PANEL.x + 2;
     match &view.list {
-        Some(list) => menu_glyph::paint(ctx, list, buf, x, PANEL.y + 1),
+        Some(list) => {
+            frames::paint_menu(ctx, list, buf, (x, PANEL.y + 1), frames::PANEL);
+        }
         None => {
-            buf.print(x, PANEL.y + 2, &view.empty, c(UiColor::TextDim), black);
+            buf.print(x, PANEL.y + 2, &view.empty, c(UiColor::TextDim), look.bg);
         }
     }
     let bottom = i32::from(buf.height()) - 1;
