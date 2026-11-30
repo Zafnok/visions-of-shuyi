@@ -457,7 +457,7 @@ by the `engine-change` skill's *Ticket and follow-up*.
   doesn't exist; the amendment follows ADR-0117's dated
   *Amendment (date, ticket)* paragraphs.
 - **Step 7 filed nothing.** Every leftover is held by an open ticket
-  (0068, 1170, 1418; 1186, 1220, 1223, 1270) or accepted as under about
+  (0068, 1170, 1418; 1186, 1223, 1270), done by 1220 the same day (0509's RON scanner), or accepted as under about
   20 lines with one user. 1185 (done) had already given the questions
   their shared painter, and 1397 filed the full-screen question (1418).
 - An open sweep ticket quiets the area trigger, as step 4.2 says ("a
