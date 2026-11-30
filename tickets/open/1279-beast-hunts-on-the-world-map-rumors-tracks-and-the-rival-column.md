@@ -28,14 +28,30 @@ Nick agreed to (0087's *Context*):
   you finish a story battle, so random fights never cost you the beast;
 - the beast waits on the delve's last floor.
 
-**The rules come from 0087's answers in `docs/design/beasts.md`. Where
-they differ from the sketch here, the decision wins.** In particular
-0087 decides what happens if the column gets there first (bound and met
-later, fled to another region, or gone), what happens to a hunt left
-unfinished when its act locks behind you, and how many beasts there are
-and where. The story's framing is decided by 0087 and recorded in the
-private repository's `story/design/` (ticket 0772); nothing of it goes
-in this public repository.
+**The rules come from 0087's answers in `docs/design/beasts.md`
+(*The hunt on the world map*). Where they differ from the sketch here,
+the decision wins.** 0087 decided (2026-11-30):
+
+- **Nine beasts, three per act.** Which beast is where is each act's
+  content (1280 places the frost wyrm in Act 1).
+- **The marks** (approved on picture-look mockups): a heard-of lair shows
+  the beast **in shadow** on a violet plate, a found one **in colour**;
+  **tracks** are violet prints at the skirmish places that turned them
+  up; the **column** is an enemy sprite on a red plate, its route a
+  dashed red line, with the story battles left before it arrives ("2
+  more"). The glyph look, *0087's starting rule*: a violet plate with
+  `◆`, `∙` tracks, a red plate with `▲`.
+- **The column arriving first** makes the lair fight **three-way**: the
+  player finds the column fighting the beast and fights both (1095's
+  hostility). *0087's starting rule:* that lasts until the player's next
+  story battle is won; then the column takes the beast.
+- **A beast the column took, or whose act locked first,** goes to the
+  gathering of missed beasts (1436), never lost.
+- No turn limit and no retreat in the lair fight (1095).
+
+The story's framing is decided by 0087 and recorded in the private
+repository's `story/design/` (ticket 0772); nothing of it goes in this
+public repository.
 
 What exists to build on:
 
@@ -65,11 +81,10 @@ What exists to build on:
 
 ## Nick input
 
-**Answer first:** ticket 0087 (its questions 3, 7 and 13, and the
-hunt's numbers: how many tracks, how far "nearby" is, how fast the
-column marches). The hunt's mark and the column's mark on the map are a
-look choice: if 0087 didn't settle them, show Nick mockups before
-building, in the glyph look and the picture look (`ascii-art`). Verified
+**Answer first:** ticket 0087 (decided, above). The hunt's numbers (how
+many tracks, how far "nearby" is, how many story battles the column
+needs) are *tunable* starting values this ticket sets and names in the
+Completion notes. Verified
 by tests, `cargo shuyi frame-png` pictures and the bots; what is left to
 judge by playing goes in the Completion notes for a later playtest.
 
@@ -84,20 +99,24 @@ judge by playing goes in the Completion notes for a later playtest.
 - Tracks from won skirmishes near the hunt's place; the delve entrance
   opening at enough tracks.
 - The rival column: marching on each won story battle, its mark on the
-  map, and what 0087 says happens when it arrives first or the act ends.
+  map; arriving first turns the lair's last floor into a three-way fight
+  (column soldiers added to it) until the next story battle is won, then
+  the hunt ends as "taken".
+- A hunt that ends taken, or open when its act locks, is marked for the
+  gathering (1436 builds the gathering itself).
 - The hunt's delve ends on a last floor with a beast of the Beast army
   (a test beast here).
 - Test data on the test world map.
 
 **Out (do not do):**
 - The frost wyrm, its lair and its parts (1280; 1096–1098).
-- Real hunts on the game's acts (1280 places the first; others are
-  content tickets after 0087).
+- Real hunts on the game's acts (1280 places the first; the other eight
+  are content tickets).
 - Rumor dialogue or scenes: dialogue writing is paused (0766). The
-  rumor is one UI line; a scene, if 0087 wants one, is a writer's
-  ticket.
-- The column fighting battles on its way, or battles against it, unless
-  0087 asks for them (then write a ticket for it).
+  rumor is one UI line; any scene is a writer's ticket.
+- The column fighting battles on its way, or battles against it, other
+  than the three-way lair fight (0087 didn't ask for them).
+- The gathering of missed beasts (1436).
 
 ## Implementation steps
 
@@ -116,15 +135,17 @@ new ticket blocked by this one.
    `WorldState` (`hunts: BTreeMap<String, HuntState>`, left out of the
    save while empty, as `skirmishes` is). `NodeCondition::HuntFound(id)`
    opens the delve place (marked `hidden` in the map file). New
-   `WorldEvent`s: `RumorHeard`, `TrackFound`, `ColumnMarched`, and the
-   arrival and lock outcomes 0087 names.
+   `WorldEvent`s: `RumorHeard`, `TrackFound`, `ColumnMarched`,
+   `ColumnArrived` (the three-way window opens) and `HuntMissed` (taken,
+   or its act locked).
 3. **Triggers**: `WorldCommand::HearRumor` in the rumor's town. In
    `Campaign::clear_node`: a won skirmish (fixed or random) within the
    hunt's reach adds a track once the rumor is heard; a newly won story
    battle moves each live column by its pace, next to `spawn_skirmishes`
    (`Campaign::rng` if the pace rolls); the final story battle settles
-   every live hunt as 0087 says before `NewAct`. A column at the delve
-   before the player has won it ends the hunt as 0087 says.
+   every live hunt as missed before `NewAct`. A column at the delve
+   before the player has won it opens the three-way window; the next
+   story battle won with the window open ends the hunt as missed.
 4. **Content** (`crates/content/src/worldmap.rs`): the hunt's fields in
    the world map file, validated (its town is a town, its delve place a
    `NodeKind::Delve` whose delve has a `last` floor, the column's path is
@@ -134,7 +155,7 @@ new ticket blocked by this one.
    mark on the delve's place once the rumor is heard (shown though the
    place is hidden; the panel says how many tracks of how many), the
    column's mark on its place with its panel line, the delve's mark once
-   it opens. A `FindKind` row if 0087 asks for one. If 1082 is done, add
+   it opens, as 0087's marks above. If 1082 is done, add
    their icons; if not, add them to 1082's list. Every text by lang key;
    help text through the keymap (`keyboard-input`).
 6. **The town**: `open_town` lists `Rumors` beside the shops while the
@@ -142,11 +163,9 @@ new ticket blocked by this one.
 7. **The last floor**: the test hunt's delve's `last` battle holds one
    unit of the Beast army (`Faction::Beast`, as in 1095's
    `assets-test/battles/test_beast.ron`), and winning it settles the
-   hunt (`WorldEvent` and the place cleared, as 0087 says). A beast that
-   retreats deeper ends its battle as a victory whose `fled()` names it
-   (1095's starting rule): the delve then does what 0087 says (one more
-   floor and the lair again, or the hunt left open for a later visit),
-   not a clear. Whatever the hunt itself gives (a track's find, the
+   hunt (`WorldEvent` and the place cleared). With the three-way window
+   open, the same battle has the column's soldiers added (an enemy
+   wave of the hunt's data). Whatever the hunt itself gives (a track's find, the
    beast's drop) goes through `Campaign::gain_material` (1099; either
    order: if 1099 isn't done, leave that reward out and add a line to
    1099).
@@ -163,7 +182,9 @@ new ticket blocked by this one.
 - [ ] The column moves only on a newly won story battle, never on a
       skirmish, a side quest or a retry (property test over random win
       sequences).
-- [ ] A column arriving first, and the act locking, give 0087's outcomes
+- [ ] A column arriving first opens the three-way lair fight (its
+      soldiers in the last floor's battle) until the next story win, then
+      the hunt is missed; an act locking with the hunt open misses it too
       (unit tests).
 - [ ] The same save and the same actions give the same hunt
       (determinism test); a save without hunts still loads.

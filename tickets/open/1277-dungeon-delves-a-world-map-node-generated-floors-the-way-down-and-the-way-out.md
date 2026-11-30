@@ -185,7 +185,10 @@ a follow-up with `write-ticket` before going on (ADR-0101).
    coming back.
    Materials (1099) are either order: if 1099 is done, the haul holds
    them too and pays them out through `Campaign::gain_material`; if not,
-   add a line to 1099 that its materials join the delve's haul.
+   add a line to 1099 that its materials join the delve's haul. 0087
+   (`beasts.md`, *The trade shop*, a starting rule): delve floors drop
+   the **generic material** the trade shop takes, a little per floor
+   (*tunable*), through the same haul.
    `Campaign` gains `delve: Option<DelveState>`, left out of the save
    while `None` and read as `None` from a save without it, as
    `Campaign::world` is, so `SAVE_VERSION` stays (`crates/core/src/save.rs`
