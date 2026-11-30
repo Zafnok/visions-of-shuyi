@@ -92,9 +92,8 @@ pub fn paint_menu(
     look
 }
 
-/// [`paint_menu`] for a menu that fades in, `solid` of the way
-/// (`GlyphBuffer::dim` after it fades its cells, never its sprites): the
-/// frame's pictures drawn that solid too ([`fade_frame`]).
+/// [`paint_menu`] for a menu that fades in, `solid` of the way: its
+/// frame's pictures drawn that solid too ([`paint_fading`]).
 pub fn paint_menu_fading(
     ctx: &Ctx,
     view: &MenuView,
@@ -104,44 +103,44 @@ pub fn paint_menu_fading(
     solid: f32,
 ) -> PanelLook {
     let look = framed(ctx, name, menu_glyph::look(ctx));
-    if look.frame.is_none() || solid >= 1.0 {
-        menu_glyph::paint_with(ctx, view, buf, x, y, &look);
-        return look;
-    }
-    menu_glyph::paint_with(ctx, view, buf, x, y, &look.with_frame(None));
     let (w, h) = menu_glyph::size(ctx, view);
-    fade_frame(buf, Rect::new(x, y, w, h), &look, None, solid);
+    paint_fading(buf, Rect::new(x, y, w, h), solid, |b| {
+        menu_glyph::paint_with(ctx, view, b, x, y, &look);
+    });
     look
 }
 
 // engine-friction: no engine ticket (accepted): `GlyphBuffer::dim` leaves
 // sprites, and a buffer's items can't be changed once added.
-/// Puts `look`'s frame (and its plate behind `title`) on the panel at
-/// `rect`, its pictures `solid` of the way bright, over a panel already
-/// painted without the frame: its border cells become the frame's blanks
-/// (with `title` on them). For a window that fades in, whose cells the
-/// skin dims by `solid` after.
-pub fn fade_frame(
+/// Runs `paint`, which paints a window on the cells `rect`, with the
+/// window's pictures (its frame, its plate) `solid` of the way bright:
+/// for a window that fades in, whose cells the skin dims by `solid` after
+/// (`GlyphBuffer::dim` fades cells, never sprites). `paint` paints into a
+/// buffer of its own; its cells in `rect`, its hit areas and its sprites,
+/// faded, come over to `buf`.
+pub fn paint_fading(
     buf: &mut GlyphBuffer,
     rect: Rect,
-    look: &PanelLook,
-    title: Option<&str>,
     solid: f32,
+    paint: impl FnOnce(&mut GlyphBuffer),
 ) {
-    let mut frame = GlyphBuffer::with_spec(buf.spec(), Cell::new(' ', look.text, look.bg))
-        .with_widths(buf.widths().clone());
-    frame.panel(rect, look, title);
-    let (right, bottom) = (rect.x + rect.w - 1, rect.y + rect.h - 1);
-    for (cx, cy) in (rect.x..=right)
-        .flat_map(|cx| [(cx, rect.y), (cx, bottom)])
-        .chain((rect.y..=bottom).flat_map(|cy| [(rect.x, cy), (right, cy)]))
-    {
-        if let Some(cell) = frame.get(cx, cy) {
-            buf.set(cx, cy, *cell);
+    let empty = Cell::new(' ', Rgb::new(0, 0, 0), Rgb::new(0, 0, 0));
+    let mut window = GlyphBuffer::with_spec(buf.spec(), empty).with_widths(buf.widths().clone());
+    paint(&mut window);
+    // As the window's own fill would, this cuts what lay under it.
+    buf.fill_rect(rect, empty);
+    for cy in rect.y..rect.y + rect.h {
+        for cx in rect.x..rect.x + rect.w {
+            if let Some(cell) = window.get(cx, cy) {
+                buf.set(cx, cy, *cell);
+            }
         }
     }
-    frame.fade(solid);
-    for sprite in frame.sprites() {
+    for hit in window.hits() {
+        buf.hit(hit.rect, hit.widget, hit.item);
+    }
+    window.fade(solid);
+    for sprite in window.sprites() {
         buf.add_sprite(sprite);
     }
 }

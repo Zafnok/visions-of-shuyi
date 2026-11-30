@@ -235,7 +235,7 @@ fn paint_frame(
 /// [`paint_frame`] with the face (if any) in an area of its own size in
 /// cells, faded by its `dim` (0 none, 1 gone): the guide's note on the
 /// title (0842) has a smaller one. A box that fades in, `solid` of the
-/// way, has its frame's pictures that solid ([`frames::fade_frame`]); the
+/// way, has its frame's pictures that solid ([`frames::paint_fading`]); the
 /// caller dims its cells.
 pub(crate) fn paint_frame_sized(
     ctx: &Ctx,
@@ -253,12 +253,7 @@ pub(crate) fn paint_frame_sized(
     .with_border(c(UiColor::PanelBorder))
     .with_title(c(UiColor::TextHighlight));
     let look = frames::framed(ctx, frames::PANEL, look);
-    if look.frame.is_some() && solid < 1.0 {
-        buf.panel(rect, &look.with_frame(None).with_plate(None), Some(title));
-        frames::fade_frame(buf, rect, &look, Some(title), solid);
-    } else {
-        buf.panel(rect, &look, Some(title));
-    }
+    frames::paint_fading(buf, rect, solid, |b| b.panel(rect, &look, Some(title)));
     let x = rect.x + MARGIN;
     let Some((face, face_cells, dim)) = face else {
         return x;
@@ -734,5 +729,30 @@ mod tests {
         paint_lesson(&c, &shown, false, &mut buf);
         let at = lesson_rect(&shown, false, &frame_widths(&c));
         assert_framed(&buf, "ui/panel.png", at);
+    }
+
+    /// A box that fades in (the title's note) has its frame and plate as
+    /// solid as it; a box at full strength has them whole (1381).
+    #[test]
+    fn a_fading_box_fades_its_frame_and_plate() {
+        let c = crate::frames::tests::framed_ctx();
+        let blank = Cell::new(' ', Rgb::new(0, 0, 0), Rgb::new(0, 0, 0));
+        let rect = Rect::new(10, 5, 30, 8);
+        let brightness = |solid: f32| {
+            let mut buf = GlyphBuffer::with_spec(ConsoleSpec::PC, blank);
+            paint_frame_sized(&c, (rect, solid), "Note", None, &mut buf);
+            crate::frames::tests::assert_framed(&buf, "ui/panel.png", rect);
+            let plate = buf
+                .sprites()
+                .iter()
+                .any(|s| s.image.path() == "ui/plate.png");
+            assert!(plate, "the title's plate");
+            assert_eq!(buf.get(rect.x + 3, rect.y).unwrap().glyph, 'N');
+            let mut all: Vec<_> = buf.sprites().iter().map(|s| s.brightness).collect();
+            all.dedup();
+            all
+        };
+        assert_eq!(brightness(0.5), [128]);
+        assert_eq!(brightness(1.0), [u8::MAX]);
     }
 }

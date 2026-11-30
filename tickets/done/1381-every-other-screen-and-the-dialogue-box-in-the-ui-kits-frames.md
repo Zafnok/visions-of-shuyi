@@ -146,9 +146,13 @@ Playdate: unchanged. `reduced`/`minimal` tiers: as 1380 decided.
   place line have no box.
 - **New helpers** in `crates/ui/src/frames.rs`: `paint_menu` (a menu
   widget in a named frame) and, for the title's fade-in, `paint_menu_fading`
-  and `fade_frame`: `GlyphBuffer::dim` dims cells only, so a window that
-  fades in gets its frame's pictures from a scratch buffer faded to the
-  same brightness (marked `engine-friction: no engine ticket (accepted)`).
+  and `paint_fading`: `GlyphBuffer::dim` dims cells only, so a window that
+  fades in is painted into a buffer of its own and comes over with its
+  cells, its pointer areas and its pictures faded to the same brightness
+  (marked `engine-friction: no engine ticket (accepted)`). The first
+  version copied only the border cells from a plain panel, which would
+  have erased a scrolled menu's marks; CI's mutation tests found its
+  untested lines.
 - **Tests:** a picture-look test per screen (sprite items by picture and
   rect, `assert_framed`; the menus by the hit area each records,
   `assert_menus_framed`), the fading menu, and the town's shop.

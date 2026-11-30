@@ -196,20 +196,46 @@ pub(crate) fn assert_menu_framed(c: &Ctx, buf: &GlyphBuffer, view: &MenuView, at
 #[test]
 fn a_fading_menu_fades_its_frame_with_it() {
     let c = framed_ctx();
-    let menu: crate::widgets::Menu =
-        crate::widgets::Menu::new(vec![crate::widgets::MenuItem::new("Start")]);
+    let menu: crate::widgets::Menu = crate::widgets::Menu::new(vec![
+        crate::widgets::MenuItem::new("Start"),
+        crate::widgets::MenuItem::new("Quit"),
+    ]);
     let view = menu.view();
-    let blank = crate::glyph_buffer::Cell::new(' ', Rgb::new(0, 0, 0), Rgb::new(0, 0, 0));
-    let mut buf = GlyphBuffer::with_spec(ConsoleSpec::PC, blank);
-    paint_menu_fading(&c, &view, &mut buf, (4, 4), PANEL, 0.5);
-    assert_menu_framed(&c, &buf, &view, (4, 4));
-    let frame: Vec<_> = buf.sprites();
-    assert!(frame.iter().all(|s| s.brightness == 128), "{frame:?}");
-    // Its border cells are the frame's blanks, not lines.
-    assert_eq!(buf.get(4, 4).unwrap().glyph, ' ');
-    let mut solid = GlyphBuffer::with_spec(ConsoleSpec::PC, blank);
-    paint_menu_fading(&c, &view, &mut solid, (4, 4), PANEL, 1.0);
-    assert!(solid.sprites().iter().all(|s| s.brightness == u8::MAX));
+    let stale = crate::glyph_buffer::Cell::new('x', Rgb::new(9, 9, 9), Rgb::new(9, 9, 9));
+    let at = (4, 4);
+    let (w, h) = menu_glyph::size(&c, &view);
+    // As the menu painted at once, but for its pictures' brightness.
+    let mut whole = GlyphBuffer::with_spec(ConsoleSpec::PC, stale);
+    paint_menu(&c, &view, &mut whole, at, PANEL);
+    let mut buf = GlyphBuffer::with_spec(ConsoleSpec::PC, stale);
+    paint_menu_fading(&c, &view, &mut buf, at, PANEL, 0.5);
+    assert_menu_framed(&c, &buf, &view, at);
+    for y in 0..i32::from(buf.height()) {
+        for x in 0..i32::from(buf.width()) {
+            assert_eq!(buf.get(x, y), whole.get(x, y), "({x}, {y})");
+        }
+    }
+    assert_eq!(buf.get(at.0 + w, at.1).unwrap().glyph, 'x', "past the box");
+    assert_eq!(buf.get(at.0 + w - 1, at.1 + h - 1).unwrap().glyph, ' ');
+    assert_eq!(buf.hits(), whole.hits(), "the pointer's areas");
+    let dim: Vec<_> = buf.sprites().iter().map(|s| s.brightness).collect();
+    assert_eq!(dim, vec![128; whole.sprites().len()]);
+    let mut solid = GlyphBuffer::with_spec(ConsoleSpec::PC, stale);
+    paint_menu_fading(&c, &view, &mut solid, at, PANEL, 1.0);
+    assert_eq!(solid.sprites(), whole.sprites());
+    // The glyph look: the menu as it always was.
+    let mut glyphs = ctx();
+    glyphs.game.content.frames = bought_frames();
+    glyphs
+        .change_settings(|s| s.game.window_look = WindowLook::Glyphs)
+        .unwrap();
+    let mut lines = GlyphBuffer::with_spec(ConsoleSpec::PC, stale);
+    paint_menu_fading(&glyphs, &view, &mut lines, at, PANEL, 0.5);
+    let mut plain = GlyphBuffer::with_spec(ConsoleSpec::PC, stale);
+    menu_glyph::paint(&glyphs, &view, &mut plain, at.0, at.1);
+    assert_eq!(lines.get(at.0, at.1), plain.get(at.0, at.1));
+    assert_eq!(lines.get(at.0 + w - 1, at.1 + h - 1).unwrap().glyph, '┘');
+    assert_eq!(lines.sprites().len(), 0);
 }
 
 /// `screen` drawn on the PC's console with `c`.
