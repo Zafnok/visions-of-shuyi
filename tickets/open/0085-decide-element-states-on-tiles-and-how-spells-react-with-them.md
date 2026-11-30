@@ -6,7 +6,7 @@ milestone: Design decisions
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
-blocked_by: ["0766"]
+blocked_by: []
 nick_input: decision
 completed:
 ---
@@ -53,8 +53,10 @@ Resist and Absorb.
 Dialogue writing is paused (0766). Battle notes are chapter data, and new
 ones wait for the writer. Nothing here needs new dialogue.
 
-This waits for the writer audition (0766), as Nick asked on 2026-11-16:
-"This is all work to be done after writer audition".
+Unparked on 2026-11-30: Nick took the systems work off the writer
+audition (0766), which has fallen behind the game. Only writing waits
+for the writer now: any battle note, tip or dialogue line this needs
+still waits for 0766 (`AGENTS.md` rule 3).
 
 ## Nick input
 

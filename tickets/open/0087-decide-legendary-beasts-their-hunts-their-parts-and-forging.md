@@ -6,7 +6,7 @@ milestone: Design decisions
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
-blocked_by: ["0766"]
+blocked_by: []
 nick_input: decision
 completed:
 ---
@@ -89,7 +89,10 @@ new line and no beats moved. Its framings are in the private
 repository's story documents, because this repository is public. 0772
 writes what Nick picks here into the story documents, with no dialogue.
 
-This waits for the writer audition (0766), as Nick asked. Element
+Unparked on 2026-11-30: Nick took the systems work off the writer
+audition (0766), which has fallen behind the game. Only writing waits
+for the writer now: any battle note, tip or dialogue line this needs
+still waits for 0766 (`AGENTS.md` rule 3). Element
 reactions (0085), timing (0086) and delves (0088) are decided next to it,
 in any order. This ticket names their answers where they meet.
 

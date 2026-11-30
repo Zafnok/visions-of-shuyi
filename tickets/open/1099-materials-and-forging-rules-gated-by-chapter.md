@@ -6,7 +6,7 @@ milestone: Post–Chapter 1
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
-blocked_by: ["0087", "1064", "1091"]
+blocked_by: ["0087", "1091"]
 nick_input: answer-first
 completed:
 ---
