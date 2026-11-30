@@ -115,20 +115,6 @@ fn with_every_entry_removed_the_list_is_empty() {
 }
 
 #[test]
-fn set_field_finds_the_field_by_name_not_inside_strings() {
-    let entry = "(template: \"pos: (9, 9)\", pos: (1, 2))";
-    assert_eq!(
-        set_field(entry, "pos", "(3, 4)"),
-        "(template: \"pos: (9, 9)\", pos: (3, 4))"
-    );
-    assert_eq!(set_field("()", "level", "Some(1)"), "(level: Some(1))");
-    assert_eq!(
-        set_field("(\n  pos: (1, 2),\n)", "level", "Some(1)"),
-        "(\n  pos: (1, 2), level: Some(1),\n)"
-    );
-}
-
-#[test]
 fn a_copy_gets_its_own_line_not_the_comment_above_its_original() {
     let mut t = text();
     let mut copy = t.foes[2].clone();
@@ -166,72 +152,4 @@ fn a_copy_on_a_one_line_list_takes_the_line_s_indent() {
         "(\n    enemies: [(template: \"a\", pos: (1, 1)), (template: \"b\", pos: (2, 2)),\n    \
          (template: \"b\", pos: (3, 3))],\n)\n"
     );
-}
-
-#[test]
-fn strings_and_comments_are_blanked_with_their_lengths_kept() {
-    let blank = |s: &str| String::from_utf8(code(s)).unwrap_or_default();
-    assert_eq!(blank("a\"x(\"b"), "a\"  \"b");
-    assert_eq!(blank("a\"x\\\"y\"b"), "a\"    \"b");
-    assert_eq!(blank("a\"open"), "a\"    ");
-    assert_eq!(blank("a // (c)\nb"), "a       \nb");
-    assert_eq!(blank("ab/*(*/c"), "ab     c");
-    assert_eq!(blank("ab/* open"), "ab       ");
-}
-
-#[test]
-fn field_at_finds_a_whole_name_at_its_depth() {
-    let at = |s: &str, key, depth| field_at(s.as_bytes(), key, depth);
-    assert_eq!(at("pos: 1", "pos", 0), Some(4));
-    assert_eq!(at("(xpos: 1, pos : 2)", "pos", 1), Some(15));
-    assert_eq!(at("(my_pos: 1, pos: 2)", "pos", 1), Some(16));
-    assert_eq!(at("(a: (pos: 1))", "pos", 1), None);
-    assert_eq!(at("(posx: 1)", "pos", 1), None);
-}
-
-#[test]
-fn set_field_replaces_the_whole_value_whatever_the_spacing() {
-    assert_eq!(
-        set_field("(pos:  (1, 2), ai: Guard)", "pos", "(3, 4)"),
-        "(pos:  (3, 4), ai: Guard)"
-    );
-    assert_eq!(
-        set_field("(level: Some(2) )", "level", "Some(3)"),
-        "(level: Some(3) )"
-    );
-}
-
-#[test]
-fn add_to_list_keeps_the_text_and_adds_a_line_at_the_end() {
-    let source = "(
-    a: [
-        1, // one
-        2
-    ],
-    b: [],
-)
-";
-    let added = add_to_list(source, "a", "3", "        ").expect("the list");
-    assert_eq!(
-        added,
-        "(
-    a: [
-        1, // one
-        2,
-        3,
-    ],
-    b: [],
-)
-"
-    );
-    let empty = add_to_list(source, "b", "x", "  ").expect("the empty list");
-    assert!(
-        empty.contains(
-            "b: [
-  x,
-    ],"
-        ),
-        "{empty}"
-    );
-    assert_eq!(add_to_list(source, "c", "x", ""), None);
 }

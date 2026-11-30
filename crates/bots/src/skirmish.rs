@@ -9,8 +9,8 @@
 
 use std::fmt::Write as _;
 
+use shuyi_assets::ron_text::append_to_list;
 use trpg_content::Content;
-use trpg_content::battle::tune::add_to_list;
 use trpg_content::worldmap::WorldMapDef;
 use trpg_core::{BotsArmy, ClassDef, Level, NodeCondition, Pos, RandomSource, SimRng};
 
@@ -217,15 +217,15 @@ pub fn add_place(
         format!(", via: [({}, {y})]", pos.x)
     };
     let road = format!("(from: \"{}\", to: \"{node_id}\"{turn})", near.id);
-    let missing = |list: &str| format!("the world map's text has no {list} list");
-    let text = add_to_list(source, "nodes", &node, "        ").ok_or_else(|| missing("nodes"))?;
-    add_to_list(&text, "roads", &road, "        ").ok_or_else(|| missing("roads"))
+    let text = append_to_list(source, &["nodes"], &node)
+        .map_err(|e| format!("the world map's text: {e}"))?;
+    append_to_list(&text, &["roads"], &road).map_err(|e| format!("the world map's text: {e}"))
 }
 
 /// Random pool text `source` with `battle` in its pool.
 pub fn add_to_pool(source: &str, battle: &str) -> Result<String, String> {
-    add_to_list(source, "pool", &format!("\"{battle}\""), "        ")
-        .ok_or_else(|| "the pool file has no pool list".to_owned())
+    append_to_list(source, &["pool"], &format!("\"{battle}\""))
+        .map_err(|e| format!("the pool file: {e}"))
 }
 
 /// The ground around `at`, by [`GROUND`](trpg_content::worldmap::GROUND)'s
