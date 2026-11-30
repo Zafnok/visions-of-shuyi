@@ -779,3 +779,18 @@ fn the_units_before_a_commands_events() {
     // Arrived, then fell, in one command: not there before it.
     assert_eq!(ids(&s, &[arrived, fell]), [1, 4]);
 }
+
+#[test]
+fn actions_at_offers_talk_while_an_unfired_talk_is_next_door() {
+    use crate::battle::ActionKind::{Talk, Wait};
+    let mut s = talkers();
+    assert_eq!(s.actions_at(UnitId(1), p(1, 0)), [Talk, Wait]);
+    assert_eq!(
+        s.actions_at(UnitId(1), p(1, 1)),
+        [Wait],
+        "nobody next to it"
+    );
+    s.apply(&talk_cmd(1, p(1, 0), 3)).unwrap();
+    assert_eq!(s.actions_at(UnitId(1), p(1, 0)), [Wait], "fired");
+    assert_eq!(s.actions_at(UnitId(1), p(0, 1)), [Talk, Wait], "not once");
+}

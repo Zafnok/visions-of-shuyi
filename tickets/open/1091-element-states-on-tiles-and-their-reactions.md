@@ -22,8 +22,8 @@ that make the enemy's turn the exciting part (0085–0088, 0772,
 state** (wet, burning, frozen…), and a spell or an elemental hit
 **reacts with the state of the tile under its target** (fire on frozen
 melts it to water, ice on wet freezes it, fire on wet makes steam).
-1098 (a broken beast part falls as terrain), 1278 (light in a dark
-delve) and 1280 (the frost wyrm) plug into it.
+1098 (a broken beast part falls as terrain), light in a dark
+delve (0085's question 7) and 1280 (the frost wyrm) plug into it.
 
 **The rules come from 0085's answers** in `docs/design/magic.md`,
 *Element states on tiles* (the states, the reactions, whether a hit on a
@@ -68,7 +68,8 @@ reactions feel in play goes in Completion notes for a later playtest.
 
 **Out (do not do):**
 - Powder kegs (their own ticket if 0085 keeps them).
-- Light as an element in dark delves (1278), a beast part falling as
+- Light as an element in dark delves (0085's question 7, then a ticket
+  of its own after 1278), a beast part falling as
   terrain (1098), forged weapons with element traits (1099).
 - The AI choosing tile casts for their reactions (it scores attacks by
   the forecast, which holds a reaction's damage; more is a ticket of its

@@ -340,3 +340,155 @@ fn a_battle_lost_with_nobody_fallen_is_no_recording() {
     let error = record(state, game(), 1, &every).unwrap_err();
     assert!(error.starts_with("not a win: Some(Defeat)"), "{error}");
 }
+
+// ---- What a unit can do on a tile (ticket 0335) -----------------------------
+
+use trpg_core::{ActionKind, CommandError, ItemId, Phase, ShopTxn, legal_commands, reachable};
+
+/// Whether `apply` refuses `cmd` for where it stands: a tile action's place
+/// rules (the faction, the tile, its chest, house or talk partner).
+fn refused_for_the_place(state: &BattleState, cmd: &Command) -> bool {
+    matches!(
+        state.check(cmd),
+        Err(CommandError::CannotSeize
+            | CommandError::CannotEscape
+            | CommandError::PlayerOnly(_)
+            | CommandError::NoShop(_)
+            | CommandError::NoChest(_)
+            | CommandError::AlreadyOpened(_)
+            | CommandError::NoHouse(_)
+            | CommandError::HouseAlreadySaved(_)
+            | CommandError::HouseLost(_)
+            | CommandError::CannotTalk(_)
+            | CommandError::OutOfRange { .. })
+    )
+}
+
+/// Whether `apply` takes kind `kind` from ready unit `unit` at `dest`, a
+/// tile it can stop on, as far as the place goes: the matching `Act` (a
+/// one-purchase visit for `Shop`), or a `Talk` to someone.
+fn place_allows(state: &BattleState, unit: UnitId, dest: Pos, kind: ActionKind) -> bool {
+    let act = |action| Command::Act { unit, dest, action };
+    match kind {
+        ActionKind::Talk => state.units().iter().any(|t| {
+            let talk = Command::Talk {
+                unit,
+                dest,
+                target: t.id,
+            };
+            !refused_for_the_place(state, &talk)
+        }),
+        ActionKind::Shop => {
+            let txns = vec![ShopTxn::Buy {
+                item: ItemId::new("potion"),
+            }];
+            !refused_for_the_place(state, &act(UnitAction::Shop { txns }))
+        }
+        plain => plain
+            .action()
+            .is_some_and(|a| !refused_for_the_place(state, &act(a))),
+    }
+}
+
+const KINDS: [ActionKind; 7] = [
+    ActionKind::Seize,
+    ActionKind::Escape,
+    ActionKind::Shop,
+    ActionKind::Open,
+    ActionKind::Evacuate,
+    ActionKind::Talk,
+    ActionKind::Wait,
+];
+
+/// For each ready unit of `state`'s phase and each tile it can stop on:
+/// a kind is in `actions_at` exactly when `apply` takes it there for the
+/// place, and `legal_commands` lists `Seize`, `Escape`, `Open` and
+/// `Evacuate` exactly where `apply` accepts them, as when it tried all
+/// four at every tile. Adds the kinds offered to `seen`.
+fn actions_at_agrees_with_apply(
+    state: &BattleState,
+    battle: &str,
+    seen: &mut std::collections::BTreeSet<ActionKind>,
+) {
+    let legal = legal_commands(state);
+    let ready = state.units().iter().filter(|u| !u.acted);
+    for unit in ready.filter(|u| Phase::of(u.faction) == state.phase()) {
+        let reach = reachable(
+            state.map(),
+            state.terrain(),
+            state.classes(),
+            state.units(),
+            unit.id,
+        )
+        .unwrap_or_else(|e| panic!("{battle}: {e}"));
+        for dest in reach.stoppable().iter() {
+            let offered = state.actions_at(unit.id, dest);
+            seen.extend(offered.iter().copied());
+            for kind in KINDS {
+                assert_eq!(
+                    offered.contains(&kind),
+                    place_allows(state, unit.id, dest, kind),
+                    "{battle}, turn {}: {} at {dest:?}, {kind:?}",
+                    state.turn(),
+                    unit.name,
+                );
+            }
+            for action in [
+                UnitAction::Seize,
+                UnitAction::Escape,
+                UnitAction::Open,
+                UnitAction::Evacuate,
+            ] {
+                let cmd = Command::Act {
+                    unit: unit.id,
+                    dest,
+                    action,
+                };
+                assert_eq!(
+                    legal.contains(&cmd),
+                    state.check(&cmd).is_ok(),
+                    "{battle}: {cmd:?}"
+                );
+            }
+        }
+    }
+}
+
+/// Property over the Chapter 1 to 4 battles (ticket 0335): at the start
+/// of every Player phase of their first recorded win, for every unit and
+/// every tile it can stop on, [`BattleState::actions_at`] agrees with
+/// `apply`, and `legal_commands` lists the tile actions as before.
+/// The chapters' records replaying unchanged are the bots' record tests.
+#[test]
+fn actions_at_agrees_with_apply_on_chapters_1_to_4() {
+    if trpg_content::bundle::skip_without_the_game() {
+        return;
+    }
+    let content = trpg_content::load_embedded().unwrap_or_else(|e| panic!("{e}"));
+    let wins = Wins::embedded().unwrap_or_else(|e| panic!("{e}"));
+    let mut seen = std::collections::BTreeSet::new();
+    for battle in ["ch01", "ch02", "ch03", "ch04"] {
+        let def = &content.battles[battle];
+        let lead = LeadProfile::new("Lead", LeadGender::Male);
+        let setup = start_of(&content, def, GameMode::Classic, lead, wins, 0);
+        let mut state = BattleState::new(setup.unwrap().unwrap()).0;
+        let mut phase_start = true;
+        for command in wins.line(battle, 0).unwrap_or_else(|e| panic!("{e}")) {
+            play_others(&mut state, &content).unwrap_or_else(|e| panic!("{battle}: {e}"));
+            if phase_start {
+                actions_at_agrees_with_apply(&state, battle, &mut seen);
+            }
+            phase_start = *command == Command::EndPhase;
+            state
+                .apply(command)
+                .unwrap_or_else(|e| panic!("{battle}: {command:?}: {e}"));
+        }
+        play_others(&mut state, &content).unwrap_or_else(|e| panic!("{battle}: {e}"));
+        assert_eq!(state.outcome(), Some(Outcome::Victory), "{battle}");
+    }
+    // Not empty: the chapters offer these (the other kinds' yes cases are
+    // core's unit tests of `actions_at`).
+    for kind in [ActionKind::Seize, ActionKind::Evacuate, ActionKind::Wait] {
+        assert!(seen.contains(&kind), "{kind:?} never offered: {seen:?}");
+    }
+}

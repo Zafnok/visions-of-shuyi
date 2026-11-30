@@ -2297,22 +2297,6 @@ impl BattleState {
         &self.rng
     }
 
-    /// Whether unit `id` may choose [`UnitAction::Seize`] after moving to
-    /// `dest` (the action menu offers it only then). Doesn't check that it
-    /// can reach `dest` or still act.
-    pub fn can_seize(&self, id: UnitId, dest: Pos) -> bool {
-        self.unit(id)
-            .is_some_and(|u| self.check_seize(u, dest).is_ok())
-    }
-
-    /// Whether unit `id` may choose [`UnitAction::Escape`] after moving to
-    /// `dest` (the action menu offers it only then). Doesn't check that it
-    /// can reach `dest` or still act.
-    pub fn can_escape(&self, id: UnitId, dest: Pos) -> bool {
-        self.unit(id)
-            .is_some_and(|u| self.check_escape(u, dest).is_ok())
-    }
-
     /// Applies `cmd`: validates it, changes the state and returns what
     /// happened. On `Err` nothing changed.
     pub fn apply(&mut self, cmd: &Command) -> Result<Vec<Event>, CommandError> {
@@ -3002,10 +2986,7 @@ impl BattleState {
 
     /// Works out `unit`'s shop visit at `dest` on copies.
     fn plan_shop(&self, unit: &Unit, dest: Pos, txns: &[ShopTxn]) -> Result<Step, CommandError> {
-        if unit.faction != Faction::Player {
-            return Err(CommandError::PlayerOnly(unit.id));
-        }
-        let shop = self.map.shop(dest).ok_or(CommandError::NoShop(dest))?;
+        let shop = self.shop_at(unit, dest)?;
         if txns.is_empty() {
             return Err(CommandError::NoTransactions);
         }
@@ -4065,12 +4046,14 @@ impl Tally {
     }
 }
 
+mod actions;
 mod arts;
 mod skills;
 mod supports;
 mod triggers;
 mod village;
 
+pub use actions::ActionKind;
 use arts::{ArtStrike, ArtUse, check_arts_allowed};
 pub use arts::{AttackPreview, PlannedMove, StrikePreview};
 pub use skills::StatCard;

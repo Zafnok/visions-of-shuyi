@@ -37,7 +37,7 @@ use crate::prelude::*;
 use shuyi_ui::input::frame_seconds;
 
 use trpg_core::{
-    BattleState, Command, Equipped, Faction, Phase, Pos, Reach, TileSet, UnitAction, UnitId,
+    ActionKind, BattleState, Command, Equipped, Faction, Phase, Pos, Reach, TileSet, UnitId,
     attack_tiles, path_cost, reachable, threat_tiles,
 };
 
@@ -188,7 +188,35 @@ pub enum MenuEntry {
     Wait,
 }
 
+/// The action menu's entry of each kind of tile action core offers
+/// ([`BattleState::actions_at`]), the one table both ways.
+const TILE_ENTRIES: [(ActionKind, MenuEntry); 7] = [
+    (ActionKind::Seize, MenuEntry::Seize),
+    (ActionKind::Escape, MenuEntry::Escape),
+    (ActionKind::Shop, MenuEntry::Shop),
+    (ActionKind::Open, MenuEntry::Open),
+    (ActionKind::Evacuate, MenuEntry::Evacuate),
+    (ActionKind::Talk, MenuEntry::Talk),
+    (ActionKind::Wait, MenuEntry::Wait),
+];
+
 impl MenuEntry {
+    /// The entry of a tile action `kind`.
+    fn of(kind: ActionKind) -> MenuEntry {
+        TILE_ENTRIES
+            .iter()
+            .find(|(k, _)| *k == kind)
+            .map_or(MenuEntry::Wait, |&(_, e)| e)
+    }
+
+    /// The tile action kind of the entry, if it is one.
+    fn kind(self) -> Option<ActionKind> {
+        TILE_ENTRIES
+            .iter()
+            .find(|(_, e)| *e == self)
+            .map(|&(k, _)| k)
+    }
+
     /// The menu item, disabled if not `enabled`: its text in the player's
     /// language when it is painted.
     fn item(self, enabled: bool) -> MenuItem<MenuEntry> {
@@ -336,11 +364,10 @@ pub fn list_entry(menu: &Menu<Line>) -> MenuEntry {
 /// The action menu for `sel`'s unit at its path's end: `Attack` (enabled if
 /// some weapon can attack someone there), `Arts` if it has a Combat Art or a
 /// combat active for a weapon it carries, `Magic` if the unit knows a spell
-/// (enabled if one has a target there), `Seize` and `Escape` if legal
-/// there, `Shop` on a shop, `Open` on an unopened chest and `Evacuate` on
-/// a standing house (player units only), `Talk` if it has someone next to it to talk to, `Skill` if the
-/// unit knows a non-combat active, `Item` and `Equip` (enabled when
-/// they can do something), `Wait`.
+/// (enabled if one has a target there), then the tile actions core offers
+/// there ([`BattleState::actions_at`]: `Seize`, `Escape`, `Shop`, `Open`,
+/// `Evacuate`, `Talk`), `Skill` if the unit knows a non-combat active,
+/// `Item` and `Equip` (enabled when they can do something), `Wait`.
 /// `attacks` are the unit's from there and `arts` its arts menu's lines,
 /// worked out once for the menu (1247).
 pub fn menu_entries(
@@ -355,31 +382,15 @@ pub fn menu_entries(
     if knows_spells(state, sel.unit) {
         entries.push(MenuEntry::Magic);
     }
-    if state.can_seize(sel.unit, sel.dest()) {
-        entries.push(MenuEntry::Seize);
+    for kind in state.actions_at(sel.unit, sel.dest()) {
+        if kind == ActionKind::Wait {
+            if has_skill_menu(state, sel.unit) {
+                entries.push(MenuEntry::Skill);
+            }
+            entries.extend([MenuEntry::Item, MenuEntry::Equip]);
+        }
+        entries.push(MenuEntry::of(kind));
     }
-    if state.can_escape(sel.unit, sel.dest()) {
-        entries.push(MenuEntry::Escape);
-    }
-    let player = state
-        .unit(sel.unit)
-        .is_some_and(|u| u.faction == Faction::Player);
-    if player && state.map().shop(sel.dest()).is_some() {
-        entries.push(MenuEntry::Shop);
-    }
-    if attacks.check(&UnitAction::Open).is_ok() {
-        entries.push(MenuEntry::Open);
-    }
-    if state.can_evacuate(sel.unit, sel.dest()) {
-        entries.push(MenuEntry::Evacuate);
-    }
-    if !state.talk_targets(sel.unit, sel.dest()).is_empty() {
-        entries.push(MenuEntry::Talk);
-    }
-    if has_skill_menu(state, sel.unit) {
-        entries.push(MenuEntry::Skill);
-    }
-    entries.extend([MenuEntry::Item, MenuEntry::Equip, MenuEntry::Wait]);
     entries
 }
 
@@ -1205,11 +1216,7 @@ fn step_action_menu(
     match menu.handle(action) {
         Some(MenuEvent::Chosen(entry)) => {
             let action = match entry {
-                MenuEntry::Wait => UnitAction::Wait,
-                MenuEntry::Seize => UnitAction::Seize,
-                MenuEntry::Escape => UnitAction::Escape,
-                MenuEntry::Open => UnitAction::Open,
-                MenuEntry::Evacuate => UnitAction::Evacuate,
+                tile if let Some(action) = tile.kind().and_then(ActionKind::action) => action,
                 MenuEntry::Shop => {
                     let (unit, dest) = (sel.unit, sel.dest());
                     let mode = Mode::ActionMenu {
@@ -1695,6 +1702,7 @@ mod tests {
     use crate::screens::battle::testing::{Lines as _, Values as _};
     use crate::screens::battle::testing::{battle_with, skirmish, vaulted, wait};
     use crate::widgets::menu::{Label, english};
+    use trpg_core::UnitAction;
 
     use crate::screens::battle::testing::p;
 

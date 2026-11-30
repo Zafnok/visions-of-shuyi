@@ -24,6 +24,7 @@ here.
 | Death, rewind, difficulty, saving | [`death-and-difficulty.md`](death-and-difficulty.md) | 0006 | ✅ decided 2026-09-25 |
 | Setting, tone & the lead | [`assets-private/story/design/setting-and-tone.md`](../../assets-private/story/design/setting-and-tone.md) (+ [`assets-private/story/beats.md`](../../assets-private/story/beats.md)) | 0007 | ✅ decided 2026-09-25 |
 | World structure, saving on the world map, camp | [`world-structure.md`](world-structure.md) | 0008 | ✅ decided 2026-09-26 |
+| Dungeon delves: the party, floors, the hole down and its cave-in, the dark, hints of unseen enemies, loot and retrying, rewinds, coming back, the world-map mark | [`delves.md`](delves.md) | 0088 (built by 1277, 1278, 1281) | ✅ decided 2026-11-30 (3–6 by dungeon, the lord always, swaps on Way Out floors; 6 or 9 floors new each visit; one 7-turn cave-in count, won when all are through or all enemies dead, stragglers and surviving enemies land as far away as they were; HP carries, Way Out floors rest; 2-tile sight; eyes or a red glow as an option; retry from the last Way Out, nothing kept; 3 rewinds per three floors; a cave mouth on a grey square; light and the elements left to 0085) |
 | Chapter 1 scope | [`assets-private/story/design/chapter-1.md`](../../assets-private/story/design/chapter-1.md) | 0009 | ✅ decided 2026-09-25 |
 | The lord's unique class line | [`progression.md`](progression.md) (*The lord's line*) | 0016 | ✅ decided 2026-09-25 |
 | Supports & relationships | [`supports.md`](supports.md) | 0010 | ✅ decided 2026-09-25 |

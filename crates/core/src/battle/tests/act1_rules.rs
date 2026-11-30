@@ -483,3 +483,13 @@ fn a_units_defeat_is_saved_unless_it_falls() {
     let falls = ron::to_string(&unit(4, Faction::Enemy, p(0, 0))).unwrap();
     assert!(!falls.contains("defeat"), "{falls}");
 }
+
+#[test]
+fn actions_at_offers_escape_inside_the_exit_area_only() {
+    use ActionKind::{Escape, Wait};
+    let s = with_objective(cast(), escape());
+    assert_eq!(s.actions_at(UnitId(1), p(3, 0)), [Escape, Wait]);
+    assert_eq!(s.actions_at(UnitId(2), p(3, 4)), [Escape, Wait]);
+    assert_eq!(s.actions_at(UnitId(1), p(2, 0)), [Wait], "outside");
+    assert_eq!(s.actions_at(UnitId(3), p(3, 0)), [Wait], "an enemy");
+}

@@ -5,11 +5,11 @@ type: infra
 milestone: M2 Core rules
 model: opus-5.5 / gpt-6.1-sol
 effort: medium
-status: todo
+status: done
 blocked_by: []
 blocks: ["1064"]
 nick_input: none
-completed:
+completed: 2026-11-30
 ---
 
 # 0335 — The action menu, the bots and the AI read one list of what a unit can do on a tile
@@ -124,24 +124,24 @@ tests of Chapters 1 to 4 and the bots' records replaying unchanged.
 
 ## Acceptance criteria
 
-- [ ] `grep -n "map().shop(" crates/ui/src/screens/battle/mode.rs`
+- [x] `grep -n "map().shop(" crates/ui/src/screens/battle/mode.rs`
       finds nothing.
-- [ ] `menu_entries` builds its Seize, Escape, Shop, Open, Evacuate and
+- [x] `menu_entries` builds its Seize, Escape, Shop, Open, Evacuate and
       Talk entries from `actions_at`, and the menu tests in
       `crates/ui` pass unchanged.
-- [ ] `legal.rs` no longer pushes `Seize`, `Escape`, `Open` and
+- [x] `legal.rs` no longer pushes `Seize`, `Escape`, `Open` and
       `Evacuate` at every tile; `legal_commands` returns the same
       commands as before on the test battles (test).
-- [ ] `ai.rs`'s `evacuation` has no faction or house-state check of its
+- [x] `ai.rs`'s `evacuation` has no faction or house-state check of its
       own.
-- [ ] For every unit and every tile it can reach in the Chapter 1 to 4
+- [x] For every unit and every tile it can reach in the Chapter 1 to 4
       test battles, a kind is in `actions_at` exactly when `apply`
       accepts the matching command (`Command::Act`, or `Command::Talk`
       for Talk) for a place reason (property test).
-- [ ] The winnable tests of Chapters 1 to 4 and the bots' records pass
+- [x] The winnable tests of Chapters 1 to 4 and the bots' records pass
       unchanged.
-- [ ] A row for 0335 in `docs/engine/friction.md`.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] A row for 0335 in `docs/engine/friction.md`.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -156,5 +156,43 @@ tests of Chapters 1 to 4 and the bots' records replaying unchanged.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done, deviations,
-follow-up tickets created, notes for Nick.)*
+- `crates/core/src/battle/actions.rs`: `ActionKind` (Seize, Escape, Shop,
+  Open, Evacuate, Talk, Wait) with `action()` (the `UnitAction` of a kind
+  that needs nothing more), and `BattleState::actions_at`, each kind by
+  the check `apply` runs (`check_seize`, `check_escape`, the new
+  `shop_at`, `plan_open`, `plan_evacuate`, `talk_targets`). `shop_at`
+  (player, a shop at `dest`) is the place check `plan_shop` now starts
+  with. `can_seize`, `can_escape` and `can_evacuate` moved here as the
+  same one-line readers (core's tests read them, and the AI reads
+  `can_evacuate`).
+- The menu (`menu_entries`) takes its tile entries from `actions_at`;
+  `MenuEntry` keeps its variants (the menu tests name them) and maps one
+  to one through one table, `TILE_ENTRIES`, which the mapping back to
+  `UnitAction` reads too. The menu's text keys are unchanged.
+- `legal.rs` lists `Seize`, `Escape`, `Open` and `Evacuate` (and a shop's
+  visits) only where `actions_at` offers them, in the same order as
+  before.
+- `ai.rs`'s `evacuation` asks `can_evacuate`: no faction or house check
+  of its own. Its pick (the top-left standing house) and `escape_area`
+  are unchanged.
+- Tests: a unit test of `actions_at` per kind, yes and no, beside each
+  kind's tests in core; and in the bots, a property over Chapters 1 to 4:
+  at the start of every Player phase of each battle's first recorded win,
+  for every ready unit and every tile it can stop on, a kind is offered
+  exactly when `apply` doesn't refuse it for a place reason, and
+  `legal_commands` lists the four plain tile actions exactly where
+  `apply` accepts them (what the old code's try-them-all gave). Those
+  battles offer Seize and Evacuate; the test asserts it sees them. Core's
+  `legal_commands_are_every_accepted_command` property still holds. The
+  new test takes about 7 s, so it is in the slow list of
+  `.config/nextest.toml`.
+- Friction: estimate 120 production lines added, measured 120 (62
+  removed, +58 net), 1.0×; a row in `docs/engine/friction.md`, outcome 3.
+- Deviation: `MenuEntry` maps one to one instead of wrapping the kind, as
+  the ticket allowed, so no menu test changed.
+
+### For the Act 1 playtest (1064)
+
+Nothing for the playtest: no rule, menu line, order or choice changes;
+the menu, bot and AI tests, the winnable tests and the bots' records pass
+unchanged.

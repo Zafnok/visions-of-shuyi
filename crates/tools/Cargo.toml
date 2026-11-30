@@ -56,5 +56,7 @@ serde_json = "1"
 private-assets = ["trpg-content/private-assets"]
 
 [dev-dependencies]
+# Counts `Message::parse` (ticket 1299: a frame parses no text).
+shuyi-assets = { workspace = true, features = ["png", "parse-count"] }
 # `voice script`'s recording script, snapshot-tested (ticket 0721).
 insta.workspace = true
