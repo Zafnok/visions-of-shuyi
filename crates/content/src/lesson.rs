@@ -262,10 +262,29 @@ fn some_name<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<String>, D
     String::deserialize(d).map(Some)
 }
 
+/// An `end_box` written plainly (`end_box: (...)`, not `Some((...))`).
+fn some_end_box<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<EndBox>, D::Error> {
+    EndBox::deserialize(d).map(Some)
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RawFile {
+    #[serde(default, deserialize_with = "some_end_box")]
+    end_box: Option<EndBox>,
     lessons: Vec<RawLesson>,
+}
+
+/// Where and from when the box at the end of the lessons may ask (ticket
+/// 0485, `tutorial.md`, *The end of the lessons*): only in `battles`, once
+/// every lesson shown is done or, whatever is left, from turn `from_turn`.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EndBox {
+    /// The battles it may ask in, by id.
+    pub battles: Vec<String>,
+    /// The turn from which it asks whatever lessons are left.
+    pub from_turn: u32,
 }
 
 /// Every lesson, in file order (the story's, then the test files').
@@ -273,6 +292,9 @@ struct RawFile {
 pub struct LessonTable {
     /// The lessons.
     pub lessons: Vec<Lesson>,
+    /// Each file's box at the end of the lessons, in file order: the box
+    /// asks only in their battles.
+    pub end_boxes: Vec<EndBox>,
 }
 
 impl LessonTable {
@@ -284,6 +306,15 @@ impl LessonTable {
     /// The lessons `trigger` starts, in file order.
     pub fn for_trigger(&self, trigger: TipTrigger) -> impl Iterator<Item = &Lesson> {
         self.lessons.iter().filter(move |l| l.trigger == trigger)
+    }
+
+    /// The box at the end of the lessons that may ask in battle `battle`
+    /// (`None`: a battle that is no file's), if any.
+    pub fn end_box(&self, battle: Option<&str>) -> Option<&EndBox> {
+        let battle = battle?;
+        self.end_boxes
+            .iter()
+            .find(|e| e.battles.iter().any(|b| b == battle))
     }
 }
 
@@ -339,6 +370,7 @@ pub fn from_sources(
     let mut errors = Vec::new();
     let mut ids = BTreeSet::new();
     let mut lessons = Vec::new();
+    let mut end_boxes = Vec::new();
     for (file, source) in files {
         let raw: RawFile = match parse_ron(file, source) {
             Ok(raw) => raw,
@@ -347,6 +379,15 @@ pub fn from_sources(
                 continue;
             }
         };
+        if let Some(end) = raw.end_box {
+            let problems = end_box_problems(&end, refs);
+            if problems.is_empty() {
+                end_boxes.push(end);
+            } else {
+                let what = |p: String| ContentError::new(file, format!("end_box: {p}"));
+                errors.extend(problems.into_iter().map(what));
+            }
+        }
         for raw in raw.lessons {
             let mut problems = problems(&raw, refs);
             if !ids.insert(raw.id.clone()) {
@@ -361,7 +402,7 @@ pub fn from_sources(
         }
     }
     if errors.is_empty() {
-        Ok(LessonTable { lessons })
+        Ok(LessonTable { lessons, end_boxes })
     } else {
         Err(errors)
     }
@@ -385,6 +426,23 @@ fn validated(raw: RawLesson) -> Lesson {
         text: raw.text,
         face: raw.face,
     }
+}
+
+/// What is wrong with the box at the end of the lessons `end`.
+fn end_box_problems(end: &EndBox, refs: Refs<'_>) -> Vec<String> {
+    let mut out = Vec::new();
+    if end.battles.is_empty() {
+        out.push("it needs at least one battle".to_owned());
+    }
+    if end.from_turn == 0 {
+        out.push("from_turn counts from 1".to_owned());
+    }
+    if let Some(battles) = refs.battles {
+        for id in end.battles.iter().filter(|id| !battles.contains_key(*id)) {
+            out.push(format!("no battle \"{id}\""));
+        }
+    }
+    out
 }
 
 /// What is wrong with lesson `raw`, besides its id being used twice.

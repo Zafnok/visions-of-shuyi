@@ -47,6 +47,8 @@ pub struct Moment {
     pub phase: Phase,
     /// Whether the battle is decided (won or lost).
     pub decided: bool,
+    /// The battle's turn.
+    pub turn: u32,
     /// Whether the player is browsing the map ([`Mode::Idle`]) with
     /// nothing waiting in the battle's queue (notes, banners, scenes).
     pub browsing_clear: bool,
@@ -415,15 +417,17 @@ impl Guide {
             .flatten()
     }
 
-    /// Whether the box at the end of the lessons is on screen (0465): they
-    /// are all done, and the map is back to browsing with nothing else over
-    /// it, so it never cuts into what the last lesson had the player doing.
+    /// Whether the box at the end of the lessons is on screen (0465, 0485):
+    /// it is due ([`LessonState::end_due`]), no lesson is open, and the map
+    /// is back to browsing with nothing else over it, so it never cuts into
+    /// what a lesson had the player doing.
     pub(super) fn lessons_end_shown(&self, m: Moment, ctx: &Ctx, battle: Option<&str>) -> bool {
         m.browsing_clear
             && !self.after_lesson.end_waits
+            && !self.lessons.is_open()
             && self.lesson_moment(m)
             && self.due_tip(m).is_none()
-            && LessonState::end_due(ctx, battle)
+            && self.lessons.end_due(ctx, battle, m.turn)
     }
 
     /// The box at the end of the lessons, if it is on screen.
@@ -636,6 +640,7 @@ mod tests {
             over: Over::Nothing,
             phase: Phase::Player,
             decided: false,
+            turn: 1,
             browsing_clear: true,
             paged: false,
         };
