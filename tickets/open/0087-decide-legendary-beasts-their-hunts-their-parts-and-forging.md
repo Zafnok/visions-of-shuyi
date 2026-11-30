@@ -191,7 +191,8 @@ format):
 
 **Out (do not do):**
 - Building anything.
-- Dungeon floors and light (0088).
+- Dungeon floors (0088, decided in `delves.md`); light and the elements
+  in them (0085).
 - Element reactions (0085).
 - Writing dialogue or bible prose (0772, after the writer is hired).
 
