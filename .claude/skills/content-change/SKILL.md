@@ -28,7 +28,7 @@ as written; the skill's text uses the template's names. Read them as:
 | `private.rev` | `assets-private.rev` |
 | `private/files/`, laid over `crates/game/files/` | `assets-private/content/`, laid over `assets/` (but `content/tests/`, never embedded: ADR-0118 §3) |
 | `private/docs/` | `assets-private/story/`: beats, bible, characters, outline, ledger, and `story/design/` |
-| the private repository | [`Zafnok/visions-of-shuyi-assets`](https://github.com/Zafnok/visions-of-shuyi-assets) |
+| the private repository | [`ibasho-corp/visions-of-shuyi-assets`](https://github.com/ibasho-corp/visions-of-shuyi-assets) |
 | `the_private_files_are_the_checkouts`, `cargo clean -p <crate>` | `bundle.rs`'s test that every layer is its folder, `cargo clean -p trpg-content` |
 | the game's gates (`shuyi-gates`) | the `run-gates` skill |
 
@@ -50,8 +50,8 @@ check-script`, `voice`, `cargo shuyi check-keys`, `lint`).
   title of the merge commit `private-land.yml` makes on the private `main`.
 - Its body names the game ticket, says the game's merge lands it (don't
   merge by hand), and links the game's pull request by full URL
-  (`https://github.com/Zafnok/visions-of-shuyi/pull/<N>`). The game's
-  names `Zafnok/visions-of-shuyi-assets#<N>` and its pin file.
+  (`https://github.com/ibasho-corp/visions-of-shuyi/pull/<N>`). The game's
+  names `ibasho-corp/visions-of-shuyi-assets#<N>` and its pin file.
 
 ## Its own pin file, and the merge lands it (ADR-0135)
 

@@ -1120,7 +1120,7 @@ checksum = "dc6fe69c597f9c37bfeeeeeb33da3530379845f10be461a66d16d03eca2ded77"
 [[package]]
 name = "shuyi"
 version = "0.1.0"
-source = "git+https://github.com/Zafnok/shuyi-engine?rev=4a7b556f837d0de9d864665bead5569b68412fa4#4a7b556f837d0de9d864665bead5569b68412fa4"
+source = "git+https://github.com/ibasho-corp/shuyi-engine?rev=4a7b556f837d0de9d864665bead5569b68412fa4#4a7b556f837d0de9d864665bead5569b68412fa4"
 dependencies = [
  "shuyi-app",
  "shuyi-assets",
@@ -1132,12 +1132,12 @@ dependencies = [
 [[package]]
 name = "shuyi-alloc-count"
 version = "0.1.0"
-source = "git+https://github.com/Zafnok/shuyi-engine?rev=4a7b556f837d0de9d864665bead5569b68412fa4#4a7b556f837d0de9d864665bead5569b68412fa4"
+source = "git+https://github.com/ibasho-corp/shuyi-engine?rev=4a7b556f837d0de9d864665bead5569b68412fa4#4a7b556f837d0de9d864665bead5569b68412fa4"
 
 [[package]]
 name = "shuyi-app"
 version = "0.1.0"
-source = "git+https://github.com/Zafnok/shuyi-engine?rev=4a7b556f837d0de9d864665bead5569b68412fa4#4a7b556f837d0de9d864665bead5569b68412fa4"
+source = "git+https://github.com/ibasho-corp/shuyi-engine?rev=4a7b556f837d0de9d864665bead5569b68412fa4#4a7b556f837d0de9d864665bead5569b68412fa4"
 dependencies = [
  "gilrs",
  "log",
@@ -1158,7 +1158,7 @@ dependencies = [
 [[package]]
 name = "shuyi-assets"
 version = "0.1.0"
-source = "git+https://github.com/Zafnok/shuyi-engine?rev=4a7b556f837d0de9d864665bead5569b68412fa4#4a7b556f837d0de9d864665bead5569b68412fa4"
+source = "git+https://github.com/ibasho-corp/shuyi-engine?rev=4a7b556f837d0de9d864665bead5569b68412fa4#4a7b556f837d0de9d864665bead5569b68412fa4"
 dependencies = [
  "libm",
  "lz4_flex",
@@ -1175,7 +1175,7 @@ dependencies = [
 [[package]]
 name = "shuyi-cli"
 version = "0.1.0"
-source = "git+https://github.com/Zafnok/shuyi-engine?rev=4a7b556f837d0de9d864665bead5569b68412fa4#4a7b556f837d0de9d864665bead5569b68412fa4"
+source = "git+https://github.com/ibasho-corp/shuyi-engine?rev=4a7b556f837d0de9d864665bead5569b68412fa4#4a7b556f837d0de9d864665bead5569b68412fa4"
 dependencies = [
  "addr2line",
  "crc32fast",
@@ -1204,7 +1204,7 @@ dependencies = [
 [[package]]
 name = "shuyi-core"
 version = "0.1.0"
-source = "git+https://github.com/Zafnok/shuyi-engine?rev=4a7b556f837d0de9d864665bead5569b68412fa4#4a7b556f837d0de9d864665bead5569b68412fa4"
+source = "git+https://github.com/ibasho-corp/shuyi-engine?rev=4a7b556f837d0de9d864665bead5569b68412fa4#4a7b556f837d0de9d864665bead5569b68412fa4"
 dependencies = [
  "schemars",
  "serde",
@@ -1213,12 +1213,12 @@ dependencies = [
 [[package]]
 name = "shuyi-embed"
 version = "0.1.0"
-source = "git+https://github.com/Zafnok/shuyi-engine?rev=4a7b556f837d0de9d864665bead5569b68412fa4#4a7b556f837d0de9d864665bead5569b68412fa4"
+source = "git+https://github.com/ibasho-corp/shuyi-engine?rev=4a7b556f837d0de9d864665bead5569b68412fa4#4a7b556f837d0de9d864665bead5569b68412fa4"
 
 [[package]]
 name = "shuyi-embed-macros"
 version = "0.1.0"
-source = "git+https://github.com/Zafnok/shuyi-engine?rev=4a7b556f837d0de9d864665bead5569b68412fa4#4a7b556f837d0de9d864665bead5569b68412fa4"
+source = "git+https://github.com/ibasho-corp/shuyi-engine?rev=4a7b556f837d0de9d864665bead5569b68412fa4#4a7b556f837d0de9d864665bead5569b68412fa4"
 dependencies = [
  "shuyi-embed",
 ]
@@ -1226,7 +1226,7 @@ dependencies = [
 [[package]]
 name = "shuyi-platform"
 version = "0.1.0"
-source = "git+https://github.com/Zafnok/shuyi-engine?rev=4a7b556f837d0de9d864665bead5569b68412fa4#4a7b556f837d0de9d864665bead5569b68412fa4"
+source = "git+https://github.com/ibasho-corp/shuyi-engine?rev=4a7b556f837d0de9d864665bead5569b68412fa4#4a7b556f837d0de9d864665bead5569b68412fa4"
 dependencies = [
  "ron",
  "schemars",
@@ -1241,7 +1241,7 @@ dependencies = [
 [[package]]
 name = "shuyi-ui"
 version = "0.1.0"
-source = "git+https://github.com/Zafnok/shuyi-engine?rev=4a7b556f837d0de9d864665bead5569b68412fa4#4a7b556f837d0de9d864665bead5569b68412fa4"
+source = "git+https://github.com/ibasho-corp/shuyi-engine?rev=4a7b556f837d0de9d864665bead5569b68412fa4#4a7b556f837d0de9d864665bead5569b68412fa4"
 dependencies = [
  "libm",
  "ron",

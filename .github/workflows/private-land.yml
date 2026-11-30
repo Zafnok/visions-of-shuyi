@@ -35,7 +35,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  ASSETS: Zafnok/visions-of-shuyi-assets
+  ASSETS: ibasho-corp/visions-of-shuyi-assets
 
 jobs:
   land:

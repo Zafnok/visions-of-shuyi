@@ -32,7 +32,7 @@ folders: `tickets/open/` vs `tickets/done/`.
 | `07xx` | M6 Story & dialogue | Story bible, dialogue engine, two-portrait scenes, Chapter 1 art + script, lead reply choices | 0701–0708 |
 | `08xx` | M7 Chapter 1 | Full flow, saves, Chapter 1 content, **Nick's playtest**, options, colour themes, music, credits, end-of-battle music, results, title art, chapter card, transitions | 0801–0813 |
 | `09xx` | M8 Release | itch.io, Windows polish, Steam readiness | 0901–0903 |
-| `11xx` | The engine | Shuyi Engine, an open-source 2D engine carved out of this codebase; the game built on it ([`docs/engine/`](engine/README.md), [its repository](https://github.com/Zafnok/shuyi-engine)) | 1101–1118, 1131, 1151–1153, 1157, 1158–1187 (the rest moved to the engine's repository) |
+| `11xx` | The engine | Shuyi Engine, an open-source 2D engine carved out of this codebase; the game built on it ([`docs/engine/`](engine/README.md), [its repository](https://github.com/ibasho-corp/shuyi-engine)) | 1101–1118, 1131, 1151–1153, 1157, 1158–1187 (the rest moved to the engine's repository) |
 
 **Audio** (decided in 0020, [`docs/design/audio.md`](design/audio.md)) runs
 across the blocks: **0212** playback plumbing → **0213** our own sounds and
@@ -243,7 +243,7 @@ turns out feasible without jeopardizing our own velocity").
 - **The study.** Ticket 1101: [`docs/engine/feasibility.md`](engine/feasibility.md)
   is the report and ADR-0063 the split.
 - **Nick's answers.** Plan B. The engine's own repository,
-  [`Zafnok/shuyi-engine`](https://github.com/Zafnok/shuyi-engine), is public under MIT OR Apache-2.0 and
+  [`ibasho-corp/shuyi-engine`](https://github.com/ibasho-corp/shuyi-engine), is public under MIT OR Apache-2.0 and
   holds its ADRs, tickets, decisions and roadmap. The extra game styles
   and networking are parked until the engine reaches parity with the game.
 - **The critical path.** From 2026-10-16 the carve was the critical
@@ -391,7 +391,7 @@ recruit joins outside battle.
   Cascade scoring, before final bot certification; **0328** reuses the
   corrected first-hit handling.
 - **C. Bots**, engine first (0130): each step is an engine PR in
-  `Zafnok/shuyi-engine`, then the game PR that moves the pin and adds
+  `ibasho-corp/shuyi-engine`, then the game PR that moves the pin and adds
   the game's parts. engine#2125 the rollout bot (`Determinize`, flat
   Monte Carlo) · engine#2126 the playtest runner with pass bands (both
   done) → engine#2128 the turn planner (whole-turn plans; one command at

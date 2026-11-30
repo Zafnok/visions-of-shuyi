@@ -141,7 +141,7 @@ jobs:
             # Commit objects only: the root tree's id is in the commit.
             GIT_SSH_COMMAND="ssh -i '$key' -o IdentitiesOnly=yes -o UserKnownHostsFile='$known' -o StrictHostKeyChecking=yes" \
               git -C "$RUNNER_TEMP/pin" fetch -q --depth=1 --filter=tree:0 \
-              git@github.com:Zafnok/visions-of-shuyi-assets.git "$old" "$new" || return 1
+              git@github.com:ibasho-corp/visions-of-shuyi-assets.git "$old" "$new" || return 1
             old_tree=$(git -C "$RUNNER_TEMP/pin" log -1 --format=%T "$old") || return 1
             new_tree=$(git -C "$RUNNER_TEMP/pin" log -1 --format=%T "$new") || return 1
             echo "Pin move $old ($old_tree) -> $new ($new_tree)"

@@ -1,6 +1,6 @@
 ---
 name: story-import
-description: Take a pull request of the writer's mirror (Zafnok/visions-of-shuyi-story) that Nick approved into the game, with `cargo xtask story-import n`, a pull request in the private assets repository and the game's pull request that moves the pin. Use when pointed at a mirror pull request, asked to import, take in or land the writer's change, or when Nick says he approved one. Not for changing the content or story yourself (content-change) or for writing script lines (story-writing, and dialogue writing is paused).
+description: Take a pull request of the writer's mirror (ibasho-corp/visions-of-shuyi-story) that Nick approved into the game, with `cargo xtask story-import n`, a pull request in the private assets repository and the game's pull request that moves the pin. Use when pointed at a mirror pull request, asked to import, take in or land the writer's change, or when Nick says he approved one. Not for changing the content or story yourself (content-change) or for writing script lines (story-writing, and dialogue writing is paused).
 metadata:
   version: "1.0"
 ---

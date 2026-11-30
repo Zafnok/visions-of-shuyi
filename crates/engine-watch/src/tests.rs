@@ -599,7 +599,7 @@ fn the_issue_lists_every_pr_in_its_section() {
         let rest = &body[start + 4..];
         rest[..rest.find("\n### ").unwrap_or(rest.len())].to_owned()
     };
-    assert!(section("Breaking").contains("| [#88](https://github.com/Zafnok/shuyi-engine/pull/88) | 2013 | [2013] Public types for `@music` | shuyi-ui: BoxPlace \\| MapScene |"));
+    assert!(section("Breaking").contains("| [#88](https://github.com/ibasho-corp/shuyi-engine/pull/88) | 2013 | [2013] Public types for `@music` | shuyi-ui: BoxPlace \\| MapScene |"));
     assert!(section("Unblocks").contains("[#102]"));
     assert!(section("Unblocks").contains("| 1180 |"));
     assert!(section("New for games").contains("[#78]"));
@@ -849,7 +849,7 @@ fn the_report_lists_behaviour_lines_and_the_workarounds_the_pin_ends() {
     let breaking = between(&body, "### Breaking", "### Unblocks");
     assert!(breaking.contains("| Breaking or behaviour |"), "{breaking}");
     assert!(
-        breaking.contains("| [#301](https://github.com/Zafnok/shuyi-engine/pull/301) | 2255 | [2255] Screens know when a voice clip has ended | Behaviour: shuyi-ui: a clip's end comes as an event |"),
+        breaking.contains("| [#301](https://github.com/ibasho-corp/shuyi-engine/pull/301) | 2255 | [2255] Screens know when a voice clip has ended | Behaviour: shuyi-ui: a clip's end comes as an event |"),
         "{breaking}"
     );
     let ends = between(&body, "### Workarounds the pin ends", "### The work");

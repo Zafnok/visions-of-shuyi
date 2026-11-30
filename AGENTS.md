@@ -54,7 +54,7 @@ function's name, and before reading the engine's source.
    with the `engine-pin` skill (ADR-0096); and so is a pull request of the
    writer's mirror that Nick approved, worked with the `story-import`
    skill (ADR-0122). A ticket that needs an engine change follows the
-   `engine-change` skill (an engine PR in `Zafnok/shuyi-engine` first,
+   `engine-change` skill (an engine PR in `ibasho-corp/shuyi-engine` first,
    then the game's PR that moves the pin).
 2. **No unticketed work.** Don't write game code "to get a head start". Found
    something else to do? Create a ticket (`write-ticket` skill).
@@ -121,11 +121,11 @@ function's name, and before reading the engine's source.
 | `assets/` | The public files embedded in the game: fonts, sounds, palettes, terrain, keymap, UI text, credits, the placeholder pictures, each format's `README.md`, and the public stand-ins of the data tables (ADR-0121). The game's own chapters, battles, maps, scripts and data are in `assets-private/content/` (below), laid over it; a build without it starts the test chapter |
 | `bench/` | `cargo shuyi bench`'s scenarios (`*.bench.ron`, ticket 1244): the biggest battle, an attack, the fullest menu and a dialogue line, gated in CI against each target's budgets; and `act-loop.long.ron`, the weekly long run's loop of the game (`cargo shuyi bench --long`, `long-run.yml`, ticket 1355); the targets, budgets and numbers are in `docs/targets.md` |
 | `assets-test/` | The **test files**: test characters, the test chapter, the debug Quick Battle, test tilesets, the `test` language pack. Laid out like `assets/`, embedded only in debug builds and builds with the debug tools, never in a build that ships (ADR-0057) |
-| `tools/story-mirror/` | The writer's private mirror, [`Zafnok/visions-of-shuyi-story`](https://github.com/Zafnok/visions-of-shuyi-story) (ADR-0122): `files.txt` lists what it holds (the scripts and story documents at the pin, the format, a few design notes), `check.yml` its own check, `README.md` its start page. Synced by `story-mirror.yml`, its `story-check` built by `story-kit.yml` from `crates/writer` (`trpg-writer`); never edit the mirror. A pull request there that Nick approved comes in with `cargo xtask story-import` |
+| `tools/story-mirror/` | The writer's private mirror, [`ibasho-corp/visions-of-shuyi-story`](https://github.com/ibasho-corp/visions-of-shuyi-story) (ADR-0122): `files.txt` lists what it holds (the scripts and story documents at the pin, the format, a few design notes), `check.yml` its own check, `README.md` its start page. Synced by `story-mirror.yml`, its `story-check` built by `story-kit.yml` from `crates/writer` (`trpg-writer`); never edit the mirror. A pull request there that Nick approved comes in with `cargo xtask story-import` |
 | `tools/sonar-triage/` | Files SonarCloud's backlog as batched `sonar` GitHub issues, weekly (ADR-0071); `policy.jsonc` is where a finding is accepted |
 | `assets-src/` | Inputs to asset tools (e.g. the font BDF for `cargo shuyi font-atlas`); not embedded |
 | `assets-private/` | **Git-ignored**: the checkout of the private repository (ADR-0040). `content/` is the game's own content kept private, embedded over `assets/` whenever it is checked out, with nothing to turn on (but `content/tests/`, the tests' own data, ADR-0118), and `story/` the story's documents (ADR-0117): beats, bible, characters, outline, ledger (ADR-0011), and in `story/design/` the story parts of `docs/design/` (ticket 0159). Change both with the `content-change` skill; `game/` is the bought art, embedded over both by the `private-assets` feature; `library/tiny-tales/` is the bought bundle, sorted. `assets-private.rev` (tracked) names the base commit to build with, and `assets-private.d/<branch>.rev` each open change's own (ADR-0135) |
-| `shuyi-engine.rev` | The commit of Shuyi Engine the game builds with ([`Zafnok/shuyi-engine`](https://github.com/Zafnok/shuyi-engine), public, MIT OR Apache-2.0: the engine's code, carved out of the game by tickets 1102–1118 and 1154 and moved there by 1131, with its ADRs, tickets and plans). The game's crates depend on it by git URL and this revision; `cargo xtask engine-pin` moves it (ADR-0063 §8) |
+| `shuyi-engine.rev` | The commit of Shuyi Engine the game builds with ([`ibasho-corp/shuyi-engine`](https://github.com/ibasho-corp/shuyi-engine), public, MIT OR Apache-2.0: the engine's code, carved out of the game by tickets 1102–1118 and 1154 and moved there by 1131, with its ADRs, tickets and plans). The game's crates depend on it by git URL and this revision; `cargo xtask engine-pin` moves it (ADR-0063 §8) |
 | `shuyi-engine/` | **Git-ignored**: a checkout of the engine, made by `cargo xtask engine`, which also points the build at it (`.cargo/engine-patch.toml`) so one working copy edits both; `cargo xtask engine --off` before committing the game (`docs/engine/README.md`) |
 | `voice/` | **Git-ignored**: voice clips by dialogue line id, shipped beside the game, never embedded (ADR-0046, `docs/voice.md`). Copied from the private repository's `voice/` by `cargo shuyi private-assets`. Test clips: `crates/app/tests/voice/` |
 
@@ -171,7 +171,7 @@ function's name, and before reading the engine's source.
   game. Run `cargo shuyi private-assets` in a new worktree **before the
   first build**, so the local gates read what CI reads. A build without
   access still builds, on the public files.
-- Git remote: `https://github.com/Zafnok/visions-of-shuyi` (public).
+- Git remote: `https://github.com/ibasho-corp/visions-of-shuyi` (public).
 - **Never write a bare `@word` on GitHub** (PR title or body, commit message,
   comment, release notes): GitHub turns it into a mention of that user, and
   the generated release notes then list them as a contributor (it happened

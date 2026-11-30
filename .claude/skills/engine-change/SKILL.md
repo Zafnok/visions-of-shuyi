@@ -8,7 +8,7 @@ metadata:
 # Change the engine from the game
 
 Since ticket 1131 the engine's code lives in its own repository,
-[`Zafnok/shuyi-engine`](https://github.com/Zafnok/shuyi-engine). The game
+[`ibasho-corp/shuyi-engine`](https://github.com/ibasho-corp/shuyi-engine). The game
 builds on one engine commit, the **pin** (`shuyi-engine.rev`; how it
 works: `docs/engine/README.md`). An engine change is never a reason to
 wait: do it now, or ship the game with a marked workaround and let the
@@ -66,8 +66,8 @@ larger than the game ticket, or touches engine files that another open
 engine PR touches:
 
 ```bash
-gh pr list --repo Zafnok/shuyi-engine --state open
-gh pr view <N> --repo Zafnok/shuyi-engine --json files --jq '.files[].path'
+gh pr list --repo ibasho-corp/shuyi-engine --state open
+gh pr view <N> --repo ibasho-corp/shuyi-engine --json files --jq '.files[].path'
 ```
 
 **Ticket and follow-up** when it is more than one PR's worth. Then, in
@@ -156,7 +156,7 @@ this order:
 
    ```bash
    git -C shuyi-engine push -u origin t<NNNN>-<slug>
-   gh pr create --repo Zafnok/shuyi-engine --base main --head t<NNNN>-<slug> --title "[NNNN] <title>" --body-file <file>
+   gh pr create --repo ibasho-corp/shuyi-engine --base main --head t<NNNN>-<slug> --title "[NNNN] <title>" --body-file <file>
    ```
 
    Run both from the game's folder: don't `cd` into `shuyi-engine/`
@@ -216,11 +216,11 @@ this order:
 ## 5. Link the two PRs
 
 - The engine PR's body names the game ticket and the game PR when it
-  exists: `Zafnok/visions-of-shuyi#N`.
-- The game PR's body names the engine PR: `Zafnok/shuyi-engine#N`, and
+  exists: `ibasho-corp/visions-of-shuyi#N`.
+- The game PR's body names the engine PR: `ibasho-corp/shuyi-engine#N`, and
   says it moves the pin to that PR's merge.
 - Edit the engine PR's body to add the game PR once that exists
-  (`gh pr edit <N> --repo Zafnok/shuyi-engine --body-file <file>`).
+  (`gh pr edit <N> --repo ibasho-corp/shuyi-engine --body-file <file>`).
 - The engine ticket's Completion notes name the game PR that moves the
   pin (the engine's `work-ticket`).
 - **No bare `@word`** in either PR, commit or comment (`AGENTS.md`): put

@@ -1787,7 +1787,7 @@
     // (ADR-0117), and `story/` its story documents, which no build reads;
     // neither needs a credit.
     private_assets: (
-        url: "https://github.com/Zafnok/visions-of-shuyi-assets.git",
+        url: "https://github.com/ibasho-corp/visions-of-shuyi-assets.git",
         checkout: "assets-private",
         pin_file: "assets-private.rev",
         folders: ["game", "test", "voice", "content", "story"],

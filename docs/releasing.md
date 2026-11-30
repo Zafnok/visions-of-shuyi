@@ -89,7 +89,7 @@ The release run keeps as its artifacts, never in a package:
 
 ```bash
 sha256sum -c SHA256SUMS --ignore-missing
-gh attestation verify visions-of-shuyi-0.3.0-windows.zip --repo Zafnok/visions-of-shuyi
+gh attestation verify visions-of-shuyi-0.3.0-windows.zip --repo ibasho-corp/visions-of-shuyi
 ```
 
 (`shasum -a 256 -c` on macOS.) The first says `OK` for each package there; the
@@ -103,7 +103,7 @@ included, so it goes to the private assets repository instead (below).
 
 A real release puts each `.debug` straight from its package job on the
 release `debug-v<version>` of the private assets repository,
-[`Zafnok/visions-of-shuyi-assets`](https://github.com/Zafnok/visions-of-shuyi-assets/releases),
+[`ibasho-corp/visions-of-shuyi-assets`](https://github.com/ibasho-corp/visions-of-shuyi-assets/releases),
 named `visions-of-shuyi-<version>-<windows-x64|linux-x64>.debug`
 (`scripts/upload-debug-file.sh`; ticket 0917). The first job there makes the
 release; a rerun replaces the file. A dry run builds and checks the debug
@@ -113,7 +113,7 @@ file and uploads nothing.
 repository, with `gh` signed in):
 
 ```bash
-gh release download debug-v0.2.0 -R Zafnok/visions-of-shuyi-assets -p '*windows-x64.debug' -D dist/debug
+gh release download debug-v0.2.0 -R ibasho-corp/visions-of-shuyi-assets -p '*windows-x64.debug' -D dist/debug
 ```
 
 It holds the program's symbols and line tables at the same places as the
@@ -163,8 +163,8 @@ already holds what the file embeds, keeps one release per version, and an
 agent reading a crash report fetches the file with `gh`.
 
 `DEBUG_FILES_TOKEN` is a secret of this repository: a fine-grained token
-of Zafnok's (made 2026-11-12, no expiry) with **Contents: Read and write**
-on `Zafnok/visions-of-shuyi-assets` only. Workflows of this repository can
+of the `ibasho-corp` organization's (remade 2026-11-30 after the move, no expiry) with **Contents: Read and write**
+on `ibasho-corp/visions-of-shuyi-assets` only. Workflows of this repository can
 use it, never a fork's pull request; only `release.yml` does. A real release
 without it fails at **Keep the debug file private**, before the GitHub
 Release. **Make a new one** (if it's revoked or leaks): github.com →

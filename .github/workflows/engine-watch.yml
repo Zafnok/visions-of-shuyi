@@ -68,7 +68,7 @@ jobs:
           elif [ "$DRY_RUN" = false ]; then trigger=manual; apply=true
           else trigger=manual; apply=false
           fi
-          read -r main main_date < <(gh api repos/Zafnok/shuyi-engine/commits/main \
+          read -r main main_date < <(gh api repos/ibasho-corp/shuyi-engine/commits/main \
             --jq '.sha + " " + .commit.committer.date')
           pin=$(gh api "repos/$GH_REPO/contents/shuyi-engine.rev" \
             -H "Accept: application/vnd.github.raw" | tr -d '[:space:]')
