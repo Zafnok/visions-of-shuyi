@@ -38,7 +38,7 @@ the engine's Language row.
 in 1380's picture frame (`frames::paint_menu`, the `panel` frame) when
 *Window look* is on pictures. engine#3257 copies the glyph look only; the
 engine's screens take a game's frame by kind once engine#3280 lands, so
-the engine's question screen keeps the frame through that hook (1432).
+the engine's question screen keeps the frame through that hook (1433).
 
 ## Nick input
 

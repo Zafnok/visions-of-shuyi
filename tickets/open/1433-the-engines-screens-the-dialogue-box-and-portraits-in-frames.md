@@ -1,5 +1,5 @@
 ---
-id: "1432"
+id: "1433"
 title: "The engine's screens, the dialogue box and the portraits in the UI kit's frames"
 type: feature
 milestone: M3 Battle UI
@@ -11,7 +11,7 @@ nick_input: none
 completed:
 ---
 
-# 1432 — The engine's screens, the dialogue box and the portraits in the UI kit's frames
+# 1433 — The engine's screens, the dialogue box and the portraits in the UI kit's frames
 
 ## Context
 

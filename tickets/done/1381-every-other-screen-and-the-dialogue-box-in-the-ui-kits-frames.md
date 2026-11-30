@@ -27,7 +27,7 @@ Options, key bindings, the profile screen, the dialogue text box (and its
 speaker's plate) and the question box itself, and none of its skins takes
 a frame (engine pin `4a7b556`); the portrait frames need a 1.5x zoom the
 engine's whole-number `NineSlice::zoom` doesn't have. engine#3280 adds
-both; 1432 frames those windows and the portraits after it. This ticket
+both; 1433 frames those windows and the portraits after it. This ticket
 frames every window the game paints itself, all on 1380's `panel` frame,
 so it needs no new picture and no pin move.
 
@@ -90,7 +90,7 @@ menus and other screens' boxes):
 - Options, key bindings, the layout picker, the profile screen, the
   dialogue text box and its speaker's plate, the question box, the
   portrait frames and their plates, and the new frames they need
-  (`options`, `dialogue`, `portrait`): 1432, after engine#3280.
+  (`options`, `dialogue`, `portrait`): 1433, after engine#3280.
 - The Playdate's skins; the title's logo and backdrop (ADR-0059);
   the world map's place icons (1082).
 - Any change to a window's contents, size or place.
@@ -130,7 +130,7 @@ Playdate: unchanged. `reduced`/`minimal` tiers: as 1380 decided.
   bindings, the profile screen, the layout picker, the dialogue text box
   and the question box itself and takes no frame, and the portraits need a
   1.5x frame the engine can't draw. Engine ticket 3280 (shuyi-engine PR
-  #721, ticket only) adds both; game ticket 1432 frames those windows and
+  #721, ticket only) adds both; game ticket 1433 frames those windows and
   the portraits after it. engine 2338 got the matching "either order"
   line.
 - **Framed** on 1380's `panel` frame (Pixel Quest `F-UI_Panel_H`, its
@@ -160,7 +160,7 @@ Playdate: unchanged. `reduced`/`minimal` tiers: as 1380 decided.
   engine now wears the frame.
 - Friction: about 120 production lines estimated after the split, 153
   added (1.3×, under 2×). PR size 1,025 changed lines, about 450 of them
-  the tickets (this one moved, 1432 new).
+  the tickets (this one moved, 1433 new).
 - 1211's Context got the same line for the credits' panel.
 - Pictures checked by eye with `frame-png --features private-assets`
   (title, its note, mode select, lead select), kept local.
