@@ -5,10 +5,10 @@ type: infra
 milestone: Post–Chapter 1
 model: sonnet-5 / gpt-6.1-terra
 effort: low
-status: todo
+status: done
 blocked_by: ["engine#2540"]
 nick_input: none
-completed:
+completed: 2026-11-30
 ---
 
 # 1182 — frame-png's crank step from the engine
@@ -70,17 +70,18 @@ and its help names agree.
 
 ## Acceptance criteria
 
-- [ ] `cargo shuyi frame-png r.png --playdate --pad "DpadDown East" --wait 0.1 --pad "DpadLeft East" --wait 0.1 --pad East --crank -30`
-      shows the rewind screen.
-- [ ] No `engine-friction: engine#2540`, `--then-pad`, `Start::after` or
+- [x] `cargo shuyi frame-png r.png --playdate --pad "DpadDown East" --wait 0.1 --pad "DpadLeft East" --wait 0.1 --pad East --crank -30`
+      shows the rewind screen (with one more `--wait 0.1 --pad East`:
+      see Completion notes).
+- [x] No `engine-friction: engine#2540`, `--then-pad`, `Start::after` or
       `enum After` remains in the implementation or current commands.
       Search the behavior and every spelling across `crates/` and current
       docs after merging main, not only the marker. Historical done
       tickets may retain their original descriptions.
-- [ ] Ordered engine steps `--crank -30 --pad East` reach the same
+- [x] Ordered engine steps `--crank -30 --pad East` reach the same
       rewind state and picture as the old after-script fixture; the
       removed `--then-pad` option is rejected instead of silently ignored.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -92,5 +93,27 @@ under 500 changed lines including the ticket move.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done, deviations,
-follow-up tickets created, notes for Nick.)*
+- Deleted the game's `--then-pad` option (`OPTIONS` back to 10, not 6:
+  options were added since the ticket was written), `Start::after`,
+  `enum After`, the loop after `script.play` and the three
+  `engine-friction: engine#2540` markers in
+  `crates/tools/src/game_tools.rs`. Engine#2540 stays the minimum
+  revision: the pin is past it (`docs/engine/pins.md`, PR #162 row).
+- The test is now
+  `the_crank_step_in_order_with_the_buttons_opens_the_rewind_screen`:
+  `--then-pad` is refused by the parser, and the engine's ordered
+  `--crank -30` then `--pad East` still shows `rewind`.
+- Deviation: the acceptance command as written shows `battle`, not
+  `rewind`. The objective's banner (0481) takes one more `East` before
+  turn 1; `... --pad East --wait 0.1 --pad East --crank -30` shows
+  `rewind`, as the test's script does. 1170's copy of the criterion is
+  corrected, and its Context says 1182 was done first.
+- Left as they are: the friction row of 1039 and the pin ledger row
+  (history), the 2026-11-27 audit, and the `engine#2540` strings in
+  `crates/engine-watch` and `crates/xtask` tests, which are sample text
+  for the marker parser, not markers.
+- No follow-up tickets.
+
+### For the Act 1 playtest (1064)
+
+Nothing for the playtest: tooling only, the game is unchanged.

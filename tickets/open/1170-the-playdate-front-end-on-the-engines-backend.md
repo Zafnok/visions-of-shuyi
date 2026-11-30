@@ -32,7 +32,11 @@ moves of 2026-11-05 and 2026-11-10); the ids stay as minimum revisions.
 Meanwhile `crates/playdate` is about 5,200 lines (Rust and the shim)
 and took 24 commits since 10-19, each one more copy the cutover must
 carry. 1182 (frame-png's crank, ready and about 30 lines) folds in here:
-see Scope. Speed tickets 1057, 1068 and 1078 land on code this ticket
+see Scope. 2026-11-30: 1182 was done on its own first (its PR deleted
+`--then-pad`, `Start::after`, `enum After` and the markers, and rewrote
+the test as
+`the_crank_step_in_order_with_the_buttons_opens_the_rewind_screen`);
+what is left of it here is the check against the new keymap below. Speed tickets 1057, 1068 and 1078 land on code this ticket
 disconnects; whether they wait for it is a ranking call (0182).
 
 There is one real remaining engine prerequisite: the opt-in report a
@@ -307,7 +311,7 @@ ticket move, plus about 30 removed and a small test rewrite from 1182
 - [ ] A button held when the system menu opens and let go in it is not
       held after the game resumes (`Game::set_resumed` on
       `kEventResume`, engine #260).
-- [ ] 1182's criteria pass: `cargo shuyi frame-png r.png --playdate --pad "DpadDown East" --wait 0.1 --pad "DpadLeft East" --wait 0.1 --pad East --crank -30`
+- [ ] 1182's criteria pass: `cargo shuyi frame-png r.png --playdate --pad "DpadDown East" --wait 0.1 --pad "DpadLeft East" --wait 0.1 --pad East --wait 0.1 --pad East --crank -30`
       shows the rewind screen, `--then-pad` is rejected, and no
       `engine-friction: engine#2540`, `--then-pad`, `Start::after` or
       `enum After` remains in `crates/` or current docs.

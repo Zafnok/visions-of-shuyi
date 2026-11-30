@@ -190,7 +190,6 @@ fn the_games_options_are_read() {
             tips: true,
             opens: Opens::Title,
             graphics: None,
-            after: Vec::new(),
         })
     );
     let plain = Start::of(&parse(&["a.png"]).unwrap().game).unwrap();
@@ -396,15 +395,14 @@ fn the_playdate_frame_is_400_by_240_in_black_and_white() {
     fs::remove_dir_all(&dir).unwrap();
 }
 
-/// Ticket 1039: the engine's `--crank` step winds the Playdate's crank
-/// (the game's own until engine#2540) and `--then-pad` presses buttons
-/// after the steps, in turn: wound back on the Quick Battle's map, the
-/// rewind screen; A asks there.
+/// Tickets 1039 and 1182: the engine's `--crank` step winds the
+/// Playdate's crank, in order with the script's other steps: wound back
+/// on the Quick Battle's map, the rewind screen, and a button pressed
+/// after it is pressed there. The game's own `--then-pad`, which played
+/// buttons after the script before the engine had the step, is gone.
 #[test]
-fn the_crank_and_buttons_after_the_steps_open_the_rewind_screen() {
-    let given = parse(&["r.png", "--crank", "-30", "--then-pad", "East"]).unwrap();
-    let after = Start::of(&given.game).unwrap().after;
-    assert_eq!(after, [After::Pad("East".into())]);
+fn the_crank_step_in_order_with_the_buttons_opens_the_rewind_screen() {
+    assert!(parse(&["r.png", "--then-pad", "East"]).is_err());
     let dir = temp_dir("crank");
     let quick = [
         "r.png",
@@ -431,6 +429,8 @@ fn the_crank_and_buttons_after_the_steps_open_the_rewind_screen() {
     };
     assert!(shows(&[]).starts_with("frame-png: battle → "));
     assert!(shows(&["--crank", "-30"]).starts_with("frame-png: rewind → "));
+    let pressed = shows(&["--crank", "-30", "--pad", "East"]);
+    assert!(pressed.starts_with("frame-png: rewind → "), "{pressed}");
     fs::remove_dir_all(&dir).unwrap();
 }
 
