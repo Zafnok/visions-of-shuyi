@@ -143,14 +143,6 @@ impl BattleState {
         self.village.as_ref()
     }
 
-    /// Whether unit `id` may choose [`UnitAction::Evacuate`](super::UnitAction::Evacuate)
-    /// after moving to `dest` (the action menu offers it only then).
-    /// Doesn't check that it can reach `dest` or still act.
-    pub fn can_evacuate(&self, id: UnitId, dest: Pos) -> bool {
-        self.unit(id)
-            .is_some_and(|u| self.plan_evacuate(u, dest).is_ok())
-    }
-
     /// Validates `unit` evacuating the house at `dest`.
     pub(super) fn plan_evacuate(&self, unit: &Unit, dest: Pos) -> Result<Step, CommandError> {
         if unit.faction != Faction::Player {

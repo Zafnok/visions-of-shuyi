@@ -38,8 +38,9 @@
 //!      - `UseOwnItem`: each index of the unit's carried items, on each unit;
 //!      - `UseSkill`: each non-combat active the unit can use (id order),
 //!        with no target, then on each unit;
-//!      - `Seize`, `Escape`, `Open`, then `Evacuate`;
-//!      - `Shop`: the visits below.
+//!      - `Seize`, `Escape`, `Open`, then `Evacuate`, each where
+//!        [`BattleState::actions_at`] offers it;
+//!      - `Shop`, where it offers one: the visits below.
 //!
 //! # Exclusions
 //!
@@ -63,7 +64,9 @@
 
 use crate::prelude::*;
 
-use crate::battle::{BattleState, CastTarget, Command, Phase, SellFrom, ShopTxn, UnitAction};
+use crate::battle::{
+    ActionKind, BattleState, CastTarget, Command, Phase, SellFrom, ShopTxn, UnitAction,
+};
 use crate::geom::Pos;
 use crate::item::{Equipped, WEAPON_SLOTS};
 use crate::movement::reachable;
@@ -252,13 +255,12 @@ impl Options {
                 target,
             }));
         }
-        out.extend([
-            UnitAction::Seize,
-            UnitAction::Escape,
-            UnitAction::Open,
-            UnitAction::Evacuate,
-        ]);
-        if let Some(shop) = state.map().shop(dest) {
+        let kinds = state.actions_at(unit.id, dest);
+        let tile = kinds.iter().filter(|&&k| k != ActionKind::Wait);
+        out.extend(tile.filter_map(|k| k.action()));
+        if kinds.contains(&ActionKind::Shop)
+            && let Some(shop) = state.map().shop(dest)
+        {
             out.extend(
                 shop_visits(state, shop)
                     .into_iter()

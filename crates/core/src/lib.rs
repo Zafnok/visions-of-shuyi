@@ -51,7 +51,7 @@ pub use shuyi_core::rng;
 pub use ai::{AiBehavior, AiWeights, next_command};
 pub use art::{ArtArea, ArtDef, ArtEffect, ArtId, ArtNote, ArtStatus, ArtTable, Debuff, OnKill};
 pub use battle::{
-    AttackPreview, BattleNote, BattleSetup, BattleState, Burning, CastTarget, Command,
+    ActionKind, AttackPreview, BattleNote, BattleSetup, BattleState, Burning, CastTarget, Command,
     CommandError, Destination, Event, GameMode, HouseState, Leftovers, Objective, Outcome,
     PendingMove, Phase, PlannedMove, Reinforcement, SellFrom, ShopTxn, StatCard, StrikePreview,
     TileRect, Trigger, TriggerWhen, Turn, UnitAction, Village, VillageGoal, Who,

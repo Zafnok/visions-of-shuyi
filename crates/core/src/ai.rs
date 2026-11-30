@@ -183,8 +183,8 @@ use shuyi_core::path;
 
 use crate::art::ArtId;
 use crate::battle::{
-    AttackOutlook, BattleState, CastTarget, Command, HouseState, Objective, PendingMove, Phase,
-    TileRect, UnitAction, burns,
+    AttackOutlook, BattleState, CastTarget, Command, Objective, PendingMove, Phase, TileRect,
+    UnitAction, burns,
 };
 
 use crate::combat::{CombatHp, Forecast, Side, base_damage, strike_order, striker, take};
@@ -1030,14 +1030,10 @@ fn approach(reach: &Reach, dests: &[Pos], flow: &Flow) -> Option<Pos> {
 /// The tile of `dests` player unit `unit` evacuates a house from, if any:
 /// the lowest `(y, x)` standing house.
 fn evacuation(state: &BattleState, unit: &Unit, dests: &[Pos]) -> Option<Pos> {
-    if unit.faction != Faction::Player {
-        return None;
-    }
-    let village = state.village()?;
     dests
         .iter()
         .copied()
-        .filter(|&d| village.house(d) == Some(HouseState::Standing))
+        .filter(|&d| state.can_evacuate(unit.id, d))
         .min_by_key(|d| (d.y, d.x))
 }
 
