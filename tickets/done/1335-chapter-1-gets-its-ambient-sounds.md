@@ -147,7 +147,12 @@ GBA: no target.
   content): the battle starts its bed alone; each of the four scenes
   plays its picked bed once its place shows; no Chapter 1 ambience has a
   bed by light, the places name theirs, and the two scenes' beds sit at
-  90. The other tests' meadow cue renamed.
+  90. The other tests' meadow cue renamed. The kept Quick Battle session
+  was recorded again (a frame's hash counts the sounds asked for, and its
+  bed's cue is new; only the hashes changed), and the credits' scroll
+  test holds Down 12 s, not 9, to reach the end of a list six works
+  longer. The chapter's recorded playthroughs replay unchanged (the
+  rules never hear a bed).
 - **Friction:** no Rust production code (data, the importer, tests).
 
 ### For the Act 1 playtest (1064)
