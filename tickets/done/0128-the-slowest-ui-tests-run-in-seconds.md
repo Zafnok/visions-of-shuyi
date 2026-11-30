@@ -117,8 +117,8 @@ its 256 cases.
 ## Completion notes
 
 **Where the time went.** Nearly all of it was `Ctx::embedded()`, which
-parses every file of the game (about 50 ms in a debug build, far more
-under load) and was called in each of a proptest's 256 cases, twice in
+parses every file of the game (about 50 ms in a debug build) and was
+called in each of a proptest's 256 cases, twice in
 `steered_paths_are_legal_and_follow_the_cursor`, and 400 times in
 `the_next_launch_never_shows_the_same_backdrop`. The rest was
 `map_skin::the_skin_never_changes_the_game` playing its 63-second script
@@ -127,17 +127,16 @@ ten times, one after another.
 **What changed** (no case, input or assertion removed; every test checks
 what it did):
 
-- `harness::embedded()` (new): `Ctx::embedded()` with the content loaded
-  and checked once per test program and per bundle, then cloned for each
-  call (a clone is about 3 ms). It is kept by bundle because a test may
-  read another build's (`bundle::reading`, the demo's): the first version,
-  kept once per process, failed `demo::the_demo_ends_after_chapter_1_…`.
-  The `Harness` (`embedded_ctx`) and the unit tests' `screen::tests::ctx()`
-  use it, so every test built on either gets it: the map skins'
-  proptests, the path and title tests, and the other slow ones outside
-  the table that use `ctx()` (`the_playdate_skin_paints_only_the_area`,
-  `lessons::…any_order_closes_the_lesson_exactly_when_all_are_ticked`,
-  `the_info_hint_keeps_the_name_up_to_the_help_rows_room`).
+- `harness::embedded()` (new, crate-private): `Ctx::embedded()`, which in
+  this crate's unit tests loads and checks the content once per bundle and
+  clones it for each call (a clone is about 3 ms). It is kept by bundle
+  because a thread may read another build's (`bundle::reading`, the
+  demo's). The `Harness` (`embedded_ctx`) and the unit tests'
+  `screen::tests::ctx()` use it. Outside the unit tests (the integration
+  tests, and `cargo shuyi bench` and `frame-png`, which start the game
+  through the `Harness`) it loads each time as before: a first version
+  cached everywhere, and the bench's Playdate scenarios then went over
+  their 10 MB heap budget with the cache's second copy of the content.
 - Game code, a plain refactor with no change in behaviour: the load and
   key check of `ShuyiCtx::embedded` moved into
   `screen::embedded_content()`, so the cache and the game use one path.
@@ -147,49 +146,41 @@ what it did):
 - `the_skin_never_changes_the_game`: the ten plays (glyph at both zooms,
   `sprite`, `test_auto` and `sprite_units` at both, two skins at dusk)
   run at once, a thread each, then are compared in the same order with
-  the same messages.
+  the same messages. It takes as long as its slowest play (the tileset at
+  dusk).
 
-**Times**, local debug build, nextest, one test at a time (`-j1`), s.
-The machine was shared with another busy process, so they vary by about
-±1 s from run to run:
+**Times**, local debug build, nextest, one test at a time (`-j1`), on a
+quiet machine, s:
 
 | Test | before | after |
 | --- | --- | --- |
-| `map_skin::the_skin_never_changes_the_game` | 24.7 | 4.5–5.7 (7.9 once under load) |
-| `path::steered_paths_are_legal_and_follow_the_cursor` | 47.2 | 2.9 |
-| `title_cinematic::a_press_in_the_silence_keeps_the_menu_past_the_loop` | 3.8 | 1.6–2.8 |
-| `dialogue::no_embedded_scene_shows_someone_who_is_gone` | 15.6 | 2.2 |
-| `sprite::sprite_skin_paints_only_the_area` | 15.7 | 2.5 |
-| `sprite::sprite_units_skin_paints_only_the_area` | 18.0 | 3.8 |
-| `glyph::glyph_skin_paints_only_the_area` | 14.6 | 1.8 |
-| `sprite::tiles_lie_inside_the_area_edge_to_edge` | 20.4 | 2.5 |
-| `sprite::units::a_picture_is_centred_and_stands_on_the_hp_bar` | 25.0 | 2.2 |
-| `title::the_next_launch_never_shows_the_same_backdrop` | 16.6 | 1.4 |
-| `harness::the_title_music_clock_counts_up_and_wraps_at_the_track_length` | 0.7 | 1.1–1.8 (unchanged code; noise) |
-| outside the table: `playdate::the_playdate_skin_paints_only_the_area` | 16.9 | 1.4 |
-| outside the table: `lessons::any_order_closes_the_lesson_exactly_when_all_are_ticked` | 31.1 | 1.7 |
-| outside the table: `battle::the_info_hint_keeps_the_name_up_to_the_help_rows_room` | 19.1 | 1.4 |
+| `map_skin::the_skin_never_changes_the_game` | 14.4 | 3.0 |
+| `path::steered_paths_are_legal_and_follow_the_cursor` | 29.5 | 1.2 |
+| `title_cinematic::a_press_in_the_silence_keeps_the_menu_past_the_loop` | 1.0 | 0.9 |
+| `dialogue::no_embedded_scene_shows_someone_who_is_gone` | 14.1 | 1.0 |
+| `sprite::sprite_skin_paints_only_the_area` | 13.7 | 0.8 |
+| `sprite::sprite_units_skin_paints_only_the_area` | 15.0 | 0.7 |
+| `glyph::glyph_skin_paints_only_the_area` | 13.7 | 0.7 |
+| `sprite::tiles_lie_inside_the_area_edge_to_edge` | 12.9 | 0.6 |
+| `sprite::units::a_picture_is_centred_and_stands_on_the_hp_bar` | 14.1 | 0.6 |
+| `title::the_next_launch_never_shows_the_same_backdrop` | 11.2 | 0.8 |
+| `harness::the_title_music_clock_counts_up_and_wraps_at_the_track_length` | 0.6 | 0.6 |
+| outside the table: `playdate::the_playdate_skin_paints_only_the_area` | 13.9 | 0.7 |
+| outside the table: `lessons::any_order_closes_the_lesson_exactly_when_all_are_ticked` | 13.5 | 0.6 |
+| outside the table: `battle::the_info_hint_keeps_the_name_up_to_the_help_rows_room` | 11.1 | 0.6 |
 
-The whole `trpg-ui` suite under nextest, all in parallel: 25 tests of
-5 s or more before, 4 after (`voice::a_music_volume_plays_at_that_percent_of_full`
-and three that were slow only because they ran beside others). The
-suite's wall time didn't move here (69 s, 71 s), since 24 cores run the
-2,656 test processes and the other process was busy; CI's 4-core
-runners and its mutation run gain more, since a mutant that reaches
-these tests now costs seconds, not minutes. This PR runs no mutation
-run of its own before merging, so there is no unmutated time from one
-yet.
+Under load (another busy process on the machine, earlier) the before
+times were 15–47 s and `the_skin_never_changes_the_game` after was
+4.5–5.7 s: its threads share the cores with the rest.
 
-**`the_skin_never_changes_the_game` is near the 5 s line, not safely
-under it.** In threads it takes as long as its slowest play, the
-`test_auto` tileset at dusk: about 4 s alone, the 1,800 frames of each
-30-second wait each painting the tileset's ground and its shade. Going
-lower means fewer frames (fewer or shorter waits: checking less) or a
-faster sprite ground paint, which is the engine's (`shuyi_ui::grid::sprite`).
-
-The `title_cinematic` and `dialogue_log` tests of the table already ran
-in 1–3 s before this ticket (another change since 0127 made them fast).
+The `title_cinematic` and `dialogue_log` tests and the music-clock test
+of the table already ran in about a second before this ticket (changes
+since 0127 made them fast), so they needed nothing.
 `tiles_lie_inside_the_area_edge_to_edge` (left to 1232) got faster only
 through the shared `ctx()`; the test itself is untouched.
+
+This PR's mutation run gave no unmutated `ui` time worth quoting yet:
+its first run found the unreachable `no_std` copy of `harness::embedded`
+(now one function).
 
 Nothing for the playtest: test speed only, no game behaviour changed.

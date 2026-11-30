@@ -571,50 +571,48 @@ impl Default for Harness {
     }
 }
 
-/// [`Ctx::embedded`], its content loaded and checked once per test
-/// program and bundle, and cloned for each call (ticket 0128): loading
-/// parses every file of the game, and a proptest that started a context in
-/// each of its 256 cases spent most of its time there. A bundle's files
-/// never change once it is made, so each load of one gives the same
-/// content; the cache is kept by bundle, since a thread may read another
-/// build's ([`bundle::reading`](trpg_content::bundle::reading): the demo's).
+/// [`Ctx::embedded`]. In this crate's unit tests, its content is loaded
+/// and checked once per bundle and cloned for each call (ticket 0128):
+/// loading parses every file of the game, and a proptest that started a
+/// context in each of its 256 cases spent most of its time there. A
+/// bundle's files never change once it is made, so each load of one gives
+/// the same content; the cache is kept by bundle, since a thread may read
+/// another build's ([`bundle::reading`](trpg_content::bundle::reading)).
+/// Elsewhere (the integration tests, and `cargo shuyi bench` and
+/// `frame-png`, which measure the heap) it loads each time, as the game
+/// does, and keeps no second copy.
 ///
 /// # Errors
 ///
 /// [`Ctx::embedded`]'s.
-#[cfg(feature = "std")]
-pub fn embedded() -> Result<Ctx, crate::screen::LoadError> {
-    use crate::screen::LoadError;
-    use std::collections::BTreeMap;
-    use std::sync::{Arc, Mutex, PoisonError};
-    use trpg_content::{Content, ContentErrors};
-    type Loaded = Arc<Result<Content, ContentErrors>>;
-    static CONTENT: Mutex<BTreeMap<usize, Loaded>> = Mutex::new(BTreeMap::new());
-    let bundle = core::ptr::from_ref(trpg_content::bundle::install()).addr();
-    let cached = CONTENT
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .get(&bundle)
-        .cloned();
-    let loaded = cached.unwrap_or_else(|| {
-        let loaded = Arc::new(crate::screen::embedded_content());
-        let mut cache = CONTENT.lock().unwrap_or_else(PoisonError::into_inner);
-        Arc::clone(cache.entry(bundle).or_insert(loaded))
-    });
-    match &*loaded {
-        Ok(content) => Ctx::from_content(content.clone()),
-        Err(e) => Err(LoadError::Content(e.clone())),
-    }
-}
-
-/// [`Ctx::embedded`] (no cache without `std`).
-///
-/// # Errors
-///
-/// [`Ctx::embedded`]'s.
-#[cfg(not(feature = "std"))]
-pub fn embedded() -> Result<Ctx, crate::screen::LoadError> {
-    Ctx::embedded()
+pub(crate) fn embedded() -> Result<Ctx, crate::screen::LoadError> {
+    #[cfg(all(test, feature = "std"))]
+    let ctx = {
+        use crate::screen::LoadError;
+        use std::collections::BTreeMap;
+        use std::sync::{Arc, Mutex, PoisonError};
+        use trpg_content::{Content, ContentErrors};
+        type Loaded = Arc<Result<Content, ContentErrors>>;
+        static CONTENT: Mutex<BTreeMap<usize, Loaded>> = Mutex::new(BTreeMap::new());
+        let bundle = core::ptr::from_ref(trpg_content::bundle::install()).addr();
+        let cached = CONTENT
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(&bundle)
+            .cloned();
+        let loaded = cached.unwrap_or_else(|| {
+            let loaded = Arc::new(crate::screen::embedded_content());
+            let mut cache = CONTENT.lock().unwrap_or_else(PoisonError::into_inner);
+            Arc::clone(cache.entry(bundle).or_insert(loaded))
+        });
+        match &*loaded {
+            Ok(content) => Ctx::from_content(content.clone()),
+            Err(e) => Err(LoadError::Content(e.clone())),
+        }
+    };
+    #[cfg(not(all(test, feature = "std")))]
+    let ctx = Ctx::embedded();
+    ctx
 }
 
 fn embedded_ctx() -> Ctx {
