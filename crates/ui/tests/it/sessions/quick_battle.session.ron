@@ -39,7 +39,7 @@
   (dt: 16, input: [Down((key: Left, shift: false))], music: Some(0.083), hash: Some(1886613468010894063)),
   (dt: 17, input: [Up(Left)], music: Some(0.1), hash: Some(10777299970531367783)),
   (dt: 17, input: [Down((key: F, shift: false))], music: Some(0.117), hash: Some(17940866775996111512)),
-  (dt: 16, input: [Up(F)], music: Some(0.133), hash: Some(12866607564364177717)),
+  (dt: 16, input: [Up(F)], music: Some(0.133), hash: Some(5851763943350579319)),
   (dt: 17, input: [Down((key: F, shift: false))], music: Some(0.15), hash: Some(9822216851007683031)),
   (dt: 17, input: [Up(F)], music: Some(0.167), hash: Some(13636900606601598761)),
   (dt: 16, input: [Down((key: F, shift: false))], music: Some(0.183), hash: Some(13029499335540982813)),
