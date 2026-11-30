@@ -44,7 +44,10 @@ merged or with the local engine checkout on (`cargo xtask engine
   the hash in full (0149).
 - **tickets' checks**: no tracked file quotes the content (`check-leaks`,
   ADR-0118); the pins agree and move forward (`engine-pin`, ADR-0063 §8;
-  `assets-pin`, 0194, 0195); `pr-size` warns past ~3,000 (ADR-0101).
+  `assets-pin`, 0194, 0195); no engine-friction sweep is due unfiled
+  (`friction-check`, ticket 1174: write the sweep ticket in the PR that
+  trips it, the `engine-friction` skill's *Sweep*); `pr-size` warns past
+  ~3,000 (ADR-0101).
 - **shuyi-checks**: no hard-coded key (keyboard-input skill) or literal
   screen text (ADR-0045); the skill pack is the pin's (ADR-0097); every
   target fits (0138, 0140); `app-info` (1199); the rules crate's fence.

@@ -110,7 +110,7 @@ jobs:
             case "$path" in
               THIRD_PARTY_ASSETS.md|assets/dialogue/README.md|assets/maps/README.md|docs/design/audio.md) echo "read by trpg-content: $path"; doc_crates="$doc_crates trpg-content" ;;
               docs/engine/pins.md) echo "read by trpg-engine-watch: $path"; doc_crates="$doc_crates trpg-engine-watch" ;;
-              tickets/README.md) echo "read by xtask: $path"; doc_crates="$doc_crates xtask" ;;
+              docs/ROADMAP.md|docs/engine/friction.md|tickets/README.md) echo "read by xtask: $path"; doc_crates="$doc_crates xtask" ;;
               tools/story-mirror/README.md) echo "read by trpg-tools: $path"; doc_crates="$doc_crates trpg-tools" ;;
               .github/workflows/release.yml|.github/workflows/story-kit.yml|.github/workflows/story-mirror.yml|.github/workflows/playtest-itch.yml|.github/workflows/engine-watch.yml|.github/workflows/sonar-triage.yml|.github/workflows/scorecard.yml|.github/dependabot.yml) echo "workflow, tested by xtask: $path"; doc_crates="$doc_crates xtask" ;;
               *.md|docs/*|tickets/*|.claude/*|LICENSE) echo "docs: $path" ;;

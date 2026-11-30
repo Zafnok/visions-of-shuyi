@@ -611,6 +611,11 @@ jobs:
           else
             cargo xtask id-check --main HEAD --post-status
           fi
+      # An engine-friction sweep that is due is filed in the PR that makes
+      # it due: three counting rows on one area of docs/engine/friction.md,
+      # or a roadmap block with no open ticket left (ticket 1174, ADR-0092).
+      - name: Check that no engine-friction sweep is due unfiled
+        run: cargo xtask friction-check
       # No accidental mention of a GitHub user in the PR title: the release
       # notes are generated from it (ticket 0124).
       - name: Check the PR title for accidental mentions
