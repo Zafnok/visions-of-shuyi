@@ -96,21 +96,53 @@ fn play_in(skin: &str, zoom: MapZoom, light: Option<&str>) -> (Vec<After>, Vec<A
     (after, audio)
 }
 
-/// [`play_in`] the map's own light.
-fn play(skin: &str, zoom: MapZoom) -> (Vec<After>, Vec<AudioRequest>) {
-    play_in(skin, zoom, None)
-}
+/// The stack of a thread that plays the script: room to spare for a debug
+/// build's deep frames.
+const STACK: usize = 16 << 20;
 
 /// One long scripted Quick Battle, played under the glyph skin, under the
 /// sprite skins (plain tiles, and the tileset with layers and looks) and
 /// under the mixed skin (sprite units on glyph terrain), ends the same way: the same battle, the cursor on the same tile and the
 /// same screens after every step, the same sounds.
+///
+/// The ten plays don't depend on each other, so they run at once, each on
+/// its own thread, and are compared after (ticket 0128: one after another
+/// they took 20 s).
 #[test]
 fn the_skin_never_changes_the_game() {
-    let (glyph, glyph_audio) = play("glyph", MapZoom::X1);
+    // Every play the test compares: the glyph skin at both zooms, each
+    // sprite skin at both, and two skins at dusk.
+    let mut runs = vec![("glyph", MapZoom::X1, None), ("glyph", MapZoom::X2, None)];
+    for skin in ["sprite", "test_auto", "sprite_units"] {
+        runs.extend(MapZoom::ALL.map(|zoom| (skin, zoom, None)));
+    }
+    runs.extend(["test_auto", "glyph"].map(|skin| (skin, MapZoom::X1, Some("dusk"))));
+    let mut played: Vec<_> = std::thread::scope(|scope| {
+        let threads: Vec<_> = runs
+            .iter()
+            .map(|&run| {
+                let thread = std::thread::Builder::new().stack_size(STACK);
+                let thread = thread.spawn_scoped(scope, move || play_in(run.0, run.1, run.2));
+                (run, thread.unwrap_or_else(|e| panic!("{e}")))
+            })
+            .collect();
+        let joined = threads.into_iter().map(|(run, thread)| {
+            let after = thread.join();
+            (run, after.unwrap_or_else(|e| std::panic::resume_unwind(e)))
+        });
+        joined.collect()
+    });
+    // Each play, taken once.
+    let mut take = |skin, zoom, light| {
+        let at = played
+            .iter()
+            .position(|(run, _)| *run == (skin, zoom, light));
+        played.swap_remove(at.unwrap()).1
+    };
+    let (glyph, glyph_audio) = take("glyph", MapZoom::X1, None);
     // The glyph skin doesn't zoom: the same run whatever the setting.
     assert_eq!(
-        play("glyph", MapZoom::X2),
+        take("glyph", MapZoom::X2, None),
         (glyph.clone(), glyph_audio.clone())
     );
     // The script did what it says: the lord moved and fought, the fight
@@ -131,7 +163,7 @@ fn the_skin_never_changes_the_game() {
     // zooms (ticket 0439: at 2× the view is a quarter of the tiles).
     for skin in ["sprite", "test_auto", "sprite_units"] {
         for zoom in MapZoom::ALL {
-            let (sprite, sprite_audio) = play(skin, zoom);
+            let (sprite, sprite_audio) = take(skin, zoom, None);
             for (g, s) in glyph.iter().zip(&sprite) {
                 assert_eq!(g, s, "after {:?} under {skin} at {zoom:?}", g.step);
             }
@@ -142,7 +174,7 @@ fn the_skin_never_changes_the_game() {
     // Nor does the light the map is in (ticket 0438): shaded ground, and
     // a shaded backdrop behind the fight.
     for skin in ["test_auto", "glyph"] {
-        let (dusk, dusk_audio) = play_in(skin, MapZoom::X1, Some("dusk"));
+        let (dusk, dusk_audio) = take(skin, MapZoom::X1, Some("dusk"));
         assert_eq!(glyph, dusk, "{skin} at dusk");
         assert_eq!(glyph_audio, dusk_audio, "{skin} at dusk");
     }

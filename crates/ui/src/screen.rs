@@ -395,6 +395,25 @@ impl GameData for Shuyi {
     }
 }
 
+/// The content embedded in the binary, with the UI text's keys checked:
+/// what [`ShuyiCtx::embedded`] starts a context over.
+///
+/// # Errors
+///
+/// Every file that failed to load or validate, and every key missing.
+pub(crate) fn embedded_content() -> Result<Content, ContentErrors> {
+    let content = trpg_content::load_embedded();
+    let keys = crate::lang_keys::check_ui_text_keys(trpg_content::bundle::install());
+    match (content, keys) {
+        (Ok(content), Ok(())) => Ok(content),
+        (content, keys) => {
+            let mut errors = content.err().map_or_else(Vec::new, |e| e.0);
+            errors.extend(keys.err().unwrap_or_default());
+            Err(ContentErrors(errors))
+        }
+    }
+}
+
 /// What this game's screens ask of the [`Ctx`] that needs its part and the
 /// engine's together. It is in the crate's prelude; elsewhere, import it.
 pub trait ShuyiCtx: Sized {
@@ -435,16 +454,7 @@ pub trait ShuyiCtx: Sized {
 
 impl ShuyiCtx for Ctx {
     fn embedded() -> Result<Self, LoadError> {
-        let content = trpg_content::load_embedded();
-        let keys = crate::lang_keys::check_ui_text_keys(trpg_content::bundle::install());
-        match (content, keys) {
-            (Ok(content), Ok(())) => Self::from_content(content),
-            (content, keys) => {
-                let mut errors = content.err().map_or_else(Vec::new, |e| e.0);
-                errors.extend(keys.err().unwrap_or_default());
-                Err(LoadError::Content(ContentErrors(errors)))
-            }
-        }
+        Self::from_content(embedded_content().map_err(LoadError::Content)?)
     }
 
     fn from_content(content: Content) -> Result<Self, LoadError> {
@@ -663,7 +673,9 @@ pub(crate) mod tests {
     /// already chosen.
     /// Debug tools are on whatever the build profile, as in the harness.
     pub(crate) fn ctx() -> Ctx {
-        let mut ctx = Ctx::embedded().unwrap().with_layout(RIGHT_HANDED);
+        let mut ctx = crate::harness::embedded()
+            .unwrap()
+            .with_layout(RIGHT_HANDED);
         ctx.debug_tools = true;
         // New Game plays the small test chapter, as in the harness.
         ctx.game.content.new_game = trpg_content::NewGameDef::test_chapter();
