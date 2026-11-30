@@ -1511,6 +1511,59 @@ fn bench_played(scenario: &str, playdate: bool) -> Box<dyn Session> {
     session
 }
 
+/// `scenario` of `bench/` as [`bench_played`] plays it, counting the
+/// texts parsed (`Message::parse`, the engine's `parse-count` feature):
+/// those of its load and first frame, then those of its frames after.
+fn bench_parses(scenario: &str, playdate: bool) -> (usize, usize) {
+    use shuyi_assets::message::parse_count;
+    let path = crate::repo_root().join(format!("bench/{scenario}.bench.ron"));
+    let text = fs::read_to_string(&path).unwrap();
+    let options =
+        ron::Options::default().with_default_extension(ron::extensions::Extensions::IMPLICIT_SOME);
+    let bench: BenchScenario = options.from_str(&text).unwrap();
+    parse_count::take();
+    let mut session = if playdate {
+        Trpg.session_on("playdate", &bench.start).unwrap()
+    } else {
+        Trpg.session(&bench.start).unwrap()
+    };
+    session.idle(1);
+    let load = parse_count::take();
+    session.play(&bench.script);
+    session.idle(bench.frames);
+    (load, parse_count::take())
+}
+
+/// Ticket 1299: after the load, no frame of a bench scenario parses a
+/// text, on the colour targets or the Playdate: every fill reads the form
+/// its language kept at load, or a text with no message in it. A test of
+/// the content (ADR-0118 (a)): the scenarios play the game's own battles.
+#[test]
+fn no_bench_frame_parses_a_text_after_the_load() {
+    if trpg_content::bundle::skip_without_the_game() {
+        return;
+    }
+    let scenarios = [
+        "battle-idle",
+        "battle-attack",
+        "battle-enemy-turn",
+        "battle-cursor-sweep",
+        "options-menu",
+        "dialogue-portrait",
+    ];
+    for playdate in [false, true] {
+        for scenario in scenarios {
+            let (load, frames) = bench_parses(scenario, playdate);
+            // The count is live: the load parses the languages' messages.
+            assert!(
+                load > 1000,
+                "{scenario} (playdate {playdate}): {load} at load"
+            );
+            assert_eq!(frames, 0, "{scenario} (playdate {playdate})");
+        }
+    }
+}
+
 /// The battle's units in `session`, as the scene's data gives them.
 fn bench_units(session: &dyn Session) -> Vec<serde_json::Value> {
     let scene = session.scene().unwrap();
