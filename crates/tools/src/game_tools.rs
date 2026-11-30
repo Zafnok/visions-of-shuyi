@@ -53,7 +53,7 @@ const PLAYDATE: &str = "playdate";
 const TITLE: &str = "Visions of Shuyi";
 
 /// The game's `frame-png` options.
-const OPTIONS: [GameOption; 11] = [
+const OPTIONS: [GameOption; 10] = [
     GameOption::new("--layout", "the key layout picked before (default right)")
         .with_value(Some("right|left")),
     GameOption::new(
@@ -109,12 +109,6 @@ const OPTIONS: [GameOption; 11] = [
                a lesser target's stills on the PC's screen",
     )
     .with_value(Some("full|reduced|minimal")),
-    // engine-friction: engine#2540
-    GameOption::new(
-        "--then-pad",
-        "after the steps, press and release each button in turn, as --pad",
-    )
-    .with_value(Some("BUTTONS")),
 ];
 
 /// What `frame-png --help` adds about the game's pictures.
@@ -158,12 +152,6 @@ struct Start {
     opens: Opens,
     /// The graphics tier shown in place of the target's (`--graphics`).
     graphics: Option<GraphicsTier>,
-    /// What is done after the script's steps, in turn (`--then-pad`).
-    /// Ticket 1039 added it beside a `--crank` of the game's own, before
-    /// the engine's script had a crank step; the engine's `--crank` now
-    /// takes that flag, and 1182 deletes this.
-    // engine-friction: engine#2540
-    after: Vec<After>,
 }
 
 /// Where the game opens.
@@ -179,14 +167,6 @@ enum Opens {
     Preview(String),
 }
 
-// engine-friction: engine#2540, moves (game 1182 deletes it)
-/// A step played after the script's.
-#[derive(Debug, Clone, PartialEq)]
-enum After {
-    /// Each button pressed and released in turn.
-    Pad(String),
-}
-
 impl Start {
     /// The start `options` ask for.
     fn of(options: &[GameArg]) -> Result<Self, String> {
@@ -199,7 +179,6 @@ impl Start {
             tips: false,
             opens: Opens::Title,
             graphics: None,
-            after: Vec::new(),
         };
         for option in options {
             let value = option.value.clone().unwrap_or_default();
@@ -228,7 +207,6 @@ impl Start {
                 "--battle" => start.opens = Opens::Battle(value),
                 "--scene" => start.opens = Opens::Scene(value),
                 "--story-preview" => start.opens = Opens::Preview(value),
-                "--then-pad" => start.after.push(After::Pad(value)),
                 other => return Err(format!("unknown option: {other}")),
             }
         }
@@ -411,12 +389,6 @@ pub fn pack_bake() -> GameBake {
 fn frame(start: &Start, script: &Script, scale: Option<u32>) -> Result<Shot, String> {
     let mut h = harness(start)?;
     script.play(&mut h);
-    // engine-friction: engine#2540
-    for step in &start.after {
-        match step {
-            After::Pad(buttons) => h.pad(buttons),
-        };
-    }
     let mut shot = Shot::new(picture(start, &h, scale)?, h.top_screen());
     shot.warning = cfg!(feature = "private-assets").then(|| BOUGHT_ART.to_owned());
     Ok(shot)
