@@ -45,9 +45,6 @@ None: the changes are hers, passed on by Nick.
 
 **Out (do not do):**
 - The pack itself (0726).
-- Terms built on an old form that she didn't name (the Houndmaster's
-  Axe, Vigil Light): asked of Nick in the PR, changed by 0726 if she
-  wants them changed.
 - The English names.
 
 ## Implementation steps
@@ -67,7 +64,7 @@ None: the changes are hers, passed on by Nick.
 - [x] `for-review.md` lists each of her changes under *Changes* and its
       *Read by her* line has a date.
 - [x] No old form is left in `zh/` outside the *Changes* table and the
-      rows' "was" notes, but for the two derived item names under *Out*.
+      rows' "was" notes.
 - [x] Every new character is in the font's Chinese set.
 - [x] All gates in the `run-gates` skill pass.
 
@@ -86,6 +83,8 @@ Done 2026-11-30 in private branch `t0779-chinese-reader-changes`.
   forms dropped for the two they brought.
 - All new characters are in the font's Chinese set; no atlas change is
   needed until 0726 makes the pack.
-- Asked of Nick: whether the Houndmaster's Axe and Vigil Light, whose
-  Chinese names were built on the Hounds' and the Vigil's old forms,
-  should follow the new ones.
+- The Houndmaster's Axe and Vigil Light, whose Chinese names were built
+  on the Hounds' and the Vigil's old forms, follow the new ones (she
+  said yes through Nick, 2026-12-01): 猎卫队统领之斧 and 守誓之光. Both
+  are recorded under *Changes*. If the axe's name overflows its column,
+  0726 may shorten it to 猎卫统领之斧.
