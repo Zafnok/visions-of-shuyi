@@ -606,6 +606,30 @@ with tiles already in a state (a flooded field, oil in a storehouse),
 from its battle file. Any lesson, tip or battle note about a reaction
 waits for the writer (0766).
 
+### Light on dark floors
+
+Dungeon delves' floors are dark: each unit sees 2 tiles and units in the
+dark are hidden (`delves.md`, *The dark*). 0088 left light from the
+elements to this ticket (Nick: "forget elemental interactions, and note
+that 0085 should handle them"). Asked on 2026-12-01 with a picture-look
+mockup of a dark floor where a burning forest shows an enemy behind it,
+and Fire Emblem GBA's Torch for comparison, Nick chose **"Fire lights,
+water puts out"**:
+
+- A **burning** tile lights the tiles within **2** of it while it burns
+  (the same 2-tile circle as a unit's sight).
+- A **charged** tile glows: it lights the tiles within **1** while it
+  lasts.
+- Water or Ice on a burning tile puts its light out with its fire.
+- Some floors have unlit **braziers**: Fire on one lights it for the rest
+  of the visit, and it lights the tiles within **3**.
+- Frozen ground doesn't glow.
+- **Enemies see by the same light** (0088's rule), so a fire the party
+  sets shows the party to them too.
+
+All the numbers are *tunable*. Built by ticket 1445, after the dark
+floors (1278).
+
 ### Open sub-questions
 
 - Which class and character carries which element, the new elements'

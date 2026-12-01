@@ -100,7 +100,7 @@ notes for a later playtest.
 
 **Out (do not do):**
 - Light sources and the elements' effect on light (0085's question 7,
-  then a ticket of its own).
+  decided 2026-12-01; built by 1445).
 - Darkness outside delves (story battles at night stay a look:
   `lighting.rs`).
 - Fog of war on the world map.

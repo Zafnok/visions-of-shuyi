@@ -189,6 +189,10 @@ verbatim; the older lines it replaces are marked there.
   effect is too hard to draw.
 - The **forecast always shows** the reaction.
 - **Powder kegs**, on some maps, in a ticket of their own.
+- **Light on dark delve floors** (question 7, which 0088 added while
+  this ticket was open, asked after merging `main` with a dark-floor
+  mockup): "Fire lights, water puts out". A burning tile lights 2 tiles,
+  a charged one 1, and a lit brazier 3 for the visit.
 - **From Chapter 1, ramping up:** mostly Fire and Water (maybe Oil) in
   Chapter 1, one new element in Chapter 2, one more in Chapter 3,
   different ones per skirmish on Chapter 4's open map; "lets not get too
@@ -214,7 +218,8 @@ the new spells), **1442** (Nick decides who carries which element, the
 new spells, and which element Chapters 2 and 3 add; a story question
 too, since magic is vows to dead gods), 1443 (powder kegs), 1444 (Act 1's
 battles bring the elements in; blocks 1064, since the elements now start
-in Chapter 1). 0852–0854 (Chapters 6–8's battles) take the elements in
+in Chapter 1), 1445 (light from the elements on dark delve floors,
+after 1278). 0852–0854 (Chapters 6–8's battles) take the elements in
 either order. ROADMAP: Lane M and the hook's row 1.
 
 ### For the Act 1 playtest (1064)
@@ -240,3 +245,6 @@ The agent's starting rules in *Element states on tiles*, for Nick to veto:
   fire or a blast, and fire on a keg sets it off at once.
 - The keg's numbers (2 tiles each way, 10 damage, 3 actions) are
   starting values.
+- Two to watch in the delves (1445): the light numbers (2, 1 and 3
+  tiles), and that a fire the party sets also shows the party to the
+  enemy.

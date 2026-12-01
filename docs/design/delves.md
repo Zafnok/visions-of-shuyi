@@ -188,7 +188,10 @@ picked are quoted as he picked them.
   state).
 - **Light from the elements** (fire lighting tiles, ice or water putting
   light out, and the like) is **not decided here**: Nick left it to
-  0085, which decides element states on tiles.
+  0085, which decides element states on tiles. *0085 decided it on
+  2026-12-01* (`magic.md`, *Light on dark floors*): a burning tile lights
+  2 tiles, a charged one 1, a lit brazier 3 for the visit, and Water or
+  Ice puts the light out with the fire (built by 1445).
 
 ### Hints of enemies you can't see
 

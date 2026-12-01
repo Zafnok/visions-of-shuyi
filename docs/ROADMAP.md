@@ -709,7 +709,7 @@ early so every later PR is checked by them.
   2. **1093** the timing ring and bar in the combat frame (also after
      1078, the Playdate's fight at 30 frames a second) · **1096**
      beasts on several tiles with parts · **1275** the forge at the
-     blacksmith · **1278** dark floors and hints of unseen enemies · **1281** delves on
+     blacksmith · **1278** dark floors and hints of unseen enemies (→ **1445** light from the elements, also after 1091) · **1281** delves on
      screen (the world-map mark, the party picker, the floors' flow)
   3. **1094** Steal the Turn · **1097** aiming at a part · **1279** beast
      hunts on the world map
