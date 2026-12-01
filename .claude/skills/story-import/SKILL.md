@@ -1,13 +1,13 @@
 ---
 name: story-import
-description: Take a pull request of the writer's mirror (Zafnok/visions-of-shuyi-story) that Nick approved into the game, with `cargo xtask story-import <n>`, a pull request in the private assets repository and the game's pull request that moves the pin. Use when pointed at a mirror pull request, asked to import, take in or land the writer's change, or when Nick says he approved one. Not for changing the content or story yourself (content-change) or for writing script lines (story-writing, and dialogue writing is paused).
+description: Take a pull request of the writer's mirror (ibasho-corp/visions-of-shuyi-story) that Nick approved into the game, with `cargo xtask story-import <n>`, a pull request in the private assets repository and the game's pull request that moves the pin. Use when pointed at a mirror pull request, asked to import, take in or land the writer's change, or when Nick says he approved one. Not for changing the content or story yourself (content-change) or for writing script lines (story-writing, and dialogue writing is paused).
 metadata:
   version: "1.0"
 ---
 
 # Take in a writer's pull request
 
-The writer works in the **mirror**, `Zafnok/visions-of-shuyi-story`
+The writer works in the **mirror**, `ibasho-corp/visions-of-shuyi-story`
 (ADR-0122): copies of the scripts and story documents, synced from the
 private assets repository at the game's pin by `story-mirror.yml`. Nobody
 merges there. When Nick approves a pull request in the mirror, this skill
@@ -26,8 +26,8 @@ agents writing, and the writer's lines are what Nick approved.
 ## 1. Read it
 
 ```bash
-gh pr view <n> -R Zafnok/visions-of-shuyi-story
-gh pr diff <n> -R Zafnok/visions-of-shuyi-story
+gh pr view <n> -R ibasho-corp/visions-of-shuyi-story
+gh pr diff <n> -R ibasho-corp/visions-of-shuyi-story
 ```
 
 Note what it renames or removes (a scene id, a speaker) and whether it
@@ -106,8 +106,8 @@ git commit -m "[story#<n>] <their title>" -m "Story-PR: <n>"
 ```
 
 Open the game's pull request, titled `[story#<n>] <their title>`; its
-body links the assets one (`Zafnok/visions-of-shuyi-assets#<N>`) and the
-mirror's (`Zafnok/visions-of-shuyi-story#<n>`), says the assets one merges
+body links the assets one (`ibasho-corp/visions-of-shuyi-assets#<N>`) and the
+mirror's (`ibasho-corp/visions-of-shuyi-story#<n>`), says the assets one merges
 is landed by the game's merge, and has the usual `PR size:` and `Engine friction:` lines (`none:
 no code` when there is none). The assets pull request's body links the
 game's back.
@@ -124,7 +124,7 @@ and folds the pin.
 When the game's pull request merges, `story-mirror.yml` copies the files
 into the mirror and closes the writer's pull request with a note (it
 reads the `Story-PR:` trailer). Check it did: `gh pr view <n> -R
-Zafnok/visions-of-shuyi-story --json state`.
+ibasho-corp/visions-of-shuyi-story --json state`.
 
 ## Don'ts
 

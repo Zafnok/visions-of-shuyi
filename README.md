@@ -8,10 +8,10 @@
 [Roadmap](docs/ROADMAP.md)
 &nbsp;·&nbsp; [Backlog](tickets/README.md)
 &nbsp;·&nbsp; [Design decisions](docs/design/README.md)
-&nbsp;·&nbsp; [Shuyi Engine](https://github.com/Zafnok/shuyi-engine)
+&nbsp;·&nbsp; [Shuyi Engine](https://github.com/ibasho-corp/shuyi-engine)
 
-[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=Zafnok_tactical-rpg&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=Zafnok_tactical-rpg)
-[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=Zafnok_tactical-rpg&metric=coverage)](https://sonarcloud.io/summary/new_code?id=Zafnok_tactical-rpg)
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=ibasho-corp_visions-of-shuyi&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=ibasho-corp_visions-of-shuyi)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=ibasho-corp_visions-of-shuyi&metric=coverage)](https://sonarcloud.io/summary/new_code?id=ibasho-corp_visions-of-shuyi)
 
 <img src="docs/img/intro.gif" alt="The title screen's intro cinematic: the party marches east along the road on the Chapter 1 map, a brigand comes down to meet the lead, the close-up combat scene plays the exchange, and the Visions of Shuyi logo lands with the title menu." width="100%">
 
@@ -179,7 +179,7 @@ the numbers below count finished tickets out of all tickets written so far.*
 Many open tickets are for after Act 1 (other languages, modding, replay
 modes), which is why the bars look emptier than Act 1 really is. Shuyi
 Engine's own tickets are counted in
-[its repository](https://github.com/Zafnok/shuyi-engine).
+[its repository](https://github.com/ibasho-corp/shuyi-engine).
 
 ## Roadmap
 
@@ -276,7 +276,7 @@ changes.
 
 The parts that aren't about this game (drawing, input, audio, screens,
 cinematics, the turn-based grid kit, the bots and the testing tools) are
-[**Shuyi Engine**](https://github.com/Zafnok/shuyi-engine), open source
+[**Shuyi Engine**](https://github.com/ibasho-corp/shuyi-engine), open source
 under MIT or Apache-2.0. The game pins one of its commits
 (`shuyi-engine.rev`); [`docs/engine/`](docs/engine/README.md) says how the
 two work together.

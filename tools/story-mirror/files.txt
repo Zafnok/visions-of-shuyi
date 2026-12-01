@@ -1,4 +1,4 @@
-# The writer's mirror, Zafnok/visions-of-shuyi-story (ticket 0152,
+# The writer's mirror, ibasho-corp/visions-of-shuyi-story (ticket 0152,
 # ADR-0122): every file it holds and where each comes from. Read by the
 # sync (.github/workflows/story-mirror.yml) and the import (`cargo xtask
 # story-import`), so the two never disagree.
