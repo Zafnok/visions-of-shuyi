@@ -11,7 +11,7 @@
     // (`%APPDATA%/tactical-rpg`, `localStorage` keys under `tactical-rpg/`).
     app: (
         name: "Visions of Shuyi",
-        id: "com.zafnok.visionsofshuyi",
+        id: "com.ibasho.visionsofshuyi",
         storage: "tactical-rpg",
         code: "crates/app/src/app_info.rs",
         icon: "assets-src/icon/icon.png",

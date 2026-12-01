@@ -138,7 +138,7 @@ nothing happens.
 ## Storage
 
 The game's `Storage` is one `<key>.ron` file per key in the game's data
-folder (`Disk/Data/com.zafnok.visionsofshuyi/` in the Simulator), written
+folder (`Disk/Data/com.ibasho.visionsofshuyi/` in the Simulator), written
 to `<key>.ron.tmp` first and then moved over the old file, with the old
 value kept in `<key>.ron.bak`, so a save survives a power cut (the engine's
 `power_cut_suite`; `src/storage.rs` says what it promises). Profiles and
@@ -260,7 +260,7 @@ one-bit, or a touched-up `<stem>.1bit` beside a PNG taken as it is.
 - **Logs:** the Simulator's console (the `>_` button under the screen)
   shows the game's log, and a plugged-in device's too. The load report
   is also written to `load-report.txt` in the game's data folder: the
-  SDK's `Disk/Data/com.zafnok.visionsofshuyi/` for the Simulator.
+  SDK's `Disk/Data/com.ibasho.visionsofshuyi/` for the Simulator.
 
 ## Sound and music
 
