@@ -177,6 +177,8 @@ crit       = clamp(spell.crit + A.Dex / 2 - B.Dex / 4, 0, 100)
 - Every spell has an `element`: `Fire`, `Ice` or `None` (Chapter 1 set).
   Lightning was left out because its effects wouldn't read clearly in ASCII
   (Nick). More elements (e.g. light/holy) can be added as data later.
+  *Since 0085 (2026-12-01):* six elements, Lightning back, and innate
+  elements on classes and characters; see *Element states on tiles*.
 - There is **no magic triangle**: elements never get bonuses against each
   other or against weapon types.
 - A class (normally an elemental monster) may list **affinities**
@@ -246,7 +248,9 @@ terrain as below. Casting **at a unit** never changes terrain (*Claude's
 starting rule*: this keeps Nick's "never walkable while burning"). The target
 tile must be empty after the caster's move (the tile it left counts as
 empty; *Claude's starting rule*) and must be one of the listed terrains, or
-the cast isn't allowed.
+the cast isn't allowed. *Since 0085:* an elemental hit on a unit reacts
+with its tile, and a tile cast may target an occupied tile or a tile's
+state; see *Element states on tiles*.
 
 | Spell element | Target terrain | Becomes | When / how long |
 | ------------- | -------------- | ------- | --------------- |
@@ -281,7 +285,9 @@ and belong to the terrain display data):
   that phase is skipped because the side has no units left (*Claude's
   starting rule*; otherwise it would burn for ever).
 - Other interactions (fire on `thicket` or `ice`, ice on `burning`, fire
-  spreading) **don't exist yet**. Adding one is a design change.
+  spreading) **don't exist yet**. Adding one is a design change. *Since
+  0085:* they do, in *Element states on tiles*; fire still never spreads
+  on its own.
 - **Push spells (future rule, Nick):** no Chapter 1 spell pushes. If one is
   added later: a unit pushed into a `burning` tile takes **5** collision
   damage (*tunable*, not reduced by Def or Res), then is placed on the
@@ -354,6 +360,258 @@ starting rule* or look, for Nick to judge at the sign-off.
   no uses left is dimmed.
 - **A tile whose terrain changes flashes** for 0.4 s (*tunable*), also when
   a fire burns out.
+
+## Element states on tiles
+
+Decided: 2026-12-01
+Source: ticket 0085 (from Nick's storefront-hook research, 2026-11-16)
+
+This section replaces three older rules above: "Fire, Ice or None" and
+"lightning was left out" (*Elements and affinities*), "casting at a unit
+never changes terrain", and "other interactions don't exist yet"
+(*Terrain magic*). Everything else above still holds: uses, affinities,
+tile casts, the burn-out at phase start, and the push rule.
+
+### Nick's words
+
+From the hook research (2026-11-16):
+
+> "I rather have innate elements, or interaction between casted spells
+> and the terrain's current affected element"
+>
+> "elemental combos [like Genshin], or chain combos from DmC [Devil May
+> Cry], stuff like that... idk how it can work in an SRPG tho"
+>
+> On Triangle Strategy's terrain reactions (fire melts ice into puddles,
+> ice puts out fire, lightning spreads on water): "yea we should have
+> this I guess"
+>
+> On powder kegs whose fuse counts the enemy's actions: "its ok but we
+> shouldnt have on every map just some"
+
+Ticket 0085 (2026-11-30 to 2026-12-01, asked with the question pop-up and
+a picture-look mockup of four reactions: fire melting frozen sea under a
+rider, ice freezing a river under a wading swordsman, fire on a river
+making steam, ice putting out a burning forest):
+
+> **What a tile can hold** (three states / three plus a water spell /
+> five): "we should be more ambitious, like BG3 / DOS 2 / genshin
+> reactions that have many more interactions"
+>
+> **Which reactions** (the four in the mockup / those plus lightning):
+> "more"
+>
+> **Does a hit on a unit react with the tile under it:** "Yes, forests
+> too"
+>
+> **Which elements** (four: + water and lightning / five: + wind / six:
+> + wind and oil): "Six: + Wind, + Oil"
+>
+> **Does a hit leave its element on the unit** (yes, like Genshin / only
+> from the tile, like BG3 / no): "Yes, like Genshin"
+>
+> **Where units get their elements** (innate per character / spells and
+> forged weapons / both): "Both"
+>
+> **The full table below, as a starting set:** "seems fine as a starting
+> point but I could trim or add in practice during playtest or if some
+> vfx too complicated etc. its a starting point tho lets justt take it"
+>
+> **The forecast** (always / only once seen): "Always"
+>
+> **Powder kegs** (yes, a ticket of their own / not now): "Yes, own
+> ticket"
+>
+> **Where it starts** (Chapter 6 / all of Act 1 / Act 2): "can start at
+> ch1 but slowly ramp up interactions... so ch1 is mostly fire + water and
+> maybe oil / ch2 can have one new element and all interactions that come
+> with it, / ch3 one more new one, / ch4 is open map so it can then have
+> different ones per skirmish and such... / lets not get too attached to
+> current act 1 "fully balanced" bc we've gotten ahead of the writing so
+> its time to invest in gameplay"
+
+The games compared, as checked before asking: Triangle Strategy (fire
+melts ice into a puddle, ice on fire leaves a puddle, lightning on a
+puddle hits everyone standing in it), Divinity: Original Sin 2 (fire on
+water makes steam, fire melts ice back to water, shocked water stuns, a
+poison cloud explodes with fire), Baldur's Gate 3 (a wet unit takes
+double cold and lightning damage and half fire; lightning on water makes
+electrified water for 2 turns; fire lights grease), Genshin Impact (a hit
+leaves its element on the enemy, and a second, different element reacts
+with it: melt, vaporize, overloaded, frozen, electro-charged, swirl),
+and Into the Breach (the forecast shows every push and point of damage
+before you act).
+
+Nick took the tables below as a **starting set**: every number is
+*tunable*, and rows may be trimmed or added after playtests, or when an
+effect is too hard to draw (Nick). Rows marked *the agent's starting
+rule* fill a gap his answers left, and he may veto them.
+
+### The elements
+
+**Fire, Ice, Water, Lightning, Wind, Oil**, and `None` (Nick: "Six").
+Lightning comes back (it was left out only because it wouldn't read in
+ASCII; the picture look is now the main look). Affinities (`Weak`,
+`Resist`, `Absorb`) work for every element as they do today.
+
+Where a strike's element comes from (Nick: "Both"):
+
+- **An innate element** on each class or named character (at most one).
+  A named character's own element wins over its class's (*the agent's
+  starting rule*). The unit's **Combat Arts strike with it**; its **plain
+  attacks stay neutral**, so the map doesn't change every turn.
+- **Spells** keep their own element (Fire is Fire whoever casts it). New
+  spells for Water, Lightning, Wind and Oil are data.
+- **Forged weapons** may carry an element: whether and how is 0087's
+  and 1099's.
+
+Which class or character has which element, the new spells and who
+learns them, are decided by ticket 1442.
+
+### What a tile can hold
+
+A tile holds **at most one state** at a time. A new state replaces the
+old one unless a reaction below says otherwise (*the agent's starting
+rule*).
+
+| State | How long (*tunable*) | Made by | What it does |
+| ----- | -------------------- | ------- | ------------ |
+| wet | 2 rounds; `water` and `sea` are wet for good | Water on open ground; ice melting | Sets up reactions; a unit on it counts as wet (below) |
+| burning | 1 round, then `burnt` (today's rule) | Fire on `forest` (also under a unit, Nick: "forests too") or on oily ground | Nobody can move onto it; burns out with 5 damage to a unit on it (today's rule) |
+| frozen | For good on `water` and `sea` (today's `ice`); 2 rounds on wet ground, then wet again | Ice on wet | Walkable as `plain` for ground units (today's `ice`) |
+| steam | 1 round | Fire on wet | No attack into or out of the tile from 2 or more tiles away; attacks from the next tile still work |
+| charged | 1 round, then wet | Lightning on wet | A unit that moves onto it takes 3 |
+| oily | 3 rounds | Oil on open ground | Costs 1 more to move onto |
+
+"Open ground" is any tile a ground unit can stand on that isn't water or
+sea (*the agent's starting rule*). A state's rounds count down at the
+start of the phase of the side that made it, like a burning forest
+today (*the agent's starting rule*).
+
+### An element meeting a tile
+
+A tile reaction happens when a **tile cast** hits the tile, and also when
+an **elemental hit lands on a unit** standing there (Nick: "Yes, forests
+too"): once per combat, after the combat, if any elemental strike of it
+hit, counters included (*the agent's starting rule*: once, so a double
+doesn't react twice). A tile cast may now be aimed at any tile with a
+state or a terrain the table names, empty or not; on a unit it is still
+a cast on the tile and does no damage (*the agent's starting rule*).
+
+| Element | wet | burning | frozen | oily | steam / charged | forest / open ground |
+| ------- | --- | ------- | ------ | ---- | --------------- | -------------------- |
+| **Fire** | steam | — | melts back to wet (`water`/`sea` again); a unit that can't stand there is bumped off (below) | blaze: every connected oily tile starts burning, 5 to each unit on them | — | forest: burning (today's rule; under a unit too) |
+| **Ice** | frozen; the unit on it is **rooted** next phase | put out at once: `burnt` (or bare ground) | — | — | clears steam; charged becomes frozen | — |
+| **Water** | — | put out, and the tile is wet | — | washed off: wet | — | wet |
+| **Lightning** | charged: every other unit on wet tiles connected to it, within 3 tiles, takes half the hit's damage | — | cracks back to wet; a unit that can't stand there is bumped off | — | units in steam take 3 | — |
+| **Wind** | swirl: the 4 tiles around turn wet too | the fire jumps 1 tile onward, onto `forest` or oily ground only (it never spreads on its own) | — | swirl: the 4 tiles around turn oily | clears steam; a charged tile's shock hits units on the 4 tiles around | pushes the unit on it 1 tile (5 damage if it hits something) |
+| **Oil** | — | the fire burns 1 round longer | — | — | — | oily |
+
+- **Bumped off:** a unit on a tile that becomes terrain it can't stand on
+  (a rider on frozen sea when it melts) takes **5** and is placed on the
+  nearest free tile it can stand on, by the push rule's distance and
+  ties (*Terrain magic*, *Push spells*). Example: Rue's Fire (11 to a
+  Hound Rider at level 1) melts the frozen sea under him: 11 + 5 = 16 of
+  his 20 HP, and he lands on the next ice tile.
+- **Rooted:** the unit can't move during its next phase. It can still
+  attack, use items and act. Example: Frost (9 to a Hound Swordsman
+  wading a river) freezes the river tile, and he can't leave it next
+  Enemy Phase.
+- **Wind's push** and **"onward"** go in the direction from the attacker
+  to the target (*the agent's starting rule*). When the two aren't in a
+  straight line, it follows the longer side of the gap, ties by `Dir`
+  order.
+- **Fire on a forest under a unit** (Nick: "forests too"): the unit stays
+  on the burning tile, and when it burns out the unit takes 5 (never
+  below 1 HP), as a reinforcement arriving on fire does today.
+
+### An element left on a unit
+
+An elemental hit that lands **marks the target with its element** until
+the end of the target's next phase (Nick: "Yes, like Genshin"; how long
+is *tunable*). A unit standing on a wet tile **counts as marked with
+Water** (*the agent's starting rule*, from Baldur's Gate 3's wet). When a
+**second, different element** hits a marked unit, they react, and the
+mark is used up. A unit holds one mark; the same element again only
+renews it. An absorbed hit (a Fire Elemental hit by Fire) leaves no mark
+(*the agent's starting rule*).
+
+| Pair | Reaction (*tunable*) |
+| ---- | -------------------- |
+| Fire + Ice | **melt:** the hit's damage ×1.5 |
+| Fire + Water | **vaporize:** the hit's damage ×1.5 |
+| Fire + Lightning | **overload:** 5 to each unit on the 4 tiles around the target, and each is pushed 1 tile away |
+| Fire + Oil | **ignite:** +5 damage, and the target's tile catches fire if it is `forest` or oily |
+| Water + Ice | **frozen:** rooted next phase |
+| Water + Lightning | **charged:** half the hit's damage jumps to every unit marked with Water within 2 tiles |
+| Ice + Lightning | **brittle:** Def −3 until the end of the target's next phase |
+| Water + Oil | washed off: the mark is gone, nothing else (*the agent's starting rule*) |
+| Wind + any | **swirl:** the mark's element spreads to the units on the 4 tiles around, as a mark |
+| Oil (the mark itself) | an oily unit has **Mov −1** (*the agent's starting rule*) |
+
+Ice + Oil and Lightning + Oil don't react (*the agent's starting
+rule*). Damage multipliers apply to the hit's damage after mitigation,
+before crit, rounded down (*the agent's starting rule*). When one hit
+causes both kinds, the **unit reaction comes first, then the tile
+reaction** (*the agent's starting rule*). Weak still multiplies the
+spell's might ×3 as today; a reaction multiplies on top.
+
+### The forecast always shows it
+
+Every reaction an attack would cause is in its forecast before the
+player commits, like Into the Breach (Nick: "Always"): the reaction's
+name, what changes on the map, and the numbers, e.g. `Melt ×1.5 · river
+freezes · rooted`. Only hit and crit stay as odds; the reaction is shown
+as what happens *if* the strike hits. Aiming a tile cast shows the state
+the tile would get, as a terrain change is shown today. The words are
+1440's, through the language files.
+
+### Powder kegs
+
+Kept, on **some maps only** (Nick: "just some"; "Yes, own ticket").
+Built by ticket 1443:
+
+- A keg's blast is a **cross** that stops at walls, like Bomberman's
+  bombs (2 tiles each way, *tunable*). It breaks fences, burns forest,
+  cracks frozen tiles, sets off other kegs in it, spills oil on the
+  tiles it reaches, and does **10** to each unit in it (*tunable*).
+- Its **fuse counts enemy actions** (3, *tunable*), so it goes off during
+  their turn. The fuse is lit when the keg is first hit, kicked or
+  caught in fire or a blast, and counts each enemy action after that
+  (*the agent's starting rule*: 0085 didn't say). Fire on a keg sets it
+  off at once (*the agent's starting rule*).
+- A unit next to a keg can **kick** it, like Bomberman's kick: it slides
+  until it hits something, and on frozen tiles the whole lane.
+- **2–4 kegs on a map at most.**
+
+### Where it starts: Act 1, a little at a time
+
+The system is on **from Chapter 1** and grows chapter by chapter (Nick):
+
+| Chapter | Elements in play |
+| ------- | ---------------- |
+| 1 | Mostly **Fire and Water**, maybe **Oil** |
+| 2 | One new element, with all its reactions |
+| 3 | One more |
+| 4 (the open map) | Different ones per skirmish |
+| 5 on | Everything decided so far |
+
+Which element arrives in Chapters 2 and 3 is ticket 1442's. Act 1's
+built battles are rebalanced around it (Nick: "lets not get too attached
+to current act 1 'fully balanced'"): ticket 1444. A battle may start
+with tiles already in a state (a flooded field, oil in a storehouse),
+from its battle file. Any lesson, tip or battle note about a reaction
+waits for the writer (0766).
+
+### Open sub-questions
+
+- Which class and character carries which element, the new elements'
+  spells and who learns them, and which element Chapters 2 and 3 bring
+  (1442).
+- The pictures of the states, the marks on units and the reactions in
+  the picture look (1440, with Nick, from bought art).
+- Forged weapons' elements (0087, 1099). Light as an element in dark
+  delves (0088, 1278).
 
 ## White magic (healing)
 
@@ -530,5 +788,6 @@ equips Force on their turn, the mage counters with Force (and spends a use).
   the others can be upgraded is open (Nick, 0803).
 - **Elemental enemies in Chapter 1, and a terrain-magic moment on the Chapter
   1 map:** neither in Chapter 1 (0009, `assets-private/story/design/chapter-1.md`).
-- **Push spells, more elements, more terrain interactions, spell Combat
-  Arts:** not planned. Each would need a design change.
+- **Push spells, spell Combat Arts:** not planned. Each would need a
+  design change. More elements and terrain interactions: decided by 0085
+  (*Element states on tiles*).

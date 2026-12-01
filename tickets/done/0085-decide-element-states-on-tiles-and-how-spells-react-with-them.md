@@ -5,10 +5,10 @@ type: design-decision
 milestone: Design decisions
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: []
 nick_input: decision
-completed:
+completed: 2026-12-01
 ---
 
 # 0085 — Decide: element states on tiles and how spells react with them
@@ -148,10 +148,10 @@ rules, with the new reactions starting from a named chapter.
 
 ## Acceptance criteria
 
-- [ ] `docs/design/magic.md` has *Element states on tiles* with Nick's
+- [x] `docs/design/magic.md` has *Element states on tiles* with Nick's
       words verbatim and the derived rules.
-- [ ] 1091's text matches the answers.
-- [ ] `cargo xtask ticket-lint` passes.
+- [x] 1091's text matches the answers.
+- [x] `cargo xtask ticket-lint` passes.
 
 ## Tests required
 
@@ -159,5 +159,76 @@ rules, with the new reactions starting from a named chapter.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done, deviations,
-follow-up tickets created, notes for Nick.)*
+Decided with Nick over three rounds of the question pop-up (2026-11-30
+to 2026-12-01). The first round came with a picture-look mockup of the
+four reactions this ticket sketched (staged with `frame-png` on a
+throwaway battle, kept local because it shows the bought art). Recorded
+in `docs/design/magic.md`, *Element states on tiles*, with Nick's words
+verbatim; the older lines it replaces are marked there.
+
+**What Nick decided:**
+- More ambitious than this ticket's options ("like BG3 / DOS 2 / genshin
+  reactions that have many more interactions"): **six elements** (Fire,
+  Ice, Water, Lightning, Wind, Oil; Lightning comes back), **six tile
+  states** (wet, burning, frozen, steam, charged, oily) and a table of
+  about twenty tile reactions.
+- An elemental hit on a unit reacts with the tile under it, **forests
+  too**.
+- A hit **marks the unit with its element** and a second element reacts,
+  **like Genshin** (nine pairs).
+- Elements come from **both** an innate element on arts and spells.
+- The table is **a starting set**, to trim or add in playtest or when an
+  effect is too hard to draw.
+- The **forecast always shows** the reaction.
+- **Powder kegs**, on some maps, in a ticket of their own.
+- **From Chapter 1, ramping up:** mostly Fire and Water (maybe Oil) in
+  Chapter 1, one new element in Chapter 2, one more in Chapter 3,
+  different ones per skirmish on Chapter 4's open map; "lets not get too
+  attached to current act 1 'fully balanced'".
+
+**Deviations from the ticket:**
+- Q1 and Q2 were answered "more ambitious" and "more", so a second round
+  asked which elements, whether units carry marks and where elements
+  come from, and showed the full reaction table to accept.
+- Option B of Q1 named Divinity: Original Sin 2 for mud. I couldn't
+  confirm DOS2 has mud, so the question named Baldur's Gate 3's mud
+  instead. Every other game claim was checked before asking.
+- The ticket's Q3 option B ("only arts with an element") was replaced:
+  no art had an element yet. Q4–Q6 were asked in the second and third
+  rounds in the new form.
+- 1091 no longer fits one PR (ADR-0101), so it was split. It keeps the
+  tile layer.
+
+**Follow-up tickets:** 1439 (marks on units and the pair reactions),
+1440 (the states and marks on screen and the forecast's line, pictures
+picked with Nick), 1441 (innate elements, arts that strike with them,
+the new spells), **1442** (Nick decides who carries which element, the
+new spells, and which element Chapters 2 and 3 add; a story question
+too, since magic is vows to dead gods), 1443 (powder kegs), 1444 (Act 1's
+battles bring the elements in; blocks 1064, since the elements now start
+in Chapter 1). 0852–0854 (Chapters 6–8's battles) take the elements in
+either order. ROADMAP: Lane M and the hook's row 1.
+
+### For the Act 1 playtest (1064)
+
+The agent's starting rules in *Element states on tiles*, for Nick to veto:
+- A new state replaces the old one on a tile, unless a reaction says
+  otherwise.
+- "Open ground" is any tile a ground unit can stand on that isn't water
+  or sea.
+- A state's rounds count down at the start of its maker's phase.
+- A hit reacts once per combat, counters included.
+- A tile cast may aim at an occupied tile, doing no damage there.
+- Wind pushes away from the attacker.
+- A unit on a wet tile counts as marked with Water.
+- An absorbed hit leaves no mark.
+- Water + Oil only washes the mark off.
+- An Oil mark gives Mov −1.
+- Ice + Oil and Lightning + Oil don't react.
+- Multipliers apply before crit.
+- A unit reaction comes before a tile reaction.
+- A named character's element wins over its class's.
+- A keg's fuse is lit when the keg is first hit, kicked or caught in
+  fire or a blast, and fire on a keg sets it off at once.
+- The keg's numbers (2 tiles each way, 10 damage, 3 actions) are
+  starting values.

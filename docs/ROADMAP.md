@@ -543,6 +543,14 @@ recruit joins outside battle.
   pictures in Vix's tips. After their decisions say which battles:
   **0099** → **0336** deep water; **0097** → **0337** barricades ·
   **0338** one-way doors.
+- **M. Element states in Act 1** (Nick, 2026-12-01, 0085: "can start at
+  ch1 but slowly ramp up interactions"): **1442** who carries which
+  element and each chapter's element (Nick decides) · **1091** the tile
+  states → **1439** marks on units · **1441** innate elements and the
+  new spells (also after 1442) · **1443** powder kegs → **1440** on
+  screen (after 1439) → **1444** Act 1's battles bring them in, a
+  chapter at a time (before 1064). Chapters 6–8's battles (0852–0854)
+  take them in either order.
 
 **Phase 3: content.** **0743** the new cast's character sheets (after
 0736) → the scripts, one chapter at a time because the ledger makes
@@ -619,7 +627,7 @@ Design answers unblock most of the rules work. Suggested order:
 7. After the Act 1 playtest (1064), replayability (`design/replayability.md`): **0046** stars, Replay and "Move on?" · **0047** Visions and heat for random skirmishes · **0049** Ironman · **0050** the run mode (after 0047) · **0051** the randomizer · then **0048** what stars and Visions pay (after 0046, 0047) · **0052** replays, the veteran's ghost, sharing (after 0046) · **0054** the mod policy: what mods may change, modded saves, Workshop, the licence
 8. ~~**0061** the Playdate version of Chapter 1~~ ✅ decided 2026-10-15 (`design/playdate.md`) · **0062** how the Playdate's one-bit pictures look (portraits, combat picture, launcher card) · **0066** the guide's tip and lesson box on the Playdate's screen · **0067** the bought tiles and unit sprites on the Playdate's map, in one-bit (instead of 0061's glyphs?)
 9. After the single-player launch: **0053** multiplayer (modes, armies, fairness, servers)
-10. After the writer audition (0766), the storefront hook (Nick, 2026-11-16: legendary beasts hidden at the bottom of dungeon delves, fought as a raid, with timed parries and a stolen turn): **0085** element states on tiles · **0086** timed presses and Steal the Turn · **0087** legendary beasts, their hunts, their parts and forging (the story answer goes private) · **0088** dungeon delves; then **0772** the beasts in the story documents (after 0087, with the writer)
+10. After the writer audition (0766), the storefront hook (Nick, 2026-11-16: legendary beasts hidden at the bottom of dungeon delves, fought as a raid, with timed parries and a stolen turn): ~~**0085** element states on tiles~~ ✅ decided 2026-12-01 (six elements, marks on units, from Chapter 1 a little at a time; who carries which: **1442**) · **0086** timed presses and Steal the Turn · **0087** legendary beasts, their hunts, their parts and forging (the story answer goes private) · **0088** dungeon delves; then **0772** the beasts in the story documents (after 0087, with the writer)
 
 No sign-offs after merge any more (Nick, 2026-10-21): he checks design
 (the `00xx` tickets and questions asked before building) and plays the
@@ -692,7 +700,10 @@ early so every later PR is checked by them.
   first (Nick's queue, row 10: 0085–0088, then 0772 with the writer).
   Building starts after the Act 1 playtest (1064), with tickets on one
   row able to run side by side:
-  1. **1091** element states on tiles · **1092** timed presses in the
+  1. **1091** element states on tiles (then **1439** marks on units ·
+     **1441** innate elements and the new spells, after 1442 · **1443**
+     powder kegs; then **1440** the states and marks on screen, after
+     1439; all of them → **1444** in Act 1, Lane M) · **1092** timed presses in the
      rules · **1095** the beast army and its Beast Phase · **1099**
      materials and forging gated by chapter · **1277** dungeon delves
   2. **1093** the timing ring and bar in the combat frame (also after

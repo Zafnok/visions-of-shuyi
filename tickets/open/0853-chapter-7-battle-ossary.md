@@ -16,6 +16,13 @@ completed:
 
 ## Context
 
+**Element states** (2026-12-01, 0085, `docs/design/magic.md`, *Element
+states on tiles*): from Chapter 5 on, a battle may use every element
+decided so far, with starting tile states and elemental enemies. Either
+order works: built after 1444, this battle takes them itself (1442's
+table says which, and 1091, 1439 and 1441 must be done); built before,
+1444 adds them.
+
 Act 1, Chapter 7, from `docs/story/outline.md`:
 
 - **Story battle:** "The Undercroft": wardens in catacombs and narrow stairs; the boss is Crane's champion; Crane himself leaves.
