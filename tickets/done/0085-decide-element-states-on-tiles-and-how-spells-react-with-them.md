@@ -120,6 +120,15 @@ cast on an empty tile changes terrain.
 Also ask whether the Act 1 maps that are already built keep today's
 rules, with the new reactions starting from a named chapter.
 
+**7. Light in dark dungeons** (added by 0088, 2026-11-30: Nick, "forget
+elemental interactions, and note that 0085 should handle them"). Delve
+floors are dark and each unit sees 2 tiles (`docs/design/delves.md`, *The
+dark*). Ask whether and how the elements change light there: does fire
+light tiles (and for how long), do ice or water put a light out, does
+frozen ground glow, and are there light sources such as braziers that a
+fire spell lights. Show it on a dark floor in the picture look, as 0088's
+pictures did.
+
 ## Scope
 
 **In:**
@@ -132,7 +141,6 @@ rules, with the new reactions starting from a named chapter.
 
 **Out (do not do):**
 - Building anything (1091).
-- Dungeon light as an element (0088 decides that).
 - Forged weapons' element traits (0087).
 
 ## Implementation steps

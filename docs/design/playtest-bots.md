@@ -318,8 +318,56 @@ Claude generates it with a dev tool and adds it to the game data:
   land in the bands for its tier (skirmishes are Easy or Normal,
   `world-structure.md`).
 
+## The grinder bot
+
+Decided 2026-11-30, ticket 0087 (with forging, `weapons-and-items.md`,
+*Forging*, and the beasts, `beasts.md`). On balancing crafting (2026-11-16):
+
+> "if we require a minmax build the game becomes grindy which stalls the
+> SRPG flow. If we don't require a minmax build then the game gets
+> bloated numbers if a player does grind. So we need gated progression"
+
+> "yes we would need a grinder bot"
+
+Asked how much easier a fully forged army may find a story battle, of
+at most 10 points more wins, that plus one turn faster, 15 points, or
+one turn:
+
+> "with the min bands fixed we can make forging matter more like 20%
+> easier / 2 turns faster. But its very dependent on the bot style. Like
+> a hardcore bot probably already clears super fast so there's less
+> wiggle room vs a casual bot that farms might easily clear 3 turns
+> faster bc there's just more wiggle room. maybe another design ticket
+> here"
+
+- **Two armies play every story battle:** the **shop-only** army the
+  bands are set for (bought gear only, no forging; the bands above are
+  always met without crafting), and the **grinder** army, which has
+  gathered every material the rules allow by that point and forged
+  everything it can.
+- **What the grinder has** is an upper bound: every part of every beast
+  it could have fought by then broken, every kill's drops, and the trade
+  shop bought out with the most generic material the delve floors and
+  beast fights could have given (`beasts.md`). Beasts can't be farmed,
+  so the bound is finite.
+- **The margin** (*tunable*, Nick's starting numbers): for each bot, the
+  grinder army's success rate may be at most **20 points** higher than
+  the shop-only army's, and it may win at most **2 turns** faster on
+  average. Example: Casual wins Chapter 6 in 40% of tries shop-only; the
+  grinder may win at most 60%, and if the shop-only Casual bot takes 11
+  turns on average, the grinder may not average under 9.
+- **The margin for each bot** (Nick: "very dependent on the bot style":
+  Hardcore has less room, Casual more) is ticket 1435. Until then the one
+  margin above applies to all three.
+- **A miss is reported**, like a band missed (✗), and never blocks a
+  change (*the agent's starting rule*, as *What a miss does*). It points
+  at a forging number to lower (1099's caps, 1434's traits), never at the
+  battle: the battle stays balanced for the shop-only army.
+- Built by ticket 1276.
+
 ## Open sub-questions (deferred)
 
+- The grinder bot's margin for each bot: 1435.
 - Per-battle overrides of the bands (Nick: "maybe C later").
 - A "first-timer" bot (Q1 B), if ever wanted.
 - Whether the bands feel right: compared against Nick's own play in 0508.

@@ -23,10 +23,16 @@ and "yes we would need a grinder bot". So battles are balanced against
 **shop-only gear** (crafting is never required), and a **grinder bot**
 farms and forges everything the rules allow, and must stay within a
 **margin** Nick sets of the shop-only army. **The rules come from 0087's
-answers** in `docs/design/playtest-bots.md` (*The grinder bot*, question
-12: for example "at most 10 points more wins for the Casual bot, or at
-most one turn faster") and `weapons-and-items.md` (*Forging*); where they
-differ from the sketch here, the decision wins.
+answers** in `docs/design/playtest-bots.md` (*The grinder bot*) and
+`weapons-and-items.md` (*Forging*); where they differ from the sketch
+here, the decision wins. 0087 decided (2026-11-30): for each bot, the
+grinder army may win at most **20 points** more often and at most **2
+turns** faster on average than the shop-only army (*tunable*; the margin
+for each bot is 1435, Nick: "very dependent on the bot style"); a miss
+is reported, never blocks; **no farming** (each beast is fought once),
+so the haul is finite: every break, every kill's drops, and the trade
+shop bought out with the most generic material delve floors and beast
+fights could give.
 
 What it builds on:
 
@@ -45,9 +51,9 @@ What it builds on:
   check of the gap between two entrants' rates; its `PlaytestReport`
   keeps every `Tried` with its measures, so the game can compute one.
 - **Forging** (1099): `ForgeTable` (`Content::forge`), `Campaign::forge`,
-  `ForgeOrder`, the tiers' unlocks, and the farm limit
-  (`Campaign::gain_material`) if 0087 set one. **Materials from beast
-  parts** (1098): which part drops what, and the rare one.
+  `ForgeOrder`, the tiers' unlocks, `Campaign::disenchant`, the trade
+  shop (`Campaign::trade_material`). **Materials from beasts** (1098):
+  each part's rare material, the body's drops, the generic material.
 - CI: `.github/workflows/playtest.yml` plays every battle with `--bot all`,
   one job per battle (0530), when `.github/playtest-levers.sh` names a
   changed lever.
@@ -61,22 +67,25 @@ the same way (`Targets` moves there).
 
 ## Nick input
 
-**Answer first:** ticket 0087 (*The grinder bot*: the margin, which
-personas it applies to, and what a miss does). Never a check after
+**Answer first:** ticket 0087 (decided, above). If 1435 has decided a
+margin for each bot by then, use it; if not, 0087's one margin for all
+three, and 1435's answer changes `targets.ron` later. Never a check after
 merge: verified by tests and the bots' reports in the PR.
 
 ## Scope
 
 **In:**
 - **The grinder's haul**: what the rules let a player gather by a battle
-  (one-time sources won by then, plus repeatable sources up to the farm
-  limit), computed from the data, not played.
+  (every beast reachable by then with every part broken and its body's
+  drops, the other one-time sources won by then, and the trade shop
+  bought out with the most generic material the delve floors and beast
+  fights could give), computed from the data, not played.
 - **The grinder's army**: the shop-only army, then before the battle's
   Preparations every forge the haul, the gold and the reached tiers allow,
-  equipped.
-- **Grinder entrants** (`casual+grind`, … for the personas the margin
-  names) and the **margin check** against the same persona's shop-only
-  rate (and turns, if 0087's margin has them), in the report and the CI.
+  equipped (disenchanting onto a later base when the haul allows it).
+- **Grinder entrants** (`casual+grind`, `normal+grind`,
+  `hardcore+grind`) and the **margin check** against the same persona's
+  shop-only rate and turns, in the report and the CI.
 - **The shop-only check**: a test that no story battle's bots army holds a
   forged weapon or forges, so the bands are always met without crafting.
 - `docs/playtesting.md`, *The grinder*.
@@ -88,22 +97,23 @@ merge: verified by tests and the bots' reports in the PR.
 - Playing farm battles, delves (1277) or hunts (1279) for real: the haul
   is an upper bound from data, so no `cargo xtask playtest` stage for a
   whole delve is needed (1277 leaves that call here). Either order with
-  1277 and 1279: if their loot is in `done/` data, `haul` reads it up to
-  the farm limit; if not, it joins when they land (they hand materials
+  1277 and 1279: if their loot is in `done/` data, `haul` reads it; if
+  not, it joins when they land (they hand materials
   over through `Campaign::gain_material`).
 - The frost wyrm's lair (1280), which runs this check on its own battle.
 
 ## Implementation steps
 
-1. Read *The grinder bot* and *Forging*. The shop-only army stays as it
-   is; if 0087 says it also buys the chapter's best shop weapons, add
-   that to `prepare` here and note the Act 1 numbers it changes.
+1. Read *The grinder bot* and *Forging*, and 1435 if it is done. The
+   shop-only army stays as it is (0087 didn't ask it to buy the
+   chapter's best shop weapons).
 2. `crates/bots/src/grinder.rs`: `haul(content, chapter) ->
    BTreeMap<ItemId, u32>`: every material of the story battles,
    guards and side quests won before the battle (`clear_items`, chests'
    `Loot::Item`, beast parts' drops from 1098's data, the rare one
-   included), plus each repeatable source up to 0087's farm limit for the
-   chapters so far. Document it as an upper bound.
+   included, the bodies' drops), plus the trade shop bought out with the
+   most generic material the chapters so far could give. Document it as
+   an upper bound.
 3. `grind(campaign, content, chapter_number)`: adds the haul to the stock,
    then forges greedily and deterministically: units in roster order;
    for each, the reached recipe of the highest tier (then recipe order)
@@ -125,10 +135,11 @@ merge: verified by tests and the bots' reports in the PR.
    personas the margin names play it (each persona try is costly:
    `docs/playtesting.md`, *Running it*).
 6. The margin: `Targets::grinder` in `targets.ron` (per persona: the most
-   rate points and, if 0087 has it, turns the grinder may gain), and
+   rate points and turns the grinder may gain: 20 and 2 for each until
+   1435), and
    `grinder_margin(report, targets) -> Vec<MarginVerdict>` computed from
    the report's tries with each persona's success conditions. A miss is
-   what 0087 says; if it is silent, report only (✗), like a missed band.
+   reported only (✗), like a missed band (0087).
    The generic "gap between two entrants' rates" is engine#2149's part B
    (`Check::Gap`, `Targets::gaps`; Nick asked for it, 2026-11-24, as
    part E of engine#2148, which split it off into engine#2149). The
@@ -157,7 +168,8 @@ merge: verified by tests and the bots' reports in the PR.
 ## Acceptance criteria
 
 - [ ] `grinder::tests`: the haul by a test chapter counts each one-time
-      material once and each repeatable one up to the farm limit; `grind`
+      material once, the trade shop's purchases at most what the generic
+      material allows; `grind`
       forges the expected weapons for the expected units, the same every
       run.
 - [ ] `shop_only_army_never_forges`: for every story battle of the

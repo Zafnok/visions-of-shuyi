@@ -43,7 +43,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  MIRROR: Zafnok/visions-of-shuyi-story
+  MIRROR: ibasho-corp/visions-of-shuyi-story
   CARGO_TERM_COLOR: always
 
 jobs:

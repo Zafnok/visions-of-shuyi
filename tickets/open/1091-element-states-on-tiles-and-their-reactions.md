@@ -52,8 +52,8 @@ tiles wait in `BattleState::burning` and burn out in `start_phase`
 (`burn_out`, `crates/core/src/battle.rs`). `burning`, `burnt`, `ice`,
 `water` and `sea` are terrains in `assets/data/terrain.ron`. Every combat
 goes through `BattleState::clash` and ends with `Event::CombatResolved`.
-1098 (a broken beast part falls as terrain), 1278 (light in a dark
-delve) and 1280 (the frost wyrm) plug into this layer.
+1098 (a broken beast part falls as terrain), light in a dark delve
+(0085's question 7) and 1280 (the frost wyrm) plug into this layer.
 
 ## Nick input
 
@@ -85,7 +85,8 @@ goes in the Completion notes, under `### For the Act 1 playtest (1064)`.
 - Marks on units and the pair reactions (1439), the look, the forecast
   line and the unit info line (1440), innate elements and new spells
   (1441), kegs (1443), Act 1's battles (1444).
-- Light as an element in dark delves (1278), a beast part falling as
+- Light in dark delves (0085's question 7, then a ticket of its own
+  after 1278), a beast part falling as
   terrain (1098), forged weapons with element traits (1099).
 - The AI choosing tile casts for their reactions (it scores attacks by
   their results, which hold a reaction's damage; more is a ticket of its

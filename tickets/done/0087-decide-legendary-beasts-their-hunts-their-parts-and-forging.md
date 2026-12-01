@@ -5,10 +5,10 @@ type: design-decision
 milestone: Design decisions
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: []
 nick_input: decision
-completed:
+completed: 2026-11-30
 ---
 
 # 0087 — Decide: legendary beasts, their hunts, their parts and forging
@@ -194,7 +194,8 @@ format):
 
 **Out (do not do):**
 - Building anything.
-- Dungeon floors and light (0088).
+- Dungeon floors (0088, decided in `delves.md`); light and the elements
+  in them (0085).
 - Element reactions (0085).
 - Writing dialogue or bible prose (0772, after the writer is hired).
 
@@ -211,14 +212,14 @@ format):
 
 ## Acceptance criteria
 
-- [ ] `docs/design/beasts.md` exists, `weapons-and-items.md` has
+- [x] `docs/design/beasts.md` exists, `weapons-and-items.md` has
       *Forging* and `playtest-bots.md` has *The grinder bot*, each with
       Nick's words verbatim and the derived rules.
-- [ ] No story detail beyond what the public docs already say is in this
+- [x] No story detail beyond what the public docs already say is in this
       repository. The story answer is in the private repository or handed
       to 0772.
-- [ ] 0772, 1095–1099 and 1275–1281 match the answers.
-- [ ] `cargo xtask ticket-lint` passes.
+- [x] 0772, 1095–1099 and 1275–1281 match the answers.
+- [x] `cargo xtask ticket-lint` passes.
 
 ## Tests required
 
@@ -226,5 +227,75 @@ format):
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done, deviations,
-follow-up tickets created, notes for Nick.)*
+Asked over eight rounds on 2026-11-30, after Nick unparked 0085–0088
+from the writer audition (#939). The mockups were in the picture look:
+the dragon from the Epic Monsters pack on 0088's staged delve floor and
+on the game's own Slab ranges (rendered by `frame-png` with a throwaway
+battle, then composited), a 19-second animation of a lair fight, and the
+three act world maps (the real Act 1, a wuxia stand-in for Act 2, Act 1
+at war for Act 3). All stayed local (ADR-0040); none is committed.
+
+**What was decided** (every number *tunable*):
+- `docs/design/beasts.md` (new): nine beasts, three per act, at the
+  bottom of delves. The hunt: a rumor (beast in shadow), tracks, a rival
+  column one step per story battle; if it arrives first, a three-way
+  fight in the lair. Missed beasts gather late in the game, the place to
+  be decided with Act 3. In battle: a third army, Beast Phase after
+  Enemy; a part per body tile with its own HP and attack, every hit also
+  lowering a total HP, parts counter, no turn limit, no retreat. Aim by
+  tile, with the part shown gold-edged in full colour on a dimmed beast.
+  A break lands as terrain (lairs built so it matters) and gives that
+  part's rare material, kept on a win, with no carving; generous commons
+  at the kill. Each beast is fought once; after the kill, a trade shop
+  sells its parts for a generic material (common 3, rare 15).
+- `weapons-and-items.md`, *Forging*: forge onto a base weapon; traits 1
+  (Iron, Steel), 2, 3 by tier; numbers at most Mt +2 (below the next
+  tier's Mt) / Hit +10 / Crit +10; move up by disenchanting.
+- `playtest-bots.md`, *The grinder bot*: a fully forged army within +20
+  points and 2 turns of the shop-only army, reported, never blocking.
+- `turn-structure.md`: the Beast phase in the table and the sequence.
+- The story answer (framing B, held loosely) is in the private
+  repository's `story/design/beasts.md`, on branch
+  `t0087-legendary-beasts`, with its pin file here; 0772 words it with
+  the writer.
+
+**Deviations:**
+- Nick asked that the trait list (question 11c) and the grinder margin
+  for each bot get design tickets of their own (1434, 1435), and that the
+  parry-chip question go to 0086 (passed to the 0086 session, which asks
+  it in its round 3).
+- Several of the ticket's sketched options changed: no carving (the
+  material is credited at the break, kept on a win), the rare material
+  from every break (not only stolen moves), no rematches but a trade
+  shop, no turn limit or retreat, disenchanting instead of a weapon tree.
+- 1098 is retitled (and its file renamed) to match: "A broken part falls
+  as terrain and gives its material, and the kill's drops".
+
+**Follow-up tickets created:** 1434 (decide the traits), 1435 (decide
+the grinder margin for each bot), 1436 (the gathering of missed beasts,
+its place asked with Act 3).
+
+**Tickets brought in line:** 0772, 1094 (no longer feeds the rare
+material), 1095 (no retreat), 1096 (total HP, broken parts stay,
+counters), 1097 (the aiming look, one picture per body, the readied glow
+asked first; a split note), 1098, 1099 (blocked by 1434; disenchant,
+trade shop), 1275 (disenchant and trade tabs; a split note), 1276 (the
+margin, no farm limit), 1277 (generic material on floors), 1279 (marks,
+three-way, missed hunts), 1280 (ask the lair site; built for breaks;
+blocked by 1434). 1278 and 1281 needed nothing.
+
+**The agent's starting rules** (in `beasts.md` and *Forging*, for Nick
+to veto): a beast is hostile to neutrals too; a broken part keeps its
+tiles and a hit there lowers only the total; the three-way window lasts
+until the next story battle is won; the generic material drops on delve
+floors and from beast fights; the trade shop is a tab of every town
+Blacksmith; forging only at town Blacksmiths; disenchanting returns the
+old weapon to its plain base and costs gold; a forged weapon repairs at
+its base's price; a grinder miss is reported, never blocks; the glyph
+look's marks and aimed part.
+
+### For the Act 1 playtest (1064)
+
+Nothing for the playtest: a design decision; beasts come after Act 1.
+What is left to judge by playing goes to the first beast fight's
+playtest (1280).

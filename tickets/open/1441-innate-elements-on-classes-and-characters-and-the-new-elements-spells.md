@@ -51,7 +51,7 @@ spells). Nothing after merge: verified by tests and the bots.
 
 **Out (do not do):**
 - Putting elements into Act 1's battles and rebalancing them (1444).
-- Forged weapons' elements (0087, 1099).
+- Forged weapons' traits (1434).
 - The picture of an element on the info screen beyond its word (1440
   picks the marks' pictures; reuse them if 1440 is done).
 

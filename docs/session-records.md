@@ -6,7 +6,7 @@ and the saved files as they were when the game started. A **session record**
 is that, frame by frame, in a text file. Played back, it runs the same game
 again to the same frame, so a bug from a tester's run (in a menu, a save, a
 scene, a battle) can be seen again and kept as a test. Ticket 1210; the
-engine's [ADR-0072](https://github.com/Zafnok/shuyi-engine/blob/main/docs/adr/0072-session-records-app-notes-what-the-platform-gives-a-hash-per-frame-of-what-happened-and-ron-never-migrated.md)
+engine's [ADR-0072](https://github.com/ibasho-corp/shuyi-engine/blob/main/docs/adr/0072-session-records-app-notes-what-the-platform-gives-a-hash-per-frame-of-what-happened-and-ron-never-migrated.md)
 and its *Session records* in `docs/platform-backends.md` say how.
 
 Only debug builds record: a `cargo run` build, or one with the `debug-tools`

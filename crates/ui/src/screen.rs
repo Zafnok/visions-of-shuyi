@@ -738,6 +738,49 @@ pub(crate) mod tests {
         );
     }
 
+    /// The names `text` fills with values: a message's arguments, or the
+    /// `{name}`s of plain text.
+    fn value_names(text: &str) -> Vec<String> {
+        use shuyi_assets::message::Form;
+        match Form::of(text) {
+            Form::Message(message) => message.names().into_iter().map(str::to_owned).collect(),
+            form => form
+                .text()
+                .split('{')
+                .skip(1)
+                .filter_map(|after| after.split_once('}'))
+                .map(|(name, _)| name.to_owned())
+                .collect(),
+        }
+    }
+
+    /// Ticket 1299: every screen text filled by key, from the form its
+    /// language kept at load (`Ctx::text_with`), is what the held text
+    /// fills to (`Words::text_with`), in English and the test language,
+    /// each of its names given a value.
+    #[test]
+    fn a_fill_by_key_equals_the_fill_of_the_held_text() {
+        let mut c = ctx();
+        let mut filled = 0;
+        for lang in [LangCode::default(), LangCode::new(TEST).unwrap()] {
+            c.lang = lang;
+            let words = c.words();
+            for (key, english) in trpg_content::lang::english_ui() {
+                let mut names = value_names(english);
+                names.extend(value_names(words.text(key)));
+                let args: Vec<(&str, &dyn shuyi_assets::message::ToArg)> =
+                    names.iter().map(|n| (n.as_str(), &2 as _)).collect();
+                filled += usize::from(!args.is_empty());
+                assert_eq!(
+                    c.text_with(key, &args),
+                    words.text_with(key, &args),
+                    "{key}"
+                );
+            }
+        }
+        assert!(filled > 200, "{filled}");
+    }
+
     #[test]
     fn a_saved_layout_the_keymap_doesnt_list_is_ignored() {
         let mut storage = MemoryStorage::new();

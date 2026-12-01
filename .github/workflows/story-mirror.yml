@@ -1,7 +1,7 @@
 name: Story mirror
 
 # Copies the writer's files into the private mirror
-# Zafnok/visions-of-shuyi-story (ticket 0152, ADR-0122): the scripts and
+# ibasho-corp/visions-of-shuyi-story (ticket 0152, ADR-0122): the scripts and
 # story documents from the private assets repository at the effective pin
 # (assets-private.rev with the pin files of assets-private.d/, ADR-0135), and the public files tools/story-mirror/files.txt
 # lists. Commits on top of the mirror's main, never a force push, with the
@@ -35,7 +35,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  MIRROR: Zafnok/visions-of-shuyi-story
+  MIRROR: ibasho-corp/visions-of-shuyi-story
 
 jobs:
   sync:

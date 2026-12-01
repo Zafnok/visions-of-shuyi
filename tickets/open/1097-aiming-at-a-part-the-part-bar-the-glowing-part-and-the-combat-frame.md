@@ -31,9 +31,24 @@ fight reads as a raid and not as a crowd of enemies:
   the part being struck or striking.
 
 **The rules come from 0087's answers** in `docs/design/beasts.md`
-(question 7: whether the beast shows only its next attacking part
-glowing; question 8: the parts). Where they differ from the sketch here,
-the decision wins.
+(*Aiming at a part*, *The Beast Phase on screen*). 0087 decided
+(2026-11-30), over mockups in the picture look:
+
+- **You aim by the part's tile.** When the cursor is on a part, the
+  beast's picture **dims to grey except that part**, which stays in full
+  colour, a little brighter, with a **gold edge traced on its own shape
+  in the art** (not on the tile grid). No floating labels. The unit's
+  ranges show as always (the Slab look), the attack tint under the
+  beast's tiles in reach. The side panel and the info hint name the beast
+  and the part ("Frost Wyrm · Ice Claw", "Ice Claw's info"). Nick first
+  saw red part glows and rejected them: too close to the red ranges.
+- So the beast is drawn as **one picture across its tiles**, and each
+  beast's picture carries **one outline (a mask) per part**.
+- **Only the next attacking part glows** before the Beast Phase, in a
+  look apart from the aiming look and the ranges: not decided; this
+  ticket shows Nick mockups first.
+
+Where they differ from the sketch here, the decision wins.
 
 **What the game does today:**
 
@@ -67,8 +82,10 @@ the decision wins.
 
 ## Nick input
 
-**Answer first:** ticket 0087 (with its mockups of the part bar and the
-glow). Nothing else is asked here. Verified by tests, `cargo shuyi
+**Answer first:** ticket 0087 (decided, above). **Then, before building
+the glow:** show Nick two or three looks for the readied part's glow
+(picture look, beside the aiming look and the ranges; `ask-nick`), and
+record his pick in `beasts.md`. Nothing else is asked here. Verified by tests, `cargo shuyi
 frame-png` pictures in the PR and the bots; what is left to judge by
 playing goes in the Completion notes for the playtest of the first beast
 fight (1280).
@@ -103,12 +120,24 @@ fight (1280).
   (a row under the target's side) and the Playdate's (one line, as its
   `paint_side_line` lays out; wrapped by the engine's rule if long,
   1077). Words in `assets/lang/en/ui.ron` (`battle.part.*`).
-- **The glow** (ADR-0038: the map scene, painted by every skin):
-  `UnitView::readied: bool` (its text: `readied`), shown in every phase
-  until the part acts. The glyph skin, the picture skin and the
-  Playdate's each paint it as a pulse driven by `clock_ms`, distinct
-  from a battle note's blink and from a hit's flash (on the Playdate, a
-  one-bit pattern or outline that reads apart from the cursor).
+- **The beast as one picture, and the aiming look** (ADR-0038: the map
+  scene, painted by every skin). 1096 gives each part its own picture;
+  0087's look needs the body drawn as **one picture across its tiles**
+  (the picture skin), with a mask per part in the beast's picture data
+  (e.g. `assets/battlers/<beast>.ron` or a map-picture file, per part a
+  mask image or polygon). The scene says which part is aimed at (e.g.
+  `BodyView { picture, aimed: Option<part> }`); the picture skin dims the
+  rest to grey and edges the aimed part in gold; the glyph skin, *the
+  agent's starting rule*, paints the aimed part's tiles in the cursor's
+  gold and the rest in `text_dim`; the Playdate's, a dither on the rest.
+  The engine's `MapUnit` knows one `pos` per unit: one picture over a
+  body is an `engine-friction` call (game-side structure or engine),
+  never a wait.
+- **The glow** (ADR-0038): `UnitView::readied: bool` (its text:
+  `readied`), shown in every phase until the part acts, painted in the
+  look Nick picks (above) by each skin, driven by `clock_ms`, apart from
+  the aiming look, a battle note's blink and a hit's flash (on the
+  Playdate, a one-bit pattern that reads apart from the cursor).
 - **The combat frame:** `stage::picture` tries the body's beast id first
   (`assets/battlers/<beast>.ron`), and `FighterView` gets the part's name
   (e.g. `part: Option<String>`) under the beast's; the PC and Playdate
@@ -121,7 +150,11 @@ fight (1280).
 **Expected size** (ADR-0092, ADR-0101): about 600 production lines (core
 ~180: the readied part and `part_info`; the forecast view and two skins
 ~200; the scene field and three skins ~120; the stage ~100) and 600 of
-tests, about 1,500 changed lines with the ticket. Comparable: 0489 (the
+tests, about 1,500 changed lines with the ticket, before 0087 added the
+one-picture body and the aiming look (about 300 more production lines
+and 300 of tests). That passes 2,000: **split before coding**
+(`write-ticket`), the one-picture body and the aiming look into a ticket
+of their own, `blocked_by` 1096, named in 1280's `blocked_by`. Comparable: 0489 (the
 note on an effective strike) for the forecast, 0411 (battle notes' blink)
 for the map mark.
 
@@ -130,7 +163,6 @@ for the map mark.
   shows only if 1098 is done.
 - A forecast of the whole enemy or Beast Phase (Nick rejected it).
 - The timing ring and Steal the Turn in the combat frame (1093, 1094).
-- One beast picture across several map tiles (1096's *Out*).
 - Picking the bought battlers and the frost wyrm itself (1280).
 
 ## Implementation steps
@@ -157,10 +189,13 @@ for the map mark.
       the attacks it takes with it and "breaks" when every strike hitting
       would break it (view tests, `screens/battle/forecast/tests.rs`).
 - [ ] The readied part's `UnitView` says `readied` in every phase until
-      it acts (scene tests).
+      it acts (scene tests), in the look Nick picked.
+- [ ] Aiming at a part, the scene says which part is aimed, and the
+      picture skin dims the rest of the beast and edges the part in gold
+      (a skin test); the panel names "beast · part".
 - [ ] `cargo shuyi frame-png` pictures: the forecast on a part (PC and
-      Playdate), the glow on the map in the glyph, picture and Playdate
-      looks, and the combat stage with a part struck.
+      Playdate), the aiming look and the glow on the map in the
+      glyph, picture and Playdate looks, and the combat stage with a part struck.
 - [ ] All gates in the `run-gates` skill pass.
 
 ## Tests required

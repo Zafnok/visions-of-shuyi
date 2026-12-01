@@ -265,7 +265,9 @@ The story part of this decision is in the private assets repository, `story/desi
   menus. Not designed yet; it needs a decision ticket when it's wanted.
 - **Grinding tower / dungeon (E):** "something for later for sure". It could
   go right before an act's final battle, before the finale, or post-game /
-  NG+. It needs a decision ticket when it's wanted.
+  NG+. It needs a decision ticket when it's wanted. *Taken up as dungeon
+  delves* (0088, 2026-11-30): a place on the world map with 6 or 9
+  generated dark floors, in [`delves.md`](delves.md).
 - **Materials and forging** (`weapons-and-items.md`): still later. Towns,
   skirmishes or side quests are the likely sources.
 

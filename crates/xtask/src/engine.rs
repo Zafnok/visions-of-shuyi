@@ -25,7 +25,7 @@ use std::process::Command;
 use trpg_engine_watch::{Run, fetch, ledger, markdown, render};
 
 /// The engine's repository.
-pub const URL: &str = "https://github.com/Zafnok/shuyi-engine";
+pub const URL: &str = "https://github.com/ibasho-corp/shuyi-engine";
 /// The file that names the pinned commit.
 pub const REV_FILE: &str = "shuyi-engine.rev";
 /// The checkout's folder, from the repository's root.
@@ -476,7 +476,9 @@ mod tests {
             [] as [(std::string::String, std::string::String); 0]
         );
         assert_eq!(
-            manifest_revs("# shuyi-core = { git = \"https://github.com/Zafnok/shuyi-engine\" }\n"),
+            manifest_revs(
+                "# shuyi-core = { git = \"https://github.com/ibasho-corp/shuyi-engine\" }\n"
+            ),
             [] as [(std::string::String, std::string::String); 0]
         );
     }

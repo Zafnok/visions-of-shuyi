@@ -21,7 +21,7 @@ mod render;
 pub use render::{Run, json, markdown, render};
 
 /// The engine's repository on GitHub.
-pub const ENGINE_REPO: &str = "Zafnok/shuyi-engine";
+pub const ENGINE_REPO: &str = "ibasho-corp/shuyi-engine";
 /// The label of the pin-move issue.
 pub const LABEL: &str = "engine-pin";
 /// How long engine code waits for a move when nothing else makes one due.

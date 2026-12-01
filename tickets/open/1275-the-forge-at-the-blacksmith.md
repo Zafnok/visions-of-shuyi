@@ -23,8 +23,18 @@ new, never stronger than the chapter allows. 1099 builds the rules
 `Campaign::forge` with `ForgeOrder`/`ForgeAt`, `ForgeError`; materials as
 `ItemDef::Material` in the party `Stock`; forged weapons as `WeaponDef`s
 with `traits`). This ticket is the screen. **The rules come from 0087's
-answers** in `docs/design/weapons-and-items.md` (*Forging*); where they
-differ from the sketch here, the decision wins.
+answers** in `docs/design/weapons-and-items.md` (*Forging*) and
+`docs/design/beasts.md` (*The trade shop*); where they differ from the
+sketch here, the decision wins. 0087 decided (2026-11-30): forging is
+onto a **base weapon** the party owns, giving it **traits** (slots by the
+base's tier: Iron and Steel 1, then 2, then 3) and **number boosts** up to
+just under the next tier; you move up by **disenchanting** (the traits
+onto a new base); and once a beast is slain, a **trade shop** sells its
+parts for a generic material. *0087's starting rules:* all three at a
+**town** Blacksmith (the trade shop as one of its tabs), never in
+Preparations or on a battle map. 1099 builds the rules of all three; how
+1099 models a forged weapon (a base plus its forging, likely) decides
+the lines below.
 
 What it builds on:
 
@@ -59,7 +69,8 @@ town-shop scene data it built; if not, 1202 reads them from the view.
 
 ## Nick input
 
-**Answer first:** ticket 0087. Never a check after merge: it is verified
+**Answer first:** ticket 0087 (decided, above) and 1434 (the trait
+list, for the trait text). Never a check after merge: it is verified
 by tests, snapshots and `cargo shuyi frame-png` pictures in the PR. The
 agent's starting rules below and how forging feels go in the Completion
 notes for the next playtest's checklist (1064's, or the chain's).
@@ -69,25 +80,36 @@ notes for the next playtest's checklist (1064's, or the chain's).
 **In:**
 - A `Forge` tab on a **town** Blacksmith, after `Repair`: each weapon the
   party has that a reached recipe forges, one line per (weapon, recipe).
-- Each line: the weapon and what it becomes, the materials it takes
-  (have / need), the gold, and the result's trait text; dimmed when the
-  materials or the gold are short (as an unaffordable Buy line is).
-- A yes/no question before forging (forging can't be undone), cursor on
-  No, as the special-weapon sale asks.
+- Each line: the weapon and what it becomes (its trait and its numbers
+  before → after, e.g. `Mt 5 → 7`), the materials it takes (have /
+  need), the gold, and the result's trait text; dimmed when the materials
+  or the gold are short, or the base's trait slots are full (as an
+  unaffordable Buy line is).
+- A `Disenchant` choice: pick a forged weapon, then a base of a later
+  tier to take its traits; the lines show the slots and what the old
+  weapon goes back to.
+- A `Trade` tab: the slain beasts' parts, each priced in the generic
+  material (have / need), bought as the Buy tab buys.
+- A yes/no question before forging and disenchanting (neither can be
+  undone), cursor on No, as the special-weapon sale asks.
 - The PC skin and the Playdate one-bit skin.
 
 **Out (do not do):**
 - The rules, the data and the checks (1099). The grinder bot (1276).
-- Forging at an on-map Blacksmith in battle or in Preparations (unless
-  0087 asks; then a follow-up ticket).
-- Showing recipes not reached yet, or a weapon tree view, unless 0087
-  asks for them (then they are in scope here).
+- Forging at an on-map Blacksmith in battle or in Preparations (0087:
+  town Blacksmiths only).
+- Showing recipes not reached yet, or a weapon tree view (0087 didn't
+  ask for them).
 - New Actions or default keys.
 
 ## Implementation steps
 
-1. Read 0087's *Forging*. Anything about the screen it doesn't decide is
-   *the agent's starting rule*, named in the Completion notes.
+1. Read *Forging* and `beasts.md`'s *The trade shop*. Anything about the
+   screen they don't decide is *the agent's starting rule*, named in the
+   Completion notes. With the disenchant and trade tabs this passes the
+   first estimate; if the whole goes past about 2,000 changed lines,
+   split before coding (`write-ticket`): the trade tab and disenchanting
+   into a ticket of their own, `blocked_by` this one.
 2. `Tab::Forge` with its key `battle.shop.forge`. A town Blacksmith's tabs
    are `[Repair, Forge]`; the battle's Blacksmith keeps `[Repair]`:
    `TownScreen::tabs()` adds `Forge` for a Blacksmith rather than

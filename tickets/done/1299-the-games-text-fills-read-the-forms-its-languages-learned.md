@@ -5,10 +5,10 @@ type: infra
 milestone: M1 Engine
 model: opus-5.5 / gpt-6.1-sol
 effort: medium
-status: todo
+status: done
 blocked_by: ["1285"]
 nick_input: none
-completed:
+completed: 2026-11-30
 ---
 
 # 1299 — The game's text fills read the kept forms
@@ -81,12 +81,12 @@ modules.
 
 ## Acceptance criteria
 
-- [ ] Every text fills byte for byte as before (the existing text, tip
+- [x] Every text fills byte for byte as before (the existing text, tip
       and words tests unchanged).
-- [ ] The count of parses per frame before and after, in the completion
+- [x] The count of parses per frame before and after, in the completion
       notes; zero after the load in the battle scenarios, or the reason
       a fill still parses.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -95,5 +95,54 @@ modules.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done, deviations,
-follow-up tickets created, notes for Nick.)*
+- **Measured first, at the pin (`4a7b556`): no bench frame parses a
+  text.** A test plays each `bench/` scenario as `cargo shuyi bench` does,
+  on the colour targets and the Playdate, and counts `Message::parse`
+  with the engine's `parse-count` feature (turned on for `trpg-tools`'
+  tests alone). Parses after the load and the first frame, per scenario:
+
+  | scenario | frames | parses (desktop) | parses (Playdate) |
+  | -------- | -----: | ---------------: | ----------------: |
+  | battle-idle | 60 | 0 | 0 |
+  | battle-attack | 384 | 0 | 0 |
+  | battle-enemy-turn | 598 | 0 | 0 |
+  | battle-cursor-sweep | 106 | 0 | 0 |
+  | options-menu | 110 | 0 | 0 |
+  | dialogue-portrait | 304 | 0 | 0 |
+
+  The load parses about 8,000 (7,960 to 8,811): the counter is live, and
+  one fill of a plural through `Words::text_with` counts 1. The held-text
+  fills (`Words::text_with`, the tips' fills, the numbered profile name)
+  only parse a text with a plural or a select in it, and none of those is
+  on screen in these scenarios: the strike numbers, the banner, the side
+  panel and the menus are plain `{name}` texts, which `Form::of` reads
+  without a parse. So the parses cost 0% of a Playdate frame, under the
+  ticket's 1%, and only the `Ctx` part was done.
+- **The `Ctx` part:** the two fills that held a `Ctx` and filled through
+  `Words::text_with` (the fighter's strike numbers on the plate, in
+  `screens/battle/stage/glyph.rs` and `screens/battle/playdate/stage.rs`)
+  now fill by key (`ctx.text_with`). Every other `Words::text_with` is in
+  a view built from `Words`, with no `Ctx`. The numbered profile name
+  (`profiles.rs`) has one but must stay English whatever the player's
+  language, which `Ctx::text_with` isn't; it runs once when the title
+  asks, not each frame, so it is left as it was.
+- **No engine ticket:** with no parse on a frame, a public fill from a
+  `Form` in `shuyi-ui` isn't worth asking Nick for. If a later screen puts
+  a plural or a select on screen each frame, the new test fails and names
+  the scenario; that is when to ask.
+- 1285 read the options menu's and the dialogue line's numbers as parses
+  of messages with values; at this pin they parse nothing, so what is left
+  of their rise since #732 is something else (inside the Playdate's
+  budget for the options menu; the dialogue line is in *Over budget* with
+  1248, the one-bit drawing).
+- Tests: `a_fill_by_key_equals_the_fill_of_the_held_text`
+  (`crates/ui/src/screen.rs`: every UI key in English and the test
+  language, each name given a value, fills the same by key as from the
+  held text) and `no_bench_frame_parses_a_text_after_the_load`
+  (`crates/tools/src/game_tools/tests.rs`). The bench doesn't move (two
+  plain fills), so `docs/targets.md` is unchanged.
+- Engine friction: the ticket's estimate of about 60 lines was for the
+  whole; once the measure ruled out the `Form` half, 2 lines for the two
+  call sites, measured 2.
+
+Nothing for the playtest: no text changes, and no rule was decided.

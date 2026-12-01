@@ -38,9 +38,9 @@ discipline here is the whole quality system.
   or one you were given:
 
   ```bash
-  gh api repos/Zafnok/shuyi-engine/contents/tickets/done --jq '.[].name' | grep '^NNNN-'
-  gh api "repos/Zafnok/shuyi-engine/commits?path=tickets/done/<that file>" --jq '.[-1].sha'
-  gh api "repos/Zafnok/shuyi-engine/compare/<that sha>...$(cat shuyi-engine.rev)" --jq .status
+  gh api repos/ibasho-corp/shuyi-engine/contents/tickets/done --jq '.[].name' | grep '^NNNN-'
+  gh api "repos/ibasho-corp/shuyi-engine/commits?path=tickets/done/<that file>" --jq '.[-1].sha'
+  gh api "repos/ibasho-corp/shuyi-engine/compare/<that sha>...$(cat shuyi-engine.rev)" --jq .status
   ```
 
   `ahead` or `identical`: the pin has it. `behind` or `diverged`: the
@@ -167,7 +167,7 @@ Set `status: in-progress` in the ticket frontmatter.
   `main.rs`; never add a file directly under `tests/` (each one is a
   separate ~100 MB test program; an `xtask` test fails on a second one).
 - **The ticket needs an engine change:** follow the `engine-change` skill:
-  an engine PR first, in `Zafnok/shuyi-engine`, then this ticket's PR moves
+  an engine PR first, in `ibasho-corp/shuyi-engine`, then this ticket's PR moves
   the pin; or, when the change is bigger than one PR, an engine ticket, a
   marked workaround here and a follow-up game ticket.
 - **Scope creep rule:** if you notice something else worth doing (a bug,

@@ -462,8 +462,11 @@ Where a strike's element comes from (Nick: "Both"):
   attacks stay neutral**, so the map doesn't change every turn.
 - **Spells** keep their own element (Fire is Fire whoever casts it). New
   spells for Water, Lightning, Wind and Oil are data.
-- **Forged weapons** may carry an element: whether and how is 0087's
-  and 1099's.
+- **Forged weapons** made from a beast's material carry its element on
+  top of their traits (0087, `weapons-and-items.md`, *Forging*). Such a
+  weapon's strikes, plain ones too, take its element (*the agent's
+  starting rule*: the element is the weapon's, not the unit's). The
+  traits themselves are 1434's.
 
 Which class or character has which element, the new spells and who
 learns them, are decided by ticket 1442.
@@ -610,8 +613,7 @@ waits for the writer (0766).
   (1442).
 - The pictures of the states, the marks on units and the reactions in
   the picture look (1440, with Nick, from bought art).
-- Forged weapons' elements (0087, 1099). Light as an element in dark
-  delves (0088, 1278).
+- Forged weapons' traits (1434).
 
 ## White magic (healing)
 

@@ -258,7 +258,7 @@ mod tests {
             for word in ["cargo", "rustup", "Claude"] {
                 assert!(!text.contains(word), "{name} names `{word}`");
             }
-            let game = "github.com/Zafnok/visions-of-shuyi";
+            let game = "github.com/ibasho-corp/visions-of-shuyi";
             for (at, _) in text.match_indices(game) {
                 let after = &text[at + game.len()..];
                 assert!(
