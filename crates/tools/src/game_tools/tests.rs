@@ -1423,6 +1423,30 @@ fn random_group() -> RandomSkirmish {
     }
 }
 
+/// Ticket 1452: a delve's place reads as `delve`. The test world map's
+/// Old Mine (`mine`) shows once its flag is set, here in a save made at
+/// Millbrook and loaded again.
+#[test]
+fn the_scene_names_a_delve_place() {
+    let mut h = harness(&Start::of(&[]).unwrap()).unwrap();
+    h.keys(TO_THE_TEST_WORLD_MAP);
+    h.keys("d f f");
+    assert_eq!(h.top_screen(), "world_map");
+    let key = trpg_ui::save::slot_key(1);
+    let storage = &mut h.ctx_mut().storage;
+    let mut save = trpg_ui::save::read(storage, &key).unwrap().unwrap();
+    save.campaign.flags.insert("test_delve".into(), true);
+    trpg_ui::save::write(storage, &key, &save).unwrap();
+
+    let mut h = trpg_ui::harness::Harness::with_storage(h.into_storage());
+    h.keys("Down f f");
+    assert_eq!(h.top_screen(), "world_map");
+    let scene = super::scene::scene(&h).unwrap();
+    let places = scene.data["places"].as_array().unwrap();
+    let mine = places.iter().find(|p| p["id"] == "mine");
+    assert_eq!(mine.map(|p| &p["kind"]), Some(&"delve".into()), "{places:?}");
+}
+
 /// The campaign as the world map on `h` has it.
 fn map_campaign(h: &Core) -> trpg_core::Campaign {
     let map = h.screen::<WorldMapScreen>().unwrap();

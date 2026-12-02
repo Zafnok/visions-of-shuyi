@@ -97,6 +97,7 @@ fn world_map(h: &Core) -> Option<(&'static str, String, Value)> {
                 NodeKind::FixedSkirmish { .. } => "fixed_skirmish",
                 NodeKind::Town { capital: true, .. } => "capital",
                 NodeKind::Town { .. } => "town",
+                NodeKind::Delve { .. } => "delve",
                 NodeKind::Empty => "empty",
             };
             json!({
