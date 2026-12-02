@@ -203,6 +203,20 @@ enum Open {
     Town(String, Menu<usize>),
 }
 
+/// What is open over the map, as [`WorldMapScreen::opened`] says it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Opened<'a> {
+    /// Nothing: the cursor moves.
+    Nothing,
+    /// The menu.
+    Menu,
+    /// The Find list.
+    Find,
+    /// A town's list of its shops, by the town's id (a town of one shop
+    /// opens its shop screen instead).
+    Town(&'a str),
+}
+
 /// The army on its way.
 #[derive(Debug, Clone)]
 struct Walk {
@@ -320,6 +334,16 @@ impl WorldMapScreen {
         self.walk.is_some()
     }
 
+    /// What is open over the map (the tools' scene reads it, 1202).
+    pub fn opened(&self) -> Opened<'_> {
+        match &self.open {
+            Open::Nothing => Opened::Nothing,
+            Open::Menu(_) => Opened::Menu,
+            Open::Find(_) => Opened::Find,
+            Open::Town(town, _) => Opened::Town(town),
+        }
+    }
+
     /// The map's file, if the campaign is on one the content has.
     fn def<'a>(&self, ctx: &'a Ctx) -> Option<&'a WorldMapDef> {
         let id = &self.campaign.world.as_ref()?.map;
@@ -339,7 +363,7 @@ impl WorldMapScreen {
     }
 
     /// The place the army is at (or passing, on its way).
-    fn army_at(&self) -> &str {
+    pub fn army_at(&self) -> &str {
         if let Some(walk) = &self.walk {
             return &walk.route[walk.step];
         }
