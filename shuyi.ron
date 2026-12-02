@@ -48,10 +48,13 @@
 
     // What `check --target` checks the game against (ticket 0138): the sizes
     // are `ConsoleSpec::PC` and `ConsoleSpec::PLAYDATE`
-    // (crates/ui/src/console.rs), with cells 16 px tall.
+    // (crates/ui/src/console.rs), with cells 16 px tall. The desktop and
+    // the web fill the window by a fraction (`fit`, ticket 1320, ADR-0138):
+    // keep it equal by hand to `DEFAULT_SCALE` in crates/ui/src/settings.rs
+    // until engine#3242 compares them.
     targets: {
-        "desktop": (frame: (800, 512), scale: integer, text_px: 16),
-        "web": (frame: (800, 512), scale: integer, text_px: 16),
+        "desktop": (frame: (800, 512), scale: fit, text_px: 16),
+        "web": (frame: (800, 512), scale: fit, text_px: 16),
         "playdate": (frame: (400, 240), scale: integer, text_px: 16),
     },
 

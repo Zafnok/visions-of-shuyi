@@ -20,6 +20,7 @@ use crate::audio::groups::{MUSIC, SFX, VOICE};
 use crate::input::Layout;
 use trpg_content::Theme;
 
+use crate::console::ScaleMode;
 use crate::map_view::CursorStyle;
 
 pub use shuyi_ui::settings::{
@@ -614,6 +615,13 @@ impl GameSettings for ShuyiSettings {
     /// Paused and silent while the window has no focus (ticket 1246,
     /// `docs/design/options.md`, *Another window in front*).
     const BACKGROUND: Background = Background::KEEP_RUNNING.paused().muted();
+
+    /// The frame fills the window by a fraction, drawn sharp, unless the
+    /// whole scale already fills 90 % of it (ticket 1320, ADR-0138; the
+    /// engine's ADR-0140). Kept equal by hand to `scale: fit` on
+    /// `shuyi.ron`'s `desktop` and `web` targets until engine#3242 checks
+    /// it. The Playdate shows its display 1:1 and ignores it.
+    const DEFAULT_SCALE: ScaleMode = ScaleMode::Fit;
 
     /// The saved form (RON).
     fn to_ron(settings: &Settings) -> String {
