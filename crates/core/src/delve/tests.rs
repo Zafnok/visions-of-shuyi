@@ -13,6 +13,7 @@ use crate::battle::tests::{
 };
 use crate::battle::{BattleSetup, Command, Event, Objective, TileRect, UnitAction};
 use crate::campaign::{BattleDef, GameTables, PlayerSlot};
+use crate::geom::Grid;
 use crate::lead::{LeadGender, LeadProfile};
 use crate::map::TileFeature;
 use crate::testing;
@@ -259,6 +260,29 @@ const PLAN: [&str; 10] = [
     "##############",
 ];
 
+/// A part exactly twice the smallest is split in two; one a tile short
+/// of that is a single room.
+#[test]
+fn carving_splits_a_part_twice_the_smallest() {
+    let rooms_in = |w, h| {
+        let def = def();
+        let mut tiles = Grid::filled(10, 10, def.tiles.wall);
+        let mut rooms = Vec::new();
+        let area = TileRect { x: 0, y: 0, w, h };
+        floor::carve(
+            area,
+            &mut SimRng::new(1),
+            &mut tiles,
+            def.tiles.floor,
+            &mut rooms,
+        );
+        rooms.len()
+    };
+    let (w, h) = floor::MIN_PART;
+    assert_eq!((rooms_in(2 * w, h), rooms_in(2 * w - 1, h)), (2, 1));
+    assert_eq!((rooms_in(w, 2 * h), rooms_in(w, 2 * h - 1)), (2, 1));
+}
+
 #[test]
 fn the_last_floor_has_no_hole() {
     let def = def();
@@ -361,7 +385,7 @@ fn a_visits_seed_is_drawn_once_from_the_campaign_rng() {
     let mut game = delving(GameMode::Classic);
     let mut rng = SimRng::new(0);
     let (high, low) = (rng.next_u32(), rng.next_u32());
-    let seed = (u64::from(high) << 32) | u64::from(low);
+    let seed = (u64::from(high) << 32) + u64::from(low);
     assert_eq!(game.delve.as_ref().unwrap().seed, seed);
     assert_eq!(
         game.rng.as_mut().map(SimRng::next_u32),

@@ -310,7 +310,7 @@ impl Campaign {
             return Err(DelveError::NotReached(from));
         }
         let rng = self.rng.get_or_insert_with(|| SimRng::new(0));
-        let seed = (u64::from(rng.next_u32()) << 32) | u64::from(rng.next_u32());
+        let seed = (u64::from(rng.next_u32()) << 32) + u64::from(rng.next_u32());
         self.delve = Some(DelveState {
             delve: def.id.clone(),
             node: node.to_owned(),

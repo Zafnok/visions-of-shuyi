@@ -118,7 +118,8 @@ pub(crate) fn load(
 
 /// Builds delve `id` from `raw`, with every problem of it (`err`).
 fn build(id: &str, raw: RawDelve, refs: DelveRefs<'_>, err: &mut dyn FnMut(String)) -> DelveDef {
-    if raw.floors == 0 || raw.way_out_every == 0 || !raw.floors.is_multiple_of(raw.way_out_every) {
+    // `n.is_multiple_of(0)` holds only for 0, which the first test refuses.
+    if raw.floors == 0 || !raw.floors.is_multiple_of(raw.way_out_every) {
         err("floors: a multiple of way_out_every (the last floor is a Way Out floor)".into());
     }
     let (least, most) = PARTY_SIZES;

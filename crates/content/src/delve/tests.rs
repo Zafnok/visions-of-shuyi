@@ -112,6 +112,22 @@ fn a_delve_of_one_party_size_and_no_chests_is_fine_and_a_last_floor_needs_the_sl
         )
     };
     assert_eq!(problems(&c, &file("")), [] as [String; 0]);
+    let fits = file(r#", last: "test_escape""#).replace("(4, 4)", "(3, 3)");
+    assert_eq!(problems(&c, &fits), [] as [String; 0]);
+    let party = "party: from 3 to 6, smallest first";
+    for (from, to, wanted) in [
+        (
+            "floors: 3",
+            "floors: 0",
+            "floors: a multiple of way_out_every (the last floor is a Way Out floor)",
+        ),
+        ("(4, 4)", "(3, 7)", party),
+        ("(4, 4)", "(5, 4)", party),
+    ] {
+        let text = file("").replace(from, to);
+        assert_eq!(problems(&c, &text), [wanted], "{to}");
+    }
+
     let slots = c.battles["test"].player_slots.len();
     assert!(slots < 4, "the test battle has {slots} slots");
     assert_eq!(

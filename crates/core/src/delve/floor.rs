@@ -221,7 +221,7 @@ fn centre(room: &TileRect) -> Pos {
 
 /// Carves `area` into rooms (see the module docs), adding them to `rooms`;
 /// returns one of them, to join to the rest.
-fn carve(
+pub(super) fn carve(
     area: TileRect,
     rng: &mut SimRng,
     tiles: &mut Grid<TerrainId>,
