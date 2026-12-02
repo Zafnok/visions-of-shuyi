@@ -159,6 +159,11 @@ closes, e.g. `Closes when Act 1 ends`, so the player isn't caught out.
 Losing the side quest's battle itself is a normal game over (Retry or
 Rewind), not a lost quest.
 
+A side quest may also open, close or play differently because of a reply
+the player picked earlier or a battle's outcome (0780, Nick: "whole
+quests decided by things"; `battle-scenes-and-recruitment.md`, *What the
+story remembers*). The same reminder shows once it is discovered.
+
 **Towns:** the shop inventory grows with the story. **The world map has no
 shop screen outside towns.** The Preparations shop before a story battle
 still follows `weapons-and-items.md` / 0408.
