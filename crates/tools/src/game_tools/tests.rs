@@ -684,7 +684,8 @@ fn the_checks_pass_on_this_repository() {
 
 /// Ticket 0138: `shuyi.ron` lists the game's three targets, at the
 /// console's sizes, and `check --target all` reaches each with no problem
-/// and no limit about a missing setting.
+/// and no limit about a missing setting. The desktop's and the web's scale
+/// is the game's `DEFAULT_SCALE` (ticket 1320, until engine#3242 checks it).
 #[test]
 fn the_project_declares_the_targets_at_the_consoles_sizes() {
     let project = project();
@@ -704,6 +705,10 @@ fn the_project_declares_the_targets_at_the_consoles_sizes() {
         );
         assert_eq!(i32::from(found.text_px), cell_height, "{id}");
     }
+    let drawn =
+        <trpg_ui::settings::ShuyiSettings as trpg_ui::settings::GameSettings>::DEFAULT_SCALE;
+    assert_eq!(setting("desktop").scale, drawn);
+    assert_eq!(setting("web").scale, drawn);
     let mut input = check::CheckInput::default();
     input.target = Some(target::ALL.to_owned());
     let answer = check::targets(&project.config, &project.root, &input, Some(&Trpg));

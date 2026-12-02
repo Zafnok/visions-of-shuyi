@@ -5,11 +5,11 @@ type: bug
 milestone: M3 Battle UI
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: []
 blocks: ["1064"]
 nick_input: none
-completed:
+completed: 2026-12-02
 ---
 
 # 1320 — The game fills a 1280x720 window instead of sitting small in its middle
@@ -112,13 +112,13 @@ lands first, build on the engine's `Viewport`); the zoom key (0439).
 
 ## Acceptance criteria
 
-- [ ] At 1280×720 the game uses at least 90% of the window's height or
+- [x] At 1280×720 the game uses at least 90% of the window's height or
       width (a test of the layout).
-- [ ] Glyph text stays sharp (no fractional nearest-neighbour), or the ADR
+- [x] Glyph text stays sharp (no fractional nearest-neighbour), or the ADR
       says why the chosen filter is acceptable.
-- [ ] Battle, menus and dialogue lay out correctly at two console sizes
-      (tests).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] Battle, menus and dialogue lay out correctly at two console sizes
+      (tests). Moot: the console stays 100 × 32 (see the notes).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -132,3 +132,39 @@ same as desktop. GBA: no target.
 
 ## Completion notes
 
+- **The game fills the window** by a fraction, drawn sharp: `const
+  DEFAULT_SCALE: ScaleMode = ScaleMode::Fit` in `impl GameSettings for
+  ShuyiSettings` (`crates/ui/src/settings.rs`), on the engine's 2333
+  (engine ADR-0140), at the pin since 2026-11-23. The Playdate ignores it.
+- **`shuyi.ron`**: the `desktop` and `web` targets say `scale: fit`, so
+  `check --target` checks the text at the scale the window draws (it
+  passes). Until engine#3242 compares them, the tools test
+  `the_project_declares_the_targets_at_the_consoles_sizes` keeps both equal
+  to `DEFAULT_SCALE`, so the "by hand" is a failing test, not a memory.
+- **The placement test** (step 1), `the_pc_console_fills_common_windows`
+  (`crates/ui/src/console.rs`): today's `layout` scale beside
+  `place(Fit, (800, 512), window)` at 1280 × 720 (1× → 1125 × 720),
+  1366 × 768 (1× → 1200 × 768), 1600 × 900 (1× → 1406 × 900),
+  1920 × 1080 (2×, snapped, the same) and 800 × 600 (1×, snapped), each
+  at least 90 % of one side and centred.
+- **ADR-0138** records the choice (amends ADR-0016 §5 and ADR-0018's
+  letterbox; points at engine ADR-0140).
+- **Step 3's "two console sizes" is moot**: the console stays 100 × 32
+  cells and `MAP_VIEW` 70 × 30, so no screen reads a different size; the
+  third acceptance box is ticked on that ground, with no test at a second
+  size.
+- **Pictures**: `docs/screenshots/1320-before-1280x720.png` and
+  `1320-after-1280x720.png`, the running debug build's window (bought art
+  on) with its client area set to 1280 × 720, the title screen (the
+  script couldn't drive the keys into a battle; every screen is placed
+  the same way). `frame-png` draws at whole scales, so it can't show this
+  (engine 3241).
+- The web build runs the engine's same draw (ADR-0140 §4); not checked in
+  a browser here.
+
+### For the Act 1 playtest (1064)
+
+- In a window that isn't 1080p or 4K (1280 × 720, 1366 × 768, a laptop),
+  the game now fills the window's height, and its text and tiles have
+  edges softened by one screen pixel. Judge whether the softness is fine;
+  a player's own choice of whole pixels is engine 3240.
