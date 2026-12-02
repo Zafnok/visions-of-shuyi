@@ -135,9 +135,84 @@ The story part of this decision is in the private assets repository, `story/desi
 - **Skipping:** skipping a fight's animation still stops for its lines; the
   scene itself can be skipped with its own skip key.
 
+## What the story remembers
+
+Decided: 2026-12-01
+Source: ticket 0780 (asked with an options page and the question pop-up)
+
+### Nick's words
+
+Asked whether a reply picked in a camp talk is remembered by a scene
+chapters later (options: no, as in the Fire Emblem GBA games; a line or
+two, as in Mass Effect's callbacks; it opens or closes a camp event or a
+side quest, as in Triangle Strategy; only a few marked decisions, as in
+Tactics Ogre):
+
+> we can keep it rather open ended while the writer is still being worked
+> out. So right now im of the opinion yes, it should remember, but the
+> impact might be small like just a conditional, or huge like whole quests
+> decided by things
+
+Asked whether a battle's outcome is remembered (options: only who lived
+and who joined; what the battle already tracks, such as houses saved, an
+optional sub-boss beaten, a boss who got away; that plus a choice asked in
+the middle of a battle):
+
+> I think C could be cool but for now we can do B since it's a small lift
+> to track this
+
+Asked whether the player sees what was remembered (only in later lines; a
+note at the moment, as in Telltale's games; a journal page): **A, only in
+later lines.**
+
+### Rules
+
+- **A reply is remembered.** Any reply the player picks in a scene (a
+  camp event, a support, a story scene) can be
+  remembered, and any later scene can read it. How much it changes is
+  the script's choice, from small to large (Nick: "open ended while the
+  writer is still being worked out"):
+  - a line or two of a later scene;
+  - whether a camp event appears;
+  - whether a side quest opens, or how it goes ("whole quests decided by
+    things").
+- **A support's reply still never changes its rank or points**
+  (`supports.md`). Remembering it doesn't change that: a later scene may
+  read it, the support track may not.
+- **Battles remember what they already track** (Nick: B). A later scene
+  or camp event may read, from a won battle:
+  - how many of a village's houses stood (Chapter 2's 3, 4 or 5);
+  - whether an optional enemy (a sub-boss, an optional recruit) was
+    beaten;
+  - whether a boss got away (0069's bosses who retreat).
+  Who is alive and who was recruited are read as before (`@if` on who is
+  there, ADR-0055). Only a battle that is **won** counts: losing,
+  restarting or rewinding undoes anything in that battle, as for
+  recruits.
+- **No choices asked in the middle of a battle** for now (Nick: "C could
+  be cool but for now we can do B"): no prompt in a fight to spare or
+  finish a commander, chase or let go. See *Open sub-questions*.
+- **The player sees it only in what is said later** (Nick: A). No
+  "they will remember that" note, no journal page of choices.
+- **Content may be missed for good** because of a remembered reply or
+  battle, as side quests already can (`world-structure.md`, *Can be missed
+  for good, with a reminder*): once such a side quest has been discovered,
+  its reminder shows as for any other. *The agent's reading*: a camp event
+  that never appears needs no reminder, as camp events are extras.
+- **Not branching routes.** "Whole quests" means side quests and scenes,
+  not the main path splitting; routes stay deferred (`world-structure.md`,
+  *Not in this system*).
+- **Which scenes remember what** is the writer's, once hired (0766):
+  nothing here names a scene, and no script line is written for it yet
+  (dialogue writing is paused).
+
 ## Open sub-questions
 
 - Quest recruitment (outside battle): ticket 1009, with the world map.
+- **Choices in the middle of a battle** (0780, Nick: "C could be cool"):
+  a prompt in a fight to spare or finish a commander, chase or let go,
+  that changes the fight and is remembered. Needs a decision ticket when
+  a chapter wants one (how it is shown, and that a rewind can redo it).
 - Recruits earned by achievements (Nick, 0069: "maybe"): which feats, and
   which characters. Not needed for Act 1; ask when the later acts' cast is
   written.

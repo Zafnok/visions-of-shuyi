@@ -80,6 +80,8 @@ script only.
   them the lead follows the Persona-style lead rules in `assets-private/story/design/setting-and-tone.md`:
   few lines, and at most one reply choice per conversation (*tunable*). The
   reply changes a line or two of reaction, never the rank or the points.
+  A later scene may still remember which reply was picked (0780,
+  `battle-scenes-and-recruitment.md`, *What the story remembers*).
 - The same pair can't have two rank tracks. Support is symmetric: A↔B is one
   value.
 
@@ -211,7 +213,9 @@ the normal two-portrait dialogue player (0702/0704).
   don't fit a pair.
 - They may include the lead, with the same reply-choice rules as supports.
 - Which camp events exist and when they appear is decided by the story
-  pipeline, alongside each chapter's story.
+  pipeline, alongside each chapter's story. A camp event may also appear
+  only for a reply the player picked earlier or a battle's outcome (0780,
+  `battle-scenes-and-recruitment.md`, *What the story remembers*).
 - Personal arcs **must not** depend on camp events alone. The arc lives in the
   main script and the character's supports (Nick: "Supports everywhere, camp
   for extras").

@@ -48,6 +48,13 @@ lists 1073, 1083 and 1084, so the playtest waits on the hire too. The
 hire's date (or playing without it) is question 1 of 0184's first
 bundle; this ticket's lane rule holds until 0766 closes.
 
+2026-12-01 (0780): Nick decided the story remembers replies and battle
+outcomes; 0781 builds story variables (`@var`, `@set`, `@if <test>`).
+0766's list asked the writer's kit to expose "var names, flags": the
+writer's `story-check` gets them with 0781 (it runs the game's checks),
+but a switch per variable in the script preview is new writer tooling,
+left out of 0781 and filed only if this lane rule allows it.
+
 ## Nick input
 
 **Decision** (asked with the question pop-up, one question at a time,
