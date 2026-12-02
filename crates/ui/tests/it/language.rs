@@ -334,7 +334,11 @@ fn close_tips_but_the_forecast(h: &mut Harness) {
 #[test]
 fn a_tip_in_the_test_language() {
     let mut h = title();
-    h.with_tips().to_quick_battle().dismiss_battle_start();
+    // The tip's text alone: its picture is staged on Chapter 1's map.
+    h.with_tips()
+        .without_guide_pictures()
+        .to_quick_battle()
+        .dismiss_battle_start();
     // The lord, pointed at the brigand two up and four right of him: the
     // forecast and its tip (the others on the way closed).
     for keys in ["f", "Right Right Right Right Up", "f"] {

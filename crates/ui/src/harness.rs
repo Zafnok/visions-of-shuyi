@@ -476,6 +476,15 @@ impl Harness {
         self
     }
 
+    /// Takes Guides' pictures away, so the guide's box has none (1321): a
+    /// snapshot of the box shows its text alone, and never Chapter 1's map
+    /// that the game's own pictures are staged on (ADR-0118).
+    pub fn without_guide_pictures(&mut self) -> &mut Self {
+        self.ctx_mut().game.content.guide_pictures =
+            trpg_content::guide_picture::GuidePictures::default();
+        self
+    }
+
     /// Turns the checklist lessons on (they are off in tests by default,
     /// so a test can end its turns).
     pub fn with_lessons(&mut self) -> &mut Self {

@@ -7,12 +7,14 @@
 
 use crate::prelude::*;
 
+use trpg_content::guide_picture::Topic;
 use trpg_content::{DoneWhen, LineId, TipTrigger};
 use trpg_core::{BattleState, CastTarget, Command, Event, Phase, Pos};
 
 use super::art_list;
 use super::doable::Doable;
 use super::forecast_of;
+use super::guide_picture::BoxPicture;
 use super::lessons::{EndAnswer, LessonState};
 use super::mode::{MenuEntry, Mode, list_entry};
 use super::tips::TipState;
@@ -157,6 +159,8 @@ pub struct Guide {
     /// What the player did since the lessons were last ticked
     /// ([`tick_lessons`](Self::tick_lessons)).
     noticed: Vec<DoneWhen>,
+    /// The picture of the tip's or lesson's box on screen (1321).
+    picture: BoxPicture,
 }
 
 impl Guide {
@@ -366,7 +370,36 @@ impl Guide {
             return None;
         }
         let tip = ctx.game.content.tips.for_trigger(self.shown_tip(m)?)?;
-        Some(TipView::new(ctx, tip))
+        let mut view = TipView::new(ctx, tip);
+        view.picture = self.picture.crop(&Topic::Tip(tip.id.clone()));
+        Some(view)
+    }
+
+    /// The topic of the tip's or lesson's box on screen, if any: what
+    /// its picture is listed as.
+    fn shown_topic(&self, m: Moment, ctx: &Ctx) -> Option<Topic> {
+        if let Some(trigger) = self.shown_tip(m) {
+            let tip = ctx.game.content.tips.for_trigger(trigger);
+            return tip
+                .filter(|_| crate::tips::shown_in(ctx))
+                .map(|t| Topic::Tip(t.id.clone()));
+        }
+        let lesson = ctx.game.content.lessons.get(self.shown_lesson(m)?)?;
+        LessonState::shows(ctx, lesson.level).then(|| Topic::Lesson(lesson.id.clone()))
+    }
+
+    /// The frame's end, after [`end_frame`](Self::end_frame) (1321): the
+    /// picture of her box on screen plays on by `dt` seconds, starting as
+    /// the box opens; with no box, or the battle not staying on top, it
+    /// is dropped.
+    pub(super) fn play_picture(&mut self, stays: bool, m: Moment, ctx: &Ctx, dt: f32) {
+        let topic = stays.then(|| self.shown_topic(m, ctx)).flatten();
+        self.picture.play(ctx, topic, dt);
+    }
+
+    /// The picture of her box on screen, playing, if it has one.
+    pub fn picture(&self, m: Moment, ctx: &Ctx) -> Option<&super::guides::picture::Picture> {
+        self.picture.of(&self.shown_topic(m, ctx)?)
     }
 
     /// Whether a lesson may be on screen now: the player's phase of a
@@ -405,16 +438,22 @@ impl Guide {
             return None;
         }
         let ticked = self.lessons.ticked();
-        Some(LessonView::new(ctx, lesson, ticked, clear_of))
+        let mut view = LessonView::new(ctx, lesson, ticked, clear_of);
+        view.picture = self.picture.crop(&Topic::Lesson(lesson.id.clone()));
+        Some(view)
     }
 
     /// The box of the lesson on screen for the rewind screen, if the
-    /// lesson is about rewinding: it stays over the map there.
+    /// lesson is about rewinding: it stays over the map there. Without its
+    /// picture: the rewind screen keeps this copy, so it would stand still.
     pub(super) fn rewind_lesson(&self, m: Moment, ctx: &Ctx, clear_of: Pos) -> Option<LessonView> {
-        self.lessons
+        let mut view = self
+            .lessons
             .needs_rewind()
             .then(|| self.lesson_view(m, ctx, clear_of))
-            .flatten()
+            .flatten()?;
+        view.picture = None;
+        Some(view)
     }
 
     /// Whether the box at the end of the lessons is on screen (0465, 0485):
