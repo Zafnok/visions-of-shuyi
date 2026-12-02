@@ -409,6 +409,12 @@ mod tests {
         assert!(mirror_corner(4, 4, &mut pixels, 3).is_err());
         assert!(mirror_corner(4, 4, &mut pixels, 0).is_err());
         assert!(mirror_corner(6, 4, &mut pixels, 3).is_err(), "too tall");
+        // Two 3-pixel corners need 6: a picture 5 wide or 5 tall is too
+        // small, though 3 + 2 would fit.
+        let mut five = vec![0; 5 * 6 * 4];
+        assert!(mirror_corner(5, 6, &mut five, 3).is_err(), "too narrow");
+        assert!(mirror_corner(6, 5, &mut five, 3).is_err(), "too short");
+        assert!(mirror_corner(6, 6, &mut [0; 6 * 6 * 4], 3).is_ok());
     }
 
     #[test]
