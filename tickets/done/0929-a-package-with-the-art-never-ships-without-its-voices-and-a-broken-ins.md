@@ -5,10 +5,10 @@ type: infra
 milestone: M8 Release
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-02
 ---
 
 # 0929 — A package with the bought art never ships without its voices, and a broken install says what to do
@@ -106,4 +106,48 @@ None. The README's new lines and the start error's sentences only say which file
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done, deviations, follow-up tickets created, the agent's starting rules for the README and error wording, notes for Nick.)*
+What was done:
+
+- `.github/actions/private-assets/action.yml`, *Put the voice clips beside the game*: a run with `art: true` and `voice: true` whose checkout has no `assets-private/voice` fails with `::error::assets-private/voice is missing: ...`. The step's `if:` is unchanged (0177 hasn't landed), so `voice: false` still skips it.
+- `scripts/check-release-package.sh`: with `private-assets` and no `voice/` in the repository, it fails before the file lists are compared. Without the argument, nothing changes.
+- `.github/workflows/demo.yml`, *Check the reports*: when the run built with the art (`steps.private.outputs.features` non-empty), the report must list `voice` beside the game, or the step fails with an `::error::`. 0775 hasn't landed, so there is no `edition` key to test yet. When it lands, the check must apply to `edition == 'demo'` only.
+- `assets-src/package/README.txt`: the Windows and Linux paragraphs name `trpg-app.pack` (the game won't start without it), the music folder and the voice folder.
+- `crates/app/src/main.rs`: `pack_error` turns the engine's `PackFileError` into a player's sentence, with the engine's text as a second line. The two unit tests are in `crates/app/src/tests.rs`.
+- `docs/releasing.md`, *What a release holds*: `voice` is optional only without the art; names the three checks; says what the start error and the README say now.
+
+Deviation: step 4 says to grep `voice/en/cast.ron` in the report. The real report (exported here, Windows) lists `export.beside`'s folders, not their files: `"file": "visions-of-shuyi-0.3.0-windows/voice"` with the folder's total bytes. The check greps `"file": "<folder>/voice"` instead. It finds the same thing: the export copied `voice/`.
+
+Size: estimate about 60 production lines (25 of them Rust); measured +16 Rust lines (`cargo xtask code-lines`) and about 30 lines of shell and YAML. Under 2×.
+
+Recorded local runs (`cargo shuyi export windows --release`, then the check):
+
+With `voice/` moved aside:
+
+```
+check: windows visions-of-shuyi-0.3.0-windows.zip
+check: no voice/ beside the repository: a build with the bought art ships the voice clips (ADR-0046)
+check exit 1
+```
+
+With `voice/` back and the package exported again:
+
+```
+check: windows visions-of-shuyi-0.3.0-windows.zip
+check: 184 files, as expected
+check: no text of assets/ in the program
+check: imports api-ms-win-core-synch-l1-2-0.dll ... USER32.dll
+check: windows OK
+check exit 0
+```
+
+Without the art (`--without private-assets`, no `voice/`, no third argument): `check: 60 files, as expected` ... `check: windows OK`, exit 0.
+
+The agent's starting rules (Nick can veto; none are game design):
+
+- The README's Windows and Linux line: "Keep these next to it, in the same folder: trpg-app.pack (the game's files: the game won't start without it), the music folder and, when there is one, the voice folder (the characters' voices)." It drops the old "the game's music is loaded from there".
+- The start error for a missing pack: "The game's files (trpg-app.pack) aren't in the program's folder. Keep trpg-app.pack in the same folder as the program, or download the game again."
+- For a damaged pack, or one from another version: "The game's files (trpg-app.pack) are damaged or from another version. Download the game again."
+- The engine's own message follows on the next line, as a detail for a bug report.
+- The text is a constant in the program, in English only: the text tables are inside the pack it can't read.
+
+Nothing for the playtest: no gameplay changes. A player only sees the error when the pack is missing or broken.

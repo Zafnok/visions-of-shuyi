@@ -54,13 +54,25 @@ address behave as the web demo's (below).
 
 `shuyi.ron`'s `export` part names what a package holds beside what the exporter
 writes (the program, `NOTICES.txt`, `HOW-TO-OPEN.txt`). A file it names that
-isn't there refuses the export; only `voice` is optional. On macOS the folders
-are inside the `.app`, in `Contents/Resources`.
+isn't there refuses the export; only `voice` is optional, and only for a build
+without the bought art (a fork's or a pull request's, which has no clips). A
+build with the art ships its voices (ADR-0046, ticket 0929), and three checks
+refuse one without them: the `private-assets` action fails a run that asked
+for the art and its voices when the private repository's checkout has no
+`voice/`; `scripts/check-release-package.sh` with its `private-assets`
+argument fails when the repository has no `voice/`; and the demo's *Check the
+reports* fails a build with the art whose `export-report.json` doesn't list
+`voice` beside the game. On macOS the folders are inside the `.app`, in
+`Contents/Resources`.
 
 The desktops' and the web's programs read `assets/` (with the content over it)
 from `trpg-app.pack` beside them, which the export bakes with the game's tools
-and checks against the files (ADR-0120): a package without it shows "bake it
-again" in place of the game. `cargo shuyi bake --target desktop --out <file>`
+and checks against the files (ADR-0120). A package without it, or with a
+damaged one or one of another version, says in place of the title which file
+is missing and to keep it next to the program or download the game again,
+with the engine's own message on a line below (ticket 0929); the package's
+`README.txt` names the pack and the `voice` folder among the files to keep
+beside the program on Windows and Linux. `cargo shuyi bake --target desktop --out <file>`
 bakes one by hand, and `--check` proves it. The bought art stays in the
 program. A new file of `assets/` or of the content needs its line in the
 `disclosure` parts' `allowed_pack_entries` (the demo's too if it keeps it); an

@@ -37,6 +37,14 @@ folder=$(field folder)
 package=$(field package)
 echo "check: $target $package"
 
+# A build with the bought art ships the voice clips beside the game
+# (ADR-0046, ticket 0929): shuyi.ron's `voice` is optional only for a build
+# without the art, so a repository without `voice/` would expect none and
+# pass a silent game.
+if [ "$art" = private-assets ] && [ ! -d voice ]; then
+  fail "no voice/ beside the repository: a build with the bought art ships the voice clips (ADR-0046)"
+fi
+
 # Every file of a folder of the repository, as the package names it.
 tree() { (cd "$1" && find . -type f | sed "s|^\./|$2/|"); }
 
