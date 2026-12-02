@@ -446,12 +446,17 @@ mod tests {
     use trpg_content::ImageRect;
     use trpg_core::{ClassId, Faction, LeadGender, LeadProfile, UnitId};
 
-    use super::super::tests::{brigand, p, painted, plains, sheets, skin, with_lord};
+    use super::super::tests::{
+        blank, brigand, every_edge, p, painted, plains, sheets, skin, with_lord,
+        with_walking_brigand, zoomed,
+    };
     use super::*;
     use crate::color::Rgb;
     use crate::glyph_buffer::Item;
     use crate::map_view::MapSkin;
+    use crate::map_view::scene::UnitEffects;
     use crate::screen::tests::ctx;
+    use crate::settings::MapZoom;
 
     /// The brigand `id` on `pos`.
     fn unit(id: u32, pos: Pos) -> UnitView {
@@ -1309,6 +1314,70 @@ mod tests {
                 (Rect::new(40, 46, 24, 24), Paint::Image)
             );
             assert_eq!(rects(&items), []);
+        }
+    }
+
+    /// Units painted at 1× into 2 × 2 tiles from the console's corner and
+    /// at 2× into an area twice the size: the same items in the same order,
+    /// every one twice as far from the corner and twice as big (pictures
+    /// and their outlines, HP bars, effect arrows, a walker and the edge
+    /// arrows over them), each showing the same part of the same image.
+    #[test]
+    fn at_twice_the_zoom_units_and_their_marks_are_twice_the_size() {
+        let c = ctx();
+        let s = with_walking_brigand(&c, &with_lord(&skin(&c)));
+        let twice = zoomed(s.clone(), MapZoom::X2);
+        let double = |r: PxRect| Rect::new(2 * r.x, 2 * r.y, 2 * r.w, 2 * r.h);
+        for clock_ms in [0, BOUNCE_MS, TURN_MS] {
+            let mut scene = MapScene::new(p(0, 0), (2, 2));
+            scene.set_terrain(|_| c.game.content.terrain.display.id_of("plain"));
+            scene.clock_ms = clock_ms;
+            let mut lord = brigand(p(0, 1));
+            lord.faction = Faction::Player;
+            lord.character = Some(CharacterId("test_lord".into()));
+            lord.hp = (5, 30);
+            lord.effects.bonus = true;
+            lord.highlight = true;
+            scene.push_unit(lord);
+            // Half a tile into its walk, under the unit above it.
+            let mut enemy = brigand(p(1, 1));
+            enemy.acted = true;
+            enemy.effects = UnitEffects {
+                bonus: true,
+                penalty: true,
+            };
+            enemy.offset = (-0.5, 0.0);
+            enemy.facing = Facing::Left;
+            enemy.frame = 0;
+            scene.push_unit(enemy);
+            scene.push_unit(brigand(p(1, 0)).fading(0.25));
+            scene.more = every_edge();
+            let paint = |skin: &MapSkin, area| {
+                let mut buf = blank();
+                skin.paint(&c, &scene, area, &mut buf);
+                buf
+            };
+            // 48 × 48 px, and 96 × 96 px.
+            let small = paint(&s, Rect::new(0, 0, 6, 3));
+            let big = paint(&twice, Rect::new(0, 0, 12, 6));
+            assert!(small.items().len() > 20, "{}", small.items().len());
+            assert_eq!(small.items().len(), big.items().len());
+            for (one, two) in small.items().iter().zip(big.items()) {
+                let expected = match *one {
+                    Item::Rect(mut o) => {
+                        o.rect = double(o.rect);
+                        Item::Rect(o)
+                    }
+                    Item::Sprite(mut sprite) => {
+                        sprite.dest = double(sprite.dest);
+                        sprite.clip = double(sprite.clip);
+                        sprite.base = sprite.base.map(double);
+                        Item::Sprite(sprite)
+                    }
+                    ref other => panic!("an item the sprite skin doesn't paint: {other:?}"),
+                };
+                assert_eq!(*two, expected, "at {clock_ms} ms");
+            }
         }
     }
 

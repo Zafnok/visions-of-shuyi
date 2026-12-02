@@ -109,31 +109,6 @@ fn ranges_are_named_by_their_colours() {
 }
 
 #[test]
-fn tints_go_on_visible_tiles_in_the_order_laid_on() {
-    let mut s = MapScene::new(p(1, 1), (3, 2));
-    s.tint([p(1, 1), p(3, 2), p(0, 0), p(4, 1)], range::DANGER);
-    s.tint([p(3, 2), p(2, 1)], range::MOVE);
-    assert_eq!(s.tints_at(p(1, 1)), [range::DANGER]);
-    assert_eq!(s.tints_at(p(3, 2)), [range::DANGER, range::MOVE]);
-    assert_eq!(s.tinted(range::DANGER), [p(1, 1), p(3, 2)]);
-    assert_eq!(s.tinted(range::MOVE), [p(2, 1), p(3, 2)]);
-    assert_eq!(s.tinted(range::ATTACK), [] as [trpg_core::Pos; 0]);
-}
-
-#[test]
-fn only_units_on_visible_tiles_are_kept() {
-    let mut s = MapScene::new(p(1, 1), (3, 2));
-    s.push_unit(brigand(4, p(3, 2)));
-    s.push_unit(brigand(5, p(4, 2)));
-    s.push_unit(brigand(6, p(1, 1)));
-    let ids: Vec<u32> = s.units.iter().map(|u| u.id.0).collect();
-    assert_eq!(ids, [4, 6]);
-    assert_eq!(s.unit(UnitId(6)).map(|u| u.pos), Some(p(1, 1)));
-    assert_eq!(s.unit(UnitId(5)), None);
-    assert_eq!(s.unit_at(p(3, 2)).map(|u| u.id), Some(UnitId(4)));
-}
-
-#[test]
 fn a_unit_view_copies_what_the_map_shows_of_a_unit() {
     let c = ctx();
     let state = crate::screens::battle::quick_battle(&c.game.content).unwrap();

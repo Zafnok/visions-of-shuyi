@@ -31,6 +31,7 @@ use shuyi_platform::prelude::ContentError;
 use shuyi_platform::prelude::test::{SessionRecord, Stamps, Tries};
 use shuyi_platform::prelude::text::FontAtlasDef;
 use shuyi_platform::{Frame, Show};
+use trpg_content::bundle::{Bundle, Layer};
 use trpg_content::font::ATLAS_1BIT_PATH;
 use trpg_content::palette::PaletteDef;
 use trpg_core::{BattleState, LeadGender};
@@ -246,6 +247,24 @@ impl GameTools for Trpg {
         Ok(Box::new(session(harness(&start)?.into_core(), start)))
     }
 
+    /// `compare` (ticket 1447): [`session`](Self::session) with `file`'s
+    /// text changed by `edit`, laid over the game's files as a layer of
+    /// its own ([`edited_bundle`]). The game's bundle is the process's and
+    /// `compare` starts two sessions, so each reads its own bundle
+    /// ([`trpg_content::bundle::reading`]): the start, which loads every
+    /// file, and each picture, which reads the font and the images.
+    fn session_edited(
+        &self,
+        options: &[GameArg],
+        file: &str,
+        edit: &dyn Fn(&str) -> Result<String, String>,
+    ) -> Result<Box<dyn Session>, String> {
+        let start = Start::of(options)?;
+        let bundle = edited_bundle(file, edit)?;
+        let h = trpg_content::bundle::reading(bundle, || harness(&start))?.into_core();
+        Ok(Box::new(session_reading(h, start, Some(bundle))))
+    }
+
     /// `bench` on the Playdate: [`session`](Self::session) on its console
     /// and buttons (`--playdate`), each frame presented drawn in one bit
     /// as the Playdate's build draws it, with its pictures (ticket 1244).
@@ -398,9 +417,49 @@ fn frame(start: &Start, script: &Script, scale: Option<u32>) -> Result<Shot, Str
 /// 1181) of `h`: its scene the battle's map and its picture `frame`'s, as
 /// `start` paints it.
 fn session(h: Core, start: Start) -> Headless<Shuyi> {
+    session_reading(h, start, None)
+}
+
+/// [`session`], its pictures painted from `bundle`'s files when given.
+fn session_reading(h: Core, start: Start, bundle: Option<&'static Bundle>) -> Headless<Shuyi> {
     Headless::new(h)
         .with_scene(scene)
-        .with_picture(move |h, scale| picture(&start, h, scale))
+        .with_picture(move |h, scale| match bundle {
+            Some(bundle) => trpg_content::bundle::reading(bundle, || picture(&start, h, scale)),
+            None => picture(&start, h, scale),
+        })
+}
+
+/// The game's files with the one at `file` (its path in them,
+/// `data/classes.ron`) changed by `edit`: the text the game reads there
+/// (the content's over `assets/`'s), edited, in a layer of its own,
+/// `compare`, over the layer it came from's group (the story's, or the
+/// test files'). Leaked: `compare` makes two in a tool program.
+///
+/// # Errors
+///
+/// Naming `file`: it isn't there, it isn't text, or `edit`'s error.
+fn edited_bundle(
+    file: &str,
+    edit: &dyn Fn(&str) -> Result<String, String>,
+) -> Result<&'static Bundle, String> {
+    let game = trpg_content::bundle::install();
+    let bytes = game
+        .bytes(file)
+        .ok_or_else(|| format!("{file}: no such file in the game's files"))?;
+    let text = std::str::from_utf8(&bytes).map_err(|_| format!("{file}: not a text file"))?;
+    let edited = edit(text).map_err(|e| format!("{file}: {e}"))?;
+    let files = std::collections::BTreeMap::from([(file.to_owned(), edited.into_bytes())]);
+    let mut layer = Layer::owned("compare".to_owned(), files).map_err(|e| e.to_string())?;
+    // A test file stays one, so the data tables that add the test files'
+    // entries still find the story's part apart from theirs.
+    if game.layer_of(file).is_some_and(|from| from.test) {
+        layer = layer.test();
+    }
+    let mut layers = game.layers().to_vec();
+    // First of its group: `Bundle::new` keeps each group's order.
+    layers.insert(0, layer);
+    Ok(Box::leak(Box::new(Bundle::new(layers))))
 }
 
 /// The battle on `h`'s screen: its map scene as text, its state as data

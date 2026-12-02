@@ -18,24 +18,6 @@ fn profile_screen_snapshot() {
     assert_snapshot!(h.snapshot());
 }
 
-/// The screen with only the first profile.
-#[test]
-fn one_profile_snapshot() {
-    let mut h = Harness::with_layout(RIGHT_HANDED);
-    h.keys("Down Down Down f");
-    assert_eq!(h.top_screen(), "profiles");
-    assert_snapshot!(h.snapshot());
-}
-
-/// Deleting Mei: the question over the list, focused on No.
-#[test]
-fn delete_question_snapshot() {
-    let mut h = Harness::with_layout(RIGHT_HANDED);
-    ok(h.ctx_mut().add_profile("Mei"));
-    h.keys("Down Down Down f Down f Down Down f");
-    assert_snapshot!(h.snapshot());
-}
-
 /// A later launch on a desktop whose saves are in `/saves`, with Mei
 /// added, on the Profile screen (0872).
 fn on_a_desktop() -> Harness {

@@ -5,11 +5,11 @@ type: feature
 milestone: M3 Battle UI
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: blocked
+status: done
 blocked_by: ["0469"]
 blocks: ["1064"]
 nick_input: answer-first
-completed:
+completed: 2026-12-02
 ---
 
 # 1321 — Vix's tips show a small moving picture of what they name
@@ -81,10 +81,10 @@ pictures (0469).
 
 ## Acceptance criteria
 
-- [ ] A view test: the cursor lesson's view has its picture, and it
+- [x] A view test: the cursor lesson's view has its picture, and it
       plays (its staged cursor moves).
-- [ ] A look test: the box draws the picture beside the text.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] A look test: the box draws the picture beside the text.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -96,3 +96,57 @@ Playdate: none (0469). GBA: no target.
 
 ## Completion notes
 
+**Built:**
+
+- `TipView` and `LessonView` gain `picture`: the frame now of the tip's
+  or lesson's Guides picture (0469's `guide_pictures.ron`, by its id),
+  cropped to 16 × 8 cells (`tips::glyph::PICTURE_CELLS`, 4 × 4 map
+  tiles, the face's size).
+- `screens::battle::guide_picture::BoxPicture`, held by the battle's
+  `Guide`: at each frame's end it plays the picture of the box on screen
+  (0469's `Picture`), starting it as the box opens or changes and
+  dropping it when the box closes or a screen goes over the battle. A
+  copy of the battle starts its own afresh (a staged game can't be
+  copied).
+- The tip box's skin (`tips::glyph`, which both the glyph and the
+  picture looks and the Playdate's battle skin use) paints it at the
+  box's top right, the face left and the text between. The box widens by
+  the picture's place; text that no longer fits wraps again in the room
+  left (30 cells beside face and picture). No picture below the `Full`
+  graphics tier (`picture::shown`).
+- `docs/design/tutorial.md`'s starting rule on the box's picture says
+  how it sits.
+
+**Deviations:**
+
+- The design doc said the picture fits "without making the box bigger".
+  A box sized to short text has no room beside it, so the box widens by
+  the picture's place, never past the map view; a lesson's box stays
+  within half the map (tested on every tip and lesson), so it still
+  clears the cursor. Recorded as a starting rule.
+- The rewind screen keeps a copy of the rewind lesson's box, which
+  would show a frozen frame, so it shows that box without a picture.
+  (Rewind's picture is 1427's anyway.)
+- The out-of-battle tip box (`TipScreen`, the export tips) shows no
+  picture: those tips have none and 1427 decides whether they can.
+- Two existing snapshots of a box's text (`ch01_lessons`' Combat Arts
+  box, `language`'s forecast tip) now take the pictures away
+  (`Harness::without_guide_pictures`): the game's own pictures are
+  staged on Chapter 1, whose map may not be in a public snapshot
+  (ADR-0118).
+- The PR's `frame-png` strips are of the cursor lesson staged on the
+  public Quick Battle (a throwaway edit of the private picture file, not
+  committed): Chapter 1's map may not be in a public picture (ADR-0118).
+
+Engine friction: estimate 120 production lines, measured 114 (0.95×),
+under 2×.
+
+### For the Act 1 playtest (1064)
+
+*Claude's starting rules* (Nick may veto):
+
+- In Vix's box the picture is 4 × 4 map tiles (the size of her face), at
+  the box's top right, her face on the left and the text between.
+- The box gets wider for it; a long line wraps to two rows beside it.
+- The picture starts from its first frame each time the box opens, and
+  stops when the box closes.

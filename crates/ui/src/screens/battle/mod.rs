@@ -38,6 +38,7 @@ pub mod flight;
 pub mod forecast;
 pub mod glyph;
 pub mod guide;
+pub mod guide_picture;
 pub mod guides;
 pub mod info;
 pub mod items;
@@ -796,6 +797,12 @@ impl BattleScreen {
     /// The box of the tip on screen ([`Self::shown_tip`]), if any.
     pub fn tip_view(&self, ctx: &Ctx) -> Option<TipView> {
         self.guide.tip_view(self.moment(), ctx)
+    }
+
+    /// The picture of the guide's box on screen, playing, if it has one
+    /// (1321).
+    pub fn guide_picture(&self, ctx: &Ctx) -> Option<&guides::picture::Picture> {
+        self.guide.picture(self.moment(), ctx)
     }
 
     /// The id of the lesson on screen, if any (0456).
@@ -2592,6 +2599,7 @@ impl Screen<Shuyi> for BattleScreen {
             .then(|| self.coming_scene_lines(ctx));
         let battle = self.battle_id.as_deref();
         self.guide.end_frame(stays, m, battle, scenes, ctx);
+        self.guide.play_picture(stays, m, ctx, input.dt());
         self.leaving(transition, ctx)
     }
 
@@ -3073,6 +3081,9 @@ mod tip_tests;
 
 #[cfg(test)]
 mod lesson_tests;
+
+#[cfg(test)]
+mod guide_picture_tests;
 
 #[cfg(test)]
 mod help_bar_tests;

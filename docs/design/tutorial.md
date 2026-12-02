@@ -454,9 +454,14 @@ So:
 - In the glyph look the map has one zoom, so *Zooming the map*'s loop
   shows nothing changing there. The zoom lesson itself waits for
   pictures (1304).
-- In Guides the picture is about 8 × 6 map tiles; in Vix's box a smaller
-  crop of the same loop fits beside the text without making the box
-  bigger. *Claude's starting rules*, tunable.
+- In Guides the picture is about 8 × 6 map tiles. In Vix's box it is a
+  smaller crop of the same loop, 4 × 4 map tiles (the size of her face),
+  at the box's top right with the text between: the box widens by it as
+  far as the map allows (never past the map; a lesson's box stays within
+  half of it, clear of the cursor), and the text wraps again in the room
+  left (1321). The picture starts as the box opens and stops when it
+  closes; the rewind screen's copy of a lesson box has none. *Claude's
+  starting rules*, tunable.
 - **No pictures where a target's graphics are below Full** (ADR-0131):
   the Playdate (`Reduced`) shows none, nor would a GBA. *Claude's
   starting rule*, from Nick's Playdate answer.

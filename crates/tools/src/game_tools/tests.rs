@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use shuyi_cli::contract::{check, lint, playtest, replay, target};
+use shuyi_cli::contract::{check, clip, lint, playtest, replay, target};
 use shuyi_cli::font_atlas::{ATLAS_RANGES, AtlasChars, ONE_BIT_FILE, read_font};
 use shuyi_cli::frame_png::{self, Options};
 use shuyi_cli::lang_status::{self, Part};
@@ -163,6 +163,102 @@ fn the_playdate_session_plays_on_its_console() {
         panic!("the desktop isn't one-bit");
     };
     assert_eq!(desktop, "desktop: the game's one-bit target is playdate");
+}
+
+/// `compare` on the test battle, as the CLI parses and runs it: the
+/// battle's `field` at `a`, then at `b` (ticket 1447).
+fn compare_test_battle(name: &str, field: &str, a: &str, b: &str) -> clip::CompareOutput {
+    let dir = temp_dir(name);
+    let input = clip::parse_compare_args(
+        &args(&[
+            "c.gif",
+            "--file",
+            "battles/test.ron",
+            "--field",
+            field,
+            "--a",
+            a,
+            "--b",
+            b,
+            "--battle",
+            "test",
+            "--wait",
+            "0.05",
+        ]),
+        &OPTIONS,
+    )
+    .unwrap();
+    let answer = clip::compare(&Trpg, &dir, &input);
+    assert!(answer.ok, "{:?}", answer.error);
+    assert!(dir.join("c.gif").is_file());
+    let _ = fs::remove_dir_all(&dir);
+    answer.result.unwrap()
+}
+
+/// The test battle's one enemy, of `template`.
+fn enemy(template: &str) -> String {
+    format!(r#"[(template: "{template}", pos: (8, 3), id: "road_brigand")]"#)
+}
+
+/// A value against itself: the two halves are the same run.
+#[test]
+fn compare_a_value_against_itself_gives_identical_halves() {
+    let output = compare_test_battle("compare-same", "pack_cap", "3", "3");
+    assert!(output.same_pictures);
+    assert_eq!(output.differing, 0);
+    assert!(!output.numbers.is_empty(), "the battle's numbers");
+}
+
+/// The enemy at level 1 and a stronger one at level 2, on the same tile:
+/// its stats differ, and the first session's edit doesn't reach the
+/// second's. The battle is a test file: the edit lies over the test files.
+#[test]
+fn compare_two_enemies_gives_differing_stats() {
+    let output = compare_test_battle(
+        "compare-two",
+        "enemies",
+        &enemy("test_brigand"),
+        &enemy("test_raider"),
+    );
+    let differing: Vec<&str> = output
+        .numbers
+        .iter()
+        .filter(|row| row.differs)
+        .map(|row| row.path.as_str())
+        .collect();
+    assert!(
+        differing.iter().any(|path| path.starts_with("/units/")),
+        "{:?}",
+        output.numbers
+    );
+    assert!(
+        !differing.iter().any(|path| path.ends_with("/pos/x")),
+        "{differing:?}"
+    );
+}
+
+/// The file to edit is named when it isn't there or isn't text, and
+/// `edit`'s error is passed on, naming it too.
+#[test]
+fn session_edited_names_a_missing_file_a_picture_and_the_edits_error() {
+    let unchanged = |text: &str| Ok(text.to_owned());
+    let error = |file: &str, edit: &dyn Fn(&str) -> Result<String, String>| match Trpg
+        .session_edited(&[], file, edit)
+    {
+        Err(e) => e,
+        Ok(_) => panic!("{file}: no error"),
+    };
+    assert_eq!(
+        error("data/nope.ron", &unchanged),
+        "data/nope.ron: no such file in the game's files"
+    );
+    let png = trpg_content::font::ATLAS_PNG_PATH;
+    assert_eq!(error(png, &unchanged), format!("{png}: not a text file"));
+    let refused = |_: &str| Err("level_cap: not a field".to_owned());
+    assert_eq!(
+        error("data/classes.ron", &refused),
+        "data/classes.ron: level_cap: not a field"
+    );
 }
 
 #[test]
@@ -588,7 +684,8 @@ fn the_checks_pass_on_this_repository() {
 
 /// Ticket 0138: `shuyi.ron` lists the game's three targets, at the
 /// console's sizes, and `check --target all` reaches each with no problem
-/// and no limit about a missing setting.
+/// and no limit about a missing setting. The desktop's and the web's scale
+/// is the game's `DEFAULT_SCALE` (ticket 1320, until engine#3242 checks it).
 #[test]
 fn the_project_declares_the_targets_at_the_consoles_sizes() {
     let project = project();
@@ -608,6 +705,10 @@ fn the_project_declares_the_targets_at_the_consoles_sizes() {
         );
         assert_eq!(i32::from(found.text_px), cell_height, "{id}");
     }
+    let drawn =
+        <trpg_ui::settings::ShuyiSettings as trpg_ui::settings::GameSettings>::DEFAULT_SCALE;
+    assert_eq!(setting("desktop").scale, drawn);
+    assert_eq!(setting("web").scale, drawn);
     let mut input = check::CheckInput::default();
     input.target = Some(target::ALL.to_owned());
     let answer = check::targets(&project.config, &project.root, &input, Some(&Trpg));

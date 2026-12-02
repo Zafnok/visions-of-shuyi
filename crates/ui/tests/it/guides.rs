@@ -150,3 +150,55 @@ fn every_topics_picture_plays_its_loop_in_its_battle() {
         assert_eq!(scene(&p), start, "{topic:?}: it didn't start over");
     }
 }
+
+/// Ticket 1321: the game's own cursor lesson, opening in the battle its
+/// picture is staged in, shows that picture in its box, and it plays: the
+/// staged cursor moves. A test of the real content (ADR-0118): the
+/// public stand-in has no pictures.
+#[test]
+fn the_cursor_lessons_box_plays_its_picture() {
+    use trpg_content::guide_picture::Topic;
+    use trpg_ui::screens::battle::BattleScreen;
+
+    if trpg_content::bundle::skip_without_the_game() {
+        return;
+    }
+    let mut ctx = Ctx::embedded().unwrap_or_else(|e| panic!("{e}"));
+    let topic = Topic::Lesson("cursor".into());
+    let def = ctx.game.content.guide_pictures.of(&topic).cloned();
+    let def = def.expect("the cursor lesson's picture");
+    ctx.game.lessons = trpg_ui::screen::Lessons::On;
+    let game = trpg_ui::game::start_on_battle(ctx, &def.battle).unwrap_or_else(|e| panic!("{e}"));
+    let mut h = Harness::from_game(game);
+    // Its notes and banners closed, a press at a time, until the lesson
+    // is up.
+    for _ in 0..8 {
+        h.wait(0.1);
+        if battle(&h).shown_lesson() == Some("cursor") {
+            break;
+        }
+        h.keys("f");
+    }
+    assert_eq!(
+        battle(&h).shown_lesson(),
+        Some("cursor"),
+        "{:?}",
+        h.screens()
+    );
+    let lesson = h.battle_view().and_then(|v| v.lesson);
+    assert!(lesson.and_then(|l| l.picture).is_some(), "no picture");
+    let staged = |h: &Harness| {
+        let picture = battle(h).guide_picture(h.game().ctx())?;
+        let game = picture.game()?;
+        game.screen::<BattleScreen>()?
+            .scene(game.ctx())
+            .cursor_tile()
+    };
+    let start = staged(&h).expect("the staged cursor");
+    let mut moved = false;
+    for _ in 0..40 {
+        h.wait(0.1);
+        moved |= staged(&h).is_some_and(|at| at != start);
+    }
+    assert!(moved, "the staged cursor stayed at {start:?}");
+}

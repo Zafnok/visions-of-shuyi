@@ -391,6 +391,8 @@ fn the_combat_arts_lesson_opens_with_usable_arts_and_closes_on_an_art_attack() {
         return;
     }
     let mut h = chapter_1(TutorialLevel::Short, &["keys", "threat_arrows"]);
+    // Its box's text alone: its picture would show Chapter 1's map.
+    h.without_guide_pictures();
     sergeant_menu_on_brigand(&mut h);
     assert_eq!(shown(&h), Some("combat_arts"));
     pick(&mut h, MenuEntry::Arts);

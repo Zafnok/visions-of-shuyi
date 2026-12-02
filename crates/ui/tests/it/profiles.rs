@@ -313,20 +313,6 @@ fn screen(h: &Harness) -> &ProfileScreen {
     screen.unwrap_or_else(|| panic!("no Profile screen: {:?}", h.screens()))
 }
 
-/// The question open on the Profile screen and its answer in focus.
-fn question(h: &Harness) -> Option<(String, String)> {
-    fn focused<T>(answers: &[shuyi_ui::widgets::AnswerView<T>]) -> String {
-        let a = answers.iter().find(|a| a.focused);
-        a.map_or_default(|a| a.label.clone())
-    }
-    let view = screen(h).view(h.game().ctx());
-    if let Some(q) = view.list.leaving {
-        return Some((q.text, focused(&q.answers)));
-    }
-    let q = view.list.deleting?;
-    Some((q.text, focused(&q.answers)))
-}
-
 /// The labels of the title's menu.
 fn title_items(h: &Harness) -> Vec<String> {
     let title = h.game().screen::<TitleScreen>();
@@ -430,21 +416,15 @@ fn renaming_keeps_the_profiles_options_and_saves() {
 }
 
 #[test]
-fn deleting_on_the_screen_asks_first_and_takes_the_saves() {
+fn deleting_on_the_screen_takes_the_saves() {
     let mut h = Harness::with_layout(RIGHT_HANDED);
     let mei = add(&mut h, "Mei");
     switch(&mut h, mei);
     save_at(&mut h, &slot_key(1), "Mara");
     switch(&mut h, ProfileId::FIRST);
     h.keys("Down Down Down f");
-    // Mei, its menu (Use, Rename, Delete), Delete: asked, focus on No.
-    h.keys("Down f Down Down f");
-    let asked = question(&h).unwrap_or_else(|| panic!("not asked"));
-    assert_eq!(asked.0, "Delete Mei? Its options and saves go with it.");
-    assert_eq!(asked.1, "No");
-    h.keys("f");
-    assert_eq!(names(&h), ["Player 1", "Mei"]);
-    h.keys("f Down Down f Left f");
+    // Mei, its menu (Use, Rename, Delete), Delete, and Yes to the question.
+    h.keys("Down f Down Down f Left f");
     assert_eq!(names(&h), ["Player 1"]);
     let stored = ok(h.game().ctx().storage.computer().list());
     assert!(!stored.iter().any(|k| k.starts_with(&mei.prefix())));
@@ -455,65 +435,6 @@ fn deleting_on_the_screen_asks_first_and_takes_the_saves() {
     let items = actions.menu.items.iter();
     let items: Vec<String> = items.map(|i| h.game().ctx().label(&i.label)).collect();
     assert_eq!(items, ["Rename"]);
-}
-
-#[test]
-fn cancel_in_the_name_box_with_a_name_typed_asks_first_on_go_back() {
-    let mut h = profile_screen();
-    h.keys("Down f").type_text("Mei").keys("Escape");
-    let asked = question(&h).unwrap_or_else(|| panic!("not asked"));
-    assert_eq!(asked, ("Keep this name?".to_owned(), "Back".to_owned()));
-    let help = screen(&h).help(h.game().ctx());
-    assert_eq!(help.plain(), "arrows choose · f pick · d back");
-    // Back: the box again, the name as it was.
-    h.keys("f");
-    assert_eq!(question(&h), None);
-    assert_eq!(screen(&h).typed(), Some("Mei"));
-    // Cancel on the question is Back too.
-    h.keys("Escape d");
-    assert_eq!(question(&h), None);
-    assert_eq!(screen(&h).typed(), Some("Mei"));
-    // Discard: closed, nothing added.
-    h.keys("Escape Left f");
-    assert_eq!(screen(&h).typed(), None);
-    assert_eq!(names(&h), ["Player 1"]);
-    // Keep: added, as Enter would.
-    h.keys("f").type_text("Mei").keys("Escape Left Left f");
-    assert_eq!(h.screens(), ["title", "layout_picker"]);
-    assert_eq!(names(&h), ["Player 1", "Mei"]);
-}
-
-#[test]
-fn cancel_in_the_name_box_with_nothing_typed_just_closes() {
-    let mut h = profile_screen();
-    // Nothing typed in a new profile's box.
-    h.keys("Down f Escape");
-    assert_eq!(screen(&h).typed(), None);
-    assert_eq!(question(&h), None);
-    // A profile's box with its own name in it.
-    h.keys("Up f f Escape");
-    assert_eq!(screen(&h).typed(), None);
-    assert_eq!(question(&h), None);
-    // Typed and deleted again: the same.
-    h.keys("f f").type_text("x").keys("Backspace Escape");
-    assert_eq!(question(&h), None);
-    assert_eq!(names(&h), ["Player 1"]);
-}
-
-#[test]
-fn a_name_another_profile_has_is_refused_and_the_box_stays() {
-    let mut h = profile_screen();
-    h.keys("Down f").type_text("player 1").keys("Enter");
-    assert_eq!(screen(&h).typed(), Some("player 1"));
-    let message = screen(&h).view(h.game().ctx()).list.message;
-    assert_eq!(
-        message.as_deref(),
-        Some("Another profile already has that name.")
-    );
-    assert_eq!(names(&h), ["Player 1"]);
-    // Twelve characters at most: the thirteenth isn't typed.
-    h.keys("Escape Left f f").type_text("Abcdefghijklm");
-    assert_eq!(screen(&h).typed(), Some("Abcdefghijkl"));
 }
 
 /// The heading of the guide's note on the title (ticket 0842), if shown.

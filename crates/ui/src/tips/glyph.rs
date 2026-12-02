@@ -13,6 +13,11 @@
 //! the room beside the face is wrapped again at its spaces, and so is an
 //! item, its further rows under its label. Without the face every line of
 //! the formats fits.
+//!
+//! A tip's or lesson's Guides picture (ticket 1321), when the view has
+//! one, sits at the box's top right, as big as the face, the text between
+//! them: the box widens by its place as far as the map view allows, and
+//! the text wraps again in the room left.
 
 use super::view::{FaceView, LessonView, LessonsEndView, TipView};
 use crate::color::UiColor;
@@ -30,9 +35,13 @@ use shuyi_ui::text::StyledText;
 /// (ADR-0043: the largest whole scale that fits).
 pub const FACE_CELLS: (i32, i32) = (16, 8);
 
-/// Cells between the border and what is inside, and between the face and
-/// the text.
+/// Cells between the border and what is inside, and between the face or
+/// the picture and the text.
 pub(crate) const MARGIN: i32 = 2;
+
+/// The picture's area, in cells (1321): the face's, 4 × 4 map tiles at
+/// the map's 2× zoom. *Claude's starting rule*, tunable.
+pub const PICTURE_CELLS: (i32, i32) = FACE_CELLS;
 
 /// The mark before an item to do, and before one done: glyphs of the box,
 /// like its borders, not text.
@@ -41,15 +50,23 @@ const MARKS: [[char; 3]; 2] = [['[', ' ', ']'], ['[', 'x', ']']];
 /// Cells across the mark before an item, with the gap after it.
 const MARK_CELLS: i32 = 4;
 
-/// The widest text a box with `face` or none holds without reaching past
-/// the map view: its width less the margins and the face's place.
-fn text_room(face: Option<&FaceView>) -> usize {
+/// The cells across a box beside its text: the face's place, if it has
+/// `face`, and the picture's, if it has one.
+fn beside(face: Option<&FaceView>, picture: bool) -> i32 {
     let face_w = if face.is_some() {
         FACE_CELLS.0 + MARGIN
     } else {
         0
     };
-    usize::try_from(MAP_VIEW.w - MARGIN - face_w - MARGIN).unwrap_or(1)
+    let picture_w = if picture { PICTURE_CELLS.0 + MARGIN } else { 0 };
+    face_w + picture_w
+}
+
+/// The widest text a box with `face` or none, and a picture or none,
+/// holds without reaching past the map view: its width less the margins
+/// and the places beside the text.
+fn text_room(face: Option<&FaceView>, picture: bool) -> usize {
+    usize::try_from(MAP_VIEW.w - MARGIN - beside(face, picture) - MARGIN).unwrap_or(1)
 }
 
 /// `lines` fitted to `room` cells as `widths` measure them (a key as its
@@ -88,27 +105,25 @@ fn cells(n: usize) -> i32 {
     i32::try_from(n).unwrap_or(0)
 }
 
-/// The size of a box with `title` over its border, `face` or none, text
-/// `widest` cells wide beside it, and `rows` rows of text between its
-/// borders: at least as tall as the face and the borders.
+/// The size of a box with `title` over its border, `face` or none, a
+/// picture or none, text `widest` cells wide beside them, and `rows` rows
+/// of text between its borders: at least as tall as the face or the
+/// picture and the borders.
 fn size(
     title: &str,
-    face: Option<&FaceView>,
+    (face, picture): (Option<&FaceView>, bool),
     (widest, rows): (i32, usize),
     widths: &CellWidths,
 ) -> (i32, i32) {
     let widest = widest.max(cells(text_width(title, widths)) + 2);
-    let face_w = if face.is_some() {
-        FACE_CELLS.0 + MARGIN
-    } else {
-        0
-    };
-    let w = MARGIN + face_w + widest + MARGIN;
-    let text_h = cells(rows) + 2;
-    let h = match face {
-        Some(_) => text_h.max(FACE_CELLS.1 + 2),
-        None => text_h,
-    };
+    let w = MARGIN + beside(face, picture) + widest + MARGIN;
+    let mut h = cells(rows) + 2;
+    if face.is_some() {
+        h = h.max(FACE_CELLS.1 + 2);
+    }
+    if picture {
+        h = h.max(PICTURE_CELLS.1 + 2);
+    }
     (w, h)
 }
 
@@ -128,7 +143,7 @@ fn left(w: i32) -> i32 {
 /// The rows of `view`'s text: its lines, wrapped to fit beside the face,
 /// then its instructions (if any) under a blank row, wrapped the same.
 fn tip_lines(view: &TipView, widths: &CellWidths) -> Vec<StyledText> {
-    let room = text_room(view.face.as_ref());
+    let room = text_room(view.face.as_ref(), view.picture.is_some());
     let mut rows = wrapped(&styled(&view.lines), room, widths);
     if !view.how.is_empty() {
         rows.push(StyledText::new());
@@ -140,7 +155,7 @@ fn tip_lines(view: &TipView, widths: &CellWidths) -> Vec<StyledText> {
 /// The rows of lesson `view`'s text and of each of its items, wrapped to
 /// fit beside the face (an item's after its mark).
 fn lesson_rows(view: &LessonView, widths: &CellWidths) -> (Vec<StyledText>, Vec<Vec<StyledText>>) {
-    let room = text_room(view.face.as_ref());
+    let room = text_room(view.face.as_ref(), view.picture.is_some());
     let item_room = room.saturating_sub(usize::try_from(MARK_CELLS).unwrap_or(0));
     let items = view
         .items
@@ -158,7 +173,8 @@ pub fn rect(view: &TipView, widths: &CellWidths) -> Rect {
     let wide = widest(lines.iter().chain([&heading, &view.close]), widths);
     // A blank row, the heading, the lines, a blank row, the close hint.
     let rows = lines.len() + 4;
-    let (w, h) = size(&view.title, view.face.as_ref(), (wide, rows), widths);
+    let beside = (view.face.as_ref(), view.picture.is_some());
+    let (w, h) = size(&view.title, beside, (wide, rows), widths);
     Rect::new(left(w), MAP_VIEW.y + 1, w, h)
 }
 
@@ -176,7 +192,7 @@ pub fn lesson_rect(view: &LessonView, at_bottom: bool, widths: &CellWidths) -> R
     let rows = lines.len() + item_rows + 5;
     let (w, h) = size(
         &view.title,
-        view.face.as_ref(),
+        (view.face.as_ref(), view.picture.is_some()),
         (text.max(items), rows),
         widths,
     );
@@ -190,7 +206,7 @@ pub fn lesson_rect(view: &LessonView, at_bottom: bool, widths: &CellWidths) -> R
 
 /// The rows of `view`'s text, wrapped to fit beside the face.
 fn lessons_end_lines(view: &LessonsEndView, widths: &CellWidths) -> Vec<StyledText> {
-    wrapped(&view.lines, text_room(view.face.as_ref()), widths)
+    wrapped(&view.lines, text_room(view.face.as_ref(), false), widths)
 }
 
 /// Where the box at the end of the lessons goes: against the top edge of the
@@ -205,7 +221,7 @@ pub fn lessons_end_rect(view: &LessonsEndView, at_bottom: bool, widths: &CellWid
     let rows = lines.len() + view.answers.len() + 4;
     let (w, h) = size(
         &view.title,
-        view.face.as_ref(),
+        (view.face.as_ref(), false),
         (text.max(answers), rows),
         widths,
     );
@@ -256,6 +272,15 @@ pub(crate) fn paint_frame_sized(
     x + face_cells.0 + MARGIN
 }
 
+/// Paints `picture`, if any, at the top right of the box at `rect`
+/// (1321): the frame of the staged game, painted by the game's skins.
+fn paint_picture(rect: Rect, picture: Option<&GlyphBuffer>, buf: &mut GlyphBuffer) {
+    if let Some(picture) = picture {
+        let x = rect.x + rect.w - MARGIN - PICTURE_CELLS.0;
+        buf.blit(picture, x, rect.y + 1);
+    }
+}
+
 /// Paints `heading` highlighted at `(x, y)`, then `lines` under it.
 /// Returns the row of the last.
 pub(crate) fn paint_text(
@@ -280,6 +305,7 @@ pub fn paint(ctx: &Ctx, view: &TipView, buf: &mut GlyphBuffer) {
     let widths = frame_widths(ctx);
     let rect = rect(view, &widths);
     let x = paint_frame(ctx, rect, &view.title, view.face.as_ref(), buf);
+    paint_picture(rect, view.picture.as_ref(), buf);
     let lines = tip_lines(view, &widths);
     paint_text(ctx, (x, rect.y + 2), &view.heading, &lines, buf);
     let (dim, bg) = (
@@ -298,6 +324,7 @@ pub fn paint_lesson(ctx: &Ctx, view: &LessonView, at_bottom: bool, buf: &mut Gly
     let widths = frame_widths(ctx);
     let rect = lesson_rect(view, at_bottom, &widths);
     let x = paint_frame(ctx, rect, &view.title, view.face.as_ref(), buf);
+    paint_picture(rect, view.picture.as_ref(), buf);
     let (lines, item_rows) = lesson_rows(view, &widths);
     // The checklist starts after a blank row.
     let mut y = paint_text(ctx, (x, rect.y + 2), &view.heading, &lines, buf) + 1;
@@ -370,6 +397,7 @@ mod tests {
             lines: lines.iter().map(|&l| l.to_owned()).collect(),
             how: Vec::new(),
             close: "x".into(),
+            picture: None,
         }
     }
 
@@ -435,6 +463,7 @@ mod tests {
                 .collect(),
             progress: "1 of 3 done".into(),
             clear_of: trpg_core::Pos::new(0, 0),
+            picture: None,
         }
     }
 
@@ -562,6 +591,87 @@ mod tests {
         assert_eq!(buf.sprites(), [] as [shuyi_ui::frame::Sprite; 0]);
     }
 
+    /// A picture of `PICTURE_CELLS`, every cell `#` on a colour of its own.
+    fn picture() -> GlyphBuffer {
+        let (w, h) = PICTURE_CELLS;
+        let spec = ConsoleSpec {
+            cols: u16::try_from(w).unwrap(),
+            rows: u16::try_from(h).unwrap(),
+            ..ConsoleSpec::PC
+        };
+        GlyphBuffer::with_spec(spec, Cell::new('#', Rgb::new(1, 2, 3), Rgb::new(4, 5, 6)))
+    }
+
+    /// Ticket 1321: the picture is at the box's top right, as big as the
+    /// face, the text between them; the box widens by its place.
+    #[test]
+    fn the_picture_is_at_the_top_right_and_the_text_beside_it() {
+        let c = with_guide();
+        let plain = view(true, "Guide", &["a"]);
+        let pictured = TipView {
+            picture: Some(picture()),
+            ..plain.clone()
+        };
+        let (r, without) = (rect(&pictured, &N), rect(&plain, &N));
+        assert_eq!((r.w, r.h), (without.w + 16 + 2, without.h));
+        assert_eq!(r.x, left(r.w));
+        let buf = painted(&c, &pictured);
+        let glyph = |x, y| buf.get(x, y).map(|c| c.glyph);
+        // Its 16 x 8 cells, from the row under the border to the margin
+        // before the right one; a margin cell either side of it.
+        let (x, y) = (r.x + r.w - 2 - 16, r.y + 1);
+        for (dx, dy) in [(0, 0), (15, 0), (0, 7), (15, 7)] {
+            assert_eq!(glyph(x + dx, y + dy), Some('#'), "{dx} {dy}");
+        }
+        assert_eq!(buf.get(x, y).map(|c| c.bg), Some(Rgb::new(4, 5, 6)));
+        assert_eq!(glyph(x - 1, y), Some(' '));
+        assert_eq!(glyph(x + 16, y), Some(' '));
+        // Its last row is over the bottom border, as the face's is.
+        assert_eq!(glyph(x, y + 8), Some('═'));
+        // The face on the left, the text between.
+        assert_eq!(glyph(r.x + 20, r.y + 2), Some('H'));
+        assert_eq!(glyph(r.x + 20, r.y + 3), Some('a'));
+        assert_eq!(buf.sprites().len(), 1, "the face");
+        // A lesson's box the same, its checklist beside the picture.
+        let mut boxed = lesson(1, 2);
+        let plain = lesson_rect(&boxed, false, &N);
+        boxed.picture = Some(picture());
+        let r = lesson_rect(&boxed, false, &N);
+        assert_eq!(r.w, plain.w + 16 + 2);
+        assert_eq!(r.h, plain.h.max(8 + 2));
+        let blank = Cell::new(' ', Rgb::new(0, 0, 0), Rgb::new(0, 0, 0));
+        let mut buf = GlyphBuffer::with_spec(ConsoleSpec::PC, blank);
+        paint_lesson(&c, &boxed, false, &mut buf);
+        let at = (r.x + r.w - 2 - 16, r.y + 1);
+        assert_eq!(buf.get(at.0, at.1).map(|c| c.glyph), Some('#'));
+        assert_eq!(buf.get(r.x + 2, r.y + 2).map(|c| c.glyph), Some('H'));
+        // Without a face, a box of one line is as tall as the picture and
+        // its borders, as with the face.
+        let faceless = TipView {
+            picture: Some(picture()),
+            ..view(false, "Guide", &["a"])
+        };
+        assert_eq!(rect(&view(false, "Guide", &["a"]), &N).h, 1 + 4 + 2);
+        assert_eq!(rect(&faceless, &N).h, 8 + 2);
+    }
+
+    /// Ticket 1321: beside the face and the picture a 60-character line
+    /// wraps in the room left (30 cells), and the box stays over the map
+    /// view.
+    #[test]
+    fn beside_the_face_and_the_picture_a_long_line_wraps_in_the_room_left() {
+        let mut v = view(true, "Guide", &[&"word ".repeat(12)]);
+        v.picture = Some(picture());
+        let r = rect(&v, &N);
+        assert!(r.x >= MAP_VIEW.x && r.x + r.w <= MAP_VIEW.x + MAP_VIEW.w);
+        let rows = tip_lines(&v, &N);
+        assert_eq!(rows.len(), 2);
+        assert!(rows.iter().all(|l| l.width(&N) <= 30), "{rows:?}");
+        // Its text ends a margin before the picture.
+        let text_end = r.x + 2 + 16 + 2 + widest(rows.iter(), &N);
+        assert!(text_end <= r.x + r.w - 2 - 16 - 2);
+    }
+
     /// Ticket 0459: beside the face a 60-character line wraps, and the box
     /// stays over the map view, clear of the side panel.
     #[test]
@@ -647,7 +757,9 @@ mod tests {
     }
 
     /// Ticket 0459: every tip and lesson the game has, its keys named,
-    /// stays over the map view beside the face.
+    /// stays over the map view beside the face, with its picture or not
+    /// (1321); a lesson's box keeps to half the map, so it is clear of
+    /// the cursor at one edge or the other.
     #[test]
     fn every_tip_and_lesson_fits_beside_the_face() {
         let c = with_guide();
@@ -669,15 +781,19 @@ mod tests {
         );
         // Measured as the frame measures them: a key as its cap.
         let fw = frame_widths(&c);
+        // And beside a picture too (1321).
         for tip in &c.game.content.tips.tips {
             let mut v = TipView::new(&c, tip);
             v.face = face();
-            assert!(
-                inside(rect(&v, &fw)),
-                "{:?}: {:?}",
-                tip.trigger,
-                rect(&v, &fw)
-            );
+            for picture in [None, Some(picture())] {
+                v.picture = picture;
+                assert!(
+                    inside(rect(&v, &fw)),
+                    "{:?}: {:?}",
+                    tip.trigger,
+                    rect(&v, &fw)
+                );
+            }
         }
         let mut end = LessonsEndView::new(
             &c,
@@ -696,9 +812,15 @@ mod tests {
         for lesson in &c.game.content.lessons.lessons {
             let mut v = LessonView::new(&c, lesson, &[], trpg_core::Pos::new(0, 0));
             v.face = face();
-            for at_bottom in [false, true] {
-                let r = lesson_rect(&v, at_bottom, &fw);
-                assert!(inside(r), "{}: {r:?}", lesson.id);
+            for picture in [None, Some(picture())] {
+                v.picture = picture;
+                for at_bottom in [false, true] {
+                    let r = lesson_rect(&v, at_bottom, &fw);
+                    assert!(inside(r), "{}: {r:?}", lesson.id);
+                }
+                // Clear of a tile in the other half of the map (0456).
+                let r = lesson_rect(&v, false, &fw);
+                assert!(r.h <= MAP_VIEW.h / 2, "{}: {r:?}", lesson.id);
             }
         }
     }

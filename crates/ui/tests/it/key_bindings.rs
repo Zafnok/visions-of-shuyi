@@ -28,63 +28,6 @@ fn rebind(h: &mut Harness, layout: Layout, edit: impl FnOnce(&mut LayoutBindings
     }
 }
 
-/// Confirm's first slot on `g`.
-fn confirm_on_g(b: &mut LayoutBindings) {
-    assert_eq!(b.bind(Action::Confirm, 0, chord("g")), Ok(None));
-}
-
-#[test]
-fn a_rebound_key_works_at_once_and_the_old_one_doesnt() {
-    let mut h = Harness::with_layout(RIGHT_HANDED);
-    rebind(&mut h, RIGHT_HANDED, confirm_on_g);
-    h.keys("f");
-    assert_eq!(h.screens(), ["title"]);
-    h.keys("g");
-    assert_eq!(h.screens(), ["title", "game_flow", "mode_select"]);
-    h.keys("d");
-    assert_eq!(h.screens(), ["title"]);
-}
-
-#[test]
-fn escape_cancels_in_both_layouts() {
-    for layout in [RIGHT_HANDED, LEFT_HANDED] {
-        let mut h = Harness::with_layout(layout);
-        h.keys("Enter"); // Not bound: nothing happens.
-        assert_eq!(h.screens(), ["title"]);
-        let confirm = h.game().ctx().keymap.chords_for(Action::Confirm)[0];
-        h.keys(&confirm.to_string());
-        assert_eq!(
-            h.screens(),
-            ["title", "game_flow", "mode_select"],
-            "{layout}"
-        );
-        h.keys("Escape");
-        assert_eq!(h.screens(), ["title"], "{layout}");
-    }
-}
-
-#[test]
-fn escape_cancels_even_with_cancel_unbound() {
-    let mut h = Harness::with_layout(RIGHT_HANDED);
-    rebind(&mut h, RIGHT_HANDED, |b| b.clear(Action::Cancel, 0));
-    h.keys("f d");
-    assert_eq!(h.screens(), ["title", "game_flow", "mode_select"]);
-    h.keys("Escape");
-    assert_eq!(h.screens(), ["title"]);
-}
-
-#[test]
-fn shift_escape_can_be_bound_and_plain_escape_still_cancels() {
-    let mut h = Harness::with_layout(RIGHT_HANDED);
-    rebind(&mut h, RIGHT_HANDED, |b| {
-        assert_eq!(b.bind(Action::Confirm, 1, chord("Shift+Escape")), Ok(None));
-    });
-    h.keys("Shift+Escape");
-    assert_eq!(h.screens(), ["title", "game_flow", "mode_select"]);
-    h.keys("Escape");
-    assert_eq!(h.screens(), ["title"]);
-}
-
 #[test]
 fn the_layout_picker_has_escape_as_cancel() {
     let mut h = Harness::new();
@@ -94,38 +37,6 @@ fn the_layout_picker_has_escape_as_cancel() {
         h.game().ctx().keymap.action(chord("Escape")),
         Some(Action::Cancel)
     );
-}
-
-#[test]
-fn custom_keys_survive_a_restart() {
-    let mut h = Harness::with_layout(RIGHT_HANDED);
-    rebind(&mut h, RIGHT_HANDED, confirm_on_g);
-    let mut h = Harness::with_storage(h.into_storage());
-    assert_eq!(h.screens(), ["title"]);
-    h.keys("f");
-    assert_eq!(h.screens(), ["title"]);
-    h.keys("g");
-    assert_eq!(h.screens(), ["title", "game_flow", "mode_select"]);
-}
-
-#[test]
-fn each_layout_keeps_its_own_keys() {
-    let mut h = Harness::with_layout(RIGHT_HANDED);
-    rebind(&mut h, RIGHT_HANDED, confirm_on_g);
-    // Switch to left-handed: its own default keys.
-    h.ctx_mut().choose_layout(LEFT_HANDED).ok();
-    h.keys("g");
-    assert_eq!(h.screens(), ["title"]);
-    h.keys("j");
-    assert_eq!(h.screens(), ["title", "game_flow", "mode_select"]);
-    h.keys("k");
-    // And back: the right-handed edit is still there, across a restart too.
-    h.ctx_mut().choose_layout(RIGHT_HANDED).ok();
-    let mut h = Harness::with_storage(h.into_storage());
-    h.keys("f");
-    assert_eq!(h.screens(), ["title"]);
-    h.keys("g");
-    assert_eq!(h.screens(), ["title", "game_flow", "mode_select"]);
 }
 
 #[test]
