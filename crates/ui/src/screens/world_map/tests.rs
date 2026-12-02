@@ -1440,3 +1440,27 @@ fn the_map_looks_again_once_the_army_moves() {
     press(&mut s, &mut ctx, &[]);
     assert_eq!(s.voices_at.as_deref(), Some("ford"));
 }
+
+/// Both looks of the world map frame its panel and the list beside it,
+/// the list's title on its plate (1381).
+#[test]
+fn the_picture_look_frames_the_panel_and_the_list() {
+    use crate::frames::tests::{assert_framed, assert_menus_framed, assert_plated, bought_frames};
+    let mut c = ctx();
+    c.game.content.frames = bought_frames();
+    let mut s = screen(&c);
+    let glyphs = crate::frames::tests::drawn(&s, &c);
+    assert_framed(&glyphs, "ui/panel.png", glyph::PANEL);
+    assert_framed(&paint_pictures(&c, &s), "ui/panel.png", glyph::PANEL);
+    press(&mut s, &mut c, &[Action::WorldFind]);
+    let view = s.view(&c);
+    let list = view.list.as_ref().expect("a list");
+    for buf in [crate::frames::tests::drawn(&s, &c), paint_pictures(&c, &s)] {
+        assert_menus_framed(&buf);
+        let title = buf.text_cells(&list.title);
+        assert_plated(
+            &buf,
+            crate::glyph_buffer::Rect::new(glyph::LIST.0 + 2, glyph::LIST.1, title, 1),
+        );
+    }
+}

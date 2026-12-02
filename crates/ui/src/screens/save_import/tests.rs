@@ -41,3 +41,18 @@ fn the_help_line_is_on_the_bottom_row() {
     assert_ne!(help.trim(), "");
     assert_eq!(row.trim(), help.trim(), "row {bottom}: {row:?}");
 }
+
+/// The picture look frames the panel (1381).
+#[test]
+fn the_picture_look_frames_the_panel() {
+    use crate::console::{ConsoleSizes, ConsoleSpec};
+    use crate::glyph_buffer::{Cell, GlyphBuffer};
+    let mut c = crate::frames::tests::framed_ctx();
+    c.platform.storage_place = StoragePlace::Folder("C:/saves".to_owned());
+    let screen = ImportScreen::open(&mut c, Channel::Profile);
+    let screen = screen.unwrap_or_else(|| panic!("no screen"));
+    let black = c.palette.get(crate::color::UiColor::Black);
+    let mut buf = GlyphBuffer::with_spec(ConsoleSpec::PC, Cell::new(' ', black, black));
+    glyph::paint(&c, &screen.view(&c), &mut buf);
+    crate::frames::tests::assert_framed(&buf, "ui/panel.png", glyph::PANEL);
+}

@@ -7,6 +7,7 @@
 
 use super::view::{ResultsBody, ResultsView, TallyView, UnitView};
 use crate::color::UiColor;
+use crate::frames;
 use crate::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, PanelLook, Rect};
 use crate::prelude::*;
 use crate::screen::Ctx;
@@ -64,7 +65,7 @@ pub fn paint(ctx: &Ctx, view: &ResultsView, buf: &mut GlyphBuffer) {
 /// The gold, rewinds and bonus lines and the units' bars.
 fn paint_tally(ctx: &Ctx, tally: &TallyView, buf: &mut GlyphBuffer) {
     let c = |u| ctx.palette.get(u);
-    let bg = c(UiColor::PanelBg);
+    let bg = frames::bg(ctx, frames::PANEL);
     let (text, dim, hi) = (
         c(UiColor::Text),
         c(UiColor::TextDim),
@@ -73,6 +74,7 @@ fn paint_tally(ctx: &Ctx, tally: &TallyView, buf: &mut GlyphBuffer) {
     let look = PanelLook::new(BoxStyle::Double, text, bg)
         .with_border(c(UiColor::PanelBorderFocus))
         .with_title(hi);
+    let look = frames::framed(ctx, frames::PANEL, look);
     buf.panel(PANEL, &look, Some(&tally.heading));
     if let Some(gold) = &tally.gold {
         buf.print(X, GOLD_ROW, &gold.label, text, bg);
@@ -101,7 +103,7 @@ fn paint_tally(ctx: &Ctx, tally: &TallyView, buf: &mut GlyphBuffer) {
 /// One unit's name, class, level, EXP bar and number on row `y`.
 fn paint_unit(ctx: &Ctx, unit: &UnitView, buf: &mut GlyphBuffer, y: i32) {
     let c = |u| ctx.palette.get(u);
-    let bg = c(UiColor::PanelBg);
+    let bg = frames::bg(ctx, frames::PANEL);
     let (text, dim, hi) = (
         c(UiColor::Text),
         c(UiColor::TextDim),

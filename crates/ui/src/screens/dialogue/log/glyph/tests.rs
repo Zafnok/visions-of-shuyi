@@ -300,3 +300,19 @@ fn nothing_is_drawn_past_the_last_row_that_fits() {
     assert!(!shows(&buf, "tagL15"));
     assert!(border_whole(&buf));
 }
+
+/// The picture look frames the log, its title on the plate (1381).
+#[test]
+fn the_picture_look_frames_the_log_its_title_on_the_plate() {
+    use crate::frames::tests::{assert_framed, assert_plated, framed_ctx};
+    let c = framed_ctx();
+    let blank = Cell::new(
+        ' ',
+        c.palette.get(UiColor::Text),
+        c.palette.get(UiColor::Black),
+    );
+    let mut buf = GlyphBuffer::with_spec(ConsoleSpec::PC, blank);
+    paint(&c, &log(vec![]), &mut buf);
+    assert_framed(&buf, "ui/panel.png", buf.bounds());
+    assert_plated(&buf, Rect::new(4, 0, buf.text_cells("Log"), 1));
+}

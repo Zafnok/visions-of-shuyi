@@ -188,14 +188,18 @@ mod tests {
         assert!(
             bought[0].covers("units/knight_m1.png") && !bought[3].covers("units/knight_m1.png")
         );
-        // Without the bought art, the free campfire alone (0922).
+        // Without the bought art, the free works alone: the dialogue
+        // portraits' frame (1381) and the campfire (0922).
         #[cfg(not(feature = "private-assets"))]
         assert_eq!(
             credits
                 .in_group(CreditGroup::Art)
                 .map(|c| c.title.as_str())
                 .collect::<Vec<_>>(),
-            ["Idylwild's Chromatic Campfires"]
+            [
+                "Tiny RPG – Dragon Regalia GUI (modified: recolored, a corner mirrored)",
+                "Idylwild's Chromatic Campfires"
+            ]
         );
         // Without the manifest: the file's entries alone.
         let alone = load(None).unwrap_or_default();

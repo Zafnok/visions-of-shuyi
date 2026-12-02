@@ -223,3 +223,24 @@ fn a_view_made_by_hand() {
     let bottom = i32::from(buf.height()) - 1;
     assert_eq!(row(&buf, bottom).trim(), "keys");
 }
+
+/// The picture look frames both portraits (1381).
+#[test]
+fn the_picture_look_frames_both_portraits() {
+    let c = crate::frames::tests::framed_ctx();
+    let buf = painted(&c, &LeadSelectScreen::new().view(&c));
+    for x in FRAME_X {
+        let frame = Rect::new(x, FRAME_Y, FRAME.0, FRAME.1);
+        crate::frames::tests::assert_framed(&buf, "ui/panel.png", frame);
+    }
+}
+
+/// The picture look frames the name's typing box (1381: the engine's
+/// name entry, through the game's hook).
+#[test]
+fn the_picture_look_frames_the_typing_box() {
+    let mut c = crate::frames::tests::framed_ctx();
+    let s = typing(&mut c);
+    let buf = painted(&c, &s.view(&c));
+    crate::frames::tests::assert_framed(&buf, "ui/panel.png", TYPE_BOX);
+}

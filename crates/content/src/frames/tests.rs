@@ -7,6 +7,9 @@ const GOOD: &str = r##"(
         "panel": (picture: "panel.png", borders: (left: 22, top: 33, right: 22, bottom: 32), fill: "#3a2c36", outset: 5),
         "menu": (picture: "menu.png", borders: (left: 22, top: 22, right: 22, bottom: 22), fill: "#382b33"),
         "map_menu": (picture: "map_menu.png", borders: (left: 22, top: 33, right: 22, bottom: 32), fill: "#1f3f80", outset: 5),
+        "options": (picture: "options.png", borders: (left: 22, top: 33, right: 22, bottom: 32), fill: "#31353a", outset: 5),
+        "dialogue": (picture: "dialogue.png", borders: (left: 22, top: 29, right: 22, bottom: 27), fill: "#3a2c36", outset: 5),
+        "portrait": (picture: "portrait.png", borders: (left: 34, top: 38, right: 34, bottom: 38), fill: "#3a2c36", outset: 43, half_step: true),
     },
     plates: {
         "title": (picture: "plate.png", caps: (left: 16, right: 16), pad: 6, text_top: 8),
@@ -20,6 +23,9 @@ fn images(bought: bool) -> ImageTable {
         ("ui/panel.png", panel),
         ("ui/menu.png", panel),
         ("ui/map_menu.png", panel),
+        ("ui/options.png", panel),
+        ("ui/dialogue.png", panel),
+        ("ui/portrait.png", ImageInfo::new(144, 144)),
         ("ui/plate.png", ImageInfo::new(33, 32)),
     ];
     let wanted = if bought { &all[..] } else { &[] };
@@ -59,6 +65,10 @@ fn the_frames_and_the_plate_load_with_their_pictures() {
         }
     );
     assert_eq!(ui.frame("menu").unwrap().outset, 0);
+    // Only the portraits' frame is drawn at 1.5x (ticket 1381).
+    assert!(ui.frame("portrait").unwrap().slice.half_step);
+    assert_eq!(ui.frame("portrait").unwrap().outset, 43);
+    assert!(!panel.slice.half_step);
     let title = ui.plate("title").unwrap();
     assert_eq!((title.pad, title.text_top), (6, 8));
     assert_eq!(

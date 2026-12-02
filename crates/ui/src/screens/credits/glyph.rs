@@ -7,6 +7,7 @@
 
 use super::view::{CreditRowKind, CreditsView};
 use crate::color::UiColor;
+use crate::frames;
 use crate::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, PanelLook, Rect};
 use crate::prelude::*;
 use crate::screen::Ctx;
@@ -47,12 +48,13 @@ fn x(kind: CreditRowKind) -> i32 {
 /// 25 rows of the list; the screen gives no more.
 pub fn paint(ctx: &Ctx, view: &CreditsView, buf: &mut GlyphBuffer) {
     let c = |u| ctx.palette.get(u);
-    let (black, bg) = (c(UiColor::Black), c(UiColor::PanelBg));
+    let (black, bg) = (c(UiColor::Black), frames::bg(ctx, frames::PANEL));
     let (text, dim) = (c(UiColor::Text), c(UiColor::TextDim));
     buf.fill_rect(buf.bounds(), Cell::new(' ', text, black));
     let look = PanelLook::new(BoxStyle::Single, text, bg)
         .with_border(c(UiColor::PanelBorder))
         .with_title(c(UiColor::TextHighlight));
+    let look = frames::framed(ctx, frames::PANEL, look);
     buf.panel(PANEL, &look, Some(&view.title));
 
     for (y, row) in (LIST_Y..).zip(&view.rows) {

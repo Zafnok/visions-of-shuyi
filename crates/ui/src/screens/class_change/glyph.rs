@@ -13,6 +13,7 @@ use super::view::{
     ClassChangeBody, ClassChangeView, ColumnView, ColumnsView, QuestionView, StatRowView,
 };
 use crate::color::UiColor;
+use crate::frames;
 use crate::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, PanelLook, Rect};
 use crate::prelude::*;
 use crate::screen::Ctx;
@@ -162,15 +163,15 @@ fn paint_columns(ctx: &Ctx, view: &ColumnsView, buf: &mut GlyphBuffer) {
 /// is dimmed whole.
 fn paint_column(ctx: &Ctx, view: &ColumnsView, column: &ColumnView, buf: &mut GlyphBuffer, x: i32) {
     let c = |u| ctx.palette.get(u);
-    let bg = c(UiColor::PanelBg);
+    let bg = frames::bg(ctx, frames::PANEL);
     let rect = Rect::new(x, COLUMNS_Y, COLUMN_W, COLUMN_H);
-    buf.fill_rect(rect, Cell::new(' ', c(UiColor::Text), bg));
     let (style, border) = if column.focused {
         (BoxStyle::Double, UiColor::PanelBorderFocus)
     } else {
         (BoxStyle::Single, UiColor::PanelBorder)
     };
-    buf.draw_box(rect, style, c(border), bg);
+    let look = PanelLook::new(style, c(UiColor::Text), c(UiColor::PanelBg)).with_border(c(border));
+    buf.panel(rect, &frames::framed(ctx, frames::PANEL, look), None);
     let shade = |color| {
         if column.offered {
             color
@@ -250,6 +251,7 @@ fn paint_question(ctx: &Ctx, question: &QuestionView, buf: &mut GlyphBuffer) {
     let area = Rect::new(0, 0, i32::from(buf.width()), i32::from(buf.height()));
     let look = PanelLook::new(BoxStyle::Double, c(UiColor::Text), c(UiColor::PanelBg))
         .with_border(c(UiColor::PanelBorderFocus));
+    let look = frames::framed(ctx, frames::PANEL, look);
     text_box::paint_text_box(ctx, buf, (area, (area.h - h) / 2), "", &lines, &look);
 }
 

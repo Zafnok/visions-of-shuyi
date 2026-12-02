@@ -356,3 +356,9 @@ Idylwild's Chromatic Campfires
   Source: https://opengameart.org/content/idylwilds-chromatic-campfires
   Version: the orange campfire with smoke, four frames
   License: CC0-1.0
+
+Tiny RPG – Dragon Regalia GUI
+  Author: tiopalada
+  Source: https://tiopalada.itch.io/tiny-rpg-dragon-regalia-gui
+  Version: v1.0, the frame 20240707dragon9SlicesA, its fill recolored and a corner mirrored
+  License: CC0-1.0

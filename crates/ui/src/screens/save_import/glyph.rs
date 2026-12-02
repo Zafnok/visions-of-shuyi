@@ -7,6 +7,7 @@
 
 use super::{ImportRowView, ImportView};
 use crate::color::UiColor;
+use crate::frames;
 use crate::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, PanelLook, Rect};
 use crate::prelude::*;
 use crate::screen::Ctx;
@@ -17,7 +18,7 @@ use shuyi_assets::lang::text_width;
 use shuyi_ui::screens::print_centered_styled;
 
 /// The panel, in cells: Load Game's.
-const PANEL: Rect = Rect::new(2, 1, 96, 26);
+pub(super) const PANEL: Rect = Rect::new(2, 1, 96, 26);
 /// Column where the lines start.
 const LEFT: i32 = PANEL.x + 3;
 /// Row of the file's name; the build and where it goes follow.
@@ -44,7 +45,7 @@ const ANSWER_GAP: &str = "   ";
 /// Paints the screen over the whole of `buf`.
 pub fn paint(ctx: &Ctx, view: &ImportView, buf: &mut GlyphBuffer) {
     let c = |u| ctx.palette.get(u);
-    let (black, bg) = (c(UiColor::Black), c(UiColor::PanelBg));
+    let (black, bg) = (c(UiColor::Black), frames::bg(ctx, frames::PANEL));
     let (text, dim, high) = (
         c(UiColor::Text),
         c(UiColor::TextDim),
@@ -54,6 +55,7 @@ pub fn paint(ctx: &Ctx, view: &ImportView, buf: &mut GlyphBuffer) {
     let look = PanelLook::new(BoxStyle::Single, text, bg)
         .with_border(c(UiColor::PanelBorder))
         .with_title(high);
+    let look = frames::framed(ctx, frames::PANEL, look);
     buf.panel(PANEL, &look, Some(&view.title));
     if let Some(waiting) = &view.waiting {
         print_centered(buf, PANEL.y + PANEL.h / 2, waiting, high, bg);
@@ -97,7 +99,7 @@ pub fn paint(ctx: &Ctx, view: &ImportView, buf: &mut GlyphBuffer) {
 /// The save `row` on console row `y`.
 fn paint_row(ctx: &Ctx, row: &ImportRowView, buf: &mut GlyphBuffer, y: i32) {
     let c = |u| ctx.palette.get(u);
-    let (bg, text) = (c(UiColor::PanelBg), c(UiColor::Text));
+    let (bg, text) = (frames::bg(ctx, frames::PANEL), c(UiColor::Text));
     let verdict = c(if row.ready {
         UiColor::HpHigh
     } else {
@@ -120,7 +122,7 @@ fn paint_row(ctx: &Ctx, row: &ImportRowView, buf: &mut GlyphBuffer, y: i32) {
 /// focus as a bar.
 fn paint_question(ctx: &Ctx, question: &AskView<bool>, buf: &mut GlyphBuffer) {
     let c = |u| ctx.palette.get(u);
-    let (bg, text) = (c(UiColor::PanelBg), c(UiColor::Text));
+    let (bg, text) = (frames::bg(ctx, frames::PANEL), c(UiColor::Text));
     print_centered(
         buf,
         QUESTION_ROW,
