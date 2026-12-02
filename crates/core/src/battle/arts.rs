@@ -520,7 +520,11 @@ impl BattleState {
     ) -> Option<(Forecast, Option<crate::weapon::WeaponKind>)> {
         let (unit, target) = (self.unit(watcher)?, self.unit(target)?);
         let with = unit.loadout.equipped.clone()?;
-        if !matches!(with, Equipped::Weapon(_)) {
+        if !matches!(with, Equipped::Weapon(_))
+            || self
+                .map
+                .blocks_attack(&self.tables.terrain, unit.pos, target.pos)
+        {
             return None;
         }
         let fight = Fight {

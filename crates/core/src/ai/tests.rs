@@ -53,6 +53,7 @@ fn terrain() -> TerrainTable {
         heal_percent: 0,
     };
     TerrainTable {
+        elements: crate::element::ElementRules::default(),
         movement_types: vec!["foot".into()],
         terrains: vec![
             rules("Plain", Some(1), 0, 0),

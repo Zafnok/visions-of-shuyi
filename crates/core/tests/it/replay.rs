@@ -38,6 +38,7 @@ pub(super) fn terrain() -> Arc<TerrainTable> {
         heal_percent: 0,
     };
     Arc::new(TerrainTable {
+        elements: trpg_core::ElementRules::default(),
         movement_types: vec!["foot".into()],
         terrains: vec![
             rules("Plain", Some(1)),

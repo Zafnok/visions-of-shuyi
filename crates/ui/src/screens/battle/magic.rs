@@ -12,7 +12,8 @@
 use crate::prelude::*;
 use trpg_core::{
     BattleState, CastTarget, Command, CostError, EffectDuration, Element, Equipped, Pos, SkillId,
-    SpellDef, SpellId, SpellKind, StatKind, StatValue, TerrainId, TerrainTable, UnitAction, UnitId,
+    SpellDef, SpellId, SpellKind, StatKind, StatValue, TerrainEffect, TerrainId, TerrainTable,
+    UnitAction, UnitId,
 };
 
 use super::art_list::{Fit, Technique, cost_label, effective_text, fit, reason_text};
@@ -71,8 +72,9 @@ pub fn target_pos(state: &BattleState, target: CastTarget) -> Option<Pos> {
 }
 
 /// What `unit` could cast `spell` on from `dest`: the units and, for a
-/// spell with a terrain effect, the tiles in its range that the core
-/// accepts, in `(y, x)` order of their tiles.
+/// spell with a terrain effect or an element that reacts with tiles, the
+/// tiles in its range that the core accepts, in `(y, x)` order of their
+/// tiles.
 pub fn cast_targets(
     state: &BattleState,
     unit: UnitId,
@@ -88,11 +90,12 @@ pub fn cast_targets(
         .units()
         .iter()
         .map(|u| (u.pos, CastTarget::Unit(u.id)));
+    let on_tiles = spell.terrain_effect.is_some() || state.terrain().elements.reacts(spell.element);
     let tiles = state
         .map()
         .tiles
         .positions()
-        .filter(|_| spell.terrain_effect.is_some())
+        .filter(|_| on_tiles)
         .map(|pos| (pos, CastTarget::Tile(pos)));
     let mut found: Vec<(Pos, CastTarget)> = units
         .chain(tiles)
@@ -100,6 +103,20 @@ pub fn cast_targets(
         .collect();
     found.sort_by_key(|(p, _)| (p.y, p.x));
     found.into_iter().map(|(_, target)| target).collect()
+}
+
+/// Whether a tile cast of `effect` on `pos` changes its terrain as the
+/// effect says (a tile of its `from` terrain, empty, with no stored
+/// state), rather than reacting with it.
+pub(super) fn changes(state: &BattleState, effect: &TerrainEffect, pos: Pos) -> bool {
+    let empty = !state.units().iter().any(|u| u.pos == pos)
+        && !state.map().states.states.contains_key(&pos);
+    empty
+        && state
+            .map()
+            .tiles
+            .get(pos)
+            .is_some_and(|t| effect.from.contains(t))
 }
 
 /// The spell list's lines for `unit` at `dest`: the spells it has learned,
@@ -282,6 +299,10 @@ pub fn spell_effect_text(words: Words<'_>, terrain: &TerrainTable, def: &SpellDe
             .text(match def.element {
                 Element::Fire => "battle.spell.desc.fire",
                 Element::Ice => "battle.spell.desc.ice",
+                Element::Water => "battle.spell.desc.water",
+                Element::Lightning => "battle.spell.desc.lightning",
+                Element::Wind => "battle.spell.desc.wind",
+                Element::Oil => "battle.spell.desc.oil",
                 Element::None => "battle.spell.desc.no_element",
             })
             .to_owned(),
@@ -497,8 +518,9 @@ impl CastTargeting {
         }
     }
 
-    /// The tiles the spell can be cast on, each with the terrain it would
-    /// become.
+    /// The tiles the spell's terrain effect would change, each with the
+    /// terrain it would become (a tile it reacts with instead is 1440's
+    /// to show).
     pub fn tile_changes(&self, state: &BattleState) -> Vec<(Pos, TerrainId)> {
         let effect = state
             .spells()
@@ -510,8 +532,8 @@ impl CastTargeting {
         self.targets()
             .iter()
             .filter_map(|t| match t {
-                CastTarget::Tile(pos) => Some((*pos, effect.to)),
-                CastTarget::Unit(_) => None,
+                CastTarget::Tile(pos) if changes(state, effect, *pos) => Some((*pos, effect.to)),
+                CastTarget::Tile(_) | CastTarget::Unit(_) => None,
             })
             .collect()
     }
@@ -539,7 +561,10 @@ impl CastTargeting {
                 Some(heal_preview(words, words.spell(def), target, gain))
             }
             CastTarget::Tile(pos) => {
-                let effect = def.terrain_effect.as_ref()?;
+                let effect = def
+                    .terrain_effect
+                    .as_ref()
+                    .filter(|e| changes(state, e, pos))?;
                 let name = |id| state.terrain().get(id).map(|t| words.terrain(t));
                 let from = name(*state.map().tiles.get(pos)?)?;
                 let to = name(effect.to)?;

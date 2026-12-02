@@ -18,8 +18,9 @@
 //! - **Phase start**, in this order: every unit of the phase becomes ready
 //!   (`acted = false`); the phase's reinforcements that are due arrive,
 //!   already done ([`Event::UnitsArrived`]); then [`Event::PhaseStarted`]
-//!   (before all that, tiles the phase's side set burning burn out, see
-//!   *Terrain* below)
+//!   (before all that, tiles the phase's side set burning burn out, then
+//!   the element states it made whose rounds are up end, see *Terrain*
+//!   below)
 //!   (the banner). Units of other phases keep their `acted` flag (drawn
 //!   dimmed until their own phase).
 //! - **Auto-end is not here.** Ending the player phase when every unit has
@@ -59,14 +60,20 @@
 //!     and no counter ([`Event::SpellCast`], [`Event::Healed`],
 //!     [`Event::SpellUsesChanged`]).
 //!   - A **tile cast** ([`CastTarget::Tile`], `magic.md` "Terrain magic")
-//!     needs a spell with a [`terrain_effect`](SpellDef::terrain_effect). The
-//!     tile must be on the map, in the spell's range from `dest`, empty (no
-//!     unit, the caster at `dest` included) and of a terrain in the effect's
-//!     `from`. An attack spell is equipped, as for an attack
-//!     ([`Event::Equipped`] if it changed; Nick). The tile becomes `to` at
-//!     once ([`Event::SpellCast`], [`Event::TerrainChanged`],
-//!     [`Event::SpellUsesChanged`]); no damage, no counter. Casting at a unit
-//!     never changes terrain.
+//!     needs a spell with a [`terrain_effect`](SpellDef::terrain_effect) or
+//!     an element the [element table](crate::element) reacts with. The
+//!     tile must be on the map and in the spell's range from `dest`. An
+//!     attack spell is equipped, as for an attack ([`Event::Equipped`] if
+//!     it changed; Nick). On an empty tile (the caster at `dest` counts)
+//!     of a terrain in the effect's `from` with no stored state, the tile
+//!     becomes `to` at once ([`Event::SpellCast`],
+//!     [`Event::TerrainChanged`], [`Event::SpellUsesChanged`]). Otherwise,
+//!     on any tile its element reacts with, occupied or not, it reacts
+//!     ([`Event::SpellCast`], the reaction's events, see *Element states*
+//!     below, [`Event::SpellUsesChanged`]); its power, for a shock, is the
+//!     spell's might. No damage to a unit on the tile, no counter.
+//!     Refused otherwise: [`CommandError::NoTerrainEffect`] (neither),
+//!     [`CommandError::TileOccupied`], [`CommandError::WrongTerrain`].
 //! - **Terrain** lives in the battle's own copy of the map
 //!   ([`BattleState::map`]), which movement and combat read, so a changed
 //!   tile counts at once. It changes only with an [`Event::TerrainChanged`].
@@ -76,10 +83,44 @@
 //!   comes round, first thing, a unit standing on it takes its `damage`
 //!   ([`Event::BurnDamage`]; never below 1 HP, not reduced by Def or Res),
 //!   then it becomes its `then` terrain; only then do reinforcements arrive
-//!   (Nick). The only unit that can be on a burning tile is a reinforcement
-//!   that arrived there. This happens even if that phase is then skipped for
-//!   having no units (*Claude's starting rule*: otherwise a fire cast by a
-//!   side that was wiped out would burn for ever).
+//!   (Nick). A unit can be on a burning tile only if it arrived there as a
+//!   reinforcement or the fire started under it (a reaction). A fire Oil
+//!   fed ([`ReactionEffect::Longer`](crate::element::ReactionEffect::Longer))
+//!   skips that many burn-outs first. This happens even if that phase is
+//!   then skipped for having no units (*Claude's starting rule*: otherwise
+//!   a fire cast by a side that was wiped out would burn for ever). Then
+//!   the element states the phase's side made count a round down, and
+//!   those at 0 end, in `(y, x)` order ([`Event::TileStateChanged`]),
+//!   leaving their `then` state; a battle file's states last for good.
+//! - **Element states** (`magic.md` *Element states on tiles*; data and
+//!   lookups in [`crate::element`], carried out here): a tile's state is
+//!   the one stored on the map ([`BattleMap::states`]) or its terrain's
+//!   own ([`BattleState::tile_state`]).
+//!   - **A reaction** happens when a tile cast's element meets a tile, or
+//!     after a combat: each side whose attack has an element and hit at
+//!     least once (counters too) reacts with the tile of the unit it hit,
+//!     once per combat however many strikes hit, the defender's tile first
+//!     (right after [`Event::CombatResolved`]); its power is its first
+//!     hit's damage. Physical attacks have no element and never react. The
+//!     row's events: [`Event::ElementReacted`], then in the row's order
+//!     [`Event::TerrainChanged`] and [`Event::TileStateChanged`] (a state
+//!     set or ended; frozen water becomes `ice`, and back), a fire started
+//!     (into the burning list, made by the striker's side) or put out
+//!     (its `then` terrain at once, nobody burnt), [`Event::ElementDamage`]
+//!     (blaze, shock, a hurt; it may fell the unit), [`Event::Pushed`]
+//!     (bumped off a tile it can't stand on: to the nearest free tile it
+//!     can, breadth-first in [`Dir::ALL`] order; Wind's push, Shove's
+//!     rule, onward from the attacker), [`Event::EffectApplied`] (rooted:
+//!     Mov 0 until the end of its next phase). Units a reaction fells,
+//!     other than the two fighters, leave the map at once
+//!     ([`Event::UnitFell`]); the fighters fall with their combat.
+//!   - **Steam** stops an attack between two tiles 2 or more apart when
+//!     either is in it ([`CommandError::AttackBlocked`], and no Overwatch
+//!     shot); a tile cast isn't an attack.
+//!   - **Oily** ground costs more to move onto ([`crate::movement`]).
+//!   - **Charged**: a unit that ends a move on it takes its shock
+//!     ([`Event::ElementDamage`] right after [`Event::UnitMoved`]); one it
+//!     fells doesn't act.
 //! - **Weapon EXP.** After a combat, each side still on the map that struck
 //!   gains weapon EXP in its weapon's kind ([`Event::WeaponExpGained`], then
 //!   [`Event::WeaponRankUp`] if its rank rose; attacker first), before
@@ -478,7 +519,7 @@
 //! # Saving
 //!
 //! `BattleState` is serde-serialisable (RON via `content`/`app`, ADR-0019):
-//! the map (with its current terrain and blocked tiles), burning tiles, units (with their
+//! the map (with its current terrain, blocked tiles and element states), burning tiles, units (with their
 //! learned skills, timed effects, role, EXP and class records), fallen, down
 //! and escaped units,
 //! the EXP pool,
@@ -506,10 +547,12 @@ use crate::art::{ArtId, ArtTable};
 use crate::campaign::GameTables;
 use crate::class::{ClassDef, ClassId, ClassLevel, ClassPoints, ClassTable};
 use crate::combat::{CombatHp, CombatOutcome, CombatantInput, Forecast, Side, forecast, resolve};
+use crate::element::StateId;
 use crate::geom::{Dir, Pos};
 use crate::item::{
     BattlePack, ConsumableEffect, Equipped, ItemDef, ItemId, ItemTable, Stock, WEAPON_SLOTS,
 };
+use crate::magic::Element;
 use crate::map::BattleMap;
 use crate::movement::{AttackRange, MoveError, reachable};
 use crate::progression::{self, CombatResult, StatGains};
@@ -966,6 +1009,34 @@ pub enum Event {
         /// Its tile.
         pos: Pos,
         /// HP lost (the unit keeps at least 1).
+        amount: StatValue,
+    },
+    /// An element met a tile and reacted with it, by the table
+    /// ([`crate::element`]); what the reaction does follows.
+    ElementReacted {
+        /// The tile.
+        pos: Pos,
+        /// The element.
+        element: Element,
+        /// The state it met there (`None`: a terrain or open ground).
+        state: Option<StateId>,
+    },
+    /// A tile's element state changed (a reaction, or a state ending).
+    TileStateChanged {
+        /// The tile.
+        pos: Pos,
+        /// Its state before.
+        from: Option<StateId>,
+        /// Its state now.
+        to: Option<StateId>,
+    },
+    /// A reaction or a charged tile hurt a unit (it may fall).
+    ElementDamage {
+        /// The unit.
+        unit: UnitId,
+        /// The tile it was hurt on.
+        pos: Pos,
+        /// HP lost.
         amount: StatValue,
     },
     /// A unit spent a spell use.
@@ -1428,6 +1499,12 @@ pub enum CommandError {
     NotConsumable(ItemId),
     /// The item's target is neither the user nor an adjacent ally.
     BadItemTarget(UnitId),
+    /// A tile's state stops attacks between `dest` and the target from
+    /// that far (steam).
+    AttackBlocked {
+        /// The target.
+        target: UnitId,
+    },
     /// The target is outside the attacker's weapon range from `dest`.
     OutOfRange {
         /// The target.
@@ -1614,6 +1691,9 @@ impl fmt::Display for CommandError {
             }
             CommandError::OutOfRange { target, distance } => {
                 write!(f, "unit {} is out of range ({distance} tiles)", target.0)
+            }
+            CommandError::AttackBlocked { target } => {
+                write!(f, "unit {} can't be attacked through the steam", target.0)
             }
             CommandError::CannotSeize => f.write_str("can't seize here"),
             CommandError::CannotEscape => f.write_str("can't escape here"),
@@ -1836,12 +1916,17 @@ enum Step {
         target: UnitId,
         amount: StatValue,
     },
-    /// A tile cast.
+    /// A tile cast that changes the terrain as the spell says.
     Terrain {
         spell: SpellId,
         pos: Pos,
         from: TerrainId,
         effect: TerrainEffect,
+    },
+    /// A tile cast that reacts with the tile by the element table.
+    React {
+        spell: SpellId,
+        pos: Pos,
     },
     UseItem {
         source: ItemSource,
@@ -2710,6 +2795,12 @@ impl BattleState {
             active: active.as_ref(),
             art: art.as_ref(),
         };
+        if self
+            .map
+            .blocks_attack(&self.tables.terrain, dest, defender.pos)
+        {
+            return Err(CommandError::AttackBlocked { target });
+        }
         let (a, d, post_move) = self.fighters(unit, defender, &fight)?;
         let distance = Pos::manhattan(dest, defender.pos);
         let mut forecast = forecast(&self.tables.items.combat_rules(), &a, &d, distance)
@@ -2784,6 +2875,12 @@ impl BattleState {
     /// The forecast of `unit` attacking `target` as `fight` says, unchecked
     /// like [`Self::plain_forecast`].
     fn fight_forecast(&self, unit: &Unit, target: &Unit, fight: &Fight) -> Option<Forecast> {
+        if self
+            .map
+            .blocks_attack(&self.tables.terrain, fight.dest, target.pos)
+        {
+            return None;
+        }
         let (a, d, _) = self.fighters(unit, target, fight).ok()?;
         let distance = Pos::manhattan(fight.dest, target.pos);
         let mut forecast = forecast(&self.tables.items.combat_rules(), &a, &d, distance)?;
@@ -2906,7 +3003,9 @@ impl BattleState {
         })
     }
 
-    /// Validates `unit` casting `spell` on the tile `pos` from `dest`.
+    /// Validates `unit` casting `spell` on the tile `pos` from `dest`: the
+    /// spell's terrain effect on an empty tile of its `from` terrain with
+    /// no stored state, else a reaction of its element with the tile.
     fn plan_tile_cast(
         &self,
         unit: &Unit,
@@ -2915,10 +3014,10 @@ impl BattleState {
         pos: Pos,
     ) -> Result<Step, CommandError> {
         let def = self.castable(unit, spell)?;
-        let effect = def
-            .terrain_effect
-            .as_ref()
-            .ok_or_else(|| CommandError::NoTerrainEffect(spell.clone()))?;
+        let effect = def.terrain_effect.as_ref();
+        if effect.is_none() && !self.tables.terrain.elements.reacts(def.element) {
+            return Err(CommandError::NoTerrainEffect(spell.clone()));
+        }
         let from = *self
             .map
             .tiles
@@ -2933,18 +3032,26 @@ impl BattleState {
         let occupied = pos == dest
             || self.map.blocked.contains(&pos)
             || self.units.iter().any(|u| u.pos == pos && u.id != unit.id);
+        let stored = self.map.states.states.contains_key(&pos);
+        let changes = effect.filter(|e| e.from.contains(&from) && !occupied && !stored);
+        if let Some(effect) = changes {
+            return Ok(Step::Terrain {
+                spell: spell.clone(),
+                pos,
+                from,
+                effect: effect.clone(),
+            });
+        }
+        if pos != dest && self.reacts_on(def.element, pos) {
+            return Ok(Step::React {
+                spell: spell.clone(),
+                pos,
+            });
+        }
         if occupied {
             return Err(CommandError::TileOccupied(pos));
         }
-        if !effect.from.contains(&from) {
-            return Err(CommandError::WrongTerrain(pos));
-        }
-        Ok(Step::Terrain {
-            spell: spell.clone(),
-            pos,
-            from,
-            effect: effect.clone(),
-        })
+        Err(CommandError::WrongTerrain(pos))
     }
 
     /// Validates `unit` using item `index` on `target` from `dest`.
@@ -3119,6 +3226,13 @@ impl BattleState {
             u.pos = dest;
         }
         events.push(Event::UnitMoved { unit: id, path });
+        if self.shock_on_arrival(id, dest, events) && self.unit(id).is_some_and(|u| u.hp <= 0) {
+            self.remove_fallen(&[id], events);
+            if let Some(outcome) = self.judge() {
+                self.finish(outcome, events);
+            }
+            return false;
+        }
         if !self.overwatch(id, events) {
             return true;
         }
@@ -3162,9 +3276,8 @@ impl BattleState {
                 effect,
             } => {
                 self.cast_on_tile(id, &spell, pos, from, &effect, events);
-                let exp = progression::exp_for_tile_cast();
-                self.award(id, exp, progression::ACTION_CP, events);
             }
+            Step::React { spell, pos } => self.cast_reaction(id, &spell, pos, events),
             Step::UseItem {
                 source,
                 index,
@@ -3356,7 +3469,7 @@ impl BattleState {
     }
 
     /// Carries out unit `id`'s validated tile cast of `spell` on `pos` (now
-    /// `from`).
+    /// `from`), then its award.
     fn cast_on_tile(
         &mut self,
         id: UnitId,
@@ -3366,6 +3479,59 @@ impl BattleState {
         effect: &TerrainEffect,
         events: &mut Vec<Event>,
     ) {
+        self.begin_tile_cast(id, spell, pos, events);
+        self.set_terrain(pos, from, effect.to, events);
+        // Ice over water: what melts back if the ice does.
+        let formed = self.tables.terrain.elements.terrains.get(&effect.to);
+        if formed.is_some_and(|t| t.over.contains(&from)) {
+            self.map.states.under.insert(pos, from);
+        }
+        if let EffectDuration::UntilCastersNextPhase { then, damage } = effect.lasts
+            && let Some(u) = self.unit(id)
+        {
+            self.burning.push(Burning {
+                pos,
+                phase: Phase::of(u.faction),
+                then,
+                damage,
+            });
+        }
+        self.spend_spell(id, spell, events);
+        self.award_tile_cast(id, events);
+    }
+
+    /// The award of unit `id`'s tile cast: as a heal's (`magic.md`).
+    fn award_tile_cast(&mut self, id: UnitId, events: &mut Vec<Event>) {
+        let exp = progression::exp_for_tile_cast();
+        self.award(id, exp, progression::ACTION_CP, events);
+    }
+
+    /// Carries out unit `id`'s validated reacting tile cast of `spell` on
+    /// `pos`: the reaction of the spell's element, by the table, whose
+    /// power is the spell's might. Units it felled leave the map. Then its
+    /// award.
+    fn cast_reaction(&mut self, id: UnitId, spell: &SpellId, pos: Pos, events: &mut Vec<Event>) {
+        self.begin_tile_cast(id, spell, pos, events);
+        let def = self.tables.spells.get(spell);
+        let element = def.map_or(Element::None, |d| d.element);
+        let power = def.and_then(SpellDef::weapon_stats).map_or(0, |w| w.might);
+        if let Some(u) = self.unit(id) {
+            let hit = elements::Hit {
+                element,
+                side: Phase::of(u.faction),
+                from: u.pos,
+                power,
+            };
+            let hurt = self.react(pos, hit, events);
+            self.remove_fallen(&hurt, events);
+        }
+        self.spend_spell(id, spell, events);
+        self.award_tile_cast(id, events);
+    }
+
+    /// A tile cast's start: the spell is equipped if it is an attack spell
+    /// ([`Event::Equipped`] if that changed), then [`Event::SpellCast`].
+    fn begin_tile_cast(&mut self, id: UnitId, spell: &SpellId, pos: Pos, events: &mut Vec<Event>) {
         let with = Equipped::Spell(spell.clone());
         let equip = self
             .tables
@@ -3383,18 +3549,6 @@ impl BattleState {
             spell: spell.clone(),
             target: CastTarget::Tile(pos),
         });
-        self.set_terrain(pos, from, effect.to, events);
-        if let EffectDuration::UntilCastersNextPhase { then, damage } = effect.lasts
-            && let Some(u) = self.unit(id)
-        {
-            self.burning.push(Burning {
-                pos,
-                phase: Phase::of(u.faction),
-                then,
-                damage,
-            });
-        }
-        self.spend_spell(id, spell, events);
     }
 
     /// Changes the terrain at `pos` (on the map, now `from`) to `to`, with its
@@ -3410,9 +3564,13 @@ impl BattleState {
     /// order they were set, burning whoever stands on them first.
     fn burn_out(&mut self, events: &mut Vec<Event>) {
         let phase = self.phase;
-        let (done, left) = core::mem::take(&mut self.burning)
+        let (due, mut left): (Vec<Burning>, Vec<Burning>) = core::mem::take(&mut self.burning)
             .into_iter()
             .partition(|b| b.phase == phase);
+        // Oil on the fire: it burns another round.
+        let (longer, done): (Vec<Burning>, Vec<Burning>) =
+            due.into_iter().partition(|b| self.burns_on(b.pos));
+        left.extend(longer);
         self.burning = left;
         for b in done {
             if let Some(u) = self.units.iter_mut().find(|u| u.pos == b.pos) {
@@ -3572,6 +3730,7 @@ impl BattleState {
                 })
         };
         let (a, d) = (hp(self, attacker), hp(self, defender));
+        let elements = [attacker, defender].map(|id| self.attack_element(id));
         let outcome = resolve(
             &self.tables.items.combat_rules(),
             &forecast,
@@ -3596,7 +3755,16 @@ impl BattleState {
             outcome,
         });
         self.end_deflects([attacker, defender], &deflected, events);
+        self.react_to_hits([attacker, defender], elements, &deflected, events);
         tally
+    }
+
+    /// The element of unit `id`'s equipped attack (`None` without one).
+    fn attack_element(&self, id: UnitId) -> Element {
+        self.unit(id)
+            .and_then(|u| self.combatant(u, u.pos, None).ok())
+            .and_then(|c| c.weapon.map(|w| w.element))
+            .unwrap_or(Element::None)
     }
 
     /// Moves the units of `ids` at 0 HP to the fallen, in that order, or
@@ -3684,6 +3852,7 @@ impl BattleState {
     /// phase still burns out its tiles (their only events).
     fn start_phase(&mut self, events: &mut Vec<Event>) -> bool {
         self.burn_out(events);
+        self.expire_states(events);
         self.expire_effects(events);
         let phase = self.phase;
         for u in self
@@ -4048,6 +4217,7 @@ impl Tally {
 
 mod actions;
 mod arts;
+mod elements;
 mod skills;
 mod supports;
 mod triggers;

@@ -11,7 +11,8 @@
 //
 // kind: Attack(might: n, hit: n, crit: n) or Heal(heal_power: n). An attack
 //   may add effective: [(tag, multiplier)] as weapons do (none in Chapter 1).
-// element: Fire | Ice | None (affinities, tile casts).
+// element: Fire | Ice | Water | Lightning | Wind | Oil | None (affinities, tile
+//   casts, and how a hit reacts with its target's tile: data/elements.ron).
 // range: (min, max) in tiles; 1 <= min <= max.
 // uses: uses per battle, refilled at every battle start; at least 1.
 // terrain_effect: Some((from: [terrain ids], to: terrain id, lasts: L)) if the

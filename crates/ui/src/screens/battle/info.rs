@@ -96,6 +96,10 @@ fn element_name(words: Words<'_>, element: Element) -> &str {
     words.text(match element {
         Element::Fire => "battle.element.fire",
         Element::Ice => "battle.element.ice",
+        Element::Water => "battle.element.water",
+        Element::Lightning => "battle.element.lightning",
+        Element::Wind => "battle.element.wind",
+        Element::Oil => "battle.element.oil",
         Element::None => "battle.element.none",
     })
 }
@@ -292,11 +296,13 @@ pub fn turn_page(action: Action, page: u8, pages: u8) -> Option<u8> {
     })
 }
 
-/// What gave a timed effect: a skill's or an art's id, as a name.
+/// What gave a timed effect: a skill's or an art's id, or an element, as
+/// a name.
 fn effect_name(state: &BattleState, words: Words<'_>, effect: &TimedEffect) -> String {
     match &effect.source {
         EffectSource::Skill(id) => skill_name(state, words, id),
         EffectSource::Art(id) => art_name(state, words, id),
+        EffectSource::Element(element) => element_name(words, *element).to_owned(),
     }
 }
 

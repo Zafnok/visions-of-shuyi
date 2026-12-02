@@ -18,6 +18,7 @@ that ships has none of them.**
 | `battles/test_escape.ron`, `battles/test_retreat.ron`, `battles/test_hold.ron`, `chapters/test_hold.ron` | One of Act 1's battle rules each (ticket 0319): an escape map, a boss who retreats, a boss who can't be killed in a hold whose closing scene (`dialogue/test_act1.dlg`) kills the knight with `@dies`. The bots play them (`cargo xtask playtest <id>`) |
 | `battles/test_green.ron` | A green villager with two Potions of its own (ticket 0513): it drinks one when wounded. The bots play it (`cargo xtask playtest test_green`) |
 | `battles/test_village.ron`, `maps/test_village.map` | Save the village (ticket 0313): five houses, save at least three, two raiders who burn them. The bots play it (`cargo xtask playtest test_village`) |
+| `battles/test_elements.ron` | Element states on tiles (ticket 1091): oil and a puddle on `test_small` from the start, a brigand in a forest for the mage's Fire. The bots play it (`cargo xtask playtest test_elements`) |
 | `maps/test_small.map` | The map of both battles |
 | `openings/test_opening.ron` | The test opening (ticket 0162): the lead and the test knight on the test buildings' grass (`maps/test_buildings.map`) |
 | `cinematics/test.ron` | The test cinematic: a pan over the test battle's map, on which the lead walks up to the brigand and fells it, two text boxes of the test scene, three faces crossing, then the logo. The debug menu's "Play test cinematic" plays it |
