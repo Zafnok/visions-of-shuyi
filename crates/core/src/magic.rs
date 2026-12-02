@@ -3,13 +3,22 @@
 
 use serde::{Deserialize, Serialize};
 
-/// A spell's element.
+/// The element of a spell or a weapon. How each one reacts with a tile is
+/// data ([`crate::element`], `magic.md` *Element states on tiles*).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub enum Element {
-    /// Fire: burns forests.
+    /// Fire: burns forests, melts ice, makes steam of water.
     Fire,
     /// Ice: freezes water.
     Ice,
+    /// Water: wets the ground, puts fires out.
+    Water,
+    /// Lightning: charges wet ground.
+    Lightning,
+    /// Wind: pushes, fans fires, spreads what lies on the ground.
+    Wind,
+    /// Oil: makes the ground oily.
+    Oil,
     /// No element.
     None,
 }

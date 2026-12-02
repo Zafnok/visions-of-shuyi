@@ -70,6 +70,7 @@ fn terrain() -> TerrainTable {
         heal_percent: 0,
     };
     TerrainTable {
+        elements: crate::element::ElementRules::default(),
         movement_types: vec!["foot".into()],
         terrains: vec![
             rules("Plain", Some(1), 0),
@@ -3565,6 +3566,7 @@ fn scenes_placed(events: &[Event]) -> Result<Vec<usize>, TestCaseError> {
 mod act1_rules;
 mod art;
 mod bots;
+mod elements;
 mod progression;
 mod reactions;
 mod rule_arts;

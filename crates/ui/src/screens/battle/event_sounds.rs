@@ -59,12 +59,13 @@ pub fn sound_for_strike(strike: &Strike, with: Option<Attack>) -> Option<&'stati
 }
 
 /// The sound of a spell of `element` going off: `cast_fire`, `cast_ice`,
-/// nothing for a spell with no element.
+/// nothing for a spell with no element or of an element with no sound yet
+/// (the new elements' sounds are ticket 1440's).
 pub fn cast_sound(element: Element) -> Option<&'static str> {
     match element {
         Element::Fire => Some("cast_fire"),
         Element::Ice => Some("cast_ice"),
-        Element::None => None,
+        Element::Water | Element::Lightning | Element::Wind | Element::Oil | Element::None => None,
     }
 }
 

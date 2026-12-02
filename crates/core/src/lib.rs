@@ -21,6 +21,7 @@ pub mod camp;
 pub mod campaign;
 pub mod class;
 pub mod combat;
+pub mod element;
 pub mod history;
 pub mod item;
 pub mod lead;
@@ -70,6 +71,10 @@ pub use combat::{
     MitigationStat, OneSided, PlannedStrike, PowerStat, Reactions, Side, SideForecast, Strike,
     StrikePlan, StrikeReaction, WeaponStats, WeaponTrait, forecast, if_all_hit, resolve, roll_hit,
     strike_order,
+};
+pub use element::{
+    BurningRule, ElementRules, On, ReactionEffect, StateDef, StateId, TerrainState, TileState,
+    TileStates,
 };
 pub use geom::{Dir, Grid, GridSizeError, Pos};
 pub use history::{BattleHistory, Replayed, RewindError};

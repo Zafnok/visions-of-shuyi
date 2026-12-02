@@ -331,7 +331,7 @@ impl BattleState {
 
     /// Whether a unit of movement type `mt` can enter `pos` (a blocked tile:
     /// never).
-    fn enterable(&self, pos: Pos, mt: MovementTypeId) -> bool {
+    pub(super) fn enterable(&self, pos: Pos, mt: MovementTypeId) -> bool {
         !self.map.blocked.contains(&pos)
             && self
                 .map
@@ -584,19 +584,34 @@ impl BattleState {
         }
         let from = other.pos;
         let to = Pos::new(2 * from.x - dest.x, 2 * from.y - dest.y);
-        let mt = self.class_of(other)?.movement_type;
+        self.push_step(target, from, to, Some(unit.id), collision)
+            .ok_or_else(|| CommandError::UnknownClass(other.class.clone()))
+    }
+
+    /// Unit `target` on `from` pushed onto `to` (`magic.md`, *Push
+    /// spells*), by `pusher` (who has left its tile, if any): onto `to`
+    /// if free, else it stays and takes `collision` (and so does a unit
+    /// on `to`); into a burning tile, it takes `collision` and lands on the
+    /// tile's first free neighbour. `None` if its class is unknown.
+    pub(super) fn push_step(
+        &self,
+        target: UnitId,
+        from: Pos,
+        to: Pos,
+        pusher: Option<UnitId>,
+        collision: StatValue,
+    ) -> Option<SkillStep> {
+        let other = self.unit(target)?;
+        let mt = self.class_of(other).ok()?.movement_type;
+        let mover = |id: UnitId| Some(id) == pusher || id == target;
         // The pusher has left its old tile; the pushed unit leaves `from`.
         let free = |p: Pos| {
-            self.enterable(p, mt)
-                && !self
-                    .units
-                    .iter()
-                    .any(|u| u.id != unit.id && u.id != target && u.pos == p)
+            self.enterable(p, mt) && !self.units.iter().any(|u| !mover(u.id) && u.pos == p)
         };
         let struck = self
             .units
             .iter()
-            .find(|u| u.id != unit.id && u.pos == to)
+            .find(|u| Some(u.id) != pusher && u.id != target && u.pos == to)
             .map(|u| u.id);
         let landing = if self.burning.iter().any(|b| b.pos == to) {
             // `from` is next to the fire and free, so a landing is always
@@ -609,7 +624,7 @@ impl BattleState {
             Some(from)
         };
         if let Some(landing) = landing {
-            return Ok(SkillStep::Push {
+            return Some(SkillStep::Push {
                 target,
                 from,
                 to: landing,
@@ -618,7 +633,7 @@ impl BattleState {
                 damage: collision,
             });
         }
-        Ok(SkillStep::Push {
+        Some(SkillStep::Push {
             target,
             from,
             to,
@@ -723,40 +738,49 @@ impl BattleState {
                     }
                 }
             }
-            SkillStep::Push {
-                target,
-                from,
-                to,
-                collided,
-                struck,
-                damage,
-            } => {
-                if let Some(u) = self.unit_mut(target) {
-                    let lost = damage.clamp(0, u.hp);
-                    u.pos = to;
-                    u.hp -= lost;
-                    events.push(Event::Pushed {
-                        unit: target,
-                        from,
-                        to,
-                        collided,
-                        damage: lost,
-                    });
-                }
-                if let Some(u) = struck.and_then(|id| self.unit_mut(id)) {
-                    let lost = damage.clamp(0, u.hp);
-                    u.hp -= lost;
-                    events.push(Event::CollisionDamage {
-                        unit: u.id,
-                        by: target,
-                        damage: lost,
-                    });
-                }
-                hurt.extend(core::iter::once(target).chain(struck));
-            }
+            push @ SkillStep::Push { .. } => hurt.extend(self.apply_push(&push, events)),
         }
         events.extend(broke);
         self.remove_fallen(&hurt, events);
+    }
+
+    /// Carries out a [`SkillStep::Push`] ([`Event::Pushed`], then
+    /// [`Event::CollisionDamage`] for a unit it hit). Returns the units
+    /// hurt or moved, which may have fallen.
+    pub(super) fn apply_push(&mut self, step: &SkillStep, events: &mut Vec<Event>) -> Vec<UnitId> {
+        let &SkillStep::Push {
+            target,
+            from,
+            to,
+            collided,
+            struck,
+            damage,
+        } = step
+        else {
+            return Vec::new();
+        };
+        if let Some(u) = self.unit_mut(target) {
+            let lost = damage.clamp(0, u.hp);
+            u.pos = to;
+            u.hp -= lost;
+            events.push(Event::Pushed {
+                unit: target,
+                from,
+                to,
+                collided,
+                damage: lost,
+            });
+        }
+        if let Some(u) = struck.and_then(|id| self.unit_mut(id)) {
+            let lost = damage.clamp(0, u.hp);
+            u.hp -= lost;
+            events.push(Event::CollisionDamage {
+                unit: u.id,
+                by: target,
+                damage: lost,
+            });
+        }
+        core::iter::once(target).chain(struck).collect()
     }
 
     /// Ends the timed effects that last until the current phase starts.

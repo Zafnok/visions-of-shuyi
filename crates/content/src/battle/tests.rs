@@ -1171,3 +1171,62 @@ fn bots_army_loads_and_its_level_is_checked() {
     assert!(from_source("b", "b", &source(0), &refs).is_err());
     assert!(from_source("b", "b", &source(100), &refs).is_err());
 }
+
+/// Starting element states (ticket 1091): on the map's tiles, for good.
+#[test]
+fn a_battles_starting_states_are_on_its_map() {
+    let c = content();
+    let src = OK.replace(
+        "    difficulty: Hard,",
+        "    states: [((5, 4), \"oily\"), ((6, 3), \"wet\")],\n    difficulty: Hard,",
+    );
+    let def = load(&c, &src).unwrap_or_else(|e| panic!("{e:?}"));
+    let states = &def.map.states.states;
+    assert_eq!(states.len(), 2);
+    let oily = &states[&Pos::new(5, 4)];
+    assert_eq!((oily.state.0.as_str(), oily.rounds_left), ("oily", None));
+    assert_eq!(
+        load(&c, OK).unwrap().map.states,
+        trpg_core::TileStates::default()
+    );
+    // The test battle starts with some.
+    assert!(!c.battles["test_elements"].map.states.states.is_empty());
+}
+
+#[test]
+fn bad_starting_states_are_reported() {
+    let c = content();
+    let with = |states: &str| {
+        let src = OK.replace(
+            "    difficulty: Hard,",
+            &format!("    states: [{states}],\n    difficulty: Hard,"),
+        );
+        load(&c, &src)
+            .err()
+            .unwrap_or_default()
+            .into_iter()
+            .map(|e| e.message)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        with(r#"((5, 4), "mud")"#),
+        [r#"state "mud" at (5, 4): unknown state"#]
+    );
+    assert_eq!(
+        with(r#"((5, 4), "burning")"#),
+        [r#"state "burning" at (5, 4): a fire can't be a starting state"#]
+    );
+    assert_eq!(
+        with(r#"((50, 4), "wet")"#),
+        [r#"state "wet" at (50, 4): outside the map"#]
+    );
+    // (2, 2) is water: wet already.
+    assert_eq!(
+        with(r#"((2, 2), "oily")"#),
+        [r#"state "oily" at (2, 2): its terrain holds a state of its own"#]
+    );
+    assert_eq!(
+        with(r#"((5, 4), "wet"), ((5, 4), "oily")"#),
+        [r#"state "oily" at (5, 4): the tile has one already"#]
+    );
+}

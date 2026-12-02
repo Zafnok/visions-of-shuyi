@@ -30,6 +30,12 @@ The game keeps:
 - its step costs by movement type;
 - the budget check with its own `PathError::OverBudget`.
 
+2026-12-01 (1091): `search`'s and `path_cost`'s step cost now read
+`BattleMap::move_cost` (the terrain's cost plus what a tile's element
+state adds: oily ground costs 1 more). It is still the game's step-cost
+closure, which engine#2151 leaves to the game: covered, nothing to add
+to the engine ticket.
+
 ## Nick input
 
 None.
