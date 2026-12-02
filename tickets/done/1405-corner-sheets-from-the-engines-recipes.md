@@ -115,7 +115,7 @@ found the engine picks the same tile for every mix as the old reader.
 - **Animated corner tiles.** A recipe gives pictures, not tile ids, and
   14 of Tiny Tales' corner tiles move (`.tsx` loops). The importer finds
   the animated tile a Tiled corner picture is by its pixels
-  (`Packer::animated`) and moves it as before. Marked for 1450.
+  (`Packer::animated`) and moves it as before. Marked for engine#3807.
 - **`joined` (the `Block` layer) stays**: it joins a tile from a block's
   quarters by its sides, not a corner layer, and no recipe does it. Its
   marker is removed.
@@ -130,13 +130,13 @@ found the engine picks the same tile for every mix as the old reader.
 - **Errors** of a corner kit are the engine's, after the sheet's name:
   `set/Mud: its corner recipe:1: …`.
 
-Follow-ups: 1450 (the engine-friction review's glue: a recipe built from
-text, and the Tiled reader and pixel match; its engine ticket waits on
-Nick's OK).
+Follow-ups: engine#3807 (a public Tiled tileset read with loops and tiles
+per mix, and a recipe built in code; ibasho-corp/shuyi-engine#790) and
+game 1450, which deletes the glue on it.
 
 Engine friction: estimate 40 (the ticket's), measured 192 added, 213
 removed, net −21: a refactor, no ratio; signals: workaround yes
-(1: Tiled tiles and loops; 2: recipe from text; follow-up 1450).
+(1: Tiled tiles and loops; 2: recipe from text; engine#3807, 1450).
 
 Nothing for the playtest: the imported tileset is byte for byte the one
 committed, so nothing a player sees changed.

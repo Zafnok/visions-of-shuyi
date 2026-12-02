@@ -497,7 +497,7 @@ enum CornerKit {
     Quarters(Kit),
 }
 
-// engine-friction: 1450
+// engine-friction: engine#3807, moves (game 1450 deletes it)
 impl CornerKit {
     /// Its recipe's `make`, for a sheet `columns` tiles across whose name
     /// is `sheet`, each of its cells `along` tiles further on (a frame of a
@@ -590,7 +590,7 @@ pub struct TreesMap {
     pub foot: (u32, u32),
 }
 
-// engine-friction: 1450
+// engine-friction: engine#3807, moves (game 1450 deletes it)
 /// Every tag of `xml` that opens an element, with its attributes. Enough
 /// XML for a Tiled file: attribute values are in double quotes and hold no
 /// `>`.
@@ -617,7 +617,7 @@ pub fn tags(xml: &str) -> Vec<(String, BTreeMap<String, String>)> {
     out
 }
 
-// engine-friction: 1450
+// engine-friction: engine#3807, moves (game 1450 deletes it)
 /// `value` with XML's five named characters written out.
 fn unescape(value: &str) -> String {
     let named = [
@@ -634,7 +634,7 @@ fn unescape(value: &str) -> String {
     out.replace("&amp;", "&")
 }
 
-// engine-friction: 1450
+// engine-friction: engine#3807, moves (game 1450 deletes it)
 /// What the importer reads of a Tiled tileset file: its corners are the
 /// engine's recipe's to read ([`CornerKit::Tiled`]), its animations ours.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -652,7 +652,7 @@ pub struct Tsx {
     pub animations: BTreeMap<u32, Vec<(u32, u32)>>,
 }
 
-// engine-friction: 1450
+// engine-friction: engine#3807, moves (game 1450 deletes it)
 /// A colour written as six hex digits.
 fn hex(text: &str) -> Option<[u8; 3]> {
     let digits = text.trim_start_matches('#');
@@ -663,7 +663,7 @@ fn hex(text: &str) -> Option<[u8; 3]> {
     Some([channel(0)?, channel(2)?, channel(4)?])
 }
 
-// engine-friction: 1450
+// engine-friction: engine#3807, moves (game 1450 deletes it)
 /// Parses a Tiled tileset file.
 pub fn parse_tsx(xml: &str) -> Result<Tsx, String> {
     let tags = tags(xml);
@@ -1335,7 +1335,7 @@ impl Packer<'_> {
         Ok(out)
     }
 
-    // engine-friction: 1450
+    // engine-friction: engine#3807, moves (game 1450 deletes it)
     /// The tile of its sheet that the `kit`th kit's picture of mix `mix`
     /// is, if that kit is a Tiled terrain's and the tile is one the `.tsx`
     /// animates: so it moves as the tile does. The first such tile, by id.

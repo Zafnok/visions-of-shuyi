@@ -5,8 +5,8 @@ type: infra
 milestone: "Engine: carve"
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: blocked
-blocked_by: []
+status: todo
+blocked_by: ["engine#3807"]
 nick_input: none
 completed:
 ---
@@ -37,16 +37,14 @@ review (`docs/engine/friction.md`, 2026-12-02) left two pieces of glue:
    feature.* Leak test: names no game concept; any game with Tiled's
    animated water or lava tiles wants it unchanged.
 
-Both are marked `// engine-friction: 1450` in the importer.
-
-**Blocked:** the engine ticket for these is filed only with Nick's OK
-(engine steps need it). When it exists, its id goes in `blocked_by` and
-this ticket's status goes back to `todo`.
+Both are engine#3807 (Nick's OK, 2026-12-02; its PR
+ibasho-corp/shuyi-engine#790), and marked
+`// engine-friction: engine#3807, moves (game 1450 deletes it)` in the
+importer.
 
 ## Nick input
 
-None (the engine ticket needs his OK first; the work itself has no design
-question).
+None.
 
 ## Scope
 
@@ -63,14 +61,14 @@ question).
 
 ## Implementation steps
 
-1. Move the pin past the engine ticket (`engine-change` §7) if needed.
+1. Move the pin past engine#3807 (`engine-change` §7) if needed.
 2. Replace the marked items; keep the importer's output byte for byte.
 3. Run `cargo xtask tileset-import` (with `cargo shuyi private-assets
    --library`) and compare with the committed tileset files.
 
 ## Acceptance criteria
 
-- [ ] `grep -rn "engine-friction: 1450" crates/` finds nothing.
+- [ ] `grep -rn "engine#3807" crates/` finds nothing.
 - [ ] The importer writes the committed tileset files unchanged.
 - [ ] `tileset_import`'s tests pass.
 - [ ] All gates in the `run-gates` skill pass.
