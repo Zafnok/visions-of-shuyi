@@ -43,6 +43,48 @@ fn a_suspend_save_holds_the_battles_history() {
 }
 
 #[test]
+fn a_save_made_in_the_beast_phase_loads_back_into_it() {
+    use crate::battle::Phase;
+    use crate::battle::tests::{p, unit};
+    use crate::unit::Faction;
+    let mut units = cast();
+    units.push(unit(5, Faction::Beast, p(4, 4)));
+    let setup = setup(units);
+    let tables = crate::GameTables {
+        terrain: setup.terrain.clone(),
+        classes: setup.classes.clone(),
+        items: setup.items.clone(),
+        spells: setup.spells.clone(),
+        skills: setup.skills.clone(),
+        arts: setup.arts.clone(),
+        supports: std::sync::Arc::default(),
+    };
+    let (mut s, _) = BattleState::new(setup);
+    let mut history = BattleHistory::new(s.clone());
+    for _ in 0..2 {
+        s.apply(&Command::EndPhase).unwrap();
+        history.push(Command::EndPhase);
+    }
+    assert_eq!(s.phase(), Phase::Beast);
+    let text = ron::to_string(&SaveFile::suspended(campaign(), history)).unwrap();
+    let back: SaveFile = ron::from_str(&text).unwrap();
+    let SavePoint::Battle(mut loaded) = back.point else {
+        panic!("not a battle save");
+    };
+    loaded.restore_tables(&tables);
+    let resumed = loaded.state_at(loaded.len());
+    assert_eq!(resumed.phase(), Phase::Beast);
+    assert_eq!(
+        resumed.unit(crate::UnitId(5)).map(|u| u.faction),
+        Some(Faction::Beast)
+    );
+    assert_eq!(
+        ron::to_string(&resumed).unwrap(),
+        ron::to_string(&s).unwrap()
+    );
+}
+
+#[test]
 fn the_header_reads_the_version_of_any_save() {
     let mut save = SaveFile::chapter_cleared(campaign());
     let text = ron::to_string(&save).unwrap();

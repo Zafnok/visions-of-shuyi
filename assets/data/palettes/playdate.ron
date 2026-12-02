@@ -6,7 +6,8 @@
 //   #ffffff white, #000000 black, #010101 black with a white edge round
 //   a glyph, #808080 grey (a 50% checker), #e0e0e0 dots, #c0c0c0
 //   diagonals, #404040 dashes, #ff00ff a rectangle that flips the pixels
-//   under it, #a0a0a0 vertical lines.
+//   under it, #a0a0a0 vertical lines, #202020 dark grey (three pixels in
+//   four black).
 // It must have every name of assets/data/palette.ron (a content test checks
 // it) and may add names of its own for the Playdate's skins; the map must
 // have a row for each.
@@ -40,6 +41,7 @@
     "enemy": "#000000",
     "ally": "#000000",
     "neutral": "#000000",
+    "beast": "#000000",
     "player_outline": "#000000",
 
     // Ranges: dots, diagonal lines, a dashed edge (docs/design/playdate.md).
@@ -73,7 +75,8 @@
 
     // The map skin's own (1037, docs/design/playdate.md): your units white
     // letters in a black tile; enemies white-edged letters on a grey tile;
-    // a unit that has acted black letters in an outlined white tile.
+    // a unit that has acted black letters in an outlined white tile; a
+    // beast (1095) white-edged letters on a dark grey tile, its own look.
     // Allies and neutral units (none in Chapter 1): their letters alone,
     // until a chapter that has them decides. A terrain glyph on a tile a
     // range fills keeps a white edge. A unit a battle note is about, and a
@@ -84,6 +87,7 @@
     "map_player_letters": "#ffffff",
     "map_enemy_tile": "#808080",
     "map_enemy_letters": "#010101",
+    "map_beast_tile": "#202020",
     "map_acted_tile": "#ffffff",
     "map_acted_letters": "#000000",
     "map_acted_outline": "#000000",

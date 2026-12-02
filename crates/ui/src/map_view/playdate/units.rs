@@ -1,6 +1,7 @@
 //! How the Playdate's map skin draws a unit (`docs/design/playdate.md`,
 //! *Telling things apart without colour*): its two-letter label white in a
-//! black tile (yours), with a white edge on a grey tile (an enemy), or
+//! black tile (yours), with a white edge on a grey tile (an enemy) or on
+//! a hatched tile (a beast, 1095), or
 //! black in an outlined tile once it has acted (or is down, 0319: the
 //! one-bit screen's grayed out); the HP line along the
 //! bottom of the tile, as on the PC, its HP lost dithered on yours.
@@ -56,6 +57,7 @@ pub fn look(unit: &UnitView, inks: &Inks) -> Look {
     match unit.faction {
         Faction::Player if unit.sided => solid(inks.player),
         Faction::Enemy if unit.sided => solid(inks.enemy),
+        Faction::Beast if unit.sided => solid(inks.beast),
         _ => Look {
             tile: None,
             letters: inks.other,
@@ -149,7 +151,7 @@ fn outline_sides(tile: PxRect) -> [PxRect; 4] {
 
 /// `unit`'s HP line on `tile`, along its bottom a pixel in from each side,
 /// as long as the HP left (the glyph skin's bar): on an enemy's tile (and a
-/// neutral unit's) in its HP colour with the HP lost in the console's
+/// neutral unit's and a beast's) in its HP colour with the HP lost in the console's
 /// ground, black then white in the Playdate's palette; on your unit's tile
 /// (and an ally's) in its letters' ink with the HP lost dithered grey, so
 /// the whole line shows on its black tile (Nick, 1037: "A for enemy, but C
@@ -165,7 +167,9 @@ fn hp_line(
     let (x, y) = (tile.x + HP_BAR_INSET, tile.y + tile.h - HP_BAR_H);
     let (left_ink, lost_ink) = match unit.faction {
         Faction::Player | Faction::Ally => (look.letters, inks.hp_lost),
-        Faction::Enemy | Faction::Neutral => (palette.get(color), palette.get(UiColor::Black)),
+        Faction::Enemy | Faction::Neutral | Faction::Beast => {
+            (palette.get(color), palette.get(UiColor::Black))
+        }
     };
     [
         (Rect::new(x, y, left, HP_BAR_H), left_ink),

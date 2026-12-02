@@ -6,7 +6,7 @@
 //   #010101 (fg: Black, edge: true)   #808080 (fg: Dither50)
 //   #e0e0e0 (fg: Dots)        #c0c0c0 (fg: DiagonalDown)
 //   #404040 (fg: Checker2)    #ff00ff (fg: Black, invert: true)
-//   #a0a0a0 (fg: VLines)
+//   #a0a0a0 (fg: VLines)      #202020 (fg: Dither75)
 // `text` stays empty: roles of one colour share their patterns, and the
 // text's colour is shared with roles drawn black on black (the test
 // `the_text_roles_are_solid_black` keeps text undithered instead).
@@ -37,6 +37,7 @@
         "enemy": (fg: Black),
         "ally": (fg: Black),
         "neutral": (fg: Black),
+        "beast": (fg: Black),
         "player_outline": (fg: Black),
 
         // Ranges: dots, diagonal lines, a dashed edge (docs/design/playdate.md).
@@ -68,7 +69,8 @@
 
         // The map skin's own (1037, docs/design/playdate.md): your units white
         // letters in a black tile; enemies white-edged letters on a grey tile;
-        // a unit that has acted black letters in an outlined white tile.
+        // a unit that has acted black letters in an outlined white tile; a
+        // beast (1095) white-edged letters on a dark grey tile, its own look.
         // Allies and neutral units (none in Chapter 1): their letters alone,
         // until a chapter that has them decides. A terrain glyph on a tile a
         // range fills keeps a white edge. A unit a battle note is about, and a
@@ -79,6 +81,7 @@
         "map_player_letters": (fg: White),
         "map_enemy_tile": (fg: Dither50),
         "map_enemy_letters": (fg: Black, edge: true),
+        "map_beast_tile": (fg: Dither75),
         "map_acted_tile": (fg: White),
         "map_acted_letters": (fg: Black),
         "map_acted_outline": (fg: Black),
@@ -135,10 +138,10 @@
         "ice_bg": (fg: White),
     },
     // What must read apart on the Playdate's map (docs/design/playdate.md):
-    // the three states of a unit's tile, and the ranges. The heal range
+    // the states of a unit's tile (a beast's too, 1095), and the ranges. The heal range
     // isn't here: it is the attack range's lines.
     distinct: [
-        ["map_player_tile", "map_enemy_tile", "map_acted_tile"],
+        ["map_player_tile", "map_enemy_tile", "map_beast_tile", "map_acted_tile"],
         ["move_range", "attack_range", "danger_zone"],
     ],
 )

@@ -174,14 +174,14 @@ impl BattleMeasures {
             return;
         }
         last_hurt_by.insert(target, by);
-        if is_player(state, by) && faction(state, target) == Some(Faction::Enemy) {
+        if is_player(state, by) && is_foe(state, target) {
             let dealt = u32::try_from(lost).unwrap_or(0);
             self.units.entry(by).or_default().dealt += dealt;
         }
     }
 
     /// `unit` fell or went down: a kill for the player unit that last hurt
-    /// it, if it is an enemy.
+    /// it, if it is hostile to the player (an enemy or a beast).
     fn felled(
         &mut self,
         state: &BattleState,
@@ -191,7 +191,7 @@ impl BattleMeasures {
         let Some(&by) = last_hurt_by.get(&unit) else {
             return;
         };
-        if is_player(state, by) && faction(state, unit) == Some(Faction::Enemy) {
+        if is_player(state, by) && is_foe(state, unit) {
             self.units.entry(by).or_default().kills += 1;
         }
     }
@@ -205,6 +205,12 @@ impl BattleMeasures {
 /// Whether `unit`, standing, fallen or down, is a player unit.
 fn is_player(state: &BattleState, unit: UnitId) -> bool {
     faction(state, unit) == Some(Faction::Player)
+}
+
+/// Whether `unit`, standing, fallen or down, is hostile to the player: an
+/// enemy or a beast (1095).
+fn is_foe(state: &BattleState, unit: UnitId) -> bool {
+    faction(state, unit).is_some_and(|f| f.is_hostile_to(Faction::Player))
 }
 
 /// The faction of `unit`, standing, fallen or down.

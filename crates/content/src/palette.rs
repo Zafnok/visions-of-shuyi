@@ -79,6 +79,7 @@ pub const REQUIRED_COLORS: &[&str] = &[
     "enemy",
     "ally",
     "neutral",
+    "beast",
     "player_outline",
     "move_range",
     "attack_range",

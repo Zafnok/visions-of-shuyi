@@ -209,6 +209,7 @@ fn the_inks_are_the_palettes_names_or_the_default_themes() {
     let design = Inks {
         player: (c("text"), c("panel_bg")),
         enemy: (c("window_text_off"), c("map_enemy_letters")),
+        beast: (c("map_beast_tile"), c("map_enemy_letters")),
         acted: (c("panel_bg"), c("text"), c("text")),
         other: c("map_enemy_letters"),
         highlight: c("cursor"),
@@ -223,6 +224,7 @@ fn the_inks_are_the_palettes_names_or_the_default_themes() {
         Inks {
             player: (pc.get(UiColor::Player), pc.get(UiColor::Black)),
             enemy: (pc.get(UiColor::Enemy), pc.get(UiColor::Black)),
+            beast: (pc.get(UiColor::Beast), pc.get(UiColor::Black)),
             acted: (
                 pc.get(UiColor::PanelBg),
                 pc.get(UiColor::TextDim),
@@ -241,6 +243,7 @@ fn the_inks_are_the_palettes_names_or_the_default_themes() {
         "map_player_letters",
         "map_enemy_tile",
         "map_enemy_letters",
+        "map_beast_tile",
         "map_acted_tile",
         "map_acted_letters",
         "map_acted_outline",
@@ -259,6 +262,7 @@ fn the_inks_are_the_palettes_names_or_the_default_themes() {
         Inks {
             player: (dots, dots),
             enemy: (dots, dots),
+            beast: (dots, dots),
             acted: (dots, dots, dots),
             other: dots,
             highlight: dots,

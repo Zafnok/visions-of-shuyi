@@ -163,6 +163,7 @@ impl Entrant<BattleStage, BattleState> for BattleEntrant {
         vec![
             (Phase::Player, player),
             (Phase::Enemy, Box::new(BaselineBot::new(self.ai))),
+            (Phase::Beast, Box::new(BaselineBot::new(self.ai))),
             (Phase::Other, Box::new(BaselineBot::new(self.ai))),
         ]
     }

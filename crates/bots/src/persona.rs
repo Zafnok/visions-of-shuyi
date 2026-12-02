@@ -161,7 +161,8 @@ impl Tally {
         let fell = end.fallen().get(start.fallen().len()..).unwrap_or_default();
         let fell_count = |keep: &dyn Fn(&Unit) -> bool| count(fell.iter().filter(|u| keep(u)));
         let went_down = end.down().get(start.down().len()..).unwrap_or_default();
-        let enemy = |u: &&Unit| u.faction == Faction::Enemy;
+        // A beast's fall counts too: it is hostile to the player (1095).
+        let enemy = |u: &&Unit| u.faction.is_hostile_to(Faction::Player);
         let hp_lost = |lord: bool| -> i64 {
             start
                 .units()

@@ -1,4 +1,4 @@
-//! The AI that plays the Enemy and Other phases (ticket 0501): which unit
+//! The AI that plays the Enemy, Beast and Other phases (ticket 0501): which unit
 //! acts next, where it moves and what it does. Pure and deterministic
 //! (ADR-0004): it reads a [`BattleState`] and returns the [`Command`] to
 //! apply, the same commands the player issues. The same state always gives
@@ -23,10 +23,12 @@
 //!   act, `None`: the AI is done and the caller ends the phase with
 //!   [`Command::EndPhase`].
 //! - **Targets** are the units hostile to the acting unit
-//!   ([`Faction::is_hostile_to`]): a Neutral unit has none.
+//!   ([`Faction::is_hostile_to`]): a Neutral unit has none but a beast; a
+//!   beast's are every unit of another faction, and every other faction
+//!   targets a beast (ticket 1095), with no code of its own.
 //!
-//! It works in any phase. The game asks it only in the Enemy and Other
-//! phases; the soak tests also let it play the player's side.
+//! It works in any phase. The game asks it only in the Enemy, Beast and
+//! Other phases; the soak tests also let it play the player's side.
 //!
 //! ## A unit's decision
 //!

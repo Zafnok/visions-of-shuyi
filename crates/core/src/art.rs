@@ -436,10 +436,11 @@ impl ArtTable {
 impl Unit {
     /// Whether the unit may use arts and active skills (`combat-arts.md`,
     /// *Enemies: bosses only; combat green units too*): every player unit,
-    /// bosses among enemies, and green units that aren't non-combat ones.
+    /// bosses among enemies, green units that aren't non-combat ones, and
+    /// beasts, which are bosses (*Claude's starting rule*, ticket 1095).
     pub fn may_use_arts(&self) -> bool {
         match self.faction {
-            Faction::Player => true,
+            Faction::Player | Faction::Beast => true,
             Faction::Enemy => self.role == Role::Boss,
             Faction::Ally | Faction::Neutral => self.role != Role::Noncombatant,
         }

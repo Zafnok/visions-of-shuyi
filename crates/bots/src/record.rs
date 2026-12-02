@@ -180,7 +180,11 @@ fn worth(state: &BattleState, wanted: Wanted<'_>) -> i64 {
         None => {}
     }
     let mut worth = 0;
-    let enemies = || state.units().iter().filter(|u| u.faction == Faction::Enemy);
+    // A beast is a fight to move toward too (1095).
+    let enemies = || {
+        let units = state.units().iter();
+        units.filter(|u| u.faction.is_hostile_to(Faction::Player))
+    };
     let seize = seize_field(state);
     for unit in state.units() {
         let hp = i64::from(unit.hp);

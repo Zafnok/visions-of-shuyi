@@ -314,7 +314,7 @@ fn an_entrant_plays_its_mode_with_the_seed_of_its_try() {
     want.seed = 9;
     assert_eq!(started, BattleState::new(want).0);
     let sides: Vec<Phase> = normal.bots(1).iter().map(|(side, _)| *side).collect();
-    assert_eq!(sides, [Phase::Player, Phase::Enemy, Phase::Other]);
+    assert_eq!(sides, Phase::ALL);
 }
 
 #[test]

@@ -184,5 +184,57 @@ about 1,200 changed lines with docs and the ticket. Comparable: 0513
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done, deviations,
-follow-up tickets created, notes for Nick.)*
+Done (2026-12-02).
+
+- **Core:** `Faction::Beast`, hostile to every other faction (Neutral
+  included) and they to it, allied to nobody else (5×5 truth tables).
+  `Phase::Beast` in `Phase::ALL` after Enemy; `Phase::next` walks
+  `Phase::ALL`, and `Phase::ends_turn` (the last of it) ends the turn in
+  `end_phase`, which no longer names `Other`. EXP (`award`: none),
+  `may_use_arts` (yes), `judge` (unchanged: `Rout` counts `Enemy` only)
+  and `flee` (a beast never flees) handle it, with the starting rules in
+  `battle.rs`'s module doc with a lair example. `ai.rs`'s module doc says
+  the beast needs no AI code of its own (its targets are by hostility).
+- **Content:** `faction: Beast` on a battle file's unit entry; a beast falls
+  at 0 HP (no `defeat`), carries no items and is no raider; it may be an
+  objective's unit to defeat (`DefeatUnit` accepts an enemy or a beast).
+  `assets-test/battles/test_beast.ron` (three brigands and a level-5
+  `test_frost_elemental` beast against the test army, `Rout`) and its
+  README row.
+- **UI:** `UiColor::Beast` (`beast` in `palette.ron` and every palette:
+  violet on PC themes), `battle.faction.beast`, `battle.banner.beast_phase`,
+  `battle.until.beast`, `battle.rewind.phase_ended.beast` (English and the
+  test pack), the phase banner's colour, the sprite outline, the scene's
+  `beast`, and the Playdate's own look: white-edged letters on a dark
+  grey (75 %) tile, `map_beast_tile`/`map_beast_letters`, listed in the
+  one-bit map's `distinct` tiles.
+- **Bots:** `persona.rs`'s fallen foes, `record.rs`'s "move toward the
+  fight" and `measures.rs`'s damage dealt and kills count every unit
+  hostile to the player; the Beast phase gets a `BaselineBot` in
+  `playtest.rs` (and in `tests/baseline.rs`'s recorder). 1180 is not done:
+  its Context already keeps the hostility rule.
+- **Tests:** core (`battle/tests/beast.rs`: turn order, skips, arrival,
+  whose phase, who fights whom, EXP, arts, rout, defeat-the-beast, flight,
+  and a property test over random battles, now with a beast in about half,
+  that ending a phase always starts one and nobody fights its own or a
+  non-hostile unit), AI (`next_command`: the enemy attacks the beast, the
+  beast attacks the enemy and a player unit, a neutral unit attacks the
+  beast), danger zone and threats, a save made in the Beast phase, content
+  checks, the scene's text, the Playdate look and HP line, the bots on
+  `test_beast` (finish, replay identically, the beast fights a brigand,
+  the phase comes after Enemy).
+
+**Deviations.**
+
+- `TimedEffect::debuff_until` takes whether the battle has a beast. A
+  debuff on an enemy ends at the start of the slot after the Enemy phase;
+  with the new slot that read "until Beast phase" in every battle, beast or
+  not. With no beast on the map or to come, the Beast slot is always
+  skipped, so the debuff ends at the start of the Other slot: the same
+  moment, and the same text as before.
+- `persona.rs`'s rout goals and rout progress (~:281, ~:431) stay
+  `Faction::Enemy`: they track what wins a rout, and a rout counts enemies
+  only (the starting rule). Everything about danger, kills and approach
+  counts hostility.
+- Steal the Turn (1094) isn't done: its own line already says it handles
+  `Phase::Beast`.

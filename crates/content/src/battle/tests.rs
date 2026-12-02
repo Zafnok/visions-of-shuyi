@@ -499,9 +499,35 @@ fn green_unit_errors() {
     for faction in ["Player", "Neutral"] {
         assert_eq!(
             errors(&c, "boss: true,", &format!("faction: {faction},")),
-            [format!("enemy 1: faction {faction}; use Enemy or Ally")]
+            [format!(
+                "enemy 1: faction {faction}; use Enemy, Ally or Beast"
+            )]
         );
     }
+}
+
+#[test]
+fn a_beast_is_its_own_army() {
+    let c = content();
+    // The rogue, a reinforcement, as a beast: still a unit to defeat.
+    let source = OK.replacen("ai: Guard)", "ai: Guard, faction: Beast)", 1);
+    let def = load(&c, &source).unwrap_or_else(|e| panic!("{e:?}"));
+    let rogue = &def.reinforcements[0].unit;
+    assert_eq!(rogue.faction, Faction::Beast);
+    assert!(matches!(def.objective, Objective::DefeatUnit { unit, .. } if unit == rogue.id));
+    // A boss beast is fine; a beast that retreats or carries items isn't.
+    assert_eq!(
+        errors(&c, "boss: true,", "boss: true, faction: Beast,"),
+        Vec::<String>::new()
+    );
+    assert_eq!(
+        errors(&c, "boss: true,", "faction: Beast, defeat: Retreats,"),
+        ["enemy 1: a beast falls at 0 HP; no `defeat`"]
+    );
+    assert_eq!(
+        errors(&c, "boss: true,", "faction: Beast, items: [\"potion\"],"),
+        ["enemy 1: only green units carry items"]
+    );
 }
 
 /// The loadout error of a brigand given an unknown weapon.

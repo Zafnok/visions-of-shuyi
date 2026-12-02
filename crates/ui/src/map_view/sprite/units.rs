@@ -1259,6 +1259,7 @@ mod tests {
             (Faction::Enemy, UiColor::Enemy),
             (Faction::Ally, UiColor::Ally),
             (Faction::Neutral, UiColor::Neutral),
+            (Faction::Beast, UiColor::Beast),
         ];
         for (faction, color) in sides {
             let mut scene = plains(&c);

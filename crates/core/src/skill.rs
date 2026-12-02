@@ -531,8 +531,16 @@ impl TimedEffect {
     /// phase slot is started in turn order, even one then skipped, so the
     /// two moments are the same. A debuff is only ever put on a unit hostile
     /// to the current phase's side, so "next" is never the current phase.
-    pub fn debuff_until(target: Phase) -> Phase {
-        target.next()
+    ///
+    /// In a battle with no beast (`beasts` false: none on the map or to
+    /// come) the Beast phase's slot is always skipped, so a debuff on an
+    /// enemy ends at the start of the Other phase's slot instead: the same
+    /// moment, read as it was before beasts (1095).
+    pub fn debuff_until(target: Phase, beasts: bool) -> Phase {
+        match target.next() {
+            Phase::Beast if !beasts => Phase::Beast.next(),
+            next => next,
+        }
     }
 }
 
