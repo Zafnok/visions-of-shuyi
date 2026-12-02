@@ -5,10 +5,10 @@ type: infra
 milestone: "Engine: carve"
 model: sonnet-5 / gpt-6.1-terra
 effort: low
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-01
 ---
 
 # 1446 — The pin move reads the engine's migrations and their call sites from `cargo shuyi changes`
@@ -72,12 +72,12 @@ None.
 
 ## Acceptance criteria
 
-- [ ] `engine-pin`'s step 2 runs `cargo shuyi changes` before the pin
+- [x] `engine-pin`'s step 2 runs `cargo shuyi changes` before the pin
       moves, and step 3 uses its call sites and `Behaviour:` lines.
-- [ ] The Completion notes list what `changes` found and missed for
+- [x] The Completion notes list what `changes` found and missed for
       `4a7b556f` → `81ff016f`.
-- [ ] `pwsh -File scripts/sync-agent-skills.ps1 -Check` passes.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] `pwsh -File scripts/sync-agent-skills.ps1 -Check` passes.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -88,5 +88,47 @@ None.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done, deviations,
-follow-up tickets created, notes for Nick.)*
+The `engine-pin` skill's step 2 now runs `cargo shuyi changes --to <main's
+commit>` on `main` before the pin moves (`--json` kept in
+`target/changes.json`) and says its exit 1 is the answer, not a failure;
+step 3 starts each *Breaking* row from the migrations' call sites and each
+`Behaviour:` search from the answer's lines, and still runs the gates for
+what the feed misses, naming the three ways it missed below. Skills
+synced; `-Check` passes. Estimate 15 lines; about 30 changed in the skill.
+
+**The run** (`cargo shuyi changes --from 4a7b556f --to 81ff016f`): 38
+entries (19 quiet), 15 migrations. Its first entry (#701) is marked
+`Partial`: the feed's entry starts before `4a7b556f`, nothing is missing.
+The call sites are searched in the working tree, so on today's `main`
+(already fixed) they show nothing; the comparison below searches each
+`find` string in the game before the pin PR (`e378d3ac^`), which is what
+the skill's step 2 now sees.
+
+Found, against the pin PR's fixes (`docs/engine/pins.md`, 2026-12-01):
+- #763 (2140), the `IfTest` arms: the migration's `find`,
+  `Step::Directive(_) =>`, hits 2 of the 6 walks that needed one
+  (`presence.rs`, `lang/data_tests.rs`); it misses `deaths.rs`,
+  `openings.rs`, `setting.rs` and `stand_in.rs`, written another way.
+- #763, the `@if` error text: a `Behaviour:` line names the game's test
+  that holds the old text (`presence.rs`).
+- #763, the story-variable refusal: the `Behaviour:` lines say `@var`
+  and `@set` are now the engine's and `@if` takes a test, which is what
+  led to `parse_dlg`'s refusal; the decision itself is by hand.
+- #738 (2224), the registry test: a `Behaviour:` line says
+  `Formats::standard()` gains two formats; a search for it finds
+  `crates/content/src/formats/tests.rs`.
+
+Missed:
+- #689 (3520), the root `Cargo.toml`'s kit features: its five migrations
+  carry no `find` strings, so the answer says "Call sites: none in this
+  game" though the game's four engine lines had `default-features =
+  false`. The compiler finds it once the pin moves.
+- Noise: 2503's `Plan {` names 16 unrelated sites (`AttackPlan`,
+  `StrikePlan`, the xtask's and voice tool's own `Plan`).
+- The API lines carry no call sites (the answer's `limits` says so).
+
+The feed's two gaps (a migration with no `find` reads as "none in this
+game"; plain text matching) are the engine's; no engine ticket filed here
+(Out, and an engine ticket needs Nick's OK).
+
+Nothing for the playtest: a skill's text, no gameplay.
