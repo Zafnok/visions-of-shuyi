@@ -87,16 +87,16 @@ None. The README's new lines and the start error's sentences only say which file
 
 ## Acceptance criteria
 
-- [ ] `assets-src/package/README.txt`'s Windows and Linux paragraphs each name `trpg-app.pack` and the `voice` folder.
-- [ ] Unit test `a_missing_pack_tells_the_player_to_keep_it_beside_the_program` (in `crates/app/src/tests.rs`) builds a `PackFileError::Missing` for `trpg-app.pack`. It checks that `pack_error`'s first line names `trpg-app.pack` and holds neither "bake" nor "export".
-- [ ] Unit test `a_refused_or_unreadable_pack_says_to_download_the_game_again` checks the first line of both other variants says to download the game again, and that the engine's text follows on a later line.
-- [ ] A recorded local run, both outputs pasted in the Completion notes:
+- [x] `assets-src/package/README.txt`'s Windows and Linux paragraphs each name `trpg-app.pack` and the `voice` folder.
+- [x] Unit test `a_missing_pack_tells_the_player_to_keep_it_beside_the_program` (in `crates/app/src/tests.rs`) builds a `PackFileError::Missing` for `trpg-app.pack`. It checks that `pack_error`'s first line names `trpg-app.pack` and holds neither "bake" nor "export".
+- [x] Unit test `a_refused_or_unreadable_pack_says_to_download_the_game_again` checks the first line of both other variants says to download the game again, and that the engine's text follows on a later line.
+- [x] A recorded local run, both outputs pasted in the Completion notes:
   - `cargo shuyi export windows --release` with `voice/` moved aside, then `bash scripts/check-release-package.sh windows dist/export/windows private-assets` exits non-zero with the voice message;
   - with `voice/` back and the package exported again, the script passes.
-- [ ] A by-hand Demo run on the branch (*Push the demo* unticked) is green on web and Windows, and its *Check the reports* log shows the voice check ran (run linked in the Completion notes).
-- [ ] On the branch, a throwaway commit makes the action look for a misnamed folder. A Demo run with it fails at *Put the voice clips beside the game* with the `::error::` line (run linked). The commit is reverted before merge.
-- [ ] Without the art, `bash scripts/check-release-package.sh windows dist/export/windows` (no third argument) and the PR's Demo job still pass with no `voice/`.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] A by-hand Demo run on the branch (*Push the demo* unticked) is green on web and Windows, and its *Check the reports* log shows the voice check ran (run linked in the Completion notes).
+- [x] On the branch, a throwaway commit makes the action look for a misnamed folder. A Demo run with it fails at *Put the voice clips beside the game* with the `::error::` line (run linked). The commit is reverted before merge.
+- [x] Without the art, `bash scripts/check-release-package.sh windows dist/export/windows` (no third argument) and the PR's Demo job still pass with no `voice/`.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -141,6 +141,12 @@ check exit 0
 ```
 
 Without the art (`--without private-assets`, no `voice/`, no third argument): `check: 60 files, as expected` ... `check: windows OK`, exit 0.
+
+Runs on the branch:
+
+- By-hand Demo run, *Push the demo* off, with the art: green on web and Windows, and each *Check the reports* log prints `voice/ is in the package`: https://github.com/ibasho-corp/visions-of-shuyi/actions/runs/46960139833
+- Throwaway red run: the action looked for `assets-private/voice-misnamed-0929`. Both targets failed at *Put the voice clips beside the game* with `##[error]assets-private/voice is missing: a build with the bought art ships the voice clips (ADR-0046)`: https://github.com/ibasho-corp/visions-of-shuyi/actions/runs/46956578829. The commit was pushed to a temporary branch, `claude/0929-red-check`, made from this one, and never to the PR's branch. That branch is deleted, so there is nothing to revert.
+- The PR's own Demo job (web, without the art, no `voice/`) passed.
 
 The agent's starting rules (Nick can veto; none are game design):
 
