@@ -33,6 +33,27 @@ trigger changes one mid-battle, and there is no density field: a
 lighter or heavier loop of ByteWright's pack is a new effect file, and
 an opacity a field when 1362 asks for one.
 
+**2026-12-02 (1362's answer, `docs/design/look-and-feel.md`, *Chapter
+1's battle: what drifts and what lives there*):** the one battle,
+`ch01`, gets exactly these:
+
+- **Drifting effect:** `effect: "leaves_autumn"`, as the effect file is
+  (full strength: no fainter version, no new effect file).
+- **Moving tiles:** 0096's, as built (river, swaying trees, lamps), but
+  the trees become **autumn trees**: Rogue Adventure's red variant of
+  the same trees, the `_s_03` sheets of its `animated-trees` (bought,
+  `library/elv-games/tilesets/rogue-adventure/`, already credited), in
+  place of the olive `_s_01` frames the `rogue_adventure` tileset's
+  `trees` (big and half) cut today. Only `ch01.map` uses that tileset
+  (2026-12-02), so the swap is the tileset's art alone; the half-size
+  trees are cut from the red frames the way the olive ones were. The
+  grass stays as it is.
+- **Creatures:** rabbits, a songbird, a duck and a butterfly, in
+  *Ambient Critters*' `forest_autumn` colours; *Claude's starting
+  rule:* about five, two of them rabbits. No snail, hare, heron,
+  dragonfly or others.
+- **No story moment:** nothing changes mid-battle.
+
 The chapter's battles and maps are in the private repository's
 `content/` (ADR-0117), so the data changes go through the
 `content-change` skill: a pull request there first, then this ticket's,
@@ -47,12 +68,15 @@ tests and `frame-png` strips; what's left to judge in play goes on
 ## Scope
 
 **In:**
-- Chapter 1's battle file(s) and skirmishes name the drifting effect,
-  moving tiles and creatures 1362 picked.
-- Story moments 1362 picked, set by the battle's triggers (a new
-  trigger kind only if 1316 or 1334 made one).
-- New effects 1362 picked that the systems' tickets didn't import:
-  imported and credited (`THIRD_PARTY_ASSETS.md`).
+- `battles/ch01.ron` names `leaves_autumn` and the four creatures 1362
+  picked (Context, 2026-12-02).
+- The `rogue_adventure` tileset's trees, big and half, drawn from
+  Rogue Adventure's red `_s_03` sheets (bought art in the private
+  `game/`, through `content-change`; its credit's `private` list
+  updated if the path is new).
+- The four creatures' `forest_autumn` sheets imported and credited, if
+  1334 imported other colours.
+- No story moment (1362 picked none).
 
 Anything on the map goes in the map scene and is painted by the map
 skins (ADR-0038); this ticket only names data the systems already read.
@@ -70,8 +94,10 @@ other chapters; script lines.
 
 ## Acceptance criteria
 
-- [ ] A content test: every Chapter 1 map names what 1362 picked
-      (and nothing for a map picked "none").
+- [ ] A content test: `ch01` names `leaves_autumn` and exactly the
+      four creatures 1362 picked.
+- [ ] The `rogue_adventure` trees (big and half) are Rogue Adventure's
+      red autumn frames, still swaying (a `frame-png` strip).
 - [ ] A test: the chapter's recorded playthrough replays identically.
 - [ ] `frame-png` strips of each map in the PR (cropped, ADR-0118).
 - [ ] All gates in the `run-gates` skill pass.

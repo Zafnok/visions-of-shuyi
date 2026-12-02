@@ -5,11 +5,11 @@ type: design-decision
 milestone: Design decisions
 model: opus-5.5 / gpt-6.1-sol
 effort: medium
-status: blocked
+status: done
 blocked_by: ["0096", "1323"]
 blocks: ["1064"]
 nick_input: decision
-completed:
+completed: 2026-12-02
 ---
 
 # 1362 — Decide: Chapter 1's drifting effects and map touches
@@ -81,10 +81,10 @@ map (no drifting effects there, `look-and-feel.md`); building anything
 
 ## Acceptance criteria
 
-- [ ] Every map listed above has a recorded pick (or "none"), Nick's
+- [x] Every map listed above has a recorded pick (or "none"), Nick's
       words quoted.
-- [ ] 1370 lists exactly those picks.
-- [ ] `cargo xtask ticket-lint` passes.
+- [x] 1370 lists exactly those picks.
+- [x] `cargo xtask ticket-lint` passes.
 
 ## Tests required
 
@@ -96,3 +96,42 @@ The Playdate shows the map still (1314); this ticket only notes a map
 that should differ there.
 
 ## Completion notes
+
+Asked 2026-12-02 over two rounds of moving mockups on an artifact page:
+the battle's own `frame-png` loops (picture look, 1×, 64 frames at 12
+fps, from throwaway `zz_1362_*` battle files that copied `ch01` without
+its triggers), with the critters composited from ByteWright's sheets by
+a throwaway script, and for round 2 the tileset's trees swapped to
+Rogue Adventure's red `_s_03` frames in a throwaway copy of the sheet.
+Nothing of it is committed (bought art, ADR-0040). `--map` frames don't
+paint the drift (it is the battle view's), so the loops are of the
+battle screen, cropped to the map panel.
+
+Recorded in `docs/design/look-and-feel.md`, *Chapter 1's battle: what
+drifts and what lives there*, a row in `docs/design/README.md`, and the
+story half (why autumn, why no moment) in the private repository's
+`story/design/look-and-feel.md` (its pull request, landed by this one's
+merge; pin file `assets-private.d/<branch>.rev`).
+
+- **Round 1** (autumn leaves full or fainter, green leaves, light ash,
+  none; three creature sets; the moving tiles as built; leaves settling
+  at a death or a gust at Harl's fall): Nick picked the autumn leaves at
+  full if the story is autumn, but only with autumn trees ("otherwise
+  where are these orange leaves coming from"); the rabbits, songbird,
+  duck and butterfly; and no mid-battle change in Chapter 1 (a blizzard
+  or an eruption is for a later chapter).
+- **Round 2** (Rogue Adventure's own red autumn trees with the autumn
+  leaves, or today's trees with lighter or yellow-green leaves): "A:
+  autumn trees".
+- **1370** now lists exactly these: `leaves_autumn`, the red `_s_03`
+  trees (only `ch01.map` uses the `rogue_adventure` tileset), the four
+  creatures in `forest_autumn` colours, no story moment.
+- The Playdate: still, as everywhere; nothing differs.
+
+### For the Act 1 playtest (1064)
+
+- *Claude's starting rule:* about five creatures on the map, two of them
+  rabbits; the duck on plain beside the river.
+- Whether the autumn leaves at full strength stay out of the way of the
+  units and the cursor over a whole battle (Nick judged 5-second loops).
+
