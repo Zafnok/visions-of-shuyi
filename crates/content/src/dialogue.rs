@@ -432,6 +432,7 @@ pub fn parse_dlg(file: &str, source: &str) -> (Vec<ParsedScene>, Vec<ContentErro
     (parsed.scenes, errors)
 }
 
+// engine-friction: engine#2289, moves (game 1408 deletes it)
 /// Calls `found` with the line of each `@set` and `@if <test>` of `steps`,
 /// written at `lines`, and of the blocks among them.
 fn story_steps(steps: &[Step], lines: &Lines, found: &mut impl FnMut(u32, &str)) {

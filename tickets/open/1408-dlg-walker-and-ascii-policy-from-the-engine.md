@@ -32,6 +32,16 @@ Engine ticket 2289 adds `ParsedScene::walk`, `Scene::texts_mut` and a
 `TextChars::Ascii` policy on `DialogueLimits`. Each item it replaces is
 marked `// engine-friction: engine#2289, moves (game 1408 deletes it)`.
 
+2026-12-01 (pin move `4a7b556f` → `81ff016f`, engine #763, engine
+2140): a scene has a second kind of `@if` block, `Step::IfTest`, and
+each walk took it beside `If`. The pin PR also added a sixth walk,
+`story_steps` in `dialogue.rs`, that finds `@set` and `@if <test>` lines
+for `parse_dlg` to refuse (ADR-0055; ticket 0780 decides whether the
+game takes them). Engine 2289's text names `Choice` options and `If`
+branches: check that its `walk` visits `IfTest` parts too (the engine's
+own `Step`, so it should), and move `story_steps` onto it; the refusal
+itself stays the game's until 0780 says otherwise.
+
 ## Nick input
 
 None.
