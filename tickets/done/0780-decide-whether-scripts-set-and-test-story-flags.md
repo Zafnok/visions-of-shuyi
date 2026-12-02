@@ -5,10 +5,10 @@ type: design-decision
 milestone: M6 Story & dialogue
 model: opus-5.5 / gpt-6.1-sol
 effort: medium
-status: todo
+status: done
 blocked_by: []
 nick_input: decision
-completed:
+completed: 2026-12-01
 ---
 
 # 0780 — Decide: whether scripts set and test story flags
@@ -129,10 +129,10 @@ if needed.
 
 ## Acceptance criteria
 
-- [ ] The three questions answered by Nick, his words quoted in
+- [x] The three questions answered by Nick, his words quoted in
       `docs/design/`, with a row in `docs/design/README.md`.
-- [ ] If yes to 1 or 2, a build ticket filed and `blocked_by` this one.
-- [ ] `cargo xtask ticket-lint` passes.
+- [x] If yes to 1 or 2, a build ticket filed and `blocked_by` this one.
+- [x] `cargo xtask ticket-lint` passes.
 
 ## Tests required
 
@@ -140,5 +140,38 @@ None (a decision).
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done, deviations,
-follow-up tickets created, notes for Nick.)*
+Asked Nick with an options page (an example camp reply and a later
+scene that changes with the option picked) and the question pop-up, one
+round:
+
+1. Replies: "we can keep it rather open ended while the writer is still
+   being worked out. So right now im of the opinion yes, it should
+   remember, but the impact might be small like just a conditional, or
+   huge like whole quests decided by things". Recorded as: remembered,
+   with an impact from a line to a whole side quest, left to the writer;
+   not branching routes (still deferred).
+2. Battles: "I think C could be cool but for now we can do B since it's a
+   small lift to track this". Recorded as: a won battle remembers houses
+   standing, optional enemies beaten, bosses who got away; choices in the
+   middle of a battle are an open sub-question.
+3. Shown to the player: A, only in what is said later.
+
+Recorded in `docs/design/battle-scenes-and-recruitment.md` (*What the
+story remembers*), with pointers in `supports.md` (a support's reply may
+be remembered, still never changes the rank) and `world-structure.md`
+(side quests may open or close on it), and a row in
+`docs/design/README.md`. No story part: which scenes remember what is
+the writer's, so nothing went to the private `story/design/`.
+
+Follow-up: **0781** (build), `blocked_by` this one; a dated line in
+**0773** (the writer's preview switches wait for its lane rule).
+
+*The agent's reading* (Nick may veto): a camp event that only appears for
+an earlier reply needs no "closes" reminder, since camp events are
+extras; a side quest that can close because of one keeps the usual
+reminder once discovered.
+
+### For the Act 1 playtest (1064)
+
+Nothing for the playtest: a decision; no scene uses story variables
+until the writer writes them.
