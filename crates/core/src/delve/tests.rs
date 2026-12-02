@@ -217,7 +217,7 @@ fn every_third_floor_is_a_way_out_floor_the_last_included() {
 #[test]
 fn a_plan_is_carved_and_placed_as_drawn() {
     let def = def();
-    let plans = (0..).map(|seed| (seed, plan_floor(&def, 1, seed, &Carried::default())));
+    let plans = (0..100).map(|seed| (seed, plan_floor(&def, 1, seed, &Carried::default())));
     let mut doors = plans.filter(|(_, plan)| plan.tiles.cells().contains(&def.tiles.door));
     let (seed, plan) = doors.next().unwrap();
     assert_eq!(seed, 2);
@@ -554,6 +554,8 @@ fn a_unit_that_falls_in_classic_dies() {
 fn a_floor_not_won_or_at_a_stop_changes_nothing() {
     let mut game = delving(GameMode::Classic);
     let s = start(&game, &floor(far(), 7));
+    // Still being played, with units of both sides on it: no cave-in yet.
+    assert!(!s.caved_in());
     let before = game.clone();
     assert_eq!(
         game.finish_floor(&def(), &s, 3, s.items()),
