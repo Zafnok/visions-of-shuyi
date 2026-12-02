@@ -92,7 +92,8 @@ pub fn paint_slots(ctx: &Ctx, view: &SlotPickerView, buf: &mut GlyphBuffer) {
         files::paint_place(ctx, place, buf);
     }
     if let Some(question) = view.question.as_ref().or(view.export_question.as_ref()) {
-        ask_glyph::paint(&ctx.palette, question, buf);
+        frames::sync(ctx);
+        ask_glyph::paint_in(ctx, question, buf);
     }
     let bottom = i32::from(buf.height()) - 1;
     print_centered_styled(

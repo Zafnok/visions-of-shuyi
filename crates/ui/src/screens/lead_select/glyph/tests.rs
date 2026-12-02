@@ -234,3 +234,13 @@ fn the_picture_look_frames_both_portraits() {
         crate::frames::tests::assert_framed(&buf, "ui/panel.png", frame);
     }
 }
+
+/// The picture look frames the name's typing box (1381: the engine's
+/// name entry, through the game's hook).
+#[test]
+fn the_picture_look_frames_the_typing_box() {
+    let mut c = crate::frames::tests::framed_ctx();
+    let s = typing(&mut c);
+    let buf = painted(&c, &s.view(&c));
+    crate::frames::tests::assert_framed(&buf, "ui/panel.png", TYPE_BOX);
+}

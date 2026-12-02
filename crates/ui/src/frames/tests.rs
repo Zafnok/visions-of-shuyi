@@ -19,6 +19,9 @@ pub(crate) fn bought_frames() -> UiFrames {
             ("ui/panel.png", panel),
             ("ui/menu.png", panel),
             ("ui/map_menu.png", panel),
+            ("ui/options.png", panel),
+            ("ui/dialogue.png", panel),
+            ("ui/portrait.png", ImageInfo::new(144, 144)),
             ("ui/plate.png", ImageInfo::new(33, 32)),
         ]
         .into(),
@@ -232,7 +235,8 @@ fn a_fading_menu_fades_its_frame_with_it() {
     let mut lines = GlyphBuffer::with_spec(ConsoleSpec::PC, stale);
     paint_menu_fading(&glyphs, &view, &mut lines, at, PANEL, 0.5);
     let mut plain = GlyphBuffer::with_spec(ConsoleSpec::PC, stale);
-    menu_glyph::paint(&glyphs, &view, &mut plain, at.0, at.1);
+    let base = menu_glyph::look(&glyphs);
+    menu_glyph::paint_with(&glyphs, &view, &mut plain, at.0, at.1, &base);
     assert_eq!(lines.get(at.0, at.1), plain.get(at.0, at.1));
     assert_eq!(lines.get(at.0 + w - 1, at.1 + h - 1).unwrap().glyph, '┘');
     assert_eq!(lines.sprites().len(), 0);
@@ -265,4 +269,79 @@ pub(crate) fn assert_menus_framed(buf: &GlyphBuffer) {
     for window in boxes {
         assert_framed(buf, "ui/panel.png", window);
     }
+}
+
+/// Asserts that `buf` holds a whole frame of the picture `image` (its
+/// four corners and four edges at least) and a title plate.
+fn assert_wears(buf: &GlyphBuffer, image: &str) {
+    let parts = buf
+        .sprites()
+        .iter()
+        .filter(|s| s.image.path() == image)
+        .count();
+    assert!(parts >= 8, "{parts} {image} sprites");
+    let plate = buf
+        .sprites()
+        .iter()
+        .any(|s| s.image.path() == "ui/plate.png");
+    assert!(plate, "a title plate");
+}
+
+/// The engine's boxes take their frames by kind through the game's hook
+/// (1381): Options its slate frame, the text box `Panel_G`, the rest the
+/// side panel's; and none while the windows wear lines.
+#[test]
+fn the_engines_boxes_take_their_frames_by_kind() {
+    assert_eq!(engine_frame(PanelKind::Options), OPTIONS);
+    assert_eq!(engine_frame(PanelKind::TextBox), DIALOGUE);
+    for kind in [
+        PanelKind::KeyBindings,
+        PanelKind::LayoutPicker,
+        PanelKind::Profiles,
+        PanelKind::Question,
+        PanelKind::NameEntry,
+        PanelKind::Menu,
+    ] {
+        assert_eq!(engine_frame(kind), PANEL, "{kind:?}");
+    }
+    let mut c = framed_ctx();
+    sync(&c);
+    let options = c.panel_look(PanelKind::Options, plain());
+    assert_eq!(options.bg, Rgb::new(0x31, 0x35, 0x3a), "slate");
+    assert!(options.frame.is_some() && options.plate.is_some());
+    let text_box = c.panel_look(PanelKind::TextBox, plain());
+    assert_eq!(text_box.frame, framed(&c, DIALOGUE, plain()).frame);
+    c.change_settings(|s| s.game.window_look = WindowLook::Glyphs)
+        .unwrap();
+    sync(&c);
+    assert_eq!(c.panel_look(PanelKind::Options, plain()), plain());
+    c.change_settings(|s| s.game.window_look = WindowLook::Pictures)
+        .unwrap();
+    sync(&c);
+    c.use_playdate_skins();
+    assert_eq!(c.panel_look(PanelKind::Question, plain()), plain());
+}
+
+/// Options in its slate frame; key bindings, the layout picker and the
+/// profile screen in the side panel's, each title on its plate (1381).
+#[test]
+fn the_engines_screens_wear_their_frames() {
+    let c = framed_ctx();
+    assert_wears(
+        &drawn(&crate::screens::options::screen(), &c),
+        "ui/options.png",
+    );
+    let keys = crate::screens::key_bindings::screen(&c);
+    assert_wears(&drawn(&keys, &c), "ui/panel.png");
+    let profile = crate::screens::profile::screen(&c);
+    assert_wears(&drawn(&profile, &c), "ui/panel.png");
+    let picker = crate::screens::layout_picker::change(&c);
+    assert_wears(&drawn(&picker, &c), "ui/panel.png");
+    // Told the windows wear lines, the same screens draw none.
+    let mut lines = framed_ctx();
+    lines
+        .change_settings(|s| s.game.window_look = WindowLook::Glyphs)
+        .unwrap();
+    let buf = drawn(&crate::screens::options::screen(), &lines);
+    assert_eq!(buf.sprites().len(), 0);
 }

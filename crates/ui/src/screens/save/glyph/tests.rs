@@ -264,3 +264,21 @@ fn the_picture_look_frames_the_slots_and_the_prompts_menu() {
     let x = center_x(&buf, usize::try_from(w).unwrap_or(0));
     assert_menu_framed(&c, &buf, &prompt.menu, (x, MENU_ROW));
 }
+
+/// The question over the slots wears the side panel's frame (1381: the
+/// engine's question box, through the game's hook).
+#[test]
+fn the_picture_look_frames_the_question() {
+    let c = crate::frames::tests::framed_ctx();
+    let mut asking = view();
+    let mut question = AskView::new("Overwrite slot 02?", Vec::new());
+    question.keys = Some("f yes / d no".into());
+    asking.question = Some(question);
+    let mut buf = stale(&c);
+    paint_slots(&c, &asking, &mut buf);
+    let w = i32::try_from("Overwrite slot 02?".chars().count()).unwrap() + 4;
+    let top = (i32::from(ConsoleSpec::PC.rows) - ask_glyph::HEIGHT) / 2;
+    let left = (i32::from(ConsoleSpec::PC.cols) - w) / 2;
+    let rect = Rect::new(left, top, w, ask_glyph::HEIGHT);
+    crate::frames::tests::assert_framed(&buf, "ui/panel.png", rect);
+}

@@ -71,10 +71,20 @@ pub fn screen() -> OptionsScreen {
     OptionsScreen::new(rows).painted_by(paint)
 }
 
+// engine-friction: engine#3283, moves (game 1450 deletes it)
+/// The engine's glyph skin, told first whether the windows wear pictures
+/// ([`crate::frames::sync`]): its boxes ask the game's
+/// [`GameData::panel_look`](shuyi_ui::GameData::panel_look), which sees no
+/// settings.
+fn paint_framed(ctx: &Ctx, view: &OptionsView, buf: &mut GlyphBuffer) {
+    crate::frames::sync(ctx);
+    glyph::paint::<Shuyi>(ctx, view, buf);
+}
+
 /// The screen's skins: the engine's glyph skin on the PC, and the
 /// Playdate's.
 pub const SKINS: Skins<OptionsView> = Skins {
-    glyph: glyph::paint::<Shuyi>,
+    glyph: paint_framed,
     playdate: playdate::paint,
 };
 

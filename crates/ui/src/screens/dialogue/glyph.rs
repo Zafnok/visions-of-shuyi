@@ -17,13 +17,21 @@
 //! (its bottom on the last row, so in full screen it sits low, 0763).
 //! While the lead's replies are up, the text box grows upward to list them
 //! under the line being answered (Nick, 0708: like Stardew Valley).
+//!
+//! In the picture look (ticket 1381) the portraits wear the Dragon Regalia
+//! frame at 1.5x, drawn outside them so its corners show whole, one row
+//! higher (from row 4) so it clears the text box, each name on a title
+//! plate in the frame's band under its portrait; the text box wears
+//! `F-UI_Panel_G`, its speaker on the plate (the engine's text box, through
+//! [`frames::engine_look`]).
 
 use trpg_content::Side;
 
 use super::log;
 use super::view::{DialogueView, FaceView};
 use crate::color::UiColor;
-use crate::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Rect};
+use crate::frames;
+use crate::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, PanelLook, Rect};
 use crate::portrait::draw_portrait;
 use crate::prelude::*;
 use crate::screen::Ctx;
@@ -35,6 +43,10 @@ use shuyi_ui::dialogue::text_box::{
 
 /// Top row of the portrait frames.
 const FRAME_Y: i32 = 5;
+/// Top row of the portrait frames in the picture look: a row higher, so
+/// the frame drawn round them clears the text box (Nick, 1379: *"with the
+/// portraits pushed up a bit so they dont overlap the dialogue box"*).
+pub const FRAMED_Y: i32 = FRAME_Y - 1;
 /// Portrait frame size: a 32×16-cell portrait plus its border.
 pub const FRAME: (i32, i32) = (34, 18);
 /// Left column of the left frame.
@@ -123,8 +135,13 @@ fn paint_side(ctx: &Ctx, buf: &mut GlyphBuffer, side: Side, face: &FaceView, spe
         Side::Left => LEFT_X,
         Side::Right => RIGHT_X,
     };
+    let y = if frames::frame(ctx, frames::PORTRAIT).is_some() {
+        FRAMED_Y
+    } else {
+        FRAME_Y
+    };
     let frame = FaceFrame {
-        at: (x, FRAME_Y),
+        at: (x, y),
         portrait: &face.portrait,
         expression: &face.expression,
         // check-text: not a data name (the view's own)
@@ -153,13 +170,14 @@ pub struct FaceFrame<'a> {
 }
 
 /// Draws `face`: a [`FRAME`] with its portrait, and the name centred on
-/// the row under it. Clipped to the buffer.
+/// the row under it. Clipped to the buffer. In the picture look the frame
+/// is the portraits' (1.5x, round the box) and the name sits on a title
+/// plate, inside that frame's band.
 pub fn draw_face(ctx: &Ctx, buf: &mut GlyphBuffer, face: &FaceFrame) {
     let c = |u| ctx.palette.get(u);
     let bg = c(UiColor::PanelBg);
     let (x, y) = face.at;
     let frame = Rect::new(x, y, FRAME.0, FRAME.1);
-    buf.fill_rect(frame, Cell::new(' ', c(UiColor::Text), bg));
     let (style, border, dim, name_fg) = if face.speaking {
         (
             BoxStyle::Double,
@@ -175,12 +193,19 @@ pub fn draw_face(ctx: &Ctx, buf: &mut GlyphBuffer, face: &FaceFrame) {
             UiColor::TextDim,
         )
     };
-    buf.draw_box(frame, style, c(border), bg);
+    let look = PanelLook::new(style, c(UiColor::Text), bg).with_border(c(border));
+    let look = frames::framed(ctx, frames::PORTRAIT, look);
+    buf.panel(frame, &look, None);
     if let Some(art) = ctx.game.content.portraits.get(face.portrait) {
         let at = (x + 1, y + 1);
         draw_portrait(buf, at, art, face.expression, dim, face.mirror);
     }
     let plate = Rect::new(x, y + FRAME.1, FRAME.0, 1);
+    if look.frame.is_some() {
+        // check-text: not a data name (the view's own)
+        frames::centred_title(ctx, buf, plate, face.name, c(name_fg));
+        return;
+    }
     buf.fill_rect(plate, Cell::new(' ', c(UiColor::Text), bg));
     // check-text: not a data name (the view's own)
     buf.print_centered(plate, face.name, c(name_fg));
@@ -196,6 +221,7 @@ pub const BOX_PLACE: BoxPlace =
 fn paint_text_box(ctx: &Ctx, buf: &mut GlyphBuffer, view: &DialogueView) {
     // check-text: not a data name (the view's own)
     let speaker = view.speaking().map(|face| face.name.as_str());
+    frames::sync(ctx);
     text_box::glyph::paint(ctx, buf, BOX_PLACE, &view.text, speaker);
 }
 

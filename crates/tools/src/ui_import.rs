@@ -5,9 +5,11 @@
 //!
 //! Which picture is which is the source list `assets-src/ui/pictures.ron`:
 //! a picture is copied as it is, recoloured (its cool pixels moved to a
-//! hue, its gold kept: the map menu's royal blue), or cut down to a plate
-//! (two end caps and one plain column between them, which the game
-//! stretches to a title's width).
+//! hue, its gold kept: the map menu's royal blue, Options' slate), its
+//! fill swapped for another colour and one corner mirrored to the other
+//! three (the dialogue portraits' Dragon Regalia, ticket 1381), or cut
+//! down to a plate (two end caps and one plain column between them, which
+//! the game stretches to a title's width).
 //!
 //! The output is bought art (ADR-0040): it goes to the private assets
 //! checkout, never into this repository.
@@ -55,6 +57,71 @@ pub struct Picture {
     /// Cut to a plate's caps and one column.
     #[serde(default)]
     pub plate: Option<PlateCut>,
+    /// Every pixel of one colour made another.
+    #[serde(default)]
+    pub swap: Option<Swap>,
+    /// Its top-right corner, this many pixels square, mirrored to the
+    /// other three.
+    #[serde(default)]
+    pub mirror: Option<u32>,
+}
+
+/// A colour swapped for another: the Dragon Regalia's blue fill made the
+/// windows' plum. Colours are `#rrggbb`; alpha is kept.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Swap {
+    /// The colour replaced.
+    pub from: String,
+    /// What it becomes.
+    pub to: String,
+}
+
+/// `#rrggbb` as its three channels.
+fn hex(text: &str) -> Result<[u8; 3], String> {
+    let digits = text
+        .strip_prefix('#')
+        .filter(|d| d.len() == 6 && d.is_ascii())
+        .ok_or_else(|| format!("{text:?} isn't a #rrggbb colour"))?;
+    let channel =
+        |i: usize| u8::from_str_radix(&digits[i..i + 2], 16).map_err(|e| format!("{text:?}: {e}"));
+    Ok([channel(0)?, channel(2)?, channel(4)?])
+}
+
+/// Makes every pixel of the RGBA8 `pixels` coloured `from` the colour
+/// `to`, its alpha kept.
+pub fn swap(pixels: &mut [u8], from: [u8; 3], to: [u8; 3]) {
+    for pixel in pixels.as_chunks_mut::<4>().0 {
+        if pixel[..3] == from {
+            pixel[..3].copy_from_slice(&to);
+        }
+    }
+}
+
+/// Mirrors the `w × h` RGBA8 `pixels`' top-right `n × n` corner to the
+/// other three: left to right into the top-left, top to bottom into the
+/// bottom-right, both into the bottom-left. An error if two corners
+/// would overlap.
+pub fn mirror_corner(w: u32, h: u32, pixels: &mut [u8], n: u32) -> Result<(), String> {
+    if n == 0 || 2 * n > w || 2 * n > h {
+        return Err(format!(
+            "a {n}-pixel corner mirrored four ways doesn't fit a picture {w}×{h}"
+        ));
+    }
+    let at = |x: u32, y: u32| ((y * w + x) * 4) as usize;
+    for y in 0..n {
+        for dx in 0..n {
+            let x = w - n + dx;
+            let from = at(x, y);
+            let px: [u8; 4] = pixels[from..from + 4].try_into().unwrap_or_default();
+            let (mx, my) = (w - 1 - x, h - 1 - y);
+            for (tx, ty) in [(mx, y), (x, my), (mx, my)] {
+                let to = at(tx, ty);
+                pixels[to..to + 4].copy_from_slice(&px);
+            }
+        }
+    }
+    Ok(())
 }
 
 /// A recolour (1379's mockup's): every pixel that isn't clear and isn't
@@ -147,11 +214,17 @@ pub fn read_sources(root: &Path) -> Result<Sources, String> {
 pub fn list(sources: &Sources) -> String {
     let mut out = String::new();
     for s in &sources.pictures {
-        let how = match (s.recolour, s.plate) {
+        let mut how = match (s.recolour, s.plate) {
             (Some(r), _) => format!(" (recoloured to hue {})", r.hue),
             (None, Some(_)) => " (cut to a plate)".to_owned(),
             (None, None) => String::new(),
         };
+        if let Some(swap) = &s.swap {
+            let _ = write!(how, " ({} made {})", swap.from, swap.to);
+        }
+        if let Some(n) = s.mirror {
+            let _ = write!(how, " (its {n}-pixel corner mirrored)");
+        }
         let _ = writeln!(out, "{} <- {}{how}", s.out, s.from);
     }
     out
@@ -174,6 +247,13 @@ pub fn run(root: &Path) -> Result<String, String> {
         let (mut w, h, mut pixels) = decode_png(&bytes).map_err(|e| format!("{}: {e}", s.from))?;
         if let Some(r) = s.recolour {
             recolour(&mut pixels, r);
+        }
+        if let Some(sw) = &s.swap {
+            let (from, to) = (hex(&sw.from)?, hex(&sw.to)?);
+            swap(&mut pixels, from, to);
+        }
+        if let Some(n) = s.mirror {
+            mirror_corner(w, h, &mut pixels, n).map_err(|e| format!("{}: {e}", s.out))?;
         }
         if let Some(cut) = s.plate {
             (w, pixels) = cut_plate(w, h, &pixels, cut).map_err(|e| format!("{}: {e}", s.out))?;
@@ -281,14 +361,61 @@ mod tests {
     }
 
     #[test]
+    fn a_swap_changes_one_colour_and_keeps_alpha() {
+        let blue = [0x43, 0x93, 0xd6, 200];
+        let mut pixels = [blue, GOLD, [0x43, 0x93, 0xd7, 255]].concat();
+        let from = hex("#4393d6").unwrap();
+        swap(&mut pixels, from, [58, 44, 54]);
+        assert_eq!(&pixels[0..4], &[58, 44, 54, 200]);
+        assert_eq!(&pixels[4..8], &GOLD);
+        assert_eq!(
+            &pixels[8..12],
+            &[0x43, 0x93, 0xd7, 255],
+            "one step off isn't it"
+        );
+        assert!(hex("4393d6").is_err());
+        assert!(hex("#4393d").is_err());
+        assert!(hex("#4393dg").is_err());
+    }
+
+    #[test]
+    fn a_corner_mirrors_to_the_other_three() {
+        // 4 × 4, each pixel's red its index: the top-right 2 × 2 corner
+        // (2, 3, 6, 7) goes to the other corners, flipped.
+        let mut pixels: Vec<u8> = (0..16u8).flat_map(|i| [i, 0, 0, 255]).collect();
+        mirror_corner(4, 4, &mut pixels, 2).unwrap();
+        let reds: Vec<u8> = pixels.as_chunks::<4>().0.iter().map(|p| p[0]).collect();
+        assert_eq!(reds, [3, 2, 2, 3, 7, 6, 6, 7, 7, 6, 6, 7, 3, 2, 2, 3]);
+        // A wider picture keeps its middle columns.
+        let mut wide: Vec<u8> = (0..10u8).flat_map(|i| [i, 0, 0, 255]).collect();
+        mirror_corner(5, 2, &mut wide, 1).unwrap();
+        let reds: Vec<u8> = wide.as_chunks::<4>().0.iter().map(|p| p[0]).collect();
+        assert_eq!(reds, [4, 1, 2, 3, 4, 4, 6, 7, 8, 4]);
+        assert!(mirror_corner(4, 4, &mut pixels, 3).is_err());
+        assert!(mirror_corner(4, 4, &mut pixels, 0).is_err());
+        assert!(mirror_corner(6, 4, &mut pixels, 3).is_err(), "too tall");
+    }
+
+    #[test]
     fn the_source_list_reads_and_lists() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let sources = read_sources(&root).unwrap();
         let listed = list(&sources);
-        for name in ["panel.png", "menu.png", "map_menu.png", "plate.png"] {
+        for name in [
+            "panel.png",
+            "menu.png",
+            "map_menu.png",
+            "plate.png",
+            "options.png",
+            "dialogue.png",
+            "portrait.png",
+        ] {
             assert!(listed.contains(name), "{listed}");
         }
         assert!(listed.contains("recoloured to hue 218"));
+        assert!(listed.contains("recoloured to hue 215"));
+        assert!(listed.contains("#4393d6 made #3a2c36"), "{listed}");
+        assert!(listed.contains("its 72-pixel corner mirrored"));
         assert!(listed.contains("cut to a plate"));
     }
 

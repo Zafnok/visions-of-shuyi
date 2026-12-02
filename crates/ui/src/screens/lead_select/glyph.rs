@@ -15,7 +15,7 @@ use crate::portrait::draw_portrait;
 use crate::prelude::*;
 use crate::screen::Ctx;
 use crate::screens::print_centered;
-use crate::widgets::name_entry::glyph::{paint_grid, paint_typing};
+use crate::widgets::name_entry::glyph::{paint_grid_in, paint_typing_in};
 use shuyi_ui::screens::print_centered_styled;
 
 /// Row of the heading.
@@ -52,10 +52,12 @@ pub fn paint(ctx: &Ctx, view: &LeadSelectView, buf: &mut GlyphBuffer) {
     }
     paint_rows(ctx, view, buf);
     if let Some(grid) = &view.grid {
-        paint_grid(&ctx.palette, buf, GRID_BOX, grid);
+        frames::sync(ctx);
+        paint_grid_in(ctx, buf, GRID_BOX, grid);
     }
     if let Some(typing) = &view.typing {
-        paint_typing(&ctx.palette, buf, TYPE_BOX, typing);
+        frames::sync(ctx);
+        paint_typing_in(ctx, buf, TYPE_BOX, typing);
     }
     let bottom = i32::from(buf.height()) - 1;
     print_centered_styled(

@@ -39,6 +39,9 @@ in 1380's picture frame (`frames::paint_menu`, the `panel` frame) when
 *Window look* is on pictures. engine#3257 copies the glyph look only; the
 engine's screens take a game's frame by kind once engine#3280 lands, so
 the engine's question screen keeps the frame through that hook (1433).
+The save screens' question over the slots now paints with the engine's
+`ask::glyph::paint_in` (the game's hook frames it), after
+`frames::sync`, a workaround for engine#3283 that game 1450 deletes.
 
 ## Nick input
 

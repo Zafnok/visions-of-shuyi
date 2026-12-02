@@ -159,7 +159,8 @@ pub fn paint_box(ctx: &Ctx, view: &ShopScreenView, area: Rect, buf: &mut GlyphBu
         paint_sell(ctx, sell, sell_box, buf);
     }
     if let Some(ask) = &view.special {
-        ask_glyph::paint(&ctx.palette, ask, buf);
+        frames::sync(ctx);
+        ask_glyph::paint_in(ctx, ask, buf);
     }
 }
 

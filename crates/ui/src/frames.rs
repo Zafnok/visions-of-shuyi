@@ -17,9 +17,10 @@ use trpg_content::frames::{Frame, Plate};
 
 use crate::color::{Rgb, UiColor};
 use crate::glyph_buffer::{Cell, GlyphBuffer, PanelLook, Rect};
-use crate::screen::{Ctx, SkinSet};
+use crate::screen::{Ctx, Shuyi, SkinSet};
 use crate::settings::WindowLook;
 use crate::widgets::menu::{MenuView, glyph as menu_glyph};
+use shuyi_ui::frame::draw::PanelKind;
 
 /// The side panel's and the battle's boxes' frame.
 pub const PANEL: &str = "panel";
@@ -27,6 +28,12 @@ pub const PANEL: &str = "panel";
 pub const MENU: &str = "menu";
 /// The map menu's frame.
 pub const MAP_MENU: &str = "map_menu";
+/// Options' frame (its fill slate grey-blue).
+pub const OPTIONS: &str = "options";
+/// The dialogue text box's frame.
+pub const DIALOGUE: &str = "dialogue";
+/// The dialogue portraits' frame, at 1.5x.
+pub const PORTRAIT: &str = "portrait";
 /// The plate a window's title sits on.
 pub const TITLE: &str = "title";
 
@@ -51,6 +58,39 @@ pub fn plate(ctx: &Ctx) -> Option<Plate> {
     pictures(ctx)
         .then(|| ctx.game.content.frames.plate(TITLE))
         .flatten()
+}
+
+/// The frame the engine's box of `kind` wears: Options its own, the
+/// dialogue text box its own, every other box the side panel's.
+pub fn engine_frame(kind: PanelKind) -> &'static str {
+    match kind {
+        PanelKind::Options => OPTIONS,
+        PanelKind::TextBox => DIALOGUE,
+        _ => PANEL,
+    }
+}
+
+/// The look of the engine's box of `kind` ([`GameData::panel_look`]):
+/// `look` in its frame ([`engine_frame`]) with the title plate, while the
+/// windows wear pictures ([`Shuyi::windows_framed`]); else `look`.
+///
+/// [`GameData::panel_look`]: shuyi_ui::GameData::panel_look
+pub fn engine_look(game: &Shuyi, kind: PanelKind, look: PanelLook) -> PanelLook {
+    if !game.windows_framed.get() {
+        return look;
+    }
+    let frames = &game.content.frames;
+    framed_with(look, frames.frame(engine_frame(kind)), frames.plate(TITLE))
+}
+
+// engine-friction: engine#3283, moves (game 1450 deletes it)
+/// Tells the engine's boxes whether the windows wear pictures now
+/// ([`pictures`]): the game's skins call it before they draw an engine
+/// screen or widget, since [`GameData::panel_look`] sees no settings.
+///
+/// [`GameData::panel_look`]: shuyi_ui::GameData::panel_look
+pub fn sync(ctx: &Ctx) {
+    ctx.game.windows_framed.set(pictures(ctx));
 }
 
 /// `look` in the frame called `name` ([`framed_with`]).

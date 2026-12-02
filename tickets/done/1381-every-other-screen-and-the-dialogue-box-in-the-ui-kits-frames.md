@@ -169,6 +169,11 @@ Playdate: unchanged. `reduced`/`minimal` tiers: as 1380 decided.
 - Pictures checked by eye with `frame-png --features private-assets`
   (title, its note, mode select, lead select), kept local.
 
+- **1433's part in the same PR** (2026-12-02): once the engine pin passed
+  engine#3280 (2026-12-01), Nick asked for the engine's screens, the
+  dialogue box and the portraits here too; 1433's completion notes say
+  what was done, and it moves to `done/` with this ticket.
+
 ### For the Act 1 playtest (1064)
 
 *The agent's starting rules*:

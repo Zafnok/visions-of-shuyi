@@ -5,10 +5,10 @@ type: feature
 milestone: M3 Battle UI
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: ["1381", "engine#3280"]
 nick_input: none
-completed:
+completed: 2026-12-02
 ---
 
 # 1433 — The engine's screens, the dialogue box and the portraits in the UI kit's frames
@@ -111,15 +111,15 @@ the Act 1 playtest's checklist (1064).
 
 ## Acceptance criteria
 
-- [ ] Every window in *In* draws its picture frame in the picture look (a
+- [x] Every window in *In* draws its picture frame in the picture look (a
       Harness test per screen reads its sprite items).
-- [ ] Glyph-look and no-art snapshots unchanged.
-- [ ] The longest speaker name of every language pack fits its plate
+- [x] Glyph-look and no-art snapshots unchanged.
+- [x] The longest speaker name of every language pack fits its plate
       between the caps (a test).
-- [ ] The portrait frames clear the dialogue box (a test of their rects).
-- [ ] The portrait frame is drawn at 1.5x: its corner is 51 by 57 console
+- [x] The portrait frames clear the dialogue box (a test of their rects).
+- [x] The portrait frame is drawn at 1.5x: its corner is 51 by 57 console
       pixels (a test).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -130,4 +130,61 @@ the Act 1 playtest's checklist (1064).
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket.)*
+Done in 1381's pull request (#937), at Nick's word once the engine pin
+passed engine#3280 (2026-12-01): one PR for both tickets.
+
+- **The hook:** `GameData::panel_look` in `crates/ui/src/screen.rs`
+  calls `frames::engine_look`: Options in `options` (slate), the text box
+  in `dialogue` (Panel_G) with the speaker on the `title` plate, every
+  other kind (key bindings, layout picker, profiles, question, name entry,
+  menu) in `panel`. The hook sees no settings, so the game keeps a copy
+  of *Window look* (`Shuyi::windows_framed`) that its skins refresh
+  (`frames::sync`) before each engine screen or widget: Options', key
+  bindings' and the profile screen's skins (`paint_framed`), the text
+  box, the save screens' and the shop's questions (now the engine's
+  `ask::glyph::paint_in`), lead select's name boxes (`paint_typing_in`,
+  `paint_grid_in`). Marked for engine#3283 (ibasho-corp/shuyi-engine#786,
+  a ticket-only PR) and game 1450, which delete it (Nick's OK,
+  2026-12-02).
+- **Pictures:** `ui-import` gained `swap` (a colour made another) and
+  `mirror` (the top-right corner mirrored to the other three);
+  `options.png`, `dialogue.png` and `portrait.png` are in the private
+  repository's PR #56, this PR's pin file `assets-private.d/t1381-ui-frames.rev`.
+  `frames.ron`'s new `half_step` draws the portrait frame at 1.5x. The
+  slate fill is `#31353a` (the recolour of the panel's plum).
+- **Portraits:** in `buf.panel` (was `draw_box`) in the `portrait` frame,
+  outset 43 console pixels so its 51-pixel corners lie beside the portrait,
+  not over it (the engine never draws a frame over a window's inside);
+  a row higher (`FRAMED_Y`, row 4), so the frame ends at 395 console
+  pixels, the text box's frame at 395 too; each name centred on a title
+  plate in the frame's band under the portrait. The glyph look keeps row 5
+  and its lines. Cinematics draw faces through the same `draw_face`, so
+  theirs wear the frame too (not moved).
+- **Credits:** Pixel Quest's credit lists `options.png` and
+  `dialogue.png`; a new credit for Dragon Regalia (CC0, tiopalada, credited
+  all the same); `THIRD_PARTY_ASSETS.md` rows updated and added.
+- **Tests:** the hook by kind, with the copy and on the Playdate; Options,
+  key bindings, the profile screen and the layout picker framed; the
+  save screen's question; lead select's typing box; the dialogue box and
+  speaker plate, the 1.5x corner (102 × 114 screen pixels at scale 2),
+  the portraits clear of the box, every name on its plate; and every
+  pack's longest name (and a 12-letter lead) on both plates, inside the
+  frame and the box. `ui-import`'s swap and mirror; `frames.ron`'s
+  `half_step`.
+
+### For the Act 1 playtest (1064)
+
+*The agent's starting rules*:
+- The portrait frame sits outside the portrait (outset 43 console
+  pixels), so its dragon corners show whole; at the screen's edges it is
+  pulled in to stay on screen.
+- The portraits move up one row (16 console pixels; 1379's mockup moved
+  them 20, which isn't a whole row), and only in the picture look.
+- The name plate sits in the frame's bottom band, under the portrait, as
+  wide as the name.
+- The listener's frame isn't dimmed, only its portrait and name, as
+  before.
+- Cinematic faces wear the portrait frame too, where they always stood.
+
+Left to judge by playing: the portrait frame's size at window scales other
+than 2, and the box and frames touching at 395 pixels.

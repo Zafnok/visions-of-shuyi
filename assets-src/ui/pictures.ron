@@ -10,6 +10,9 @@
 // least 0.35 and multiplied by `sat`, its brightness multiplied by `val`.
 // `plate` keeps `left` and `right` columns as end caps and the one plain
 // column `column` between them, which the game stretches to a title.
+// `swap` makes every pixel of colour `from` the colour `to`; `mirror`
+// copies the top-right corner, that many pixels square, to the other
+// three corners, flipped (ticket 1381).
 (
     pictures: [
         // Barely Games' 2D Pixel Quest Vol.3: the side panel and the
@@ -29,6 +32,27 @@
             out: "map_menu.png",
             from: "library/barely-games/ui/pixel-quest-vol3/Panels/Panels/F-UI_Panel_H.png",
             recolour: Some((hue: 218.0, sat: 1.6, val: 1.5)),
+        ),
+        // ...Options: the side panel's frame, its fill slate grey-blue
+        // (1379's mockup: hue 215, saturation × 0.45)...
+        (
+            out: "options.png",
+            from: "library/barely-games/ui/pixel-quest-vol3/Panels/Panels/F-UI_Panel_H.png",
+            recolour: Some((hue: 215.0, sat: 0.45, val: 1.0)),
+        ),
+        // ...and the dialogue box: F-UI_Panel_G (round corner studs).
+        (
+            out: "dialogue.png",
+            from: "library/barely-games/ui/pixel-quest-vol3/Panels/Panels/F-UI_Panel_G.png",
+        ),
+        // tiopalada's Dragon Regalia (CC0): the dialogue portraits' frame,
+        // its blue fill made the windows' plum and its flourished top-right
+        // corner mirrored to the other three.
+        (
+            out: "portrait.png",
+            from: "library/tiopalada/ui/dragon-regalia/20240707dragon9SlicesA.png",
+            swap: Some((from: "#4393d6", to: "#3a2c36")),
+            mirror: Some(72),
         ),
         // Barely Games' Post-Baroque UI/GUI Kit: the title plate, its gold
         // end caps and a plain column of its dark body.
