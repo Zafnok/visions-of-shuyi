@@ -5,10 +5,10 @@ type: infra
 milestone: "Engine: carve"
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-02
 ---
 
 # 1232 — UI tests stop re-testing the engine's kit and screens
@@ -144,12 +144,12 @@ other.
 
 ## Acceptance criteria
 
-- [ ] None of the tests named for deletion in steps 1-4 is left.
-- [ ] The tests named as kept pass unchanged.
-- [ ] Only test files and snapshots under `crates/ui/`, `docs/engine/boundary.md`
+- [x] None of the tests named for deletion in steps 1-4 is left.
+- [x] The tests named as kept pass unchanged.
+- [x] Only test files and snapshots under `crates/ui/`, `docs/engine/boundary.md`
       and this ticket change.
-- [ ] `cargo xtask pr-size` reports the PR under 2,000 lines.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] `cargo xtask pr-size` reports the PR under 2,000 lines.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -157,5 +157,36 @@ other.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done, deviations,
-follow-up tickets created, notes for Nick.)*
+Deleted every test steps 1-4 name, the helpers only they used (`mix_rect`,
+`layered`, `with_indoor`, `rect_at` in `sprite.rs`; `zoom_to`, `pan`, `LEFT`
+in `scene_camera.rs`; `question` in `tests/it/profiles.rs`) and the six
+snapshot files of deleted tests (two of the Profile screen's, three of
+`key_bindings_screen`'s, one of `rebind_buttons`'). The related tickets
+were all done: 0128 (the proptest went as it is now), 1237 (`support.rs`
+untouched), 1213 (the edge-arrow tests stay), 1214, and 1233 (its
+"go with 1232" note in `docs/engine/boundary.md` now says what went,
+and the `tests/it` count is updated).
+
+Deviations, each to keep a game function reached (step 6):
+
+- `at_twice_the_zoom_everything_is_twice_the_size` was the only test of
+  the game's units (`SpriteUnits`: pictures, outlines, HP bars, effect
+  marks, a walker) and edge arrows at 2×. Its asserts moved into
+  `sprite/units.rs` as `at_twice_the_zoom_units_and_their_marks_are_twice_the_size`,
+  without the kit's tints, flashes and path (step 1's "move that assert").
+- The glyph tests deleted in step 2 were the only ones reaching
+  `GlyphUnits`' highlight (`invert_tile`) and `MapSkin::with_marks`'
+  threat shape per Threat arrows option. Two small tests took those
+  asserts: `a_highlighted_unit_has_its_tiles_colours_swapped` and
+  `each_threat_arrows_option_draws_its_shape` (`glyph/tests.rs`).
+- `scene_camera.rs` keeps `frame` and `near`: the kept tests use them.
+- `deleting_on_the_screen_asks_first_and_takes_the_saves` lost its
+  question and is now `deleting_on_the_screen_takes_the_saves`.
+
+Checked by reading: `KEY_ROWS` (the Key bindings list snapshots),
+`scene_camera()` and `map_picture()` (the two kept camera tests), the
+picker's legend (its snapshots) and Escape as Cancel
+(`the_layout_picker_has_escape_as_cancel`, the content crate's keymap
+test) are still reached.
+
+Nothing for the playtest: tests only, no game behavior changed.
