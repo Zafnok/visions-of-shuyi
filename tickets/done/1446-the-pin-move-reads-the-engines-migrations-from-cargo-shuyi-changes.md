@@ -128,7 +128,8 @@ Missed:
 - The API lines carry no call sites (the answer's `limits` says so).
 
 The feed's two gaps (a migration with no `find` reads as "none in this
-game"; plain text matching) are the engine's; no engine ticket filed here
-(Out, and an engine ticket needs Nick's OK).
+game"; plain text matching) are the engine's: engine#3728 (filed with
+Nick's OK, engine PR #784). The game waits on nothing: its gates find
+what the answer misses, and the skill's step 3 says so.
 
 Nothing for the playtest: a skill's text, no gameplay.
