@@ -24,7 +24,9 @@
 //!
 //! On the Playdate (ticket 1045) the rows that mean nothing there are
 //! left out ([`PC_ONLY`], and `Layout` with no keyboard), and `Portrait
-//! style` shows only there ([`PLAYDATE_ONLY`], ticket 1042).
+//! style` shows only there ([`PLAYDATE_ONLY`], ticket 1042). `Open towns
+//! on arrival` shows only when the game has a world map, so not in the
+//! Chapter 1 demo either (ticket 0926).
 //!
 //! **The look is a skin** (ADR-0054): the engine's [`glyph::paint`] draws
 //! the screen's [`OptionsView`], or on the Playdate [`playdate::paint`]
@@ -520,7 +522,8 @@ impl From<Row> for &'static str {
 /// The rows shown, as the engine's screen takes them: every one, `Game
 /// mode` and `Tutorial` only with a campaign loaded, `Map look` only when
 /// the game has pictures and `Map zoom` only when it has them or the map
-/// skin in use can zoom; `Layout` only with a keyboard, `Fullscreen`
+/// skin in use can zoom; `Open towns on arrival` only when the game has a
+/// world map (not in the Chapter 1 demo, ticket 0926); `Layout` only with a keyboard, `Fullscreen`
 /// only in a window, none of [`PC_ONLY`] on the Playdate and
 /// [`PLAYDATE_ONLY`] only there.
 pub fn rows(ctx: &Ctx) -> Vec<OptionRow> {
@@ -532,6 +535,8 @@ pub fn shown_rows(ctx: &Ctx) -> Vec<Row> {
     let campaign = ctx.game.campaign_mode.is_some();
     let tutorial = ctx.game.campaign_tutorial.is_some();
     let pictures = has_pictures(&ctx.game.content);
+    // No world map (the Chapter 1 demo's bundle cuts it): no towns to open.
+    let world = !ctx.game.content.worldmaps.is_empty();
     // The bought frames (the side panel's), not the public portraits'
     // alone: without them every window keeps its lines (1381).
     let frames = ctx
@@ -548,6 +553,7 @@ pub fn shown_rows(ctx: &Ctx) -> Vec<Row> {
         .filter(|&r| r != Row::GameMode || campaign)
         .filter(|&r| r != Row::Tutorial || tutorial)
         .filter(|&r| r != Row::MapLook || pictures)
+        .filter(|&r| r != Row::Towns || world)
         .filter(|&r| r != Row::WindowLook || frames)
         .filter(|&r| r != Row::MapZoom || zooms)
         .filter(|&r| r != Row::Layout || keyboard)

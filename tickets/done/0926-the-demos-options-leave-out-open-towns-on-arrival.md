@@ -5,10 +5,10 @@ type: bug
 milestone: M8 Release
 model: sonnet-5 / gpt-6.1-terra
 effort: low
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-02
 ---
 
 # 0926 — The demo's Options leave out Open towns on arrival, which has no world map to act on
@@ -63,4 +63,11 @@ Expected size: about 10 production lines (one filter and its doc lines), the sam
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done, deviations, follow-up tickets created, notes for Nick.)*
+- `shown_rows` (`crates/ui/src/screens/options.rs`) leaves out `Row::Towns` when `ctx.game.content.worldmaps` is empty, beside the `MapLook` filter; the module doc and `rows`' doc say so. The setting stays in `Settings` (Restore defaults and the per-row tests unchanged and passing); `PC_ONLY` keeps `Row::Towns`.
+- Tests: `the_towns_row_shows_only_with_a_world_map` (unit) and `demo::the_demos_options_leave_out_open_towns_on_arrival` (opens Options from the demo's title against `bundle::demo_layers()`). Checked that the integration test fails with the filter turned off. No existing expected list changed: the test content has a world map.
+- Deviation: the PR's picture is the demo test's text snapshot (`it__demo__demo_options.snap`), not a `cargo shuyi frame-png` PNG. `SHUYI_CONTENT=<abs path>/crates/content/demo cargo shuyi frame-png` does build the demo edition, but `frame-png` is a debug build, and a debug build always lays the test files over the bundle (`bundle::test_layers`), so `assets-test/worldmaps/` puts the row back. Only a release build of the tool program would show the shipped demo, which is a long build on Nick's machine. The snapshot is taken against `bundle::demo_layers()` alone, as the demo ships.
+- Engine friction: estimate 10 production lines, measured 2 code lines (the rest are comments), under 2×. PR size: estimate 100, measured about 70.
+
+### For the Act 1 playtest (1064)
+
+Nothing for the playtest: a row that does nothing is hidden where there is no world map, and the full game's Options are unchanged.

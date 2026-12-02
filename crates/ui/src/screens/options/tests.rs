@@ -144,6 +144,20 @@ fn the_playdate_leaves_out_the_rows_that_mean_nothing_there() {
     assert!(!shown_rows(&c).contains(&Row::Theme));
 }
 
+/// Ticket 0926: `Open towns on arrival` shows only when the game has a
+/// world map (the Chapter 1 demo has none), and never on the Playdate.
+#[test]
+fn the_towns_row_shows_only_with_a_world_map() {
+    let mut c = ctx();
+    assert!(!c.game.content.worldmaps.is_empty());
+    assert!(shown_rows(&c).contains(&Row::Towns));
+    c.game.content.worldmaps.clear();
+    assert!(!shown_rows(&c).contains(&Row::Towns));
+    let mut c = ctx();
+    c.use_playdate_skins();
+    assert!(!shown_rows(&c).contains(&Row::Towns));
+}
+
 /// Ticket 1042: on the Playdate `Portrait style` steps through the four
 /// styles, Dots first, and the PC never shows it.
 #[test]
