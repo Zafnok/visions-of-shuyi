@@ -804,11 +804,16 @@ fn texts(steps: &[Step], out: &mut Vec<String>) {
             }
             Step::If {
                 then, otherwise, ..
+            }
+            | Step::IfTest {
+                then, otherwise, ..
             } => {
                 texts(then, out);
                 texts(otherwise, out);
             }
-            Step::Place { .. } | Step::Clear { .. } | Step::Music(_) | Step::Directive(_) => {}
+            // Places, clears, music, directives, `@set` and the steps the
+            // format grows later hold no text.
+            _ => {}
         }
     }
 }

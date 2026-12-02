@@ -3,7 +3,7 @@ name: shuyi-test
 description: Test a Shuyi Engine game at every layer, with unit and property tests of its rules, its screens played through the engine's headless Harness, the tool contract in tests, text snapshots of a look, and pictures of frames to review. Use when adding or changing rules, a screen or a stage, when a change needs a test that proves it, or when you want to see a frame without a window. Not for running the checks before a commit (shuyi-gates), for a bug only a record reproduces (shuyi-debug-replay), or for measuring how hard a stage is (shuyi-balance-bots).
 license: MIT OR Apache-2.0
 metadata:
-  version: "1.5"
+  version: "1.6"
 ---
 
 # Test a game
@@ -120,6 +120,21 @@ colours or the frame's text.
    cargo shuyi frame-png walk.png --keys "Enter Right" --every 0.05 --count 8
    ```
 
+   A moving picture is a clip: `clip` plays the game as `run` does and
+   writes the frames from `--from` to `--to`, every `--stride` frames, as
+   a GIF (`clip.gif`). The same replay gives the same bytes, its answer's
+   `digest`. To show a feel choice, `compare` plays one replay twice, a
+   field of one of the game's RON files set to `--a`, then `--b`, and
+   writes the two clips side by side, with the scene's numbers that
+   differ at the end:
+
+   ```bash
+   cargo shuyi clip jump.gif --keys "Enter Space" --frames 60 --stride 2
+   cargo shuyi compare --file tuning.ron --field first_period --a 8 --b 6 --keys "Enter" --frames 120
+   ```
+
+   Show the GIF to whoever decides; don't read pictures in a test.
+
 7. **Play it live, headless.** The engine's MCP server keeps one game
    running between calls: `start` (with the game's options), `step` (a
    script, then idle frames), `scene` (the scene and the log; `path`
@@ -129,6 +144,16 @@ colours or the frame's text.
    frames' times, `shuyi-perf`), `reset` and `stop`. Call `start` again after changing the game's code.
    `cargo shuyi run --script "Enter Right" --frames 30` gives the same
    answer once, for a script.
+
+   Step with `answer: "new"` and `expect`, the last answer's `run` and
+   `frames`: `{ "script": …, "answer": "new", "expect": { "run": 1,
+   "frame": 14 } }`. The answer then holds only what is new since the
+   last (the events, sounds and log lines after it; the scene only when
+   it changed, else `scene_unchanged`), and a step on a game that moved
+   since (a `reset`,
+   another call) plays nothing and answers `SH0009`: read the scene
+   again, then plan. `new_problems` above 0 means the log gained a warning
+   or an error: the limits name the first.
 
 8. **A running build, in its window.** The headless runs above test a
    change. To look at what only the window shows (the real renderer, its
@@ -178,12 +203,26 @@ accepts (the state must be `Clone + Eq + Serialize`). It answers:
 - `Solve::Exhausted`: every listed line was tried and none wins. A proof
   the level can't be won only when `legal_commands` lists every command
   the game allows; otherwise "not found among the listed ones".
-- `Solve::LimitReached`: the search stopped first. Never a pass. A state
-  that keeps its turn number (or an undo history) never repeats, so a
-  level a piece can walk forever ends here rather than in `Exhausted`.
+- `Solve::LimitReached`: the search stopped first. It proves nothing
+  either way. A state that keeps its turn number (or an undo history)
+  never repeats, so a level a piece can walk forever ends here rather
+  than in `Exhausted`.
 
-For `Exhausted` and `LimitReached`, `check` returns a `ContentError` on
-the level's file, saying which, and how many states were tried. An
+A state with a turn number and no luck gets a key: implement
+`shuyi::core::SearchKey` (`type Key: Serialize + Eq`, ordered maps and
+sets only; `fn search_key(&self) -> Self::Key`) with everything
+`legal_commands`, `apply` and `outcome` read and nothing they don't, and
+call `solve_keyed` with the same arguments. Each place is searched once,
+and the line is still a shortest one. Two states with equal keys must
+have the same legal commands, children and outcome: a turn limit
+`outcome` reads is in the key, and so is an RNG the rules draw from. A
+game whose luck moves every turn keeps `solve`: its key would differ at
+every step.
+
+For `Exhausted`, `check` returns a `ContentError` on the level's file,
+saying how many states were tried. For `LimitReached`, it returns one
+marked `.as_warning()`: `shuyi check` lists it under `warnings` and
+still answers `ok`, since the search proved nothing. An
 `Err(SolveError)` is a bug in the rules (a listed command `apply`
 refused): return it as the tool's error, not as a `ContentError`. The
 search plays luck as the state holds it, so a line is a line for that

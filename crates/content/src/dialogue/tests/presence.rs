@@ -125,7 +125,7 @@ fn a_blocks_character_must_be_known() {
     assert_eq!(
         errors(&scene("@if\n> a\n@endif")),
         [
-            "t.dlg:4: @if needs one character id",
+            "t.dlg:4: @if needs a character id or a test",
             "t.dlg:4: unknown character \"\"",
         ]
     );
@@ -255,6 +255,24 @@ fn someone_who_may_be_gone_appears_only_in_their_block() {
     let reaction = "@scene s\n> x\n@choice\n* a: One.\n  @if test_knight\n  test_knight: One.\n  \
                     @endif\n* b: Two.\n  test_knight: Two.\n@endchoice\n@end\n";
     assert_eq!(presence(reaction, &knight), [may_be_gone(9, "test_knight")]);
+}
+
+#[test]
+fn a_test_blocks_parts_are_checked_like_the_rest() {
+    // `parse_dlg` refuses `@if <test>` (ADR-0055), so the engine's parser
+    // gives the scene; the walk still looks inside both of its parts and
+    // keeps the blocks after it in step.
+    let src = "@var $met false\n@scene s\n@if $met\ntest_knight: Hi.\n@else\n> x\n@endif\n\
+               @if test_knight\ntest_knight: Here.\n@endif\n@end\n";
+    let (parsed, errors) = shuyi_assets::dialogue::parse_dlg::<Stage>("t.dlg", src);
+    assert_eq!(errors, []);
+    let knight = cast(&["test_knight"], &[]);
+    let errors: Vec<String> = parsed
+        .iter()
+        .flat_map(|p| check_presence(p, &knight))
+        .map(|e| e.to_string())
+        .collect();
+    assert_eq!(errors, [may_be_gone(4, "test_knight")]);
 }
 
 #[test]

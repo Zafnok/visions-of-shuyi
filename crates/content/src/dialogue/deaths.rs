@@ -118,6 +118,9 @@ fn walk(
             Step::Choice { options } => (options.iter().map(|o| &o.steps[..]).collect(), true),
             Step::If {
                 then, otherwise, ..
+            }
+            | Step::IfTest {
+                then, otherwise, ..
             } => (vec![then, otherwise], reply),
             Step::Directive(Stage::Dies(c)) => {
                 found(line, ("dies", c), reply);

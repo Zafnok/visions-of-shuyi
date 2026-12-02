@@ -3,6 +3,12 @@
 version = 4
 
 [[package]]
+name = "ab_glyph_rasterizer"
+version = "0.1.10"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "366ffbaa4442f4684d91e2cd7c5ea7c4ed8add41959a31447066e279e432b618"
+
+[[package]]
 name = "addr2line"
 version = "0.27.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -120,6 +126,20 @@ name = "bytemuck"
 version = "1.25.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "95832e849adfb21180ccb6826a99da14e5d266ae5c2e668e1602cf234f153797"
+dependencies = [
+ "bytemuck_derive",
+]
+
+[[package]]
+name = "bytemuck_derive"
+version = "1.12.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6a1f896587b6f2c069c73d2f0913e2d590c3990285cd2f0b6aa02b786b4c679c"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.6",
+]
 
 [[package]]
 name = "byteorder"
@@ -320,6 +340,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d9c4f5dac5e15c24eb999c26181a6ca40b39fe946cbe4c263c7209467bc83af2"
 
 [[package]]
+name = "foldhash"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
+
+[[package]]
+name = "font-types"
+version = "0.12.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "835ae9d781464a79026cde387f9cbc650c9a4909d7cf7e658b127e3c35d2f35d"
+dependencies = [
+ "bytemuck",
+]
+
+[[package]]
 name = "fontdue"
 version = "0.9.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -431,7 +466,7 @@ checksum = "9229cfe53dfd69f0609a49f65461bd93001ea1ef889cd5529dd176593f5338a1"
 dependencies = [
  "allocator-api2",
  "equivalent",
- "foldhash",
+ "foldhash 0.1.5",
 ]
 
 [[package]]
@@ -526,7 +561,7 @@ checksum = "8d542c1a317036c45c2aa1cf10cc9d403ca91eb2d333ef1a4917e5cb10628bd0"
 dependencies = [
  "byteorder",
  "ogg",
- "smallvec",
+ "smallvec 0.6.14",
 ]
 
 [[package]]
@@ -904,6 +939,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "read-fonts"
+version = "0.47.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a39d2f8f681030a7bcbbcf3e8568775ac2393afd51401a2e2133ee89e3953897"
+dependencies = [
+ "bytemuck",
+ "foldhash 0.2.0",
+ "font-types",
+ "once_cell",
+ "smallvec 1.16.6",
+ "yoke",
+]
+
+[[package]]
 name = "ref-cast"
 version = "1.0.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1120,7 +1169,7 @@ checksum = "dc6fe69c597f9c37bfeeeeeb33da3530379845f10be461a66d16d03eca2ded77"
 [[package]]
 name = "shuyi"
 version = "0.1.0"
-source = "git+https://github.com/ibasho-corp/shuyi-engine?rev=4a7b556f837d0de9d864665bead5569b68412fa4#4a7b556f837d0de9d864665bead5569b68412fa4"
+source = "git+https://github.com/ibasho-corp/shuyi-engine?rev=81ff016feb4c4c5dc6edb73a4df526f7b4c24128#81ff016feb4c4c5dc6edb73a4df526f7b4c24128"
 dependencies = [
  "shuyi-app",
  "shuyi-assets",
@@ -1132,12 +1181,12 @@ dependencies = [
 [[package]]
 name = "shuyi-alloc-count"
 version = "0.1.0"
-source = "git+https://github.com/ibasho-corp/shuyi-engine?rev=4a7b556f837d0de9d864665bead5569b68412fa4#4a7b556f837d0de9d864665bead5569b68412fa4"
+source = "git+https://github.com/ibasho-corp/shuyi-engine?rev=81ff016feb4c4c5dc6edb73a4df526f7b4c24128#81ff016feb4c4c5dc6edb73a4df526f7b4c24128"
 
 [[package]]
 name = "shuyi-app"
 version = "0.1.0"
-source = "git+https://github.com/ibasho-corp/shuyi-engine?rev=4a7b556f837d0de9d864665bead5569b68412fa4#4a7b556f837d0de9d864665bead5569b68412fa4"
+source = "git+https://github.com/ibasho-corp/shuyi-engine?rev=81ff016feb4c4c5dc6edb73a4df526f7b4c24128#81ff016feb4c4c5dc6edb73a4df526f7b4c24128"
 dependencies = [
  "gilrs",
  "log",
@@ -1158,7 +1207,7 @@ dependencies = [
 [[package]]
 name = "shuyi-assets"
 version = "0.1.0"
-source = "git+https://github.com/ibasho-corp/shuyi-engine?rev=4a7b556f837d0de9d864665bead5569b68412fa4#4a7b556f837d0de9d864665bead5569b68412fa4"
+source = "git+https://github.com/ibasho-corp/shuyi-engine?rev=81ff016feb4c4c5dc6edb73a4df526f7b4c24128#81ff016feb4c4c5dc6edb73a4df526f7b4c24128"
 dependencies = [
  "libm",
  "lz4_flex",
@@ -1175,8 +1224,9 @@ dependencies = [
 [[package]]
 name = "shuyi-cli"
 version = "0.1.0"
-source = "git+https://github.com/ibasho-corp/shuyi-engine?rev=4a7b556f837d0de9d864665bead5569b68412fa4#4a7b556f837d0de9d864665bead5569b68412fa4"
+source = "git+https://github.com/ibasho-corp/shuyi-engine?rev=81ff016feb4c4c5dc6edb73a4df526f7b4c24128#81ff016feb4c4c5dc6edb73a4df526f7b4c24128"
 dependencies = [
+ "ab_glyph_rasterizer",
  "addr2line",
  "crc32fast",
  "dialoguer",
@@ -1198,13 +1248,14 @@ dependencies = [
  "shuyi-embed",
  "shuyi-platform",
  "shuyi-ui",
+ "skrifa",
  "toml_edit",
 ]
 
 [[package]]
 name = "shuyi-core"
 version = "0.1.0"
-source = "git+https://github.com/ibasho-corp/shuyi-engine?rev=4a7b556f837d0de9d864665bead5569b68412fa4#4a7b556f837d0de9d864665bead5569b68412fa4"
+source = "git+https://github.com/ibasho-corp/shuyi-engine?rev=81ff016feb4c4c5dc6edb73a4df526f7b4c24128#81ff016feb4c4c5dc6edb73a4df526f7b4c24128"
 dependencies = [
  "schemars",
  "serde",
@@ -1213,12 +1264,12 @@ dependencies = [
 [[package]]
 name = "shuyi-embed"
 version = "0.1.0"
-source = "git+https://github.com/ibasho-corp/shuyi-engine?rev=4a7b556f837d0de9d864665bead5569b68412fa4#4a7b556f837d0de9d864665bead5569b68412fa4"
+source = "git+https://github.com/ibasho-corp/shuyi-engine?rev=81ff016feb4c4c5dc6edb73a4df526f7b4c24128#81ff016feb4c4c5dc6edb73a4df526f7b4c24128"
 
 [[package]]
 name = "shuyi-embed-macros"
 version = "0.1.0"
-source = "git+https://github.com/ibasho-corp/shuyi-engine?rev=4a7b556f837d0de9d864665bead5569b68412fa4#4a7b556f837d0de9d864665bead5569b68412fa4"
+source = "git+https://github.com/ibasho-corp/shuyi-engine?rev=81ff016feb4c4c5dc6edb73a4df526f7b4c24128#81ff016feb4c4c5dc6edb73a4df526f7b4c24128"
 dependencies = [
  "shuyi-embed",
 ]
@@ -1226,7 +1277,7 @@ dependencies = [
 [[package]]
 name = "shuyi-platform"
 version = "0.1.0"
-source = "git+https://github.com/ibasho-corp/shuyi-engine?rev=4a7b556f837d0de9d864665bead5569b68412fa4#4a7b556f837d0de9d864665bead5569b68412fa4"
+source = "git+https://github.com/ibasho-corp/shuyi-engine?rev=81ff016feb4c4c5dc6edb73a4df526f7b4c24128#81ff016feb4c4c5dc6edb73a4df526f7b4c24128"
 dependencies = [
  "ron",
  "schemars",
@@ -1241,7 +1292,7 @@ dependencies = [
 [[package]]
 name = "shuyi-ui"
 version = "0.1.0"
-source = "git+https://github.com/ibasho-corp/shuyi-engine?rev=4a7b556f837d0de9d864665bead5569b68412fa4#4a7b556f837d0de9d864665bead5569b68412fa4"
+source = "git+https://github.com/ibasho-corp/shuyi-engine?rev=81ff016feb4c4c5dc6edb73a4df526f7b4c24128#81ff016feb4c4c5dc6edb73a4df526f7b4c24128"
 dependencies = [
  "libm",
  "ron",
@@ -1265,6 +1316,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "bbbb5d9659141646ae647b42fe094daf6c6192d1620870b449d9557f748b2daa"
 
 [[package]]
+name = "skrifa"
+version = "0.50.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e85ba678a6023a063d0a78c8770f1c166674ef46af13523d05eff67430f79dfe"
+dependencies = [
+ "bytemuck",
+ "once_cell",
+ "read-fonts",
+ "smallvec 1.16.6",
+ "yoke",
+]
+
+[[package]]
 name = "slab"
 version = "0.4.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1278,6 +1342,12 @@ checksum = "b97fcaeba89edba30f044a10c6a3cc39df9c3f17d7cd829dd1446cab35f890e0"
 dependencies = [
  "maybe-uninit",
 ]
+
+[[package]]
+name = "smallvec"
+version = "1.16.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59"
 
 [[package]]
 name = "stable_deref_trait"
@@ -1305,6 +1375,17 @@ dependencies = [
  "proc-macro2",
  "quote",
  "unicode-ident",
+]
+
+[[package]]
+name = "synstructure"
+version = "0.14.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "901704edd0dfe137f1987838ee4f259e4e063c31371bdb423f7ae38ec6f77f02"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.6",
 ]
 
 [[package]]
@@ -1811,6 +1892,50 @@ dependencies = [
  "serde_json",
  "serde_norway",
  "trpg-engine-watch",
+]
+
+[[package]]
+name = "yoke"
+version = "0.8.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "417ef3fcf6c300b7dbd25c85531a746931c02ad536f3cf4786ed1e88223340b3"
+dependencies = [
+ "stable_deref_trait",
+ "yoke-derive",
+ "zerofrom",
+]
+
+[[package]]
+name = "yoke-derive"
+version = "0.8.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ec8ebde2db3681e8c9980cc27822030e68752690ddfa9473e739aeb4dbde6d71"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.6",
+ "synstructure",
+]
+
+[[package]]
+name = "zerofrom"
+version = "0.1.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0ec05a11813ea801ff6d75110ad09cd0824ddba17dfe17128ea0d5f68e6c5272"
+dependencies = [
+ "zerofrom-derive",
+]
+
+[[package]]
+name = "zerofrom-derive"
+version = "0.1.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f75b4683f6c7f45248d4d64056a24298c6281e0993356d7d1b4a1a962ef10d4a"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.6",
+ "synstructure",
 ]
 
 [[package]]

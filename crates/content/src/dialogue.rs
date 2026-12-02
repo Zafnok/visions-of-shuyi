@@ -405,12 +405,62 @@ impl Directive for Stage {
 /// The text is plain ASCII (ADR-0045: the English source keeps to the
 /// font's safe set). The engine's parser takes any character but a control
 /// character, so this checks every line but a comment.
+///
+/// The game keeps no story variables and its `@if` takes one character id
+/// (ADR-0055), so the engine's `@var`, `@set` and `@if <test>` lines are
+/// refused, as they were before the engine read them (engine 2140).
 pub fn parse_dlg(file: &str, source: &str) -> (Vec<ParsedScene>, Vec<ContentError>) {
-    let (scenes, mut errors) = engine::parse_dlg(file, source);
+    let (parsed, mut errors) = engine::parse_dlg_file(file, source);
     errors.retain(|e| !e.message.starts_with("control character U+"));
     errors.extend(not_ascii(file, source));
+    let refused = |line: u32, what: &str| {
+        ContentError::new(
+            file,
+            format!(
+                "{what} isn't read by this game: it keeps no story variables, and                  @if takes one character id (ADR-0055)"
+            ),
+        )
+        .at(line, None)
+    };
+    errors.extend(parsed.var_lines.values().map(|&n| refused(n, "@var")));
+    for scene in &parsed.scenes {
+        story_steps(&scene.scene.steps, &scene.lines, &mut |n, what| {
+            errors.push(refused(n, what));
+        });
+    }
     errors.sort_by_key(|e| e.line);
-    (scenes, errors)
+    (parsed.scenes, errors)
+}
+
+// engine-friction: engine#2289, moves (game 1408 deletes it)
+/// Calls `found` with the line of each `@set` and `@if <test>` of `steps`,
+/// written at `lines`, and of the blocks among them.
+fn story_steps(steps: &[Step], lines: &Lines, found: &mut impl FnMut(u32, &str)) {
+    let mut blocks = lines.blocks.iter();
+    for (step, &line) in steps.iter().zip(&lines.steps) {
+        let parts: Vec<&[Step]> = match step {
+            Step::Set { .. } => {
+                found(line, "@set");
+                continue;
+            }
+            Step::IfTest {
+                then, otherwise, ..
+            } => {
+                found(line, "@if <test>");
+                vec![then, otherwise]
+            }
+            Step::If {
+                then, otherwise, ..
+            } => vec![then, otherwise],
+            Step::Choice { options } => options.iter().map(|o| &o.steps[..]).collect(),
+            _ => continue,
+        };
+        if let Some(block) = blocks.next() {
+            for (part, at) in parts.into_iter().zip(block) {
+                story_steps(part, &at.lines, found);
+            }
+        }
+    }
 }
 
 // engine-friction: engine#2289, moves (game 1408 deletes it)

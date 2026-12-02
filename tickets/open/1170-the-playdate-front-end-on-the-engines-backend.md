@@ -112,6 +112,14 @@ What else the session checked, so the next one need not:
 - **Storage:** `shuyi_playdate::storage::SdkStorage` keeps the game's
   format exactly (`<key>.ron`, `.ron.tmp`, `.ron.bak`, the same
   good-copy rule and the same move fallback), so an old save loads.
+  Since engine #768 (3259, the pin move of 2026-12-01) it is
+  `shuyi_ui::storage::KeyFiles` over the SDK's files with
+  `RenameFallback::RemoveThenRename`: the protocol of
+  `crates/playdate/src/storage.rs` (`good_backup`, `sweep`, the write
+  order, `list`'s lone good `.bak`) written once in the engine for the
+  desktop and Playdate storage, passing `conformance_suite` and
+  `power_cut_suite`. The game's copy holds nothing the engine's lacks,
+  so step 4 disconnects it whole and 1204 deletes it.
 - **The pack:** the exporter always bakes one with the tool program's
   `GameTools::bake(Some("playdate"))` and moves it into the `.pdx` as
   `game.pack`; the game implements no `bake` yet, and its Playdate data
