@@ -5,10 +5,10 @@ type: feature
 milestone: "Engine: carve"
 model: sonnet-5 / gpt-6.1-terra
 effort: high
-status: todo
+status: done
 blocked_by: ["1181", "1007", "1008", "1003"]
 nick_input: none
-completed:
+completed: 2026-12-02
 ---
 
 # 1202 — World map, town and camp data in scene
@@ -94,20 +94,20 @@ changed lines including docs and this ticket's move.
 
 ## Acceptance criteria
 
-- [ ] `scene` succeeds on world map, town shop and camp with the correct
+- [x] `scene` succeeds on world map, town shop and camp with the correct
       active scene kind and screen identity; an overlay does not return
       stale underlying-map data.
-- [ ] World-map data identifies army/cursor, open/cleared places and
+- [x] World-map data identifies army/cursor, open/cleared places and
       current saved random groups; the travel/town/save/reload script's
       scene values agree with campaign state before and after reload.
-- [ ] A town deal changes gold/stock in its scene immediately; camp
+- [x] A town deal changes gold/stock in its scene immediately; camp
       focus/entries match its view. Repeated reads leave state/RNG equal.
-- [ ] A multi-shop town's chooser reports town/shop ids and focus while
+- [x] A multi-shop town's chooser reports town/shop ids and focus while
       the world map is still topmost, then reports the actual shop scene
       after selection; the chooser is not mistaken for a `TownScreen`.
-- [ ] Existing battle scene tests pass with their shape unchanged;
+- [x] Existing battle scene tests pass with their shape unchanged;
       unsupported screens still explain the actual limit.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -118,5 +118,55 @@ changed lines including docs and this ticket's move.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: scene fields,
-commands/tests, deviations and follow-ups.)*
+**Scene fields.** The game's scene callback moved to
+`crates/tools/src/game_tools/scene.rs`. It reads the top screen of the
+stack that has a scene, skipping screens without one (Options over the
+map reads the map), so a town's shop and Camp come before the map below
+them. Kinds: `grid map` (1181's battle, shape and screen unchanged),
+`world map`, `town shop` and `camp`. `screen` is always the top screen;
+the new kinds add `stack`. The fields are in `docs/engine/README.md`,
+*The session's scenes*. With none of them on the stack, the error names
+the top screen (its wording now lists the four, not only a battle).
+
+- World map: `map`, `at`/`army`/`cursor`, `walking`, `chapter`, `gold`,
+  the shown `places` by id (name, kind, open, cleared), the open `roads`,
+  the saved `random_groups` by place, and `open`: the menu, the Find
+  list or a town's list of its shops (town id, shop kinds, title, rows,
+  focus) while the map is still on top.
+- Town shop: `town` (the army's place, where every town opens), `shop`
+  kind and `shop_index`, `tab`, `deals` by item id, `focus`, a sale
+  being asked about, `gold`, `stock`.
+- Camp: `section`, `focus` (sections or list), `row`, the list's
+  title, and `rows` by unit, talk or event id with their shown names.
+
+**Accessors.** `WorldMapScreen::opened` (new, with the `Opened` enum)
+says which list is open over the map and the chooser's town;
+`army_at` became public. The town and Camp screens needed none: their
+`campaign()`, `shop()`, `tab()`, `deals()`, `section()`, `rows()` and
+`view()` already said it all.
+
+**Tests** (`crates/tools/src/game_tools/tests.rs`):
+`the_session_reads_the_world_map_a_towns_shops_and_camp` drives the
+session (`Trpg.session`, the callback CLI and MCP use) from the debug
+menu's Test world map: the map, Millbrook's chooser with the map on top,
+the Vendor's scene, a potion bought (gold and stock at once), back on the
+map, its menu, Camp over it. `the_world_maps_scene_agrees_with_its_campaign_across_a_reload`
+travels, saves, puts 1008's saved random group (`test_random_meadow`,
+level 4, size 4, seed 42) in the save, loads it from the title and checks
+the scene against the campaign each side, repeated reads leaving the
+campaign (its RNG included), the frame and the scene equal; then Camp's
+scene against Camp's view. `a_screen_with_no_scene_says_so` covers the
+title, the debug menu and Options over the map. 1181's battle test and
+the bench scenarios' tests pass unchanged.
+
+**Deviations.** The save/reload part reads the callback on a Harness
+rather than through `Session`, because a save has to be edited in the
+profile's store and a new launch made from it; the dispatch, chooser,
+deal and Camp checks go through `Session`. The test world map's
+campaign has no RNG yet (`rng: None`), so "RNG unchanged" holds by the
+whole campaign comparing equal.
+
+Friction: estimate 140, measured 255 (1.8×), under 2×.
+
+Nothing for the playtest: a developer tool's read of existing state; no
+gameplay rule or look changed.
