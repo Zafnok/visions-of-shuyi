@@ -1337,6 +1337,23 @@ fn a_plain_sheets_tiles_move_along_its_strip() {
         let err = import(&temp.0.join("lib"), &map, &terrains(), &fire).unwrap_err();
         assert_eq!(err, past, "{strip}");
     }
+    // A patch's frames a whole row down (six tiles on), its inside
+    // corners beside it: each picture of the engine's recipe is its tile
+    // a row below, 42 more of red.
+    let beside = format!(
+        "{LAYERS} \"river\": Patch(of: [\"water\"], sheet: \"{PLAIN}\", patch: 0, inside: 3, full: false),"
+    );
+    let map = plain_mapping(&beside, &looks, "(frames: 2, step: 6, ms: 160)");
+    let imported = import(&temp.0.join("lib"), &map, &terrains(), &fire).unwrap();
+    assert_eq!(imported.moving.len(), 15);
+    for moving in &imported.moving {
+        let [(first, _), (second, _)] = moving.frames[..] else {
+            panic!("{moving:?}");
+        };
+        let [red, ..] = cell_color(&imported.image, first);
+        let [red_after, ..] = cell_color(&imported.image, second);
+        assert_eq!(red_after, red + 42, "{moving:?}");
+    }
     // A step of whole rows runs down the column (1384): the water's own
     // tile (7) shows 19, then 31; a fourth frame (43) is below the image.
     let looks_down = format!(r#""outdoor": (terrain: {{ "water": ("{PLAIN}", 7) }}, layers: []),"#);
@@ -1530,6 +1547,19 @@ fn kit_shows(packer: &mut Packer, places: [bool; 4]) -> [Option<u32>; 4] {
         let pixel = &picture[(y * 16 + x) * 4..][..4];
         (pixel[3] != 0).then(|| u32::from(pixel[0]) / 7)
     })
+}
+
+#[test]
+fn a_kit_is_kept_once_by_its_sheet_and_cells() {
+    let dir = Path::new("no packs");
+    let mut packer = packer_of(dir);
+    let patch = |patch| CornerKit::Patch { patch, inside: 18 };
+    assert_eq!(packer.kit(PLAIN, patch(0)), 0);
+    assert_eq!(packer.kit(PLAIN, patch(3)), 1);
+    assert_eq!(packer.kit("pack/other.png", patch(0)), 2);
+    assert_eq!(packer.kit(PLAIN, patch(0)), 0);
+    assert_eq!(packer.kit(PLAIN, patch(3)), 1);
+    assert_eq!(packer.kits.len(), 3);
 }
 
 #[test]
