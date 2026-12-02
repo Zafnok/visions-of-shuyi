@@ -61,8 +61,8 @@ refuse one without them: the `private-assets` action fails a run that asked
 for the art and its voices when the private repository's checkout has no
 `voice/`; `scripts/check-release-package.sh` with its `private-assets`
 argument fails when the repository has no `voice/`; and the demo's *Check the
-reports* fails a build with the art whose `export-report.json` doesn't list
-`voice` beside the game. On macOS the folders are inside the `.app`, in
+reports* fails a build with the art whose package folder has no
+`voice/en/cast.ron`. On macOS the folders are inside the `.app`, in
 `Contents/Resources`.
 
 The desktops' and the web's programs read `assets/` (with the content over it)

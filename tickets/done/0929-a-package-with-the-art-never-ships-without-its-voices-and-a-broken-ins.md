@@ -110,12 +110,12 @@ What was done:
 
 - `.github/actions/private-assets/action.yml`, *Put the voice clips beside the game*: a run with `art: true` and `voice: true` whose checkout has no `assets-private/voice` fails with `::error::assets-private/voice is missing: ...`. The step's `if:` is unchanged (0177 hasn't landed), so `voice: false` still skips it.
 - `scripts/check-release-package.sh`: with `private-assets` and no `voice/` in the repository, it fails before the file lists are compared. Without the argument, nothing changes.
-- `.github/workflows/demo.yml`, *Check the reports*: when the run built with the art (`steps.private.outputs.features` non-empty), the report must list `voice` beside the game, or the step fails with an `::error::`. 0775 hasn't landed, so there is no `edition` key to test yet. When it lands, the check must apply to `edition == 'demo'` only.
+- `.github/workflows/demo.yml`, *Check the reports*: when the run built with the art (`steps.private.outputs.features` non-empty), the package's folder must hold `voice/en/cast.ron`, or the step fails with an `::error::`. 0775 hasn't landed, so there is no `edition` key to test yet. When it lands, the check must apply to `edition == 'demo'` only.
 - `assets-src/package/README.txt`: the Windows and Linux paragraphs name `trpg-app.pack` (the game won't start without it), the music folder and the voice folder.
 - `crates/app/src/main.rs`: `pack_error` turns the engine's `PackFileError` into a player's sentence, with the engine's text as a second line. The two unit tests are in `crates/app/src/tests.rs`.
 - `docs/releasing.md`, *What a release holds*: `voice` is optional only without the art; names the three checks; says what the start error and the README say now.
 
-Deviation: step 4 says to grep `voice/en/cast.ron` in the report. The real report (exported here, Windows) lists `export.beside`'s folders, not their files: `"file": "visions-of-shuyi-0.3.0-windows/voice"` with the folder's total bytes. The check greps `"file": "<folder>/voice"` instead. It finds the same thing: the export copied `voice/`.
+Deviation: step 4 says to grep `voice/en/cast.ron` in `export-report.json`. The report doesn't list it on either target. On Windows it lists `export.beside`'s folders, not their files (`"file": "visions-of-shuyi-0.3.0-windows/voice"`). On the web, `voice/` comes with the web build, outside `export.beside`, so the report doesn't name it at all. The first push grepped the report for the `voice` folder, and the branch's by-hand run failed on web. The check now looks for `voice/en/cast.ron` in the package's folder, which the export keeps beside the zip on both targets.
 
 Size: estimate about 60 production lines (25 of them Rust); measured +16 Rust lines (`cargo xtask code-lines`) and about 30 lines of shell and YAML. Under 2×.
 
