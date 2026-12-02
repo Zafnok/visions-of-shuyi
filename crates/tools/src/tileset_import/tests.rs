@@ -58,6 +58,54 @@ fn made_image() -> Vec<u8> {
     rgba
 }
 
+/// A Tiled sheet of a whole terrain, `Mud`, as a bought kit has it: a
+/// tile for each of the 15 mixes of its corners (the engine's recipe
+/// takes one for each, ticket 1405). 4 × 4 tiles of 16 px, tile `m` the
+/// mix `m` (tile 0 none), and a terrain `Empty` with no tiles.
+fn mud_tsx() -> String {
+    let mut tiles = String::new();
+    for m in 1..16u8 {
+        let corners = [8, 4, 2, 1].map(|bit| if m & bit == 0 { "" } else { "0" });
+        let _ = writeln!(
+            tiles,
+            " <tile id=\"{m}\" terrain=\"{}\"/>",
+            corners.join(",")
+        );
+    }
+    format!(
+        r#"<tileset name="Mud" tilewidth="16" tileheight="16" tilecount="16" columns="4">
+ <image source="Images/mud.png" trans="ff01fe" width="64" height="64"/>
+ <terraintypes>
+  <terrain name="Mud" tile="15"/>
+  <terrain name="Empty" tile="-1"/>
+ </terraintypes>
+{tiles}</tileset>
+"#
+    )
+}
+
+/// The colour of tile `m` of the mud sheet.
+fn mud_color(m: u32) -> [u8; 4] {
+    [u8::try_from(10 * m + 5).unwrap(), 150, 50, 255]
+}
+
+/// The mud sheet's image, 64 × 64: each tile one colour, but tile 1's
+/// first pixel the clear colour, and tile 2's second see-through.
+fn mud_image() -> Vec<u8> {
+    let mut rgba = Vec::new();
+    for y in 0..64u32 {
+        for x in 0..64u32 {
+            let m = (y / 16) * 4 + x / 16;
+            rgba.extend(match (m, x % 16, y % 16) {
+                (1, 0, 0) => [255, 1, 254, 255],
+                (2, 1, 0) => [9, 9, 9, 0],
+                _ => mud_color(m),
+            });
+        }
+    }
+    rgba
+}
+
 /// A folder, removed when the test is over.
 struct Temp(PathBuf);
 
@@ -77,11 +125,15 @@ impl Temp {
     }
 
     /// The made-up sheet as Tiled sheet `set/Made` of the packs in `dir`
-    /// of the folder.
+    /// of the folder, and the mud sheet as `set/Mud`.
     fn with_sheet(self, dir: &str) -> Self {
         self.write(&format!("{dir}/{TILED_DIR}/set/Made.tsx"), TSX.as_bytes());
         let png = encode_png(64, 32, &made_image()).unwrap();
         self.write(&format!("{dir}/{TILED_DIR}/set/Images/made.png"), &png);
+        let tsx = mud_tsx();
+        self.write(&format!("{dir}/{TILED_DIR}/set/Mud.tsx"), tsx.as_bytes());
+        let png = encode_png(64, 64, &mud_image()).unwrap();
+        self.write(&format!("{dir}/{TILED_DIR}/set/Images/mud.png"), &png);
         self
     }
 }
@@ -111,8 +163,8 @@ fn mapping_text(layers: &str, looks: &str) -> String {
 }
 
 const LAYERS: &str = r##"
-    "mud": Corners(of: ["plain"], sheet: "set/Made", terrain: "Mud"),
-    "edge": Corners(of: ["plain", "road"], sheet: "set/Made", terrain: "Mud",
+    "mud": Corners(of: ["plain"], sheet: "set/Mud", terrain: "Mud"),
+    "edge": Corners(of: ["plain", "road"], sheet: "set/Mud", terrain: "Mud",
                     pick: 1, full: false, tint: "fire"),
     "span": Tiles(of: ["bridge"], tile: ("set/Made", 6), beside: ["water"],
                   sides: { ".#.#": ("set/Made", 1), "#...": ("set/Made", 6) }),
@@ -182,24 +234,11 @@ fn tags_are_read_with_their_attributes() {
 }
 
 #[test]
-fn a_tsx_gives_its_image_its_terrains_and_its_tiles_corners() {
+fn a_tsx_gives_its_image_and_its_tiles() {
     let tsx = parse_tsx(TSX).unwrap();
     assert_eq!(tsx.image, "Images/made.png");
     assert_eq!(tsx.clear, Some([255, 1, 254]));
     assert_eq!((tsx.tile, tsx.columns), ((16, 16), 4));
-    assert_eq!(tsx.terrains, ["Mud", "Deep \"Mud\"", "Empty"]);
-    let (mud, deep) = (Some(0), Some(1));
-    assert_eq!(
-        tsx.corners,
-        [
-            (0, [None, None, None, mud]),
-            (1, [mud; 4]),
-            (2, [mud; 4]),
-            (3, [mud, None, None, None]),
-            (4, [deep, deep, None, None]),
-            (5, [mud, deep, mud, mud]),
-        ]
-    );
     // No `trans`: no clear colour.
     let plain = TSX.replace(" trans=\"ff01fe\"", "");
     assert_eq!(parse_tsx(&plain).unwrap().clear, None);
@@ -228,29 +267,14 @@ fn a_tsx_that_cant_be_read_says_why() {
         error("ff01fe", "ff01fg"),
         "trans \"ff01fg\" is not a colour"
     );
-    for bad in ["0,0,0", "0,0,0,0,0", "a,,,"] {
-        let message = format!("a <tile> with terrain \"{bad}\" is not read");
-        assert_eq!(error("0,,,", bad), message);
-    }
-    let no_id = error("<tile id=\"3\" terrain", "<tile terrain");
-    assert_eq!(no_id, "a <tile> with terrain \"0,,,\" is not read");
 }
 
 #[test]
-fn colours_and_corners_are_read_as_written() {
+fn colours_are_read_as_written() {
     assert_eq!(hex("ff01fe"), Some([255, 1, 254]));
     assert_eq!(hex("#0a0B0c"), Some([10, 11, 12]));
     for bad in ["", "ff01f", "ff01fe0", "ff01fg", "ff01fé", "ééé"] {
         assert_eq!(hex(bad), None, "{bad}");
-    }
-    assert_eq!(corner_terrains(",,,0"), Some([None, None, None, Some(0)]));
-    assert_eq!(
-        corner_terrains("12, ,3,"),
-        Some([Some(12), None, Some(3), None])
-    );
-    assert_eq!(corner_terrains(",,,"), Some([None; 4]));
-    for bad in ["", ",,", ",,,,", "-1,,,"] {
-        assert_eq!(corner_terrains(bad), None, "{bad}");
     }
 }
 
@@ -326,34 +350,6 @@ fn a_sheet_that_cant_be_read_says_which_file() {
 }
 
 #[test]
-fn a_terrains_tiles_are_found_by_the_mix_of_their_corners() {
-    let sheet = Sheet {
-        tsx: parse_tsx(TSX).unwrap(),
-        size: (64, 32),
-        rgba: made_image(),
-    };
-    let mud = sheet.corners("Mud", 0).unwrap();
-    let mut expect = [None; 16];
-    expect[0b0001] = Some(0);
-    expect[0b1000] = Some(3);
-    expect[0b1111] = Some(1);
-    assert_eq!(mud, expect);
-    // The second listed, where there is one; else the last.
-    expect[0b1111] = Some(2);
-    assert_eq!(sheet.corners("Mud", 1).unwrap(), expect);
-    assert_eq!(sheet.corners("Mud", 7).unwrap(), expect);
-    // A tile mixing two terrains is neither's.
-    let mut expect = [None; 16];
-    expect[0b1100] = Some(4);
-    assert_eq!(sheet.corners("Deep \"Mud\"", 0).unwrap(), expect);
-    assert_eq!(sheet.corners("Empty", 0).unwrap(), [None; 16]);
-    assert_eq!(
-        sheet.corners("Sand", 0).unwrap_err(),
-        "no terrain \"Sand\" (it has: Mud, Deep \"Mud\", Empty)"
-    );
-}
-
-#[test]
 fn a_tint_recolours_each_pixel_as_bright_as_it_was() {
     assert_eq!(brightness([0, 0, 0]), 0);
     assert_eq!(brightness([255, 255, 255]), 255_000);
@@ -381,24 +377,31 @@ fn an_import_packs_each_tile_once_and_writes_the_looks() {
     let terrains = terrains();
     let map = mapping(LAYERS, LOOKS);
     let imported = import(&temp.0.join("lib"), &map, &terrains, &fire).unwrap();
-    // Six pictures: tile 1 (every terrain's), tile 6 (water's), tiles 0
-    // and 3 (the mud's corners), then 0 and 3 again, tinted.
+    // 32 pictures: tile 1 (every terrain's), tile 6 (water's), the mud's
+    // 15 corners (the engine's recipe's, a tile of the mud sheet each),
+    // tile 3 (the fort's), then the mud's corners but all four, tinted.
     let (width, height, rgba) = &imported.image;
-    assert_eq!((*width, *height), (256, 16));
-    assert_eq!(rgba.len(), 256 * 16 * 4);
-    let px = |cell: usize, x: usize, y: usize| {
-        let at = (y * 256 + cell * 16 + x) * 4;
+    assert_eq!((*width, *height), (256, 32));
+    assert_eq!(rgba.len(), 256 * 32 * 4);
+    let px = |(column, row): At, x: u32, y: u32| {
+        let at = usize::try_from(((row * 16 + y) * 256 + column * 16 + x) * 4).unwrap();
         [rgba[at], rgba[at + 1], rgba[at + 2], rgba[at + 3]]
     };
-    assert_eq!((px(0, 0, 0), px(0, 1, 0)), (color(1), [0; 4]));
-    assert_eq!((px(1, 0, 0), px(1, 15, 15)), (color(6), color(6)));
-    assert_eq!((px(2, 0, 0), px(2, 1, 0)), ([0; 4], color(0)));
-    assert_eq!(px(3, 5, 9), color(3));
-    let mut tinted = color(0);
+    assert_eq!((px((0, 0), 0, 0), px((0, 0), 1, 0)), (color(1), [0; 4]));
+    assert_eq!((px((1, 0), 0, 0), px((1, 0), 15, 15)), (color(6), color(6)));
+    // Mix 1: the clear colour as nothing; mix 2: a see-through pixel all
+    // nothing, as a sheet's tile has it.
+    assert_eq!((px((2, 0), 0, 0), px((2, 0), 1, 0)), ([0; 4], mud_color(1)));
+    assert_eq!((px((3, 0), 0, 0), px((3, 0), 1, 0)), (mud_color(2), [0; 4]));
+    assert_eq!(
+        (px((15, 0), 5, 9), px((0, 1), 5, 9)),
+        (mud_color(14), mud_color(15))
+    );
+    assert_eq!(px((1, 1), 5, 9), color(3));
+    let mut tinted = mud_color(1);
     tint(&mut tinted, [200, 100, 0]);
-    assert_eq!((px(4, 0, 0), px(4, 1, 0)), ([0; 4], tinted));
-    assert_ne!(px(5, 5, 9), color(3));
-    assert_eq!(px(6, 0, 0), [0; 4]);
+    assert_eq!((px((2, 1), 0, 0), px((2, 1), 1, 0)), ([0; 4], tinted));
+    assert_ne!(px((15, 1), 5, 9), mud_color(14));
     // The look of a map that names none: every terrain its tile, in
     // terrain.ron's order.
     let own = &imported.own;
@@ -407,12 +410,15 @@ fn an_import_packs_each_tile_once_and_writes_the_looks() {
     let at = |look: &LookText, id: &str| look.terrain.iter().find(|(t, _)| t == id).unwrap().1;
     assert_eq!((at(own, "plain"), at(own, "water")), ((0, 0), (1, 0)));
     let names = |names: &[&str]| names.iter().map(|&n| n.to_owned()).collect::<Vec<_>>();
+    // Mix `m` at column `m + 1` of row `row`.
+    let mixes = |row: u32| (1..15).map(move |m| (m, (u32::from(m) + 1, row)));
+    let mud: Vec<(u8, At)> = mixes(0).chain([(15, (0, 1))]).collect();
     assert_eq!(
         own.layers,
         [
             LayerText::Corners {
                 of: names(&["plain"]),
-                tiles: vec![(1, (2, 0)), (8, (3, 0)), (15, (0, 0))],
+                tiles: mud,
                 place: Place::default(),
             },
             LayerText::Tiles {
@@ -423,7 +429,7 @@ fn an_import_packs_each_tile_once_and_writes_the_looks() {
             },
             LayerText::Tiles {
                 of: names(&["fort"]),
-                at: (3, 0),
+                at: (1, 1),
                 beside: vec![],
                 sides: vec![],
             },
@@ -439,7 +445,7 @@ fn an_import_packs_each_tile_once_and_writes_the_looks() {
         indoor.layers,
         [LayerText::Corners {
             of: names(&["plain", "road"]),
-            tiles: vec![(1, (4, 0)), (8, (5, 0))],
+            tiles: mixes(1).collect(),
             place: Place::default(),
         }]
     );
@@ -460,6 +466,8 @@ fn more_tiles_than_a_row_holds_go_on_the_next_row() {
         slots: Vec::new(),
         taken: BTreeSet::new(),
         layouts: Vec::new(),
+        kits: Vec::new(),
+        made: BTreeMap::new(),
     };
     // No picture yet: one empty row.
     assert_eq!(packer.image().0, 256);
@@ -570,13 +578,16 @@ fn what_the_bought_files_lack_is_named_with_its_layer() {
     let terrains = terrains();
     let err = |layers: &str| import(&dir, &mapping(layers, LOOKS), &terrains, &fire).unwrap_err();
     let swapped = |from: &str, to: &str| err(&LAYERS.replace(from, to));
+    // The engine's recipe's errors, after the sheet's name.
     assert_eq!(
         swapped("terrain: \"Mud\"),", "terrain: \"Sand\"),"),
-        "layer \"mud\": set/Made: no terrain \"Sand\" (it has: Mud, Deep \"Mud\", Empty)"
+        "layer \"mud\": set/Mud: its corner recipe:1: set/Mud.tsx: no terrain \"Sand\" \
+         (it has Mud, Empty)"
     );
     assert_eq!(
         swapped("terrain: \"Mud\"),", "terrain: \"Empty\"),"),
-        "layer \"mud\": set/Made: no tile has corners of \"Empty\""
+        "layer \"mud\": set/Mud: its corner recipe:1: set/Mud.tsx has no tile of terrain \
+         \"Empty\" with corners ...# (mix 1)"
     );
     assert_eq!(
         swapped("tint: \"fire\"", "tint: \"smoke\""),
@@ -591,10 +602,13 @@ fn what_the_bought_files_lack_is_named_with_its_layer() {
         "layer \"span\": set/Made: tile 9 is outside the 64×32 px image"
     );
     let lost = swapped(
-        "sheet: \"set/Made\", terrain: \"Mud\"),",
+        "sheet: \"set/Mud\", terrain: \"Mud\"),",
         "sheet: \"set/Lost\", terrain: \"Mud\"),",
     );
-    assert!(lost.starts_with("layer \"mud\": reading "), "{lost}");
+    assert!(
+        lost.starts_with("layer \"mud\": set/Lost: reading "),
+        "{lost}"
+    );
     // A terrain's own tile that isn't there.
     let mut map = mapping(LAYERS, LOOKS);
     map.terrain
@@ -713,10 +727,10 @@ fn the_list_says_which_bought_tiles_each_look_uses() {
     assert_eq!(water, ["water set/Made tile 1", "water set/Made tile 6"]);
     assert!(has("plain set/Made tile 1"));
     assert!(has(
-        "layer edge between tiles of plain, road: set/Made \"Mud\", recoloured fire"
+        "layer edge between tiles of plain, road: set/Mud \"Mud\", recoloured fire"
     ));
     assert!(has("look outdoor"));
-    assert!(has("layer mud between tiles of plain: set/Made \"Mud\""));
+    assert!(has("layer mud between tiles of plain: set/Mud \"Mud\""));
     assert!(has("layer span on bridge: set/Made tile 6"));
     // A layer a look lists that the mapping lacks.
     let looks = LOOKS.replace("[\"edge\"]", "[\"edges\"]");
@@ -769,7 +783,7 @@ fn run_writes_the_image_and_the_tileset_into_the_private_checkout() {
     let summary = run(root, &UNITS).unwrap();
     assert_eq!(
         summary,
-        "tileset-import: wrote assets-private/game/tilesets/tiny_tales.png (256×16) and \
+        "tileset-import: wrote assets-private/game/tilesets/tiny_tales.png (256×32) and \
          assets-private/game/tilesets/tiny_tales.ron (0 moving tiles)"
     );
     let game = root.join(GAME_DIR);
@@ -982,6 +996,33 @@ fn a_tsx_gives_each_tiles_animation() {
     );
 }
 
+/// [`mud_tsx`] with these loops: the corner tile of mix 8 with tile 4,
+/// mix 15's with itself (one picture: no motion) and mix 1's between
+/// tiles 5 and 6 (never itself).
+fn animated_mud_tsx() -> String {
+    let anim = |m: u32, corners: &str, frames: &[(u32, u32)]| {
+        let mut written = String::new();
+        for (tile, ms) in frames {
+            let _ = write!(written, "<frame tileid=\"{tile}\" duration=\"{ms}\"/>");
+        }
+        let tag = format!("<tile id=\"{m}\" terrain=\"{corners}\"");
+        (
+            format!("{tag}/>"),
+            format!("{tag}><animation>{written}</animation></tile>"),
+        )
+    };
+    let mut tsx = mud_tsx();
+    let loops = [
+        anim(8, "0,,,", &[(8, 100), (4, 120)]),
+        anim(15, "0,0,0,0", &[(15, 100), (15, 100)]),
+        anim(1, ",,,0", &[(5, 100), (6, 100)]),
+    ];
+    for (still, moving) in loops {
+        tsx = tsx.replace(&still, &moving);
+    }
+    tsx
+}
+
 #[test]
 fn an_import_packs_the_frames_of_each_tile_that_moves() {
     let temp = Temp::new("frames").with_sheet("lib");
@@ -989,20 +1030,24 @@ fn an_import_packs_the_frames_of_each_tile_that_moves() {
         "lib/tiny-tales/tilesets/set/Made.tsx",
         animated_tsx().as_bytes(),
     );
+    temp.write(
+        "lib/tiny-tales/tilesets/set/Mud.tsx",
+        animated_mud_tsx().as_bytes(),
+    );
     let map = mapping(LAYERS, LOOKS);
     let imported = import(&temp.0.join("lib"), &map, &terrains(), &fire).unwrap();
-    // The looks' six cells as before (tile 1, 6, 0, 3, then 0 and 3 in
-    // fire), then the frames: tile 5, tile 4 and tile 4 in fire.
+    // The looks' 32 cells as before, then the frames on a row of their
+    // own: tile 5, the mud's tile 4, tile 4, and the mud's tile 4 in fire.
     let (width, height, rgba) = &imported.image;
-    assert_eq!((*width, *height), (256, 16));
+    assert_eq!((*width, *height), (256, 48));
     let px = |cell: usize| {
-        let at = (5 * 256 + cell * 16 + 5) * 4;
+        let at = ((32 + 5) * 256 + cell * 16 + 5) * 4;
         [rgba[at], rgba[at + 1], rgba[at + 2], rgba[at + 3]]
     };
-    assert_eq!((px(6), px(7)), (color(5), color(4)));
-    let mut tinted = color(4);
+    assert_eq!((px(0), px(1), px(2)), (color(5), mud_color(4), color(4)));
+    let mut tinted = mud_color(4);
     tint(&mut tinted, [200, 100, 0]);
-    assert_eq!(px(8), tinted);
+    assert_eq!(px(3), tinted);
     let todo = || Some(MINIMAL_TODO.to_owned());
     assert_eq!(
         imported.moving,
@@ -1010,17 +1055,24 @@ fn an_import_packs_the_frames_of_each_tile_that_moves() {
             // Turned to start on the water's own tile.
             FramesText {
                 at: (1, 0),
-                frames: vec![((1, 0), 100), ((6, 0), 300)],
+                frames: vec![((1, 0), 100), ((0, 2), 300)],
+                minimal_todo: todo(),
+            },
+            // The engine's picture of mix 8 is the mud's tile 8: it moves
+            // as the tile does.
+            FramesText {
+                at: (9, 0),
+                frames: vec![((9, 0), 100), ((1, 2), 120)],
                 minimal_todo: todo(),
             },
             FramesText {
-                at: (3, 0),
-                frames: vec![((3, 0), 100), ((7, 0), 120)],
+                at: (1, 1),
+                frames: vec![((1, 1), 100), ((2, 2), 120)],
                 minimal_todo: todo(),
             },
             FramesText {
-                at: (5, 0),
-                frames: vec![((5, 0), 100), ((8, 0), 120)],
+                at: (9, 1),
+                frames: vec![((9, 1), 100), ((3, 2), 120)],
                 minimal_todo: todo(),
             },
         ]
@@ -1029,7 +1081,7 @@ fn an_import_packs_the_frames_of_each_tile_that_moves() {
     let text = tileset(&imported, &UNITS);
     assert!(
         text.contains(
-            "    frames: [\n        (at: (1, 0), frames: [((1, 0), 100), ((6, 0), 300)],\n"
+            "    frames: [\n        (at: (1, 0), frames: [((1, 0), 100), ((0, 2), 300)],\n"
         )
     );
     let png = encode_png(*width, *height, rgba).unwrap();
@@ -1053,10 +1105,10 @@ fn an_import_packs_the_frames_of_each_tile_that_moves() {
     };
     let read = parse_tileset("tiny_tales.ron", "tiny_tales", &text, &refs).unwrap();
     let ats: Vec<(u32, u32)> = read.frames.iter().map(|t| t.at).collect();
-    assert_eq!(ats, [(1, 0), (3, 0), (5, 0)]);
+    assert_eq!(ats, [(1, 0), (1, 1), (9, 0), (9, 1)]);
     let report = trpg_content::motion::check(trpg_content::tileset::moving_rows([&read]));
     assert!(report.problems.is_empty(), "{:?}", report.problems);
-    assert_eq!(report.todo.len(), 3);
+    assert_eq!(report.todo.len(), 4);
 }
 
 /// A plain sheet (ticket 1318) of 6 × 6 tiles: each tile one colour by
@@ -1142,53 +1194,26 @@ fn a_plain_sheets_tiles_are_cut_by_their_place() {
 }
 
 #[test]
-fn a_pair_is_its_upper_tile_over_its_lower_one() {
-    let temp = Temp::new("pair");
-    // Tile 0 all one colour; tile 1 see-through on its left half, a
-    // fifth opaque at its top-right pixel; tile 2 a fifth opaque all over.
-    let mut rgba = Vec::new();
-    for y in 0..16u32 {
-        for x in 0..48u32 {
-            rgba.extend(match (x, y) {
-                (0..16, _) => [100, 0, 0, 255],
-                (16..24, _) => [9, 9, 9, 0],
-                (31, 0) | (32.., _) => [0, 0, 200, 51],
-                _ => [0, 0, 200, 255],
-            });
-        }
-    }
-    temp.write("lib/pack/pair.png", &encode_png(48, 16, &rgba).unwrap());
-    let sheet = Sheet::read(&temp.0.join("lib"), "pack/pair.png").unwrap();
-    let pixels = paired(&sheet, 0, 1).unwrap();
-    let px = |x: usize, y: usize| pixels[(y * 16 + x) * 4..(y * 16 + x) * 4 + 4].to_vec();
-    assert_eq!(
-        (px(0, 0), px(7, 15)),
-        (vec![100, 0, 0, 255], vec![100, 0, 0, 255])
-    );
-    assert_eq!(px(8, 15), [0, 0, 200, 255]);
-    // A fifth of the way from the lower colour to the upper one.
-    assert_eq!(px(15, 0), [80, 0, 40, 255]);
-    // Over nothing, a pixel is what it is: the clear half stays clear,
-    // and a part see-through one keeps its colour and its alpha.
-    assert_eq!(paired(&sheet, 1, 1).unwrap()[..4], [0; 4]);
-    assert_eq!(paired(&sheet, 1, 2).unwrap()[..4], [0, 0, 200, 51]);
-    assert!(paired(&sheet, 0, 3).is_err());
-}
-
-#[test]
 fn a_cuts_frames_are_the_same_picture_further_along() {
     assert_eq!(Cut::Tile(4).along(2), Cut::Tile(6));
-    let pair = Cut::Pair { under: 14, over: 0 };
-    assert_eq!(pair.along(1), Cut::Pair { under: 15, over: 1 });
+    let corner = Cut::Corner {
+        kit: 2,
+        along: 0,
+        mix: 9,
+    };
+    let along = Cut::Corner {
+        kit: 2,
+        along: 4,
+        mix: 9,
+    };
+    assert_eq!(corner.along(4), along);
     let block = Cut::Joined { block: 3, ends: 5 };
     assert_eq!(block.along(3), Cut::Joined { block: 6, ends: 5 });
     // The column furthest right, in a sheet six tiles across: a frame
-    // runs past the edge from there, whichever tile has the lower number.
+    // runs past the edge from there. A corner kit's frame is the recipe's
+    // to keep inside its picture.
     assert_eq!(Cut::Tile(10).right_column(6), 4);
-    assert_eq!(pair.right_column(6), 2);
-    assert_eq!(Cut::Pair { under: 12, over: 2 }.right_column(6), 2);
-    assert_eq!(Cut::Pair { under: 2, over: 12 }.right_column(6), 2);
-    assert_eq!(Cut::Pair { under: 6, over: 6 }.right_column(6), 0);
+    assert_eq!(corner.right_column(6), 0);
     assert_eq!(block.right_column(6), 5);
 }
 
@@ -1252,7 +1277,10 @@ fn a_patch_layer_takes_each_mix_from_the_usual_layout() {
     let map = plain_mapping(&layers, r#""outdoor": (layers: ["ground"]),"#, "");
     let err = import(&temp.0.join("lib"), &map, &terrains(), &fire).unwrap_err();
     assert!(
-        err.ends_with("the patch from tile 4 runs past the image's right edge"),
+        err.ends_with(
+            "its corner recipe:1: the patch's tile (2, 0), 16×16 pixels at (96, 0), lies \
+             outside pack/plain.png, 96×96 pixels"
+        ),
         "{err}"
     );
 }
@@ -1289,16 +1317,42 @@ fn a_plain_sheets_tiles_move_along_its_strip() {
     // Frames that run past the right edge: the last frame is
     // (frames - 1) × step tiles on, from the picture's rightmost column.
     // Five on from the water's own tile (column 1) is past it; four on
-    // from it fits, but not from the patch's right column (2).
+    // from it fits, but not from the patch's right column (2), which the
+    // engine's recipe finds outside the picture.
     let cases = [
-        ("(frames: 2, step: 5, ms: 160)", "Tile(7)"),
-        ("(frames: 3, step: 2, ms: 160)", "Tile(2)"),
+        (
+            "(frames: 2, step: 5, ms: 160)",
+            format!("{PLAIN}: the frames of Tile(7) run past the image's right edge"),
+        ),
+        (
+            "(frames: 3, step: 2, ms: 160)",
+            format!(
+                "{PLAIN}: its corner recipe:1: the patch's tile (2, 0), 16×16 pixels at \
+                 (96, 0), lies outside {PLAIN}, 96×96 pixels (frame 2 of a moving tile)"
+            ),
+        ),
     ];
-    for (strip, cut) in cases {
+    for (strip, past) in cases {
         let map = plain_mapping(&layers, &looks, strip);
         let err = import(&temp.0.join("lib"), &map, &terrains(), &fire).unwrap_err();
-        let past = format!("{PLAIN}: the frames of {cut} run past the image's right edge");
         assert_eq!(err, past, "{strip}");
+    }
+    // A patch's frames a whole row down (six tiles on), its inside
+    // corners beside it: each picture of the engine's recipe is its tile
+    // a row below, 42 more of red.
+    let beside = format!(
+        "{LAYERS} \"river\": Patch(of: [\"water\"], sheet: \"{PLAIN}\", patch: 0, inside: 3, full: false),"
+    );
+    let map = plain_mapping(&beside, &looks, "(frames: 2, step: 6, ms: 160)");
+    let imported = import(&temp.0.join("lib"), &map, &terrains(), &fire).unwrap();
+    assert_eq!(imported.moving.len(), 15);
+    for moving in &imported.moving {
+        let [(first, _), (second, _)] = moving.frames[..] else {
+            panic!("{moving:?}");
+        };
+        let [red, ..] = cell_color(&imported.image, first);
+        let [red_after, ..] = cell_color(&imported.image, second);
+        assert_eq!(red_after, red + 42, "{moving:?}");
     }
     // A step of whole rows runs down the column (1384): the water's own
     // tile (7) shows 19, then 31; a fourth frame (43) is below the image.
@@ -1454,8 +1508,66 @@ fn by_tile(rows: &[&str], (x, y): (i32, i32), (qx, qy): (usize, usize)) -> Optio
     }
 }
 
+/// No strips and no recolours, for a packer of the tests'.
+static NONE_MOVING: BTreeMap<String, Strip> = BTreeMap::new();
+/// No recolours.
+static NONE_RECOLOURED: BTreeMap<String, Vec<(Rgb, Rgb)>> = BTreeMap::new();
+
+/// A packer of the packs in `dir`, with nothing packed yet.
+fn packer_of(dir: &Path) -> Packer<'_> {
+    Packer {
+        dir,
+        strips: &NONE_MOVING,
+        recolours: &NONE_RECOLOURED,
+        colors: &fire,
+        sheets: BTreeMap::new(),
+        cells: Vec::new(),
+        pixels: Vec::new(),
+        slots: Vec::new(),
+        taken: BTreeSet::new(),
+        layouts: Vec::new(),
+        kits: Vec::new(),
+        made: BTreeMap::new(),
+    }
+}
+
+/// The cell each quarter of the picture of the point whose tiles are
+/// `places` shows, as the engine's recipe joins [`KIT`] on the plain
+/// sheet: the tile whose colour it is ([`plain_color`]), or `None` where
+/// it is clear. With all four in, the layer has no picture (the tile's
+/// own shows): `None` all round.
+fn kit_shows(packer: &mut Packer, places: [bool; 4]) -> [Option<u32>; 4] {
+    let mix = trpg_content::tileset::mix(places);
+    if mix == 0 || mix == 15 {
+        return [None; 4];
+    }
+    let kit = packer.kit(PLAIN, CornerKit::Quarters(KIT));
+    let picture = packer.corner(kit, 0, mix).unwrap();
+    [(4, 4), (12, 4), (4, 12), (12, 12)].map(|(x, y)| {
+        let pixel = &picture[(y * 16 + x) * 4..][..4];
+        (pixel[3] != 0).then(|| u32::from(pixel[0]) / 7)
+    })
+}
+
+#[test]
+fn a_kit_is_kept_once_by_its_sheet_and_cells() {
+    let dir = Path::new("no packs");
+    let mut packer = packer_of(dir);
+    let patch = |patch| CornerKit::Patch { patch, inside: 18 };
+    assert_eq!(packer.kit(PLAIN, patch(0)), 0);
+    assert_eq!(packer.kit(PLAIN, patch(3)), 1);
+    assert_eq!(packer.kit("pack/other.png", patch(0)), 2);
+    assert_eq!(packer.kit(PLAIN, patch(0)), 0);
+    assert_eq!(packer.kit(PLAIN, patch(3)), 1);
+    assert_eq!(packer.kits.len(), 3);
+}
+
 #[test]
 fn a_quarters_picture_is_each_tiles_quarter_by_its_neighbours() {
+    let temp = Temp::new("kit-shows");
+    with_plain(&temp);
+    let dir = temp.0.join("lib");
+    let mut packer = packer_of(&dir);
     // Some mixes: (up-left, up-right, down-left, down-right) in the
     // layer, and the cell of each of the picture's four quarters.
     let expected: [([u8; 4], [Option<u32>; 4]); 4] = [
@@ -1470,10 +1582,9 @@ fn a_quarters_picture_is_each_tiles_quarter_by_its_neighbours() {
         ([1, 0, 0, 1], [Some(4), None, None, Some(1)]),
     ];
     for (places, cells) in expected {
-        assert_eq!(KIT.quarters(places.map(|p| p == 1)), cells, "{places:?}");
+        let shows = kit_shows(&mut packer, places.map(|p| p == 1));
+        assert_eq!(shows, cells, "{places:?}");
     }
-    assert_eq!(KIT.quarters([false; 4]), [None; 4]);
-    assert_eq!(KIT.quarters([true; 4]), [None; 4]);
     // On a plus, an L (their inside corners), a ring, an X and a blob, every
     // quarter of every tile is the mockups' choice: the picture of the
     // point at that quarter's corner shows it.
@@ -1494,53 +1605,13 @@ fn a_quarters_picture_is_each_tiles_quarter_by_its_neighbours() {
                 let places = round.map(|(x, y)| is_in(rows, x, y));
                 mixes.insert(trpg_content::tileset::mix(places));
                 // The tile's place round the point is opposite its quarter.
-                let shown = KIT.quarters(places)[(qy * 2 + qx) ^ 3];
+                let shown = kit_shows(&mut packer, places)[(qy * 2 + qx) ^ 3];
                 let wanted = by_tile(rows, (x, y), (qx, qy));
                 assert_eq!(shown, wanted, "{rows:?} ({x}, {y}) quarter ({qx}, {qy})");
             }
         }
     }
     assert_eq!(mixes.len(), 16, "the shapes have every mix: {mixes:?}");
-}
-
-#[test]
-fn a_quartered_picture_takes_the_quarter_of_each_cell_nearest_its_middle() {
-    let temp = Temp::new("quarters");
-    // One tile, each quarter its own colour (up-left 0, up-right 1,
-    // down-left 2, down-right 3), its green the row in the quarter.
-    let shade = |q: u8, row: u8| [40 * q + 10, 20 + row, 30, 255];
-    let mut rgba = Vec::new();
-    for y in 0..16u8 {
-        for x in 0..16u8 {
-            rgba.extend(shade(2 * u8::from(y >= 8) + u8::from(x >= 8), y % 8));
-        }
-    }
-    temp.write("lib/pack/q.png", &encode_png(16, 16, &rgba).unwrap());
-    let sheet = Sheet::read(&temp.0.join("lib"), "pack/q.png").unwrap();
-    let px = |p: &[u8], x: usize, y: usize| p[(y * 16 + x) * 4..(y * 16 + x) * 4 + 4].to_vec();
-    let all = quartered(&sheet, [Some(0); 4]).unwrap();
-    // Each quarter of the picture is the cell's opposite quarter, row by
-    // row.
-    assert_eq!(px(&all, 0, 0), shade(3, 0));
-    assert_eq!(px(&all, 3, 5), shade(3, 5));
-    assert_eq!(px(&all, 15, 0), shade(2, 0));
-    assert_eq!(px(&all, 7, 15), shade(1, 7));
-    assert_eq!(px(&all, 8, 8), shade(0, 0));
-    assert_eq!(px(&all, 9, 12), shade(0, 4));
-    // A quarter with no cell is clear.
-    let some = quartered(&sheet, [None, Some(0), None, None]).unwrap();
-    assert_eq!(px(&some, 3, 3), [0; 4]);
-    assert_eq!(px(&some, 12, 3), shade(2, 3));
-    assert_eq!(px(&some, 12, 12), [0; 4]);
-    assert!(quartered(&sheet, [None, None, None, Some(1)]).is_err());
-    // As a cut: its frames are each cell further along.
-    let cut = Cut::Quarters([Some(1), None, Some(8), Some(3)]);
-    assert_eq!(
-        cut.along(2),
-        Cut::Quarters([Some(3), None, Some(10), Some(5)])
-    );
-    assert_eq!(cut.right_column(6), 3);
-    assert_eq!(Cut::Quarters([None; 4]).right_column(6), 0);
 }
 
 #[test]
@@ -1679,13 +1750,23 @@ fn a_faced_picture_hangs_the_faces_halves_under_the_rim_and_its_shadow_is_its_sh
     temp.write("lib/pack/f.png", &encode_png(48, 16, &rgba).unwrap());
     let sheet = Sheet::read(&temp.0.join("lib"), "pack/f.png").unwrap();
     let px = |p: &[u8], x: usize, y: usize| p[(y * 16 + x) * 4..(y * 16 + x) * 4 + 4].to_vec();
-    let top = [Some(0), Some(0), None, None];
-    let picture = faced(&sheet, top, [Some(1), Some(2)], None).unwrap();
+    // The rim's picture: cell 0 where `quarters` says, else clear.
+    let rim = |quarters: [bool; 4]| {
+        let mut pixels = sheet.tile(0).unwrap();
+        for (i, pixel) in pixels.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+            let (x, y) = (i % 16, i / 16);
+            if !quarters[usize::from(y >= 8) * 2 + usize::from(x >= 8)] {
+                *pixel = [0; 4];
+            }
+        }
+        pixels
+    };
+    let top = rim([true, true, false, false]);
+    let picture = faced(&sheet, top.clone(), [Some(1), Some(2)], None).unwrap();
     // A tile wide, half a tile taller than one.
     assert_eq!(picture.len(), 16 * 24 * 4);
-    // Its top half the rim's quarters, as a quartered picture's.
-    let rim = quartered(&sheet, top).unwrap();
-    assert_eq!(picture[..16 * 8 * 4], rim[..16 * 8 * 4]);
+    // Its top half the rim's.
+    assert_eq!(picture[..16 * 8 * 4], top[..16 * 8 * 4]);
     // From its middle down, the down-left tile's right half of the face
     // cell, the down-right's left half, row by row.
     assert_eq!(px(&picture, 2, 8), shade(1, 10, 0));
@@ -1694,23 +1775,28 @@ fn a_faced_picture_hangs_the_faces_halves_under_the_rim_and_its_shadow_is_its_sh
     assert_eq!(px(&picture, 8, 16), shade(2, 0, 8));
     // Its shadow: the same shape in the shadow's colour, nothing elsewhere.
     let colour = [12, 18, 8, 70];
-    let one = [Some(0), None, None, None];
-    let shadow = faced(&sheet, one, [Some(1), None], Some(colour)).unwrap();
+    let one = rim([true, false, false, false]);
+    let shadow = faced(&sheet, one.clone(), [Some(1), None], Some(colour)).unwrap();
     assert_eq!(px(&shadow, 3, 2), colour);
     assert_eq!(px(&shadow, 3, 20), colour);
     assert_eq!(px(&shadow, 12, 2), [0; 4]);
     assert_eq!(px(&shadow, 12, 20), [0; 4]);
     assert!(faced(&sheet, one, [None, Some(3)], None).is_err());
     // As a cut: two cells down, its frames each cell further along.
+    let (kit, mix) = (0, 8);
     let cut = Cut::Faced {
-        quarters: one,
+        kit,
+        along: 0,
+        mix,
         face: [None, Some(2)],
         shadow: None,
     };
-    let downs = (cut.down(), Cut::Quarters(one).down(), Cut::Tile(0).down());
-    assert_eq!(downs, (2, 1, 1));
+    let corner = Cut::Corner { kit, along: 0, mix };
+    assert_eq!((cut.down(), corner.down(), Cut::Tile(0).down()), (2, 1, 1));
     let along = Cut::Faced {
-        quarters: [Some(1), None, None, None],
+        kit,
+        along: 1,
+        mix,
         face: [None, Some(3)],
         shadow: None,
     };

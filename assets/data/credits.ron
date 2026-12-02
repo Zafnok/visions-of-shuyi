@@ -160,17 +160,25 @@
         // menu's recolored royal blue (a change, so the credit says so), and
         // the title plate, cut to its caps and one column of its body.
         (id: "barely_pixel_quest", group: Art,
-         title: "2D Pixel Quest Vol.3 – The UI/GUI (modified: a panel recolored)",
+         title: "2D Pixel Quest Vol.3 – The UI/GUI (modified: two panels recolored)",
          author: "Barely Apes",
          source: "https://barely-games.itch.io/2d-pixel-quest-the-uigui",
          license: "Custom (Barely Games)",
-         private: ["ui/panel.png", "ui/menu.png", "ui/map_menu.png"]),
+         private: ["ui/panel.png", "ui/menu.png", "ui/map_menu.png", "ui/options.png",
+                   "ui/dialogue.png"]),
         (id: "barely_post_baroque", group: Art,
          title: "Post-Baroque UI/GUI Kit (modified: a plate cut down)",
          author: "Barely Apes",
          source: "https://barely-games.itch.io/post-baroque-uigui-kit",
          license: "Custom (Barely Games)",
          private: ["ui/plate.png"]),
+        // The dialogue portraits' frame (1381): its blue fill made plum and
+        // its flourished corner mirrored to the other three.
+        (id: "tiopalada_dragon_regalia", group: Art,
+         title: "Tiny RPG – Dragon Regalia GUI (modified: recolored, a corner mirrored)",
+         author: "tiopalada",
+         source: "https://tiopalada.itch.io/tiny-rpg-dragon-regalia-gui",
+         license: "CC0-1.0"),
 
         // The title screen's campfire (0922).
         (id: "idylwild_campfires", group: Art, title: "Idylwild's Chromatic Campfires",

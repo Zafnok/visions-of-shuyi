@@ -1,5 +1,6 @@
 //! The battle map: a named grid of terrain, plus shops and chests on some
-//! tiles, and the tiles a downed unit blocks. Units live elsewhere (0302).
+//! tiles, the tiles a downed unit blocks and the element states on tiles.
+//! Units live elsewhere (0302).
 
 use crate::prelude::*;
 
@@ -7,6 +8,7 @@ use alloc::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
+use crate::element::TileStates;
 use crate::geom::{Grid, Pos};
 use crate::shop::{Loot, Shop};
 use crate::terrain::TerrainId;
@@ -36,6 +38,11 @@ pub struct BattleMap {
     /// by the battle; a map file has none. Left out of a save while empty.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub blocked: BTreeSet<Pos>,
+    /// The element states stored on tiles ([`crate::element`]): battle
+    /// state, but a battle file may start some. Left out of a save while
+    /// empty.
+    #[serde(default, skip_serializing_if = "TileStates::is_empty")]
+    pub states: TileStates,
 }
 
 impl BattleMap {
@@ -46,6 +53,7 @@ impl BattleMap {
             tiles,
             features: BTreeMap::new(),
             blocked: BTreeSet::new(),
+            states: TileStates::default(),
         }
     }
 

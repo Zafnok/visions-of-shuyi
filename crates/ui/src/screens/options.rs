@@ -71,10 +71,20 @@ pub fn screen() -> OptionsScreen {
     OptionsScreen::new(rows).painted_by(paint)
 }
 
+// engine-friction: engine#3283, moves (game 1450 deletes it)
+/// The engine's glyph skin, told first whether the windows wear pictures
+/// ([`crate::frames::sync`]): its boxes ask the game's
+/// [`GameData::panel_look`](shuyi_ui::GameData::panel_look), which sees no
+/// settings.
+fn paint_framed(ctx: &Ctx, view: &OptionsView, buf: &mut GlyphBuffer) {
+    crate::frames::sync(ctx);
+    glyph::paint::<Shuyi>(ctx, view, buf);
+}
+
 /// The screen's skins: the engine's glyph skin on the PC, and the
 /// Playdate's.
 pub const SKINS: Skins<OptionsView> = Skins {
-    glyph: glyph::paint::<Shuyi>,
+    glyph: paint_framed,
     playdate: playdate::paint,
 };
 
@@ -522,7 +532,14 @@ pub fn shown_rows(ctx: &Ctx) -> Vec<Row> {
     let campaign = ctx.game.campaign_mode.is_some();
     let tutorial = ctx.game.campaign_tutorial.is_some();
     let pictures = has_pictures(&ctx.game.content);
-    let frames = !ctx.game.content.frames.frames.is_empty();
+    // The bought frames (the side panel's), not the public portraits'
+    // alone: without them every window keeps its lines (1381).
+    let frames = ctx
+        .game
+        .content
+        .frames
+        .frame(crate::frames::PANEL)
+        .is_some();
     let zooms = pictures || ctx.game.map_skin.zoom().is_some();
     let keyboard = ctx.platform.keyboard == Keyboard::Present;
     let pc = ctx.game.skin_set == SkinSet::Glyph;

@@ -676,6 +676,7 @@
             "data/characters.ron",
             "data/classes.ron",
             "data/credits.ron",
+            "data/elements.ron",
             "data/guide_pictures.ron",
             "data/items.ron",
             "data/keymap.ron",
@@ -784,6 +785,7 @@
             "title/meadows_night.png",
             "title/title.ron",
             "ui/frames.ron",
+            "ui/portrait.png",
             "worldmaps/act1.ron",
         ],
         // The test files (ADR-0057), as files and as the names they have when
@@ -1081,6 +1083,7 @@
                     "data/characters.ron",
                     "data/classes.ron",
                     "data/credits.ron",
+                    "data/elements.ron",
                     "data/guide_pictures.ron",
                     "data/items.ron",
                     "data/keymap.ron",
@@ -1152,6 +1155,7 @@
                     "title/meadows_night.png",
                     "title/title.ron",
                     "ui/frames.ron",
+                    "ui/portrait.png",
                 ],
                 // The project's, and the paths the later chapters' files have
                 // when embedded.
@@ -1376,6 +1380,7 @@
                     "data/characters.ron",
                     "data/classes.ron",
                     "data/credits.ron",
+                    "data/elements.ron",
                     "data/guide_pictures.ron",
                     "data/items.ron",
                     "data/keymap.ron",
@@ -1474,6 +1479,7 @@
                     "title/meadows_night.png",
                     "title/title.ron",
                     "ui/frames.ron",
+                    "ui/portrait.png",
                     "worldmaps/act1.ron",
                 ],
                 forbidden_paths: [
@@ -1649,6 +1655,7 @@
                     "data/characters.ron",
                     "data/classes.ron",
                     "data/credits.ron",
+                    "data/elements.ron",
                     "data/guide_pictures.ron",
                     "data/items.ron",
                     "data/keymap.ron",
@@ -1719,6 +1726,7 @@
                     "title/meadows_night.png",
                     "title/title.ron",
                     "ui/frames.ron",
+                    "ui/portrait.png",
                 ],
                 forbidden_paths: [
                     "assets-test/lang/test/ui.ron",

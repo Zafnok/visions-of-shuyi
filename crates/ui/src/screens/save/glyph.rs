@@ -7,6 +7,7 @@
 
 use super::view::{SavePromptView, SlotColumnsView, SlotEntryView, SlotPickerView, SlotView};
 use crate::color::UiColor;
+use crate::frames;
 use crate::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, PanelLook, Rect};
 use crate::prelude::*;
 use crate::screen::Ctx;
@@ -52,7 +53,7 @@ pub fn paint_prompt(ctx: &Ctx, view: &SavePromptView, buf: &mut GlyphBuffer) {
     print_centered(buf, QUESTION_ROW, &view.question, highlight, black);
     let (w, _) = menu_glyph::size(ctx, &view.menu);
     let x = center_x(buf, usize::try_from(w).unwrap_or(0));
-    menu_glyph::paint(ctx, &view.menu, buf, x, MENU_ROW);
+    frames::paint_menu(ctx, &view.menu, buf, (x, MENU_ROW), frames::PANEL);
     let bottom = i32::from(buf.height()) - 1;
     print_centered_styled(
         buf,
@@ -65,13 +66,14 @@ pub fn paint_prompt(ctx: &Ctx, view: &SavePromptView, buf: &mut GlyphBuffer) {
 /// Paints the slot picker over the whole of `buf`.
 pub fn paint_slots(ctx: &Ctx, view: &SlotPickerView, buf: &mut GlyphBuffer) {
     let c = |u| ctx.palette.get(u);
-    let (black, bg) = (c(UiColor::Black), c(UiColor::PanelBg));
+    let (black, bg) = (c(UiColor::Black), frames::bg(ctx, frames::PANEL));
     let (text, dim) = (c(UiColor::Text), c(UiColor::TextDim));
     buf.fill_rect(buf.bounds(), Cell::new(' ', text, black));
     // In the top border, its text over the slot numbers.
     let look = PanelLook::new(BoxStyle::Single, text, bg)
         .with_border(c(UiColor::PanelBorder))
         .with_title(c(UiColor::TextHighlight));
+    let look = frames::framed(ctx, frames::PANEL, look);
     buf.panel(PANEL, &look, Some(&view.title));
     paint_columns(ctx, &view.columns, buf);
     // Which slots are on show, in the bottom border.
@@ -90,7 +92,8 @@ pub fn paint_slots(ctx: &Ctx, view: &SlotPickerView, buf: &mut GlyphBuffer) {
         files::paint_place(ctx, place, buf);
     }
     if let Some(question) = view.question.as_ref().or(view.export_question.as_ref()) {
-        ask_glyph::paint(&ctx.palette, question, buf);
+        frames::sync(ctx);
+        ask_glyph::paint_in(ctx, question, buf);
     }
     let bottom = i32::from(buf.height()) - 1;
     print_centered_styled(
@@ -103,7 +106,7 @@ pub fn paint_slots(ctx: &Ctx, view: &SlotPickerView, buf: &mut GlyphBuffer) {
 
 /// The column headings.
 fn paint_columns(ctx: &Ctx, columns: &SlotColumnsView, buf: &mut GlyphBuffer) {
-    let bg = ctx.palette.get(UiColor::PanelBg);
+    let bg = frames::bg(ctx, frames::PANEL);
     let dim = ctx.palette.get(UiColor::TextDim);
     buf.print(SLOT_X, HEADING_ROW, &columns.slot, dim, bg);
     buf.print(CHAPTER_X, HEADING_ROW, &columns.chapter, dim, bg);
@@ -116,7 +119,7 @@ fn paint_columns(ctx: &Ctx, columns: &SlotColumnsView, buf: &mut GlyphBuffer) {
 /// Slot `slot` on console row `y`.
 fn paint_slot(ctx: &Ctx, slot: &SlotView, buf: &mut GlyphBuffer, y: i32) {
     let color = |u| ctx.palette.get(u);
-    let panel = color(UiColor::PanelBg);
+    let panel = frames::bg(ctx, frames::PANEL);
     let (bg, text, dim, bad) = if slot.focused {
         let bar = color(UiColor::PanelBorderFocus);
         buf.fill_rect(

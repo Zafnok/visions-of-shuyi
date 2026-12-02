@@ -22,6 +22,7 @@ pub mod campaign;
 pub mod class;
 pub mod combat;
 pub mod delve;
+pub mod element;
 pub mod history;
 pub mod item;
 pub mod lead;
@@ -75,6 +76,10 @@ pub use combat::{
 pub use delve::{
     Carried, DelveDef, DelveError, DelveEvent, DelveState, DelveTiles, FloorPlan, Haul,
     PlannedEnemy, RetryPoint, plan_floor,
+};
+pub use element::{
+    BurningRule, ElementRules, On, ReactionEffect, StateDef, StateId, TerrainState, TileState,
+    TileStates,
 };
 pub use geom::{Dir, Grid, GridSizeError, Pos};
 pub use history::{BattleHistory, Replayed, RewindError};

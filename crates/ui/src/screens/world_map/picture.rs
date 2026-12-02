@@ -9,14 +9,15 @@
 
 use trpg_core::{CharacterId, ClassId, Pos};
 
-use super::glyph::{CELL, LIST, LOCKED, PLATE_PX, level_ink, origin, paint_panel, plate, plate_px};
+use super::glyph::{
+    CELL, LOCKED, PLATE_PX, level_ink, origin, paint_list, paint_panel, plate, plate_px,
+};
 use super::view::{PlaceMark, WorldMapView};
 use crate::color::{Rgb, UiColor};
 use crate::glyph_buffer::{Cell, GlyphBuffer, Layer, Overlay, PxRect, Sprite};
 use crate::map_view::GAME_TILESET;
 use crate::prelude::*;
 use crate::screen::Ctx;
-use crate::widgets::menu::glyph as menu_glyph;
 
 /// A road's dots: how far apart, how big, and their edge.
 const DOT_STEP: i32 = 8;
@@ -94,16 +95,7 @@ pub fn paint(ctx: &Ctx, view: &WorldMapView, picture: &str, buf: &mut GlyphBuffe
     );
     paint_panel(ctx, view, buf);
     if let Some(list) = &view.list {
-        // The title on a tab above the list's box.
-        let title = format!(" {} ", list.title);
-        buf.print(
-            LIST.0 + 1,
-            LIST.1,
-            &title,
-            c(UiColor::TextHighlight),
-            c(UiColor::PanelBg),
-        );
-        menu_glyph::paint(ctx, &list.menu, buf, LIST.0, LIST.1 + 1);
+        paint_list(ctx, list, buf);
     }
     let bottom = i32::from(buf.height()) - 1;
     buf.print_styled(

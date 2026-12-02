@@ -19,6 +19,7 @@ use crate::audio::splitmix64;
 use crate::color::Rgb;
 use crate::color::UiColor;
 use crate::console::{ConsoleSizes, ConsoleSpec};
+use crate::frames;
 use crate::glyph_buffer::{Cell, GlyphBuffer, Layer, PxRect, Rect, Sprite};
 use crate::prelude::*;
 use crate::screen::Ctx;
@@ -414,7 +415,7 @@ pub fn paint(ctx: &Ctx, view: &TitleView, buf: &mut GlyphBuffer) {
     if let Some(menu) = &view.menu {
         let (w, h) = menu_glyph::size(ctx, menu);
         let x = center_x(buf, usize::try_from(w).unwrap_or(0));
-        menu_glyph::paint(ctx, menu, buf, x, MENU_ROW);
+        frames::paint_menu_fading(ctx, menu, buf, (x, MENU_ROW), frames::PANEL, solid);
         buf.dim(Rect::new(x, MENU_ROW, w, h), solid);
         if let Some(note) = &view.note {
             let menu_box = Rect::new(x, MENU_ROW, w, h);
@@ -477,7 +478,7 @@ fn paint_note(ctx: &Ctx, note: &NoteView, menu: Rect, solid: f32, buf: &mut Glyp
         .face
         .as_ref()
         .map(|f| (f, NOTE_FACE_CELLS, 1.0 - solid));
-    let x = paint_frame_sized(ctx, rect, &note.title, face, buf);
+    let x = paint_frame_sized(ctx, (rect, solid), &note.title, face, buf);
     if let Some((heading, lines)) = rows.split_first() {
         let lines: Vec<_> = lines.iter().map(|l| l.as_str().into()).collect();
         paint_text(ctx, (x, rect.y + 1), heading, &lines, buf);
@@ -1431,4 +1432,24 @@ mod tests {
             brightness: 0.981_680_9,
         }),
     ];
+
+    /// The picture look frames the menu, and a menu fading in has its frame
+    /// as solid as its cells (1381).
+    #[test]
+    fn the_picture_look_frames_the_menu_and_fades_it_in() {
+        let c = crate::frames::tests::framed_ctx();
+        let buf = painted(&c, &view());
+        crate::frames::tests::assert_menus_framed(&buf);
+        assert!(buf.sprites().iter().all(|s| s.brightness == u8::MAX));
+        let mut fading = view();
+        fading.menu_opacity = FULL / 2;
+        let buf = painted(&c, &fading);
+        crate::frames::tests::assert_menus_framed(&buf);
+        let frame: Vec<_> = buf
+            .sprites()
+            .into_iter()
+            .filter(|s| s.image.path() == "ui/panel.png")
+            .collect();
+        assert!(frame.iter().all(|s| s.brightness < u8::MAX), "{frame:?}");
+    }
 }

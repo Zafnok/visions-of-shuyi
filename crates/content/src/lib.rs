@@ -35,6 +35,7 @@ pub mod demo_bundle;
 pub mod dialogue;
 pub mod edition;
 pub mod effect;
+pub mod element;
 pub mod error;
 pub mod font;
 pub mod formats;

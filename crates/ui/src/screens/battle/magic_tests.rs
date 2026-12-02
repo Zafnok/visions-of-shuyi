@@ -8,7 +8,7 @@ use crate::screens::battle::testing::{Lines as _, Values as _};
 use insta::assert_snapshot;
 use trpg_core::{
     Affinity, BattleSetup, BattleState, CastTarget, ClassId, Command, Element, Equipped, Objective,
-    Phase, Pos, Reinforcement, SkillId, SpellId, StatValue, UnitAction, UnitId,
+    Phase, Pos, Reinforcement, SkillId, SpellDef, SpellId, StatValue, UnitAction, UnitId,
 };
 
 use super::art_list::Technique;
@@ -16,8 +16,8 @@ use super::attack::{Targeting, aimed_options, attack_tile, can_hit};
 use super::items::{can_equip, equip_choices, equip_menu};
 use super::layout::{ABOVE_HELP_BAR, MAP_VIEW, MESSAGE_ROW, SIDE_PANEL, snap};
 use super::magic::{
-    CastTargeting, SpellChoice, can_cast, cast, cast_targets, knows_spells, reaches_an_enemy,
-    spell_choices, spell_effect_text, spell_label, spell_menu, target_pos,
+    CastTargeting, SpellChoice, can_cast, cast, cast_targets, changes, knows_spells,
+    reaches_an_enemy, spell_choices, spell_effect_text, spell_label, spell_menu, target_pos,
 };
 use super::mode::{Effect, MenuEntry, Mode, Selection, entries_at, open_menu};
 use super::playback::TIMINGS;
@@ -239,10 +239,18 @@ fn a_spells_targets_are_what_the_core_accepts_in_reading_order() {
     let s = field(&c, 18);
     let spell = |id: &str| c.game.content.spells.get(&sid(id)).unwrap();
     let from = |dest, id| cast_targets(&s, MAGE, dest, spell(id));
-    // Fire: the enemies in range (never the knight), then the forests.
+    // Fire: the sea and the water above (it makes steam of them), the
+    // enemies in range (never the knight), then the forests.
     assert_eq!(
         from(p(0, 4), "fire"),
-        [on_unit(7), on_unit(4), on_tile(1, 5), on_tile(0, 6)]
+        [
+            on_tile(0, 2),
+            on_tile(1, 3),
+            on_unit(7),
+            on_unit(4),
+            on_tile(1, 5),
+            on_tile(0, 6)
+        ]
     );
     // Frost: the sea and the water above, then the enemies.
     assert_eq!(
@@ -252,7 +260,17 @@ fn a_spells_targets_are_what_the_core_accepts_in_reading_order() {
     // Heal: the hurt knight beside it, never a tile or an enemy.
     assert_eq!(from(p(0, 4), "heal"), [on_unit(2)]);
     // From (0, 3), a step up: other tiles and only the elemental in range.
-    assert_eq!(from(p(0, 3), "fire"), [on_unit(7)]);
+    assert_eq!(
+        from(p(0, 3), "fire"),
+        [
+            on_tile(0, 1),
+            on_tile(0, 2),
+            on_tile(1, 2),
+            on_tile(1, 3),
+            on_tile(2, 3),
+            on_unit(7)
+        ]
+    );
     assert_eq!(
         from(p(0, 3), "frost"),
         [
@@ -282,6 +300,55 @@ fn a_spells_targets_are_what_the_core_accepts_in_reading_order() {
     );
 }
 
+/// A spell aims at the tiles its element reacts with even without a
+/// terrain effect of its own (1091).
+#[test]
+fn an_element_that_reacts_aims_at_tiles_without_a_terrain_effect() {
+    let c = ctx();
+    let s = field(&c, 0);
+    let fire = c.game.content.spells.get(&sid("fire")).unwrap();
+    let bare = SpellDef {
+        terrain_effect: None,
+        ..fire.clone()
+    };
+    let tiles = |def: &SpellDef| {
+        cast_targets(&s, MAGE, p(0, 4), def)
+            .into_iter()
+            .filter(|t| matches!(t, CastTarget::Tile(_)))
+            .count()
+    };
+    assert_eq!(tiles(&bare), tiles(fire));
+    assert_eq!(tiles(&bare), 4);
+}
+
+/// The terrain effect's own change is shown only on an empty tile of its
+/// terrain with no stored state; anywhere else the spell reacts (1091).
+#[test]
+fn only_an_empty_bare_forest_shows_fires_change() {
+    let c = ctx();
+    let s = field(&c, 0);
+    let fire = c.game.content.spells.get(&sid("fire")).unwrap();
+    let burn = fire.terrain_effect.as_ref().unwrap();
+    assert!(changes(&s, burn, p(1, 5)));
+    assert!(!changes(&s, burn, p(2, 4)), "not a forest");
+    let mut units = s.units().to_vec();
+    units[3].pos = p(1, 5);
+    let rout = Objective::Rout { turn_limit: None };
+    let taken = battle_with(&c, s.map().clone(), units, rout);
+    assert!(!changes(&taken, burn, p(1, 5)), "a unit stands there");
+    let mut map = s.map().clone();
+    map.states.states.insert(
+        p(1, 5),
+        trpg_core::TileState {
+            state: trpg_core::StateId::new("wet"),
+            side: Phase::Player,
+            rounds_left: None,
+        },
+    );
+    let wet = battle_with(&c, map, s.units().to_vec(), rout);
+    assert!(!changes(&wet, burn, p(1, 5)), "wet: Fire makes steam");
+}
+
 #[test]
 fn the_list_has_every_learned_spell_dimmed_without_a_target() {
     let c = ctx();
@@ -289,7 +356,7 @@ fn the_list_has_every_learned_spell_dimmed_without_a_target() {
     let choices = plain_choices(&s, MAGE, p(0, 4));
     let ids: Vec<&str> = choices.iter().map(|c| c.spell.0.as_str()).collect();
     assert_eq!(ids, ["fire", "frost", "heal"]);
-    assert_eq!(choices[0].targets.len(), 4);
+    assert_eq!(choices[0].targets.len(), 6);
     assert!(choices[2].targets.is_empty(), "nobody is hurt");
     let menu = spell_menu(&s, Words::ENGLISH, MAGE, &choices);
     let lines: Vec<(&str, bool)> = menu
@@ -788,7 +855,8 @@ fn one_cursor_steps_through_enemies_and_tiles_both_ways() {
     assert_eq!(visit(Action::NextUnit), (on_tile(1, 5), p(1, 5)));
     // On a tile, up and down step through the targets too.
     assert_eq!(visit(Action::CursorDown), (on_tile(0, 6), p(0, 6)));
-    assert_eq!(visit(Action::CursorDown), (on_unit(7), p(1, 4)));
+    // Round to the first: the sea Fire would make steam of.
+    assert_eq!(visit(Action::CursorDown), (on_tile(0, 2), p(0, 2)));
     assert_eq!(visit(Action::PrevUnit), (on_tile(0, 6), p(0, 6)));
     assert_eq!(visit(Action::CursorUp), (on_tile(1, 5), p(1, 5)));
     assert_eq!(visit(Action::CursorLeft), (on_unit(4), p(2, 4)));
@@ -1453,6 +1521,31 @@ fn harness_fire_on_a_forest_burns_it_and_it_is_burnt_next_turn() {
     }
     // Burnt for good: the other forest is untouched.
     assert_eq!(shown_tile(&h, 0, 6), "forest");
+}
+
+#[test]
+fn harness_fire_on_a_frozen_tile_melts_it() {
+    // The Quick Battle with ice at (5, 6), two tiles right of the mage.
+    let c = ctx();
+    let (mut map, units) = quick_units(&c);
+    let ice = c.game.content.terrain.display.id_of("ice").unwrap();
+    *map.tiles.get_mut(p(5, 6)).unwrap() = ice;
+    let state = battle_with(&c, map, units, Objective::Rout { turn_limit: None });
+    let mut h = Harness::with_screen(Box::new(BattleScreen::new(state)));
+    // The mage, Magic, Fire: the forest at (1, 6), then the ice.
+    h.keys("Down f f Up Up f f");
+    assert_eq!(h.cursor_tile(), Some(p(1, 6)));
+    h.keys("Down");
+    assert_eq!(h.cursor_tile(), Some(p(5, 6)));
+    // A reaction isn't drawn ahead (1440 shows it): the ice looks itself.
+    assert_eq!(shown_tile(&h, 5, 6), "ice");
+    h.keys("f");
+    h.wait(3.0);
+    // The ice melts back to the water a map's own ice lies over.
+    assert_eq!(shown_tile(&h, 5, 6), "water");
+    let state = h.battle().unwrap().state();
+    assert_eq!(state.tile_state(p(5, 6)).map(|s| s.0.as_str()), Some("wet"));
+    assert_eq!(state.unit(MAGE).unwrap().spells.uses_left(&sid("fire")), 9);
 }
 
 #[test]

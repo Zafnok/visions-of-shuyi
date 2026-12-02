@@ -7,6 +7,7 @@
 
 use super::{LogView, RowKind};
 use crate::color::UiColor;
+use crate::frames;
 use crate::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, PanelLook, Rect};
 use crate::portrait::draw_portrait_in;
 use crate::prelude::*;
@@ -40,13 +41,13 @@ pub(super) struct Laid {
 /// Paints `view` over the whole of `buf`.
 pub fn paint(ctx: &Ctx, view: &LogView, buf: &mut GlyphBuffer) {
     let c = |u| ctx.palette.get(u);
-    let bg = c(UiColor::PanelBg);
+    let bg = frames::bg(ctx, frames::PANEL);
     let panel = buf.bounds();
     let look =
         PanelLook::new(BoxStyle::Single, c(UiColor::Text), bg).with_border(c(UiColor::PanelBorder));
-    buf.panel(panel, &look, None);
-    let title = format!(" {} ", view.title);
-    buf.print(panel.x + 3, panel.y, &title, c(UiColor::TextHighlight), bg);
+    buf.panel(panel, &frames::framed(ctx, frames::PANEL, look), None);
+    let at = (panel.x + 3, panel.y);
+    frames::title_at(ctx, buf, at, &view.title, (c(UiColor::TextHighlight), bg));
     let mut help = StyledText::from(" ");
     help.append(&view.help).push_plain(" ");
     let help_w = i32::try_from(help.width(buf.widths())).unwrap_or(0);

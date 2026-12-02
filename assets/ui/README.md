@@ -25,6 +25,7 @@ window keeps its glyph lines whatever the *Window look* option says.
             borders: (left: 22, top: 33, right: 22, bottom: 32),
             fill: "#3a2c36",                           // the inside
             outset: 5,                                 // console px past the window
+            half_step: false,                          // 1.5x (default false)
         ),
     },
     plates: {
@@ -39,13 +40,20 @@ window keeps its glyph lines whatever the *Window look* option says.
   inside is its cells, filled with `fill`. `outset` (default 0) draws the
   frame that many console pixels past the window on each side, so wide
   corners keep off the text. A frame is drawn at one console pixel per
-  picture pixel (the font's pixel).
+  picture pixel (the font's pixel); with `half_step` its corners and
+  edges are 1.5 times that at window scale 2, and the nearest whole
+  number of screen pixels a picture pixel at other scales (the engine's
+  `half_step_zoom`).
 - A **plate** is two end caps (`caps`, in the picture's pixels) and the
   body between them, stretched to the title's width plus `pad` console
   pixels on each side. The title's row is `text_top` picture pixels below
   the plate's top.
 - Each name the windows ask for must be there, and no other
   (`FRAME_NAMES`, `PLATE_NAMES`): `panel` (the side panel and the battle's
-  boxes), `menu` (the unit menu and its sub-menus), `map_menu`, and the
-  plate `title`. A picture's borders or caps must leave room between
+  boxes), `menu` (the unit menu and its sub-menus), `map_menu`,
+  `options`, `dialogue` (the text box), `portrait` (the dialogue
+  portraits), and the plate `title`.
+- The pictures are bought art in the private assets' `game/ui/`, but for
+  `portrait.png` (tiopalada's Dragon Regalia, CC0), here beside this
+  file; `cargo xtask ui-import` writes all of them. A picture's borders or caps must leave room between
   them.

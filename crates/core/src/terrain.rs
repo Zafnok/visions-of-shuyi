@@ -3,6 +3,8 @@
 
 use crate::prelude::*;
 
+use crate::element::ElementRules;
+
 /// Index of a movement type (`foot`, `mounted`, …) in [`TerrainTable`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct MovementTypeId(pub u8);
@@ -33,6 +35,9 @@ pub struct TerrainTable {
     pub movement_types: Vec<String>,
     /// Terrain rules; index = [`TerrainId`].
     pub terrains: Vec<TerrainRules>,
+    /// Element states on tiles and their reactions ([`crate::element`]);
+    /// empty when nothing reacts.
+    pub elements: ElementRules,
 }
 
 impl TerrainTable {
@@ -73,6 +78,7 @@ mod tests {
                 rules("Forest", vec![Some(2), Some(1)]),
                 rules("Sea", vec![None, Some(1)]),
             ],
+            elements: ElementRules::default(),
         }
     }
 

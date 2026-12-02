@@ -11,6 +11,7 @@ use super::view::{
     PrepBody, PreparationsView, SlotRowView,
 };
 use crate::color::{Rgb, UiColor};
+use crate::frames;
 use crate::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Layer, PanelLook, PxRect, Rect, Sprite};
 use crate::prelude::*;
 use crate::screen::Ctx;
@@ -98,7 +99,7 @@ fn paint_tabs(ctx: &Ctx, view: &PreparationsView, buf: &mut GlyphBuffer) {
     for tab in &view.tabs {
         let label = format!(" {} ", tab.label);
         let (fg, bg) = match (tab.shown, view.on_tabs) {
-            (true, true) => (c(UiColor::PanelBg), c(UiColor::PanelBorderFocus)),
+            (true, true) => (frames::bg(ctx, frames::PANEL), c(UiColor::PanelBorderFocus)),
             (true, false) => (c(UiColor::TextHighlight), black),
             (false, _) => (c(UiColor::Text), black),
         };
@@ -134,7 +135,7 @@ fn paint_list<Row>(
 /// cursor, the title on the top border.
 fn paint_frame<Row>(ctx: &Ctx, buf: &mut GlyphBuffer, rect: Rect, list: &ListView<Row>) {
     let c = |u| ctx.palette.get(u);
-    let bg = c(UiColor::PanelBg);
+    let bg = frames::bg(ctx, frames::PANEL);
     let border = if list.state == ListState::Focused {
         UiColor::PanelBorderFocus
     } else {
@@ -143,7 +144,11 @@ fn paint_frame<Row>(ctx: &Ctx, buf: &mut GlyphBuffer, rect: Rect, list: &ListVie
     let look = PanelLook::new(BoxStyle::Single, c(UiColor::Text), bg)
         .with_border(c(border))
         .with_title(c(UiColor::TextHighlight));
-    buf.panel(rect, &look, Some(&list.title));
+    buf.panel(
+        rect,
+        &frames::framed(ctx, frames::PANEL, look),
+        Some(&list.title),
+    );
 }
 
 /// The text and background colours of row `i` of `list` (`enabled` or
@@ -151,7 +156,7 @@ fn paint_frame<Row>(ctx: &Ctx, buf: &mut GlyphBuffer, rect: Rect, list: &ListVie
 /// the chosen one, dim when disabled.
 fn row_colours<Row>(ctx: &Ctx, list: &ListView<Row>, i: usize, enabled: bool) -> (Rgb, Rgb) {
     let c = |u| ctx.palette.get(u);
-    let bg = c(UiColor::PanelBg);
+    let bg = frames::bg(ctx, frames::PANEL);
     match (i == list.cursor, enabled) {
         (true, _) if list.state == ListState::Focused => (bg, c(UiColor::PanelBorderFocus)),
         (_, false) => (c(UiColor::TextDim), bg),
@@ -176,7 +181,7 @@ fn paint_loadouts(ctx: &Ctx, view: &LoadoutsView, buf: &mut GlyphBuffer) {
 /// attack speed under them, and the stock.
 fn paint_gear(ctx: &Ctx, gear: &GearView, buf: &mut GlyphBuffer) {
     let c = |u| ctx.palette.get(u);
-    let bg = c(UiColor::PanelBg);
+    let bg = frames::bg(ctx, frames::PANEL);
     paint_list(ctx, buf, SLOTS_BOX, &gear.slots, |slot: &SlotRowView| {
         let (label, wear) = (&slot.label, &slot.wear);
         let name = slot.item.as_deref().unwrap_or(EMPTY);
@@ -251,7 +256,7 @@ fn paint_stock(ctx: &Ctx, buf: &mut GlyphBuffer, list: &ListView<ItemRowView>) {
         y += h;
         end = i + 1;
     }
-    let (dim, bg) = (c(UiColor::TextDim), c(UiColor::PanelBg));
+    let (dim, bg) = (c(UiColor::TextDim), frames::bg(ctx, frames::PANEL));
     let mark_x = rect.x + rect.w - 2;
     if start > 0 {
         buf.print(mark_x, rect.y + 1, MORE_ABOVE, dim, bg);

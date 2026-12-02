@@ -9,8 +9,8 @@ use serde::Deserialize;
 use trpg_core::{
     AiBehavior, BattleDef, BattleKind, BattleMap, BattleMusic, BattleNote, CharacterId, ClassTable,
     Defeat, Difficulty, Faction, ItemDef, ItemId, ItemTable, Leftovers, Level, LoadoutDef, Loot,
-    Objective, PlayerSlot, Pos, Reinforcement, Role, TerrainId, TerrainTable, TileRect, Trigger,
-    Turn, Unit, UnitId, VillageGoal, default_map_label,
+    Objective, Phase, PlayerSlot, Pos, Reinforcement, Role, StateId, TerrainId, TerrainTable,
+    TileRect, TileState, Trigger, Turn, Unit, UnitId, VillageGoal, default_map_label,
 };
 
 use crate::audio::AudioManifest;
@@ -110,6 +110,10 @@ struct RawBattle {
     /// rewards: [...])`.
     #[serde(default, deserialize_with = "bare")]
     village: Option<RawVillage>,
+    /// Tiles in an element state from the start (ticket 1091):
+    /// `states: [((3, 4), "wet")]`, for good until a reaction changes them.
+    #[serde(default)]
+    states: Vec<((i32, i32), String)>,
     difficulty: Difficulty,
     /// What the autobalance may change: `Story` if left out.
     #[serde(default)]
@@ -428,10 +432,11 @@ fn build(
 fn build_on(
     mut v: Checker<'_, '_>,
     raw: RawBattle,
-    map: BattleMap,
+    mut map: BattleMap,
 ) -> Result<BattleDef, Vec<ContentError>> {
     let refs = v.refs;
     let file = v.file;
+    v.states(&raw.states, &mut map);
     let slot_ids = slot_ids(&raw.player_slots, raw.enemies.len());
     let early = raw.player_slots.iter().filter(|s| !s.after_enemies).count();
     let mut next_id = BattleDef::first_enemy_id(early);
@@ -701,6 +706,45 @@ impl<'a, 'r> Checker<'a, 'r> {
         }
         self.place(what, &unit, map, start);
         Some(unit)
+    }
+
+    /// Puts the starting `states` on `map`'s tiles, checking each: a state
+    /// of `elements.ron`, other than burning (a fire is a tile cast's), on
+    /// a tile of the map whose terrain holds no state of its own, once.
+    fn states(&mut self, states: &[((i32, i32), String)], map: &mut BattleMap) {
+        let rules = &self.refs.terrain.elements;
+        let burning = rules
+            .burning
+            .as_ref()
+            .and_then(|b| rules.own_state(b.terrain))
+            .cloned();
+        for (at, id) in states {
+            let at = pos(*at);
+            let state = StateId(id.clone());
+            let what = format!("state \"{id}\" at ({}, {})", at.x, at.y);
+            let problem = match map.tiles.get(at) {
+                _ if !rules.states.contains_key(&state) => Some("unknown state"),
+                _ if Some(&state) == burning.as_ref() => Some("a fire can't be a starting state"),
+                None => Some("outside the map"),
+                Some(&t) if rules.own_state(t).is_some() => {
+                    Some("its terrain holds a state of its own")
+                }
+                Some(_) if map.states.states.contains_key(&at) => Some("the tile has one already"),
+                Some(_) => None,
+            };
+            if let Some(problem) = problem {
+                self.err(format!("{what}: {problem}"));
+                continue;
+            }
+            map.states.states.insert(
+                at,
+                TileState {
+                    state,
+                    side: Phase::Player,
+                    rounds_left: None,
+                },
+            );
+        }
     }
 
     /// Checks no tile of `map` (map file `map_id`) is decoration, the
@@ -1217,6 +1261,7 @@ pub(crate) fn floor(
         objective,
         triggers: Vec::new(),
         battle_notes: Vec::new(),
+        states: Vec::new(),
         place_name: None,
         village: None,
         difficulty: Difficulty::Normal,

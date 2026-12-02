@@ -40,6 +40,13 @@ this code moves. engine#3201's Scope doesn't say which widths its
 `word_wrap` gets: the engine screen should take `ctx.widths()`. Check
 that when porting, or add it to 3201.
 
+**2026-11-29 (1381):** the credits' panel (`screens/credits/glyph.rs`,
+marked for engine#3201) now draws in 1380's picture frame
+(`frames::framed`, the `panel` frame, its title on the plate) when
+*Window look* is on pictures. engine#3201 copies the glyph look only; the
+engine's screens take a game's frame by kind once engine#3280 lands, so
+the engine's credits screen keeps the frame through that hook.
+
 ## Nick input
 
 None. The screen must look and behave as it does now. The glyph

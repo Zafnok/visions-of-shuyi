@@ -70,6 +70,7 @@ fn terrain() -> TerrainTable {
         heal_percent: 0,
     };
     TerrainTable {
+        elements: crate::element::ElementRules::default(),
         movement_types: vec!["foot".into()],
         terrains: vec![
             rules("Plain", Some(1), 0),
@@ -1662,6 +1663,10 @@ fn error_cannot_seize() {
 fn error_messages() {
     let cases = [
         (CommandError::BattleOver, "the battle is over"),
+        (
+            CommandError::AttackBlocked { target: UnitId(4) },
+            "unit 4 can't be attacked through the steam",
+        ),
         (CommandError::UnknownUnit(UnitId(4)), "no unit with id 4"),
         (CommandError::UnitFallen(UnitId(4)), "unit 4 has fallen"),
         (
@@ -3565,6 +3570,7 @@ fn scenes_placed(events: &[Event]) -> Result<Vec<usize>, TestCaseError> {
 mod act1_rules;
 mod art;
 mod bots;
+mod elements;
 mod progression;
 mod reactions;
 mod rule_arts;

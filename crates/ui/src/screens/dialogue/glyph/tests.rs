@@ -549,3 +549,140 @@ fn the_open_log_covers_the_scene() {
     }
     assert_eq!(got.sprites(), [] as [shuyi_ui::frame::Sprite; 0]);
 }
+
+/// `view` painted on the PC's console in the picture look (1381).
+fn painted_framed(view: &DialogueView) -> (GlyphBuffer, Ctx) {
+    let c = crate::frames::tests::framed_ctx();
+    let p = &c.palette;
+    let blank = Cell::new(' ', p.get(UiColor::Text), p.get(UiColor::Black));
+    let mut buf = GlyphBuffer::with_spec(ConsoleSpec::PC, blank);
+    paint(&c, view, &mut buf);
+    (buf, c)
+}
+
+/// The portrait frames' parts as a window at scale 2 draws them, in
+/// screen pixels.
+fn portrait_parts(buf: &GlyphBuffer) -> Vec<Sprite> {
+    buf.sprites()
+        .into_iter()
+        .filter(|s| s.image.path() == "ui/portrait.png")
+        .flat_map(|s| s.on_screen(2))
+        .collect()
+}
+
+/// The picture look frames the text box in `Panel_G` with the speaker on
+/// the title plate, and each portrait in Dragon Regalia at 1.5x, a row
+/// higher, its frame clear of the text box (1381).
+#[test]
+fn the_picture_look_frames_the_box_and_the_portraits() {
+    use crate::frames::tests::{assert_framed, assert_plated};
+    let view = two_speakers();
+    let (buf, _) = painted_framed(&view);
+    let (rect, _) = text_box(&view.text);
+    assert_framed(&buf, "ui/dialogue.png", rect);
+    // The speaker three cells in, a space before the name.
+    let lord = buf.text_cells("Test Lord");
+    assert_plated(&buf, Rect::new(rect.x + 4, rect.y, lord, 1));
+    // 1.5x: a 34 × 38 corner is 51 × 57 console pixels, 102 × 114 on a
+    // window at scale 2.
+    let parts = portrait_parts(&buf);
+    let corner = parts
+        .iter()
+        .find(|s| (s.src.x, s.src.y) == (0, 0))
+        .expect("a top-left corner");
+    assert_eq!((corner.dest.w, corner.dest.h), (102, 114));
+    // Both frames, a row higher than in the glyph look, clear of the
+    // text box's frame (its 5-pixel outset over the box's top row).
+    let (_, ch) = buf.spec().cell_px();
+    let box_top = (rect.y * ch - 5) * 2;
+    let bottom = parts.iter().map(|s| s.clip.y + s.clip.h).max().unwrap();
+    assert!(
+        bottom <= box_top,
+        "the portraits' frames end at {bottom}, the box at {box_top}"
+    );
+    assert!(parts.iter().any(|s| s.clip.x < 400) && parts.iter().any(|s| s.clip.x > 1200));
+    assert_eq!(FRAMED_Y, 4);
+    // Each name on a plate in its frame's band under the portrait.
+    let plate_row = FRAMED_Y + FRAME.1;
+    for (name, x) in [("Test Lord", LEFT_X), ("Test Knight", RIGHT_X)] {
+        let cells = buf.text_cells(name);
+        let at = x + (FRAME.0 - cells - 2) / 2 + 1;
+        assert_plated(&buf, Rect::new(at, plate_row, cells, 1));
+    }
+    // The glyph look keeps its rows.
+    let lines = painted(&view);
+    assert_eq!(glyph(&lines, LEFT_X, FRAME_Y), Some('╔'));
+}
+
+/// Every language pack's longest name, and the longest name a player can
+/// give the lead, fits its plate between the caps: inside its portrait's
+/// frame and inside the text box (1381; Nick: *"ensure the names fit
+/// inside the nameplates"*).
+#[test]
+fn every_packs_longest_name_fits_its_plates() {
+    let c = crate::frames::tests::framed_ctx();
+    let content = &c.game.content;
+    let widths = shuyi_assets::font::CellWidths::NARROW;
+    let mut longest = vec!["W".repeat(trpg_core::lead::MAX_NAME_LEN)];
+    // English, the names table's own, then every pack's.
+    let packs = content
+        .lang
+        .codes()
+        .map(|code| crate::words::Words::new(&content.lang, code));
+    for words in core::iter::once(crate::words::Words::ENGLISH).chain(packs) {
+        let name = content
+            .names
+            .names
+            .keys()
+            .map(|id| words.name(&content.names, id))
+            .max_by_key(|n| shuyi_assets::lang::text_width(n, &widths))
+            .expect("names");
+        longest.push(name.to_owned());
+    }
+    assert!(
+        longest.len() >= 3,
+        "the lead, English and the test pack: {longest:?}"
+    );
+    for name in &longest {
+        let mut view = two_speakers();
+        view.left = Some(face("test_lord", name));
+        let (buf, _) = painted_framed(&view);
+        let (cw, _) = buf.spec().cell_px();
+        let bodies: Vec<_> = buf
+            .sprites()
+            .into_iter()
+            .filter(|s| s.image.path() == "ui/plate.png" && s.src.w == 1)
+            .collect();
+        let cells = buf.text_cells(name);
+        // The portrait's plate: its body holds the whole name, and the plate
+        // with its caps lies within the frame (the window and its outset).
+        let name_px = cells * cw;
+        let portrait = bodies
+            .iter()
+            .find(|b| b.dest.y > 300)
+            .unwrap_or_else(|| panic!("no plate under {name}"));
+        assert!(portrait.dest.w >= name_px, "{name}: body {portrait:?}");
+        let outer = (LEFT_X * cw - 43).max(0)..=(LEFT_X + FRAME.0) * cw + 43;
+        assert!(
+            outer.contains(&(portrait.dest.x - 16)),
+            "{name}: {portrait:?}"
+        );
+        assert!(
+            outer.contains(&(portrait.dest.x + portrait.dest.w + 16)),
+            "{name}: {portrait:?}"
+        );
+        // The speaker's plate in the text box's top border.
+        let speaker = bodies
+            .iter()
+            .find(|b| b.dest.y > 380)
+            .unwrap_or_else(|| panic!("no speaker plate for {name}"));
+        assert!(speaker.dest.w >= name_px, "{name}: {speaker:?}");
+        assert!(speaker.dest.x + speaker.dest.w + 16 <= TEXT_BOX.w * cw);
+        // And the name shows whole on both rows.
+        assert!(
+            row(&buf, FRAMED_Y + FRAME.1).contains(name.as_str()),
+            "{name}"
+        );
+        assert!(row(&buf, TEXT_BOX.y).contains(name.as_str()), "{name}");
+    }
+}

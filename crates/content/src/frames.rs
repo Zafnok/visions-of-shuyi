@@ -26,8 +26,11 @@ pub const FRAMES_PATH: &str = "ui/frames.ron";
 /// The folder of the frames' pictures inside the asset bundle.
 pub const UI_DIR: &str = "ui";
 /// Every frame a skin asks for, by name: the side panel and the battle's
-/// boxes, the unit menu, the map menu.
-pub const FRAME_NAMES: [&str; 3] = ["panel", "menu", "map_menu"];
+/// boxes, the unit menu, the map menu, Options, the dialogue box and the
+/// dialogue portraits.
+pub const FRAME_NAMES: [&str; 6] = [
+    "panel", "menu", "map_menu", "options", "dialogue", "portrait",
+];
 /// Every title plate a skin asks for, by name.
 pub const PLATE_NAMES: [&str; 1] = ["title"];
 
@@ -101,6 +104,8 @@ struct FrameEntry {
     fill: String,
     #[serde(default)]
     outset: u16,
+    #[serde(default)]
+    half_step: bool,
 }
 
 #[derive(Deserialize)]
@@ -197,7 +202,7 @@ pub fn from_source(
             continue;
         }
         if let Ok(fill) = inside {
-            let slice = NineSlice::new(pic, b);
+            let slice = NineSlice::new(pic, b).with_half_step(f.half_step);
             let frame = Frame {
                 slice,
                 outset: f.outset,

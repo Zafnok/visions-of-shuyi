@@ -299,7 +299,7 @@ repository's process checks.
 | `voice-test-clips` | G | No: tone clips for the game's voice tests, with `sfx`. |
 | `ticket-lint`, `clean-merged-targets`, `code-lines`, `pr-size`, `engine-pin`, `check-leaks` | G | No. These are our repository's workflow (`xtask`). |
 | `test-tileset` | K | Moves with 1226 (the engine stamps the test tileset's glyphs). |
-| `tileset-import` | M | The Tiled `.tsx` → corner-layers core moves with 1405 (the engine's corner-sheet recipes) and its picture edits with 1406; the bought-pack table is G. |
+| `tileset-import` | M | **Corner layers done (1405):** the engine's corner recipes (`Make::Tiled`, `Patch`, `Quarters`) make them; the game keeps its `.tsx` reader for a sheet's image, size and loops, which the engine's private reader doesn't give. Its picture edits move with 1406; the bought-pack table is G. |
 | `sfx` | G | No: the game's own sounds and their synth. engine#2225 (integer `.sfx.ron` sounds) is a different design and says this game doesn't need it. |
 | `icon` | M | Moves with 1229 (the exe's icon and version from the engine). |
 | `playtest` | G on K | Moves with 1207 (the engine's playtest command, history and workflow); the personas and battles stay. |

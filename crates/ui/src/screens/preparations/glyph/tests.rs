@@ -438,3 +438,13 @@ fn a_long_list_shows_only_the_rows_that_fit_from_its_first() {
     assert!(!row(&buf, bottom).contains('u'), "nothing over the border");
     assert!(row(&buf, bottom).contains("──"), "the border is whole");
 }
+
+/// The picture look frames the lists, each title on its plate (1381; the
+/// shop's box is the battle's, framed by 1380).
+#[test]
+fn the_picture_look_frames_the_lists() {
+    let c = crate::frames::tests::framed_ctx();
+    let buf = painted(&c, &view());
+    crate::frames::tests::assert_framed(&buf, "ui/panel.png", UNITS_BOX);
+    crate::frames::tests::assert_framed(&buf, "ui/panel.png", SLOTS_BOX);
+}

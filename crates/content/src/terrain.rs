@@ -90,9 +90,11 @@ struct RawTerrain {
 }
 
 impl TerrainDef {
-    /// Loads and validates the embedded terrain table. Colour names are
-    /// checked against `palette` when it is given (skipped if the palette
-    /// itself failed to load, to avoid a flood of follow-on errors).
+    /// Loads and validates the embedded terrain table, with its element
+    /// states and reactions (`data/elements.ron`, [`crate::element`]).
+    /// Colour names are checked against `palette` when it is given
+    /// (skipped if the palette itself failed to load, to avoid a flood of
+    /// follow-on errors).
     pub fn load(palette: Option<&PaletteDef>) -> Result<Self, Vec<ContentError>> {
         let display = bundle::display_path(TERRAIN_PATH);
         let source = bundle::file(TERRAIN_PATH).ok_or_else(|| {
@@ -101,7 +103,9 @@ impl TerrainDef {
                 "file not found in asset bundle",
             )]
         })?;
-        Self::from_source(&display, &source, palette)
+        let mut def = Self::from_source(&display, &source, palette)?;
+        crate::element::load_into(&mut def)?;
+        Ok(def)
     }
 
     /// Parses and validates terrain `source`, attributing errors to `file`.
@@ -142,6 +146,7 @@ impl TerrainDef {
         if v.errors.is_empty() {
             Ok(Self {
                 rules: TerrainTable {
+                    elements: trpg_core::ElementRules::default(),
                     movement_types: raw.movement_types,
                     terrains: rules,
                 },

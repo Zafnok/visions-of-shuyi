@@ -21,6 +21,7 @@ use core::fmt;
 
 use shuyi_ui::GameData;
 use shuyi_ui::frame::color::Palette;
+use shuyi_ui::frame::draw::{PanelKind, PanelLook};
 use shuyi_ui::frame::glyph_buffer::PxRect;
 use shuyi_ui::frame::key_cap::KeyCapStyle;
 use shuyi_ui::input::help_keys::HelpKeys;
@@ -189,6 +190,14 @@ pub struct Shuyi {
     pub key_caps: bool,
     /// The places' sound bed playing (ticket 1332), one for every screen.
     pub ambience: crate::ambience::AmbiencePlayer,
+    // engine-friction: engine#3283, moves (game 1450 deletes it)
+    /// Whether the windows wear pictures, for the engine's boxes
+    /// ([`GameData::panel_look`] sees no settings): the game's skins set it
+    /// from *Window look* before they draw an engine box
+    /// ([`frames::sync`](crate::frames::sync)). Pictures until then, as a
+    /// new player's settings say (the first launch's layout picker draws
+    /// before any skin of the game's); off on the Playdate.
+    pub windows_framed: core::cell::Cell<bool>,
 }
 
 impl Shuyi {
@@ -212,6 +221,7 @@ impl Shuyi {
             demo: trpg_content::bundle::is_demo(),
             key_caps: true,
             ambience: crate::ambience::AmbiencePlayer::default(),
+            windows_framed: core::cell::Cell::new(true),
         }
     }
 
@@ -296,6 +306,15 @@ impl GameData for Shuyi {
     /// the letters, in the theme's `key`, `key_bg` and `key_edge`; the
     /// arrow keys as the picture of the arrow cluster
     /// ([`KEY_ARROWS_PATH`]). None on the Playdate's one-bit screen (0256).
+    /// The engine's boxes in the picture look's frames (ticket 1381):
+    /// Options in its slate frame, the dialogue text box in `F-UI_Panel_G` with
+    /// the speaker on the title plate, every other box (key bindings, the
+    /// layout picker, profiles, questions, name boxes, menus) in the side
+    /// panel's ([`frames::engine_look`](crate::frames::engine_look)).
+    fn panel_look(&self, kind: PanelKind, look: PanelLook) -> PanelLook {
+        crate::frames::engine_look(self, kind, look)
+    }
+
     fn key_caps(&self) -> Option<KeyCapStyle> {
         if !self.key_caps {
             return None;
@@ -482,6 +501,7 @@ impl ShuyiCtx for Ctx {
 
     fn use_playdate_skins(&mut self) {
         self.game.skin_set = SkinSet::Playdate;
+        self.game.windows_framed.set(false);
         let look = self.settings().game.map_look;
         let skin = crate::map_view::skin_for(SkinSet::Playdate, look, &self.game.content);
         self.set_map_skin(skin);

@@ -36,9 +36,17 @@
 //! a burning wood): every frame is packed as a tile and the first moves
 //! through them, as a Tiled loop does ([`sprites`]).
 //!
-//! It is the only reader of Tiled files: the game reads our RON and PNG.
-//! The XML it needs is three kinds of tag and their attributes, read by
-//! [`tags`]; no XML crate.
+//! A corner layer's 15 pictures, from a Tiled terrain, a patch or a
+//! quarter kit, are the engine's corner recipes' (`shuyi_assets::corners::
+//! recipe`, ticket 1405): the mapping names the kit, the importer writes
+//! the recipe and packs what it makes, a `face`, a shadow and a tint on
+//! top. A Tiled corner picture moves as the `.tsx` animates the tile it
+//! is.
+//!
+//! It is the game's only reader of Tiled files: the game reads our RON and
+//! PNG. Beside the recipe's, the XML it needs is a sheet's image, size and
+//! loops, three kinds of tag and their attributes, read by [`tags`]; no XML
+//! crate.
 //!
 //! The output is bought art (ADR-0040): it goes to the private assets
 //! checkout, never into this repository.
@@ -57,6 +65,8 @@ use crate::map_sprite_import::{self, GAME_DIR, MapSprite, TILESET_ID};
 use crate::tileset_ron::{
     self, At, FramesText, LayerText, LookText, Place, TreeKindText, TreesText,
 };
+use shuyi_assets::corners::{self, recipe};
+use shuyi_assets::image::Image;
 use shuyi_cli::prelude::{decode_png, encode_png};
 
 /// Shown for `--help` and after a bad argument.
@@ -92,6 +102,10 @@ pub const COLUMNS: u32 = 16;
 pub const MINIMAL_TODO: &str = "a one-bit tile";
 /// What a tree still needs for the `Minimal` tier (ticket 1356).
 pub const MINIMAL_TREE_TODO: &str = "a one-bit tree";
+
+/// The name a corner layer's recipe goes by in its errors, after its
+/// sheet's: the importer writes it, from the mapping's layer.
+const RECIPE: &str = "its corner recipe";
 
 /// A tile of a bought sheet: the sheet and the tile's id in it, counting
 /// its 16×16 tiles row by row from 0. A sheet is a Tiled file (its `.tsx`
@@ -446,9 +460,9 @@ fn by_tile(
     })
 }
 
-// engine-friction: engine#2286, moves (game 1405 deletes it)
 /// The cells of a [`LayerMap::Quarters`]: which cell each kind of quarter
-/// is taken from, counted as a sheet's tiles are.
+/// is taken from, counted as a sheet's tiles are. The engine's recipe
+/// joins them ([`Packer::recipe`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Kit {
@@ -463,65 +477,75 @@ pub struct Kit {
     pub inside: [u32; 4],
 }
 
-// engine-friction: engine#2286, moves (game 1405 deletes it)
-impl Kit {
-    /// The four quarters of the picture of a point whose tiles (up-left,
-    /// up-right, down-left, down-right) are `places` in the layer, in
-    /// that order: the cell each tile's quarter nearest the point comes
-    /// from, or `None` where nothing is drawn.
-    pub fn quarters(&self, places: [bool; 4]) -> [Option<u32>; 4] {
-        // A tile's neighbour across is the place beside it (index ^ 1),
-        // the one up or down the place above or below it (^ 2), the
-        // diagonal the opposite place (^ 3); its quarter nearest the point
-        // is the opposite quarter (^ 3), counted the same way.
-        let mut out = [None; 4];
-        for (place, cell) in out.iter_mut().enumerate() {
-            let quarter = place ^ 3;
-            let (across, upright, diagonal) =
-                (places[place ^ 1], places[place ^ 2], places[place ^ 3]);
-            *cell = match (places[place], across, upright) {
-                (false, ..) => None,
-                (true, false, false) => Some(self.outer[quarter]),
-                (true, true, false) => Some(self.across[quarter >> 1]),
-                (true, false, true) => Some(self.down[quarter & 1]),
-                (true, true, true) => (!diagonal).then_some(self.inside[quarter]),
-            };
-        }
-        out
-    }
+/// The order a [`LayerMap::Patch`]'s mixes are packed in: the patch's
+/// nine row by row, its inside corners, then the two across. The order
+/// the importer has always packed them in, so the packed image stays put.
+const PATCH_ORDER: [u8; 15] = [1, 3, 2, 5, 15, 10, 4, 12, 8, 14, 13, 11, 7, 9, 6];
+
+/// A corner layer's kit, which the engine's corner recipe
+/// (`shuyi_assets::corners::recipe`, ticket 1405) makes into the 15
+/// pictures of its mixes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum CornerKit {
+    /// A Tiled terrain's tiles ([`LayerMap::Corners`]), the `pick`th of a
+    /// mix's.
+    Tiled { terrain: String, pick: usize },
+    /// A patch and its inside corners, by their top-left tiles
+    /// ([`LayerMap::Patch`]).
+    Patch { patch: u32, inside: u32 },
+    /// A kit of quarters ([`LayerMap::Quarters`]).
+    Quarters(Kit),
 }
 
-// engine-friction: engine#2286, moves (game 1405 deletes it)
-/// A mix of corners (up-left, up-right, down-left, down-right in the
-/// layer), whether its picture is in the inside corners' nine of a
-/// [`LayerMap::Patch`], and its tiles' (column, row) there, the second
-/// drawn over the first.
-type PatchPlace = ([bool; 4], bool, &'static [(u32, u32)]);
-
-// engine-friction: engine#2286, moves (game 1405 deletes it)
-/// Where each mix of corners is in a [`LayerMap::Patch`].
-const PATCH: [PatchPlace; 15] = {
-    const fn m(ul: u8, ur: u8, dl: u8, dr: u8) -> [bool; 4] {
-        [ul == 1, ur == 1, dl == 1, dr == 1]
+// engine-friction: engine#3807, moves (game 1451 deletes it)
+impl CornerKit {
+    /// Its recipe's `make`, for a sheet `columns` tiles across whose name
+    /// is `sheet`, each of its cells `along` tiles further on (a frame of a
+    /// [`Strip`]): along the row, or down the column by whole rows.
+    fn make(&self, sheet: &str, columns: u32, along: u32) -> String {
+        let cell = |id: u32| {
+            (
+                id % columns + along % columns,
+                id / columns + along / columns,
+            )
+        };
+        let place = |id: u32| {
+            let (column, row) = cell(id);
+            (column * TILE, row * TILE)
+        };
+        let size = (TILE, TILE);
+        match self {
+            Self::Tiled { terrain, pick } => {
+                let tsx = format!("{sheet}.tsx");
+                format!("Tiled(tsx: {tsx:?}, terrain: {terrain:?}, pick: {pick})")
+            }
+            Self::Patch { patch, inside } => {
+                // The inside corners `###.`, `##.#`, `#.##` and `.###`: the
+                // corner tiles of their nine.
+                let inside = [0, 2, 2 * columns, 2 * columns + 2].map(|d| place(inside + d));
+                let (origin, inside) = (place(*patch), Some(inside));
+                format!(
+                    "Patch(image: {sheet:?}, origin: {origin:?}, size: {size:?}, inside: {inside:?})"
+                )
+            }
+            Self::Quarters(kit) => {
+                let [top, bottom] = kit.across.map(cell);
+                let [left, right] = kit.down.map(cell);
+                let (outer, inside) = (kit.outer.map(cell), kit.inside.map(cell));
+                // The middle, where a tile's three neighbours toward the
+                // point are in: only the mix of all four corners, which
+                // the layer leaves out (the tile's own picture shows).
+                format!(
+                    "Quarters(image: {sheet:?}, origin: (0, 0), size: {size:?}, layout: Cells(\
+                     outer: {outer:?}, across: {:?}, down: {:?}, inside: {inside:?}, \
+                     middle: {inside:?}))",
+                    [top, top, bottom, bottom],
+                    [left, right, left, right],
+                )
+            }
+        }
     }
-    [
-        (m(0, 0, 0, 1), false, &[(0, 0)]),
-        (m(0, 0, 1, 1), false, &[(1, 0)]),
-        (m(0, 0, 1, 0), false, &[(2, 0)]),
-        (m(0, 1, 0, 1), false, &[(0, 1)]),
-        (m(1, 1, 1, 1), false, &[(1, 1)]),
-        (m(1, 0, 1, 0), false, &[(2, 1)]),
-        (m(0, 1, 0, 0), false, &[(0, 2)]),
-        (m(1, 1, 0, 0), false, &[(1, 2)]),
-        (m(1, 0, 0, 0), false, &[(2, 2)]),
-        (m(1, 1, 1, 0), true, &[(0, 0)]),
-        (m(1, 1, 0, 1), true, &[(2, 0)]),
-        (m(1, 0, 1, 1), true, &[(0, 2)]),
-        (m(0, 1, 1, 1), true, &[(2, 2)]),
-        (m(1, 0, 0, 1), false, &[(2, 2), (0, 0)]),
-        (m(0, 1, 1, 0), false, &[(0, 2), (2, 0)]),
-    ]
-};
+}
 
 const fn yes() -> bool {
     true
@@ -566,7 +590,7 @@ pub struct TreesMap {
     pub foot: (u32, u32),
 }
 
-// engine-friction: engine#2286, moves (game 1405 deletes it)
+// engine-friction: engine#3807, moves (game 1451 deletes it)
 /// Every tag of `xml` that opens an element, with its attributes. Enough
 /// XML for a Tiled file: attribute values are in double quotes and hold no
 /// `>`.
@@ -593,7 +617,7 @@ pub fn tags(xml: &str) -> Vec<(String, BTreeMap<String, String>)> {
     out
 }
 
-// engine-friction: engine#2286, moves (game 1405 deletes it)
+// engine-friction: engine#3807, moves (game 1451 deletes it)
 /// `value` with XML's five named characters written out.
 fn unescape(value: &str) -> String {
     let named = [
@@ -610,8 +634,9 @@ fn unescape(value: &str) -> String {
     out.replace("&amp;", "&")
 }
 
-// engine-friction: engine#2286, moves (game 1405 deletes it)
-/// What the importer reads of a Tiled tileset file.
+// engine-friction: engine#3807, moves (game 1451 deletes it)
+/// What the importer reads of a Tiled tileset file: its corners are the
+/// engine's recipe's to read ([`CornerKit::Tiled`]), its animations ours.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Tsx {
     /// Its image, relative to the file.
@@ -622,18 +647,12 @@ pub struct Tsx {
     pub tile: (u32, u32),
     /// Tiles per row of the image.
     pub columns: u32,
-    /// Its terrains' names, in order: a tile names them by position.
-    pub terrains: Vec<String>,
-    /// Each tile with corner terrains: its id and the terrain at its
-    /// top-left, top-right, bottom-left and bottom-right corner (`None`:
-    /// none).
-    pub corners: Vec<(u32, [Option<usize>; 4])>,
     /// Each animated tile's frames, by its id: each frame's tile and its
     /// time in ms, in order.
     pub animations: BTreeMap<u32, Vec<(u32, u32)>>,
 }
 
-// engine-friction: engine#2286, moves (game 1405 deletes it)
+// engine-friction: engine#3807, moves (game 1451 deletes it)
 /// A colour written as six hex digits.
 fn hex(text: &str) -> Option<[u8; 3]> {
     let digits = text.trim_start_matches('#');
@@ -644,22 +663,7 @@ fn hex(text: &str) -> Option<[u8; 3]> {
     Some([channel(0)?, channel(2)?, channel(4)?])
 }
 
-// engine-friction: engine#2286, moves (game 1405 deletes it)
-/// The corner terrains of a tile, as its `terrain` attribute writes them:
-/// four places split by commas, each a terrain's number or empty.
-fn corner_terrains(text: &str) -> Option<[Option<usize>; 4]> {
-    let mut corners = [None; 4];
-    let mut parts = text.split(',');
-    for corner in &mut corners {
-        let part = parts.next()?.trim();
-        if !part.is_empty() {
-            *corner = Some(part.parse().ok()?);
-        }
-    }
-    parts.next().is_none().then_some(corners)
-}
-
-// engine-friction: engine#2286, moves (game 1405 deletes it)
+// engine-friction: engine#3807, moves (game 1451 deletes it)
 /// Parses a Tiled tileset file.
 pub fn parse_tsx(xml: &str) -> Result<Tsx, String> {
     let tags = tags(xml);
@@ -677,19 +681,6 @@ pub fn parse_tsx(xml: &str) -> Result<Tsx, String> {
         Some(text) => Some(hex(text).ok_or_else(|| format!("trans \"{text}\" is not a colour"))?),
         None => None,
     };
-    let named = |name: &'static str| tags.iter().filter(move |(n, _)| n == name);
-    let terrains = named("terrain")
-        .map(|(_, a)| a.get("name").cloned().unwrap_or_default())
-        .collect();
-    let mut corners = Vec::new();
-    for (_, attributes) in named("tile") {
-        let Some(text) = attributes.get("terrain") else {
-            continue;
-        };
-        let id = attributes.get("id").and_then(|v| v.parse::<u32>().ok());
-        let tile = id.zip(corner_terrains(text));
-        corners.push(tile.ok_or_else(|| format!("a <tile> with terrain \"{text}\" is not read"))?);
-    }
     // A <frame> belongs to the <tile> before it: frames are only in a
     // tile's <animation>.
     let mut animations: BTreeMap<u32, Vec<(u32, u32)>> = BTreeMap::new();
@@ -712,8 +703,6 @@ pub fn parse_tsx(xml: &str) -> Result<Tsx, String> {
         clear,
         tile: (number("tilewidth")?, number("tileheight")?),
         columns: number("columns")?,
-        terrains,
-        corners,
         animations,
     })
 }
@@ -785,8 +774,6 @@ impl Sheet {
             clear: None,
             tile: (TILE, TILE),
             columns: width / TILE,
-            terrains: Vec::new(),
-            corners: Vec::new(),
             animations: BTreeMap::new(),
         };
         Ok(Self {
@@ -819,32 +806,6 @@ impl Sheet {
             out.extend_from_slice(if clear { &nothing } else { pixel });
         }
         Ok(out)
-    }
-
-    // engine-friction: engine#2286, moves (game 1405 deletes it)
-    /// The tile of each mix of corners of the Tiled terrain `terrain`:
-    /// of the tiles whose corners are that terrain or none, the `pick`th
-    /// listed for the mix (the last, if there are fewer).
-    pub fn corners(&self, terrain: &str, pick: usize) -> Result<[Option<u32>; 16], String> {
-        let index = self.tsx.terrains.iter().position(|name| name == terrain);
-        let index = index.ok_or_else(|| {
-            let known = self.tsx.terrains.join(", ");
-            format!("no terrain \"{terrain}\" (it has: {known})")
-        })?;
-        let mut listed: [Vec<u32>; 16] = Default::default();
-        for (id, corners) in &self.tsx.corners {
-            if corners.iter().flatten().all(|&t| t == index) {
-                let mix = trpg_content::tileset::mix(corners.map(|c| c.is_some()));
-                listed[usize::from(mix)].push(*id);
-            }
-        }
-        let picked = |ids: &Vec<u32>| ids.get(pick).or(ids.last()).copied();
-        let mut tiles = [None; 16];
-        // Mix 0 is no corner at all: never a picture.
-        for mix in 1..16 {
-            tiles[mix] = picked(&listed[mix]);
-        }
-        Ok(tiles)
     }
 }
 
@@ -886,19 +847,19 @@ enum Cut {
     /// block's top-left tile, and the mix of sides (up, right, down,
     /// left) where the terrain ends.
     Joined { block: u32, ends: u8 },
-    /// Tile `over` drawn over tile `under` ([`LayerMap::Patch`]'s
-    /// diagonal mixes).
-    Pair { under: u32, over: u32 },
-    /// A picture joined from four quarters ([`LayerMap::Quarters`]): for
-    /// its up-left, up-right, down-left and down-right quarter, the cell
-    /// whose opposite quarter goes there, or nothing.
-    Quarters([Option<u32>; 4]),
-    /// A [`Cut::Quarters`] [`FACED`] pixels tall, the half of a face cell
-    /// nearest the point (see [`Face::under`]) hung below each of its
-    /// lower two quarters that has one; with a `shadow`, its silhouette
-    /// in that colour (RGBA).
+    /// The picture of mix `mix` that the engine's recipe makes of the
+    /// packer's `kit`th [`CornerKit`], each of its cells `along` tiles
+    /// further on ([`LayerMap::Corners`], [`LayerMap::Patch`],
+    /// [`LayerMap::Quarters`]).
+    Corner { kit: usize, along: u32, mix: u8 },
+    /// A [`Cut::Corner`] of a quarter kit [`FACED`] pixels tall, the half
+    /// of a face cell nearest the point (see [`Face::under`]) hung below
+    /// each of its lower two quarters that has one; with a `shadow`, its
+    /// silhouette in that colour (RGBA).
     Faced {
-        quarters: [Option<u32>; 4],
+        kit: usize,
+        along: u32,
+        mix: u8,
         face: [Option<u32>; 2],
         shadow: Option<[u8; 4]>,
     },
@@ -931,27 +892,20 @@ const fn moved<const N: usize>(cells: [Option<u32>; N], places: u32) -> [Option<
 
 impl Cut {
     /// The column of its tile furthest right, in a sheet `columns` tiles
-    /// across: a block's is two past its top-left tile's.
+    /// across: a block's is two past its top-left tile's. A corner
+    /// layer's kit is the engine's recipe's to keep inside its picture.
     fn right_column(self, columns: u32) -> u32 {
         match self {
             Self::Tile(tile) | Self::Mirrored(tile) => tile % columns,
             Self::Joined { block, .. } => block % columns + 2,
-            Self::Pair { under, over } => (under % columns).max(over % columns),
-            Self::Quarters(cells) => cells
+            Self::Faced { face, .. } => face
                 .iter()
-                .flatten()
-                .map(|c| c % columns)
-                .max()
-                .unwrap_or(0),
-            Self::Faced { quarters, face, .. } => quarters
-                .iter()
-                .chain(&face)
                 .flatten()
                 .map(|c| c % columns)
                 .max()
                 .unwrap_or(0),
             Self::Stacked([top, bottom]) => (top % columns).max(bottom % columns),
-            Self::Blank | Self::Sprites { .. } => 0,
+            Self::Corner { .. } | Self::Blank | Self::Sprites { .. } => 0,
         }
     }
 
@@ -974,17 +928,21 @@ impl Cut {
                 block: block + places,
                 ends,
             },
-            Self::Pair { under, over } => Self::Pair {
-                under: under + places,
-                over: over + places,
+            Self::Corner { kit, along, mix } => Self::Corner {
+                kit,
+                along: along + places,
+                mix,
             },
-            Self::Quarters(cells) => Self::Quarters(moved(cells, places)),
             Self::Faced {
-                quarters,
+                kit,
+                along,
+                mix,
                 face,
                 shadow,
             } => Self::Faced {
-                quarters: moved(quarters, places),
+                kit,
+                along: along + places,
+                mix,
                 face: moved(face, places),
                 shadow,
             },
@@ -1029,19 +987,6 @@ fn stacked(sheet: &Sheet, [top, bottom]: [u32; 2]) -> Result<Vec<u8>, String> {
 }
 
 // engine-friction: engine#2287, moves (game 1406 deletes it)
-/// Tile `over` of `sheet` drawn over tile `under`: RGBA8, row by row.
-fn paired(sheet: &Sheet, under: u32, over: u32) -> Result<Vec<u8>, String> {
-    let mut out = sheet.tile(under)?;
-    let top = sheet.tile(over)?;
-    let (out_pixels, _) = out.as_chunks_mut::<4>();
-    let (top_pixels, _) = top.as_chunks::<4>();
-    for (pixel, drawn) in out_pixels.iter_mut().zip(top_pixels) {
-        draw_over(pixel, *drawn);
-    }
-    Ok(out)
-}
-
-// engine-friction: engine#2287, moves (game 1406 deletes it)
 /// RGBA pixel `drawn` drawn over `pixel`.
 fn draw_over(pixel: &mut [u8; 4], drawn: [u8; 4]) {
     if drawn[3] == u8::MAX || pixel[3] == 0 {
@@ -1058,42 +1003,20 @@ fn draw_over(pixel: &mut [u8; 4], drawn: [u8; 4]) {
     }
 }
 
-// engine-friction: engine#2286, moves (game 1405 deletes it)
-/// A picture joined from quarters of `sheet`'s cells: for each of its
-/// quarters (up-left, up-right, down-left, down-right), the opposite
-/// quarter of the cell `cells` names there, or nothing. RGBA8, row by row.
-fn quartered(sheet: &Sheet, cells: [Option<u32>; 4]) -> Result<Vec<u8>, String> {
-    let half = usize::try_from(TILE / 2).unwrap_or(0);
-    let line = usize::try_from(TILE * 4).unwrap_or(0);
-    let mut out = vec![0; line * half * 2];
-    for (to, cell) in cells.into_iter().enumerate() {
-        let Some(cell) = cell else {
-            continue;
-        };
-        let tile = sheet.tile(cell)?;
-        let from = to ^ 3;
-        let corner = |q: usize| (q >> 1) * half * line + (q & 1) * half * 4;
-        for y in 0..half {
-            let (src, dst) = (corner(from) + y * line, corner(to) + y * line);
-            out[dst..dst + half * 4].copy_from_slice(&tile[src..src + half * 4]);
-        }
-    }
-    Ok(out)
-}
-
-/// A [`Cut::Faced`] picture of `sheet`: the quarters `quarters` and, on
-/// the lower two tiles, the halves of the face cells `face` nearest the
-/// point, from the picture's middle down; its silhouette in `shadow` if
-/// one is given. RGBA8, row by row, [`FACED`] rows.
+/// A [`Cut::Faced`] picture of `sheet`: the quarter kit's picture `rim`
+/// (a tile, RGBA8) and, on the lower two tiles, the halves of the face
+/// cells `face` nearest the point, from the picture's middle down; its
+/// silhouette in `shadow` if one is given. RGBA8, row by row, [`FACED`]
+/// rows.
 fn faced(
     sheet: &Sheet,
-    quarters: [Option<u32>; 4],
+    rim: Vec<u8>,
     face: [Option<u32>; 2],
     shadow: Option<[u8; 4]>,
 ) -> Result<Vec<u8>, String> {
     let half = usize::try_from(TILE / 2).unwrap_or(0);
     let line = usize::try_from(TILE * 4).unwrap_or(0);
-    let mut out = quartered(sheet, quarters)?;
+    let mut out = rim;
     out.resize(line * usize::try_from(FACED).unwrap_or(0), 0);
     for (side, cell) in face.into_iter().enumerate() {
         let Some(cell) = cell else {
@@ -1129,7 +1052,6 @@ pub fn recolour(pixels: &mut [u8], pairs: &[(Rgb, Rgb)]) {
     }
 }
 
-// engine-friction: engine#2286, moves (game 1405 deletes it)
 /// A tile joined from the quarters of the block of `sheet` whose top-left
 /// tile is `block`, for a tile whose terrain ends on the mix of sides
 /// `ends` (up, right, down, left): RGBA8, row by row.
@@ -1180,9 +1102,70 @@ struct Packer<'a> {
     taken: BTreeSet<u32>,
     /// The sprites' layouts ([`Cut::Sprites`]), each once.
     layouts: Vec<sprites::Layout>,
+    /// The corner layers' kits ([`Cut::Corner`]), each once, with their
+    /// sheets.
+    kits: Vec<(String, CornerKit)>,
+    /// The pictures the engine's recipe made of each kit, by kit and how
+    /// far along: RGBA8 tiles, by mix.
+    made: BTreeMap<(usize, u32), Vec<Vec<u8>>>,
 }
 
 impl Packer<'_> {
+    /// The number of `kit` of sheet `sheet` among the packer's kits, added
+    /// if new.
+    fn kit(&mut self, sheet: &str, kit: CornerKit) -> usize {
+        let key = (sheet.to_owned(), kit);
+        if let Some(i) = self.kits.iter().position(|k| *k == key) {
+            return i;
+        }
+        self.kits.push(key);
+        self.kits.len() - 1
+    }
+
+    /// The picture of mix `mix` of the `kit`th kit, its cells `along`
+    /// tiles further on, that the engine's recipe makes: RGBA8, row by
+    /// row, a see-through pixel all 0 as a sheet's tile has it.
+    fn corner(&mut self, kit: usize, along: u32, mix: u8) -> Result<Vec<u8>, String> {
+        if !self.made.contains_key(&(kit, along)) {
+            let made = self.recipe(kit, along)?;
+            self.made.insert((kit, along), made);
+        }
+        let made = self.made.get(&(kit, along));
+        let picture = made.and_then(|m| m.get(usize::from(mix)));
+        picture.cloned().ok_or_else(|| format!("no mix {mix}"))
+    }
+
+    /// The 15 pictures, by mix (0 none), that the engine's recipe makes of
+    /// the `kit`th kit, its cells `along` tiles further on.
+    fn recipe(&mut self, kit: usize, along: u32) -> Result<Vec<Vec<u8>>, String> {
+        let (sheet, corner) = self.kits.get(kit).cloned().ok_or("no such kit")?;
+        let source = self.sheet(&sheet)?;
+        let text = format!(
+            "(make: {}, out: \"\")",
+            corner.make(&sheet, source.tsx.columns, along)
+        );
+        let recipe = recipe::parse(RECIPE, &text).map_err(|e| e.to_string())?;
+        let mut image = Image::filled(source.size.0, source.size.1, [0; 4]);
+        image.rgba.clone_from(&source.rgba);
+        // The `.tsx` of a Tiled kit; the sheet as read (recoloured) is the
+        // one picture a recipe draws from.
+        let tsx = self.dir.join(TILED_DIR).join(format!("{sheet}.tsx"));
+        let text = |_: &str| fs::read_to_string(&tsx).map_err(|e| e.to_string());
+        let made = recipe.sheet_reading(text, |_| Ok(image.clone()))?;
+        let mut pictures = vec![Vec::new()];
+        for mix in 1..16 {
+            let at = corners::sheet_rect((0, 0), (TILE, TILE), mix);
+            let mut out = Vec::new();
+            for (x, y) in (at.y..at.y + TILE).flat_map(|y| (at.x..at.x + TILE).map(move |x| (x, y)))
+            {
+                let pixel = made.pixel(x, y).unwrap_or_default();
+                out.extend(if pixel[3] == 0 { [0; 4] } else { pixel });
+            }
+            pictures.push(out);
+        }
+        Ok(pictures)
+    }
+
     /// The number of `layout` among the packer's layouts, added if new.
     fn layout(&mut self, layout: sprites::Layout) -> usize {
         if let Some(i) = self.layouts.iter().position(|l| *l == layout) {
@@ -1237,21 +1220,28 @@ impl Packer<'_> {
                 let layout = self.layouts.get(layout).cloned();
                 let layout = layout.ok_or_else(|| format!("{sheet}: no sprites {cut:?}"))?;
                 sprites::compose(self.read(sheet, true)?, &layout, frame)
+            } else if let Cut::Corner { kit, along, mix } = cut {
+                self.corner(kit, along, mix)
+            } else if let Cut::Faced {
+                kit,
+                along,
+                mix,
+                face,
+                shadow,
+            } = cut
+            {
+                let rim = self.corner(kit, along, mix)?;
+                faced(self.sheet(sheet)?, rim, face, shadow)
             } else {
                 let source = self.sheet(sheet)?;
                 match cut {
                     Cut::Tile(tile) => source.tile(tile),
                     Cut::Joined { block, ends } => joined(source, block, ends),
-                    Cut::Pair { under, over } => paired(source, under, over),
-                    Cut::Quarters(cells) => quartered(source, cells),
-                    Cut::Faced {
-                        quarters,
-                        face,
-                        shadow,
-                    } => faced(source, quarters, face, shadow),
                     Cut::Mirrored(tile) => mirrored(source, tile),
                     Cut::Stacked(cells) => stacked(source, cells),
-                    Cut::Blank | Cut::Sprites { .. } => Ok(blank()),
+                    Cut::Corner { .. } | Cut::Faced { .. } | Cut::Blank | Cut::Sprites { .. } => {
+                        Ok(blank())
+                    }
                 }
             };
             let mut pixels = pixels.map_err(|e| format!("{sheet}: {e}"))?;
@@ -1303,8 +1293,13 @@ impl Packer<'_> {
                 out.extend(self.stripped(index, &sheet, cut, &tint_name, strip)?);
                 continue;
             }
-            let Cut::Tile(tile) = cut else {
-                continue;
+            let tile = match cut {
+                Cut::Tile(tile) => tile,
+                Cut::Corner { kit, along: 0, mix } => match self.animated(kit, mix)? {
+                    Some(tile) => tile,
+                    None => continue,
+                },
+                _ => continue,
             };
             let source = self.sheet(&sheet)?;
             let Some(mut frames) = source.tsx.animations.get(&tile).cloned() else {
@@ -1323,7 +1318,13 @@ impl Packer<'_> {
             }
             let mut packed = Vec::new();
             for (id, ms) in frames {
-                packed.push((self.packed(&sheet, Cut::Tile(id), &tint_name)?, ms.max(1)));
+                // The tile itself is the packed cell (a corner's picture).
+                let at = if id == tile {
+                    self.at(index)
+                } else {
+                    self.packed(&sheet, Cut::Tile(id), &tint_name)?
+                };
+                packed.push((at, ms.max(1)));
             }
             out.push(FramesText {
                 at: self.at(index),
@@ -1332,6 +1333,22 @@ impl Packer<'_> {
             });
         }
         Ok(out)
+    }
+
+    // engine-friction: engine#3807, moves (game 1451 deletes it)
+    /// The tile of its sheet that the `kit`th kit's picture of mix `mix`
+    /// is, if that kit is a Tiled terrain's and the tile is one the `.tsx`
+    /// animates: so it moves as the tile does. The first such tile, by id.
+    fn animated(&mut self, kit: usize, mix: u8) -> Result<Option<u32>, String> {
+        let Some((sheet, CornerKit::Tiled { .. })) = self.kits.get(kit).cloned() else {
+            return Ok(None);
+        };
+        let picture = self.corner(kit, 0, mix)?;
+        let source = self.sheet(&sheet)?;
+        let mut animated = source.tsx.animations.keys();
+        Ok(animated
+            .find(|&&id| source.tile(id).is_ok_and(|tile| tile == picture))
+            .copied())
     }
 
     /// The frames of packed cell `index`, picture `cut` of plain sheet
@@ -1455,19 +1472,19 @@ fn layer(
             full,
             tint,
         } => {
-            let table = packer
-                .sheet(sheet)?
-                .corners(terrain, *pick)
-                .map_err(|e| format!("{sheet}: {e}"))?;
+            let terrain = terrain.clone();
+            let kit = packer.kit(
+                sheet,
+                CornerKit::Tiled {
+                    terrain,
+                    pick: *pick,
+                },
+            );
             let mut tiles = Vec::new();
             let last = if *full { 15 } else { 14 };
             for mix in 1..=last {
-                if let Some(tile) = table[usize::from(mix)] {
-                    tiles.push((mix, packer.cell(sheet, tile, tint)?));
-                }
-            }
-            if tiles.is_empty() {
-                return Err(format!("{sheet}: no tile has corners of \"{terrain}\""));
+                let cut = Cut::Corner { kit, along: 0, mix };
+                tiles.push((mix, packer.packed(sheet, cut, tint)?));
             }
             Ok(LayerText::Corners {
                 of: of.clone(),
@@ -1482,7 +1499,26 @@ fn layer(
             patch,
             inside,
             full,
-        } => patch_layer(packer, of, sheet, (*patch, *inside), *full),
+        } => {
+            let kit = packer.kit(
+                sheet,
+                CornerKit::Patch {
+                    patch: *patch,
+                    inside: *inside,
+                },
+            );
+            let mut tiles = Vec::new();
+            for mix in PATCH_ORDER.into_iter().filter(|&mix| mix != 15 || *full) {
+                let cut = Cut::Corner { kit, along: 0, mix };
+                tiles.push((mix, packer.packed(sheet, cut, "")?));
+            }
+            tiles.sort_unstable();
+            Ok(LayerText::Corners {
+                of: of.clone(),
+                tiles,
+                place: Place::default(),
+            })
+        }
         LayerMap::Quarters { .. } => {
             let quarters = Quarters::of(layer).ok_or("not a quarters layer")?;
             quarters_layer(packer, &quarters, None)
@@ -1647,7 +1683,6 @@ fn from_points(packer: &mut Packer, layer: &LayerMap) -> Result<LayerText, Strin
     }
 }
 
-// engine-friction: engine#2286, moves (game 1405 deletes it)
 /// A [`LayerMap::Quarters`], borrowed.
 struct Quarters<'a> {
     of: &'a [String],
@@ -1657,7 +1692,6 @@ struct Quarters<'a> {
     skip: &'a [String],
 }
 
-// engine-friction: engine#2286, moves (game 1405 deletes it)
 impl<'a> Quarters<'a> {
     /// `layer`, if it is a [`LayerMap::Quarters`].
     fn of(layer: &'a LayerMap) -> Option<Self> {
@@ -1701,31 +1735,28 @@ fn shadow_problem(of: &str) -> String {
     format!("a shadow is of a `Quarters` layer with a face, and \"{of}\" isn't one")
 }
 
-// engine-friction: engine#2286, moves (game 1405 deletes it)
 /// A [`LayerMap::Quarters`] as the tileset file has it, its pictures
-/// packed: one for each mix of corners that draws anything, with the face
+/// packed: one for each mix of corners but all four (whose quarters are
+/// all the middle, where the tile's own picture shows), with the face
 /// below if it has one, as silhouettes in `shadow` if one is given.
 fn quarters_layer(
     packer: &mut Packer,
     layer: &Quarters,
     shadow: Option<[u8; 4]>,
 ) -> Result<LayerText, String> {
+    let kit = packer.kit(layer.sheet, CornerKit::Quarters(*layer.kit));
     let mut tiles = Vec::new();
-    for mix in 1..16u8 {
+    for mix in 1..15u8 {
         let places = [8, 4, 2, 1].map(|bit| mix & bit != 0);
-        let quarters = layer.kit.quarters(places);
-        let face = layer.face.map_or([None; 2], |f| f.under(places));
-        if quarters.iter().chain(&face).all(Option::is_none) {
-            continue;
-        }
-        let cut = if layer.face.is_some() {
-            Cut::Faced {
-                quarters,
-                face,
+        let cut = match layer.face {
+            Some(face) => Cut::Faced {
+                kit,
+                along: 0,
+                mix,
+                face: face.under(places),
                 shadow,
-            }
-        } else {
-            Cut::Quarters(quarters)
+            },
+            None => Cut::Corner { kit, along: 0, mix },
         };
         tiles.push((mix, packer.packed(layer.sheet, cut, "")?));
     }
@@ -1738,50 +1769,6 @@ fn quarters_layer(
         of: layer.of.to_vec(),
         tiles,
         place,
-    })
-}
-
-// engine-friction: engine#2286, moves (game 1405 deletes it)
-/// A [`LayerMap::Patch`] as the tileset file has it, its pictures packed:
-/// the patch and the inside corners from their top-left tiles.
-fn patch_layer(
-    packer: &mut Packer,
-    of: &[String],
-    sheet: &str,
-    (patch, inside): (u32, u32),
-    full: bool,
-) -> Result<LayerText, String> {
-    let columns = packer.sheet(sheet)?.tsx.columns;
-    for (what, block) in [("patch", patch), ("inside corners", inside)] {
-        if block % columns + 3 > columns {
-            return Err(format!(
-                "{sheet}: the {what} from tile {block} runs past the image's right edge"
-            ));
-        }
-    }
-    let at = |block: u32, (column, row): (u32, u32)| block + row * columns + column;
-    let mut tiles = Vec::new();
-    for (corners, in_inside, places) in PATCH {
-        let mix = trpg_content::tileset::mix(corners);
-        if mix == 15 && !full {
-            continue;
-        }
-        let block = if in_inside { inside } else { patch };
-        let cut = match places {
-            [one] => Cut::Tile(at(block, *one)),
-            [under, over] => Cut::Pair {
-                under: at(block, *under),
-                over: at(block, *over),
-            },
-            _ => continue,
-        };
-        tiles.push((mix, packer.packed(sheet, cut, "")?));
-    }
-    tiles.sort_unstable();
-    Ok(LayerText::Corners {
-        of: of.to_vec(),
-        tiles,
-        place: Place::default(),
     })
 }
 
@@ -1915,6 +1902,8 @@ pub fn import(
         slots: Vec::new(),
         taken: BTreeSet::new(),
         layouts: Vec::new(),
+        kits: Vec::new(),
+        made: BTreeMap::new(),
     };
     let mut looks = Vec::new();
     // The look of a map that names none first: its tiles lead the image.

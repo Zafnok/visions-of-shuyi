@@ -141,3 +141,15 @@ fn a_hand_made_view_paints() {
     assert!(!row(&buf, LIST_Y + 1).contains("Track"));
     assert_eq!(row(&buf, 31).trim(), "help");
 }
+
+/// The picture look frames the panel, its title on the plate (1381).
+#[test]
+fn the_picture_look_frames_the_panel_its_title_on_the_plate() {
+    use crate::frames::tests::{assert_framed, assert_plated, bought_frames};
+    let mut c = long_list();
+    c.game.content.frames = bought_frames();
+    let buf = draw(&CreditsScreen::new(&c), &c);
+    assert_framed(&buf, "ui/panel.png", PANEL);
+    let title = buf.text_cells("Credits");
+    assert_plated(&buf, Rect::new(PANEL.x + 3, PANEL.y, title, 1));
+}

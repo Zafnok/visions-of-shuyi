@@ -7,6 +7,7 @@
 
 use super::view::ModeSelectView;
 use crate::color::UiColor;
+use crate::frames;
 use crate::glyph_buffer::{Cell, GlyphBuffer};
 use crate::screen::Ctx;
 use crate::screens::{center_x, print_centered};
@@ -34,7 +35,7 @@ pub fn paint(ctx: &Ctx, view: &ModeSelectView, buf: &mut GlyphBuffer) {
     );
     let (w, _) = menu_glyph::size(ctx, &view.menu);
     let x = center_x(buf, usize::try_from(w).unwrap_or(0));
-    menu_glyph::paint(ctx, &view.menu, buf, x, MENU_ROW);
+    frames::paint_menu(ctx, &view.menu, buf, (x, MENU_ROW), frames::PANEL);
     for (y, line) in (TEXT_ROW..).step_by(2).zip(&view.lines) {
         let fg = if line.focused {
             UiColor::Text
@@ -133,5 +134,20 @@ mod tests {
         };
         assert_eq!(fg(TEXT_ROW), c.palette.get(UiColor::TextDim));
         assert_eq!(fg(TEXT_ROW + 2), c.palette.get(UiColor::Text));
+    }
+
+    /// The picture look frames the menu (1381; the familiarity question
+    /// shares this skin).
+    #[test]
+    fn the_picture_look_frames_the_menu() {
+        let c = crate::frames::tests::framed_ctx();
+        let blank = Cell::new(
+            ' ',
+            c.palette.get(UiColor::Text),
+            c.palette.get(UiColor::Black),
+        );
+        let mut buf = GlyphBuffer::with_spec(ConsoleSpec::PC, blank);
+        paint(&c, &view(), &mut buf);
+        crate::frames::tests::assert_menus_framed(&buf);
     }
 }
