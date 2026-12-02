@@ -34,7 +34,9 @@
 
 use crate::prelude::*;
 
-use alloc::collections::{BTreeSet, VecDeque};
+use alloc::collections::BTreeSet;
+
+use shuyi_core::path;
 
 use super::DelveDef;
 use crate::battle::TileRect;
@@ -309,25 +311,9 @@ fn fill(tiles: &mut Grid<TerrainId>, rect: TileRect, ground: TerrainId) {
     }
 }
 
-/// The steps from `from` to every `ground` tile it can walk to (4-way).
+/// The steps from `from` to every `ground` tile it can walk to (4-way):
+/// the engine's flow field, each open tile costing one step.
 pub fn walk(tiles: &Grid<TerrainId>, ground: TerrainId, from: Pos) -> Grid<Option<u32>> {
-    let mut steps = Grid::filled(tiles.width(), tiles.height(), None);
-    if tiles.get(from) != Some(&ground) {
-        return steps;
-    }
-    if let Some(s) = steps.get_mut(from) {
-        *s = Some(0);
-    }
-    let mut queue = VecDeque::from([(from, 0)]);
-    while let Some((at, d)) = queue.pop_front() {
-        for next in tiles.neighbors4(at).collect::<Vec<_>>() {
-            if tiles.get(next) == Some(&ground) && steps.get(next) == Some(&None) {
-                if let Some(s) = steps.get_mut(next) {
-                    *s = Some(d + 1);
-                }
-                queue.push_back((next, d + 1));
-            }
-        }
-    }
-    steps
+    let open = |pos| (tiles.get(pos) == Some(&ground)).then_some(1);
+    path::flow_field(tiles.width(), tiles.height(), [from], open)
 }
