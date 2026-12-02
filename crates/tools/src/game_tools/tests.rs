@@ -1444,7 +1444,11 @@ fn the_scene_names_a_delve_place() {
     let scene = super::scene::scene(&h).unwrap();
     let places = scene.data["places"].as_array().unwrap();
     let mine = places.iter().find(|p| p["id"] == "mine");
-    assert_eq!(mine.map(|p| &p["kind"]), Some(&"delve".into()), "{places:?}");
+    assert_eq!(
+        mine.map(|p| &p["kind"]),
+        Some(&"delve".into()),
+        "{places:?}"
+    );
 }
 
 /// The campaign as the world map on `h` has it.
