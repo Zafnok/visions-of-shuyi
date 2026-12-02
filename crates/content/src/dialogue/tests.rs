@@ -194,7 +194,7 @@ fn story_variables_are_refused() {
     // The engine reads them (engine 2140); the game keeps none (ADR-0055).
     let src = "@var $met false\n@scene s\n@set $met = true\n@if $met\n> a\n@endif\n\
                @choice\n* a: A.\n  @if test_lord and test_knight\n  > b\n  @endif\n* b: B.\n\
-               @endchoice\n@end\n";
+               @endchoice\n@if test_lord\n@set $met = false\n@endif\n@end\n";
     let (_, errors) = parse_dlg("t.dlg", src);
     let refused: Vec<String> = errors
         .iter()
@@ -207,7 +207,10 @@ fn story_variables_are_refused() {
             )
         })
         .collect();
-    assert_eq!(refused, ["1: @var", "3: @set", "4: @if", "9: @if"]);
+    assert_eq!(
+        refused,
+        ["1: @var", "3: @set", "4: @if", "9: @if", "15: @set"]
+    );
 }
 
 // --- Scene checks ----------------------------------------------------------
