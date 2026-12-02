@@ -871,7 +871,10 @@ impl WorldMapScreen {
                     NodeKind::SideQuest(_) => PlaceMark::SideQuest,
                     NodeKind::Town { capital: true, .. } => PlaceMark::Capital,
                     NodeKind::Town { .. } => PlaceMark::Town,
-                    NodeKind::Empty | NodeKind::FixedSkirmish { .. } => PlaceMark::Empty,
+                    // A delve's own mark is 1281's.
+                    NodeKind::Empty | NodeKind::FixedSkirmish { .. } | NodeKind::Delve { .. } => {
+                        PlaceMark::Empty
+                    }
                 };
                 let level = random
                     .map(|g| g.level)

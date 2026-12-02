@@ -29,6 +29,7 @@ pub mod character;
 pub mod cinematic;
 pub mod class;
 pub mod credits;
+pub mod delve;
 #[cfg(feature = "std")]
 pub mod demo_bundle;
 pub mod dialogue;
@@ -610,7 +611,14 @@ fn load_worldmaps_and_lang(
     terrain: Option<&TerrainDef>,
     maps: Option<&BTreeMap<String, MapDef>>,
 ) {
-    units.worldmaps = load_worldmaps(units);
+    let mut worldmaps = load_worldmaps(units);
+    if let Ok(maps) = &mut worldmaps {
+        let errors = load_delves(units, terrain, maps);
+        if !errors.is_empty() {
+            worldmaps = Err(errors);
+        }
+    }
+    units.worldmaps = worldmaps;
     units.ambience = load_ambience(units, maps);
     units.lang = lang::load(data_text(units, terrain, maps));
 }
@@ -635,6 +643,35 @@ fn load_worldmaps(units: &Loaded) -> Result<BTreeMap<String, WorldMapDef>, Vec<C
         items,
         audio,
     })
+}
+
+/// Loads the delves into the `worldmaps` that place them (ticket 1277),
+/// checked against what `units` loaded; nothing when one of the files they
+/// need failed (its errors are reported already). Returns the errors.
+fn load_delves(
+    units: &Loaded,
+    terrain: Option<&TerrainDef>,
+    worldmaps: &mut BTreeMap<String, WorldMapDef>,
+) -> Vec<ContentError> {
+    let mut errors = Vec::new();
+    let (Ok(battles), Ok(characters), Ok(items), Ok(audio), Some(terrain)) = (
+        &units.battles,
+        &units.characters,
+        &units.items,
+        &units.audio,
+        terrain,
+    ) else {
+        return errors;
+    };
+    let refs = delve::DelveRefs {
+        battles,
+        characters,
+        items,
+        audio,
+        terrain: &terrain.display,
+    };
+    delve::load(worldmaps, refs, &mut errors);
+    errors
 }
 
 /// The places' sound beds, checked against what `units` loaded and the

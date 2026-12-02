@@ -388,6 +388,15 @@
 //!   limit (Nick).
 //! - **Survive `N`** wins, and a `turn_limit` of `N` loses, when turn `N`'s
 //!   last phase ends: the moment `turn` would become `N + 1`.
+//! - **The hole down** ([`Objective::WayDown`], a delve's floor, ticket
+//!   1277; `delves.md`, *The hole down and the count*): its hole is an
+//!   exit area, walked into as an escape map's ([`UnitAction::Escape`]).
+//!   The floor is won the moment every player unit still standing has
+//!   walked in, or every enemy is dead. When turn `count`'s last phase
+//!   ends the hole caves in and the floor ends all the same, as a victory
+//!   with units still on it ([`Event::CaveIn`], just before
+//!   [`Event::BattleEnded`]; [`BattleState::caved_in`]): the delve
+//!   ([`crate::delve`]) carries them down. It is lost as any battle is.
 //! - **Reinforcements** ([`Reinforcement`]) for turn `N` arrive at the start
 //!   of their faction's phase on turn `N`, never acting on arrival. One whose
 //!   tile is occupied waits and tries again at the same point next turn;
@@ -615,6 +624,15 @@ pub enum Objective {
         /// The exit area.
         area: TileRect,
     },
+    /// A delve floor: every player unit still standing through the hole
+    /// down ([`UnitAction::Escape`]), or every enemy dead; the hole caves in
+    /// when turn `count` ends (see the module docs).
+    WayDown {
+        /// The hole.
+        area: TileRect,
+        /// The turn whose end caves the hole in.
+        count: Turn,
+    },
 }
 
 /// What the enemies still on the map do when a [`Objective::DefeatUnit`]
@@ -636,7 +654,18 @@ impl Objective {
             Objective::Rout { turn_limit }
             | Objective::DefeatUnit { turn_limit, .. }
             | Objective::Seize { turn_limit, .. } => turn_limit,
-            Objective::Survive { .. } | Objective::Escape { .. } => None,
+            Objective::Survive { .. } | Objective::Escape { .. } | Objective::WayDown { .. } => {
+                None
+            }
+        }
+    }
+
+    /// The area player units leave the map through: an escape map's exit or
+    /// a delve floor's hole down.
+    pub fn exit_area(&self) -> Option<TileRect> {
+        match *self {
+            Objective::Escape { area } | Objective::WayDown { area, .. } => Some(area),
+            _ => None,
         }
     }
 }
@@ -747,7 +776,7 @@ pub enum UnitAction {
     /// Seize the objective tile (only on it, see [`Objective::Seize`]).
     Seize,
     /// Leave the map through the exit area (only in it, see
-    /// [`Objective::Escape`]).
+    /// [`Objective::exit_area`]).
     Escape,
     /// Buy, sell and repair at the shop on `dest`, in order (at least one).
     Shop {
@@ -1360,6 +1389,9 @@ pub enum Event {
         /// The units, in unit order.
         units: Vec<UnitId>,
     },
+    /// A delve floor's hole caved in ([`Objective::WayDown`]): the floor
+    /// ends with units still on it. Just before [`Event::BattleEnded`].
+    CaveIn,
     /// The battle is over.
     BattleEnded {
         /// How it ended.
@@ -2202,6 +2234,17 @@ impl BattleState {
     /// The party's stock (bought and found equipment lands here).
     pub fn stock(&self) -> &Stock {
         &self.stock
+    }
+
+    /// Whether this delve floor ended with its hole caving in
+    /// ([`Objective::WayDown`]): won with player units and enemies still
+    /// on the map.
+    pub fn caved_in(&self) -> bool {
+        let on_map = |f| self.units.iter().any(|u: &Unit| u.faction == f);
+        matches!(self.objective, Objective::WayDown { .. })
+            && self.outcome == Some(Outcome::Victory)
+            && on_map(Faction::Player)
+            && on_map(Faction::Enemy)
     }
 
     /// Whether the chest at `pos` has been opened.
@@ -3079,12 +3122,8 @@ impl BattleState {
 
     /// Whether `unit` may escape from `dest`.
     fn check_escape(&self, unit: &Unit, dest: Pos) -> Result<(), CommandError> {
-        match self.objective {
-            Objective::Escape { area }
-                if area.contains(dest) && unit.faction == Faction::Player =>
-            {
-                Ok(())
-            }
+        match self.objective.exit_area() {
+            Some(area) if area.contains(dest) && unit.faction == Faction::Player => Ok(()),
             _ => Err(CommandError::CannotEscape),
         }
     }
@@ -3745,6 +3784,7 @@ impl BattleState {
             Objective::Rout { .. } => !side_left(Faction::Enemy),
             Objective::DefeatUnit { unit, .. } => self.is_defeated(unit),
             Objective::Escape { .. } => !players_left,
+            Objective::WayDown { .. } => !players_left || !side_left(Faction::Enemy),
             Objective::Seize { .. } | Objective::Survive { .. } => false,
         };
         won.then_some(Outcome::Victory)
@@ -3753,7 +3793,9 @@ impl BattleState {
     /// The outcome decided as the current turn's last phase ends.
     fn end_of_turn(&self) -> Option<Outcome> {
         match self.objective {
-            Objective::Survive { turns } => (self.turn == turns).then_some(Outcome::Victory),
+            Objective::Survive { turns } | Objective::WayDown { count: turns, .. } => {
+                (self.turn == turns).then_some(Outcome::Victory)
+            }
             other => (other.turn_limit() == Some(self.turn)).then_some(Outcome::Defeat),
         }
     }
@@ -3765,6 +3807,9 @@ impl BattleState {
             self.reward_village(events);
         }
         self.outcome = Some(outcome);
+        if self.caved_in() {
+            events.push(Event::CaveIn);
+        }
         events.push(Event::BattleEnded { outcome });
     }
 

@@ -267,3 +267,50 @@ fn chapter_1_is_won_by_defeating_its_captain_and_the_rest_flee() {
     assert!(state.units().iter().all(|u| u.faction != Faction::Enemy));
     assert!(events.iter().any(|e| matches!(e, Event::Fled { .. })));
 }
+
+/// The baseline bot plays the test delve's three floors (ticket 1277):
+/// down the holes of floors 1 and 2, a stop at the Way Out floor 3 whose
+/// `Leave` would take the haul home, then floor 3's rout, which ends the
+/// visit with the haul.
+#[test]
+fn baseline_bot_plays_the_test_delve_down_to_its_way_out() {
+    use shuyi_core::prelude::Bot;
+    use trpg_core::{Campaign, CharacterId, Command, DelveEvent, Outcome, Phase, Stock};
+    let content = trpg_content::load_embedded().unwrap();
+    let def = content.delve("test_delve").unwrap().clone();
+    let ids: Vec<CharacterId> = ["lead", "test_knight", "test_archer", "test_mage"]
+        .into_iter()
+        .map(|id| CharacterId(id.into()))
+        .collect();
+    let lead = LeadProfile::new("Bot", LeadGender::Male);
+    let roster = trpg_content::roster_units(&content, &ids);
+    let mut game = Campaign::new_game(GameMode::Classic, lead, "", roster, 0, Stock::default());
+    game.start_delve(&def, "mine", &ids, 1).unwrap();
+    let mut bot = BaselineBot::new(content.ai);
+    let mut home = false;
+    for floor in 1..=def.floors {
+        assert_eq!(game.delve.as_ref().map(|d| d.floor), Some(floor));
+        if def.is_way_out(floor) {
+            let mut leaving = game.clone();
+            let left = leaving.leave_delve(&content.items).unwrap();
+            assert!(matches!(left[..], [DelveEvent::Home(_)]));
+        }
+        game.go_on().ok();
+        let battle = trpg_content::delve::floor_battle(&content, &game).unwrap();
+        let (mut s, _) = BattleState::new(game.battle_setup(&battle, &content.tables()));
+        while s.outcome().is_none() && s.turn() <= 40 {
+            let command = if s.phase() == Phase::Player {
+                bot.choose(&s)
+            } else {
+                trpg_core::next_command(&s, &content.ai).unwrap_or(Command::EndPhase)
+            };
+            s.apply(&command).unwrap();
+        }
+        assert_eq!(s.outcome(), Some(Outcome::Victory), "floor {floor}");
+        let events = game
+            .finish_floor(&def, &s, s.rewind_charges(), &content.items)
+            .unwrap();
+        home = matches!(events.last(), Some(DelveEvent::Home(_)));
+    }
+    assert!(home && game.delve.is_none());
+}
