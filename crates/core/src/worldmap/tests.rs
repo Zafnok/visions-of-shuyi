@@ -298,6 +298,27 @@ fn entering_a_town_opens_it_and_an_empty_place_has_nothing() {
 }
 
 #[test]
+fn entering_a_delve_picks_its_party_and_arriving_starts_nothing() {
+    let mut map = map();
+    let delve = NodeKind::Delve {
+        delve: "mine".into(),
+    };
+    assert!(!delve.is_battle());
+    map.nodes.push(node("mine", delve, vec![]));
+    map.roads.push(road("camp", "mine"));
+    let mut c = campaign();
+    let to = WorldCommand::TravelTo("mine".into());
+    assert_eq!(
+        c.world_command(&map, &to),
+        Ok(vec![route(&["camp", "mine"])])
+    );
+    assert_eq!(
+        c.world_command(&map, &WorldCommand::Enter),
+        Ok(vec![WorldEvent::DelveAhead("mine".into())])
+    );
+}
+
+#[test]
 fn entering_an_unwon_battle_starts_it_and_a_won_one_has_nothing() {
     let mut c = campaign();
     travel(&mut c, "ch1").expect("open");

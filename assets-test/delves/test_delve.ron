@@ -1,0 +1,15 @@
+// TEST FILE: the test delve (ticket 1277), for the delve's tests. A test
+// size: real delves have 6 or 9 floors. Its numbers are starting values.
+(
+    floors: 3,
+    party: (3, 6),
+    way_out_every: 3,
+    size: (14, 10),
+    level: 1,
+    enemies: 1,
+    templates: ["test_brigand"],
+    chests: 1,
+    loot: [Gold(50), Item(("potion"))],
+    count: 7,
+    rewinds: 3,
+)

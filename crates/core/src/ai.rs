@@ -53,7 +53,8 @@
 //!    threat area this turn), else holds its tile (below).
 //!    [`Stationary`](AiBehavior::Stationary): the same, from its own tile.
 //!
-//! 4. **Escaping** (an [`Objective::Escape`] battle): a **player** unit
+//! 4. **Escaping** (an [`Objective::Escape`](crate::Objective::Escape) battle, or a delve floor's
+//!    hole down, [`Objective::WayDown`](crate::Objective::WayDown), 1277): a **player** unit
 //!    (the AI plays the player's side for the bots) runs for the exit,
 //!    whatever its behaviour: if it can stop in the exit area it escapes,
 //!    from the lowest `(y, x)` such tile; else it moves as an `Aggressive`
@@ -183,8 +184,8 @@ use shuyi_core::path;
 
 use crate::art::ArtId;
 use crate::battle::{
-    AttackOutlook, BattleState, CastTarget, Command, Objective, PendingMove, Phase, TileRect,
-    UnitAction, burns,
+    AttackOutlook, BattleState, CastTarget, Command, PendingMove, Phase, TileRect, UnitAction,
+    burns,
 };
 
 use crate::combat::{CombatHp, Forecast, Side, base_damage, strike_order, striker, take};
@@ -1047,12 +1048,13 @@ fn raidable(state: &BattleState, unit: &Unit) -> Option<Vec<Pos>> {
     (!standing.is_empty()).then_some(standing)
 }
 
-/// The exit area `unit` runs for: a player unit's on an escape map.
+/// The exit area `unit` runs for: a player unit's on an escape map or a
+/// delve floor.
 fn escape_area(state: &BattleState, unit: &Unit) -> Option<TileRect> {
-    match state.objective() {
-        Objective::Escape { area } if unit.faction == Faction::Player => Some(area),
-        _ => None,
-    }
+    state
+        .objective()
+        .exit_area()
+        .filter(|_| unit.faction == Faction::Player)
 }
 
 // engine-friction: engine#2131, moves (game 1180 deletes it)
@@ -1067,7 +1069,7 @@ fn flow_field(state: &BattleState, faction: Faction, movement_type: MovementType
             .and_then(|&t| state.terrain().move_cost(t, movement_type))?;
         Some(u32::from(step))
     };
-    if let Objective::Escape { area } = state.objective()
+    if let Some(area) = state.objective().exit_area()
         && faction == Faction::Player
     {
         let exit = tiles.positions().filter(|&p| area.contains(p));

@@ -237,7 +237,9 @@ fn progress(start: &BattleState, end: &BattleState) -> i64 {
         Objective::Seize { pos, by_lord, .. } => {
             seize_distance(start, pos, by_lord) - seize_distance(end, pos, by_lord)
         }
-        Objective::Escape { .. } => count(end.escaped().iter()) - count(start.escaped().iter()),
+        Objective::Escape { .. } | Objective::WayDown { .. } => {
+            count(end.escaped().iter()) - count(start.escaped().iter())
+        }
         Objective::Survive { .. } => 0,
     }
 }
@@ -287,7 +289,7 @@ impl<'a> Goals<'a> {
                 state.unit(unit).map(|u| u.pos).into_iter().collect()
             }
             Objective::Seize { pos, .. } => vec![pos],
-            Objective::Escape { area } => {
+            Objective::Escape { area } | Objective::WayDown { area, .. } => {
                 let tiles = state.map().tiles.positions();
                 tiles.filter(|&p| area.contains(p)).collect()
             }

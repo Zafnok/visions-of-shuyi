@@ -84,6 +84,10 @@
 //! - **World map** (1007, rules in [`crate::worldmap`]): from the first
 //!   world-map chapter of an act, [`Campaign::world`] says where the army
 //!   is on the act's map and which of its places are cleared.
+//! - **Delves** (1277, rules in [`crate::delve`]): [`Campaign::delve`] is
+//!   the delve in progress; while there is one, a battle's rewind charges
+//!   are the delve's ([`Campaign::battle_setup`]), and its floors carry HP
+//!   down instead of resting the army.
 //! - **Lead.** [`Campaign::new_game`] gives the lead's unit (character
 //!   [`LEAD_ID`]) the player's name, and a map label of that name's first
 //!   two letters (*Claude's starting rule*).
@@ -101,6 +105,7 @@ use crate::battle::{
     Trigger, VillageGoal,
 };
 use crate::class::ClassTable;
+use crate::delve::DelveState;
 use crate::geom::Pos;
 use crate::item::{BattlePack, ItemId, ItemTable, Stock};
 use crate::lead::{LEAD_ID, LeadProfile};
@@ -380,6 +385,14 @@ pub struct Campaign {
     /// `SAVE_VERSION` 2 made before it still load (as `tutorial`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub world: Option<WorldState>,
+    /// The delve in progress (1277, [`crate::delve`]); `None` outside one.
+    /// Left out of the save while `None`, as `world` is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub delve: Option<DelveState>,
+    /// The deepest Way Out floor reached in each delve, by delve id: a
+    /// visit may start there. Saved as `battles_won` is.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub delves_reached: BTreeMap<String, u32>,
     /// Campaign RNG for world-map rolls; absent in older saves until first used.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rng: Option<crate::SimRng>,
@@ -468,6 +481,8 @@ impl Campaign {
             camp_seen: BTreeSet::new(),
             supports: SupportBook::default(),
             world: None,
+            delve: None,
+            delves_reached: BTreeMap::new(),
             rng: None,
             playtime_s: 0,
         }
@@ -510,7 +525,11 @@ impl Campaign {
             units,
             reinforcements: def.reinforcements.clone(),
             objective: def.objective,
-            rewind_charges: def.difficulty.rewind_charges(),
+            // A delve's floor has the rewinds left for its stretch.
+            rewind_charges: self
+                .delve
+                .as_ref()
+                .map_or(def.difficulty.rewind_charges(), |d| d.rewinds),
             seed: def.seed,
             triggers: def.triggers.clone(),
             mode: self.mode,
@@ -685,7 +704,7 @@ impl Campaign {
     }
 
     /// Replaces `unit`'s roster entry (by character) with it.
-    fn replace(&mut self, unit: Unit) {
+    pub(crate) fn replace(&mut self, unit: Unit) {
         if let Some(entry) = self
             .roster
             .iter_mut()
@@ -696,7 +715,7 @@ impl Campaign {
     }
 
     /// Removes the dead `unit` from the roster; its loadout goes to `stock`.
-    fn lose(&mut self, unit: &Unit, stock: &mut Stock) {
+    pub(crate) fn lose(&mut self, unit: &Unit, stock: &mut Stock) {
         self.roster.retain(|r| r.character != unit.character);
         let loadout = &unit.loadout;
         stock
@@ -710,7 +729,7 @@ impl Campaign {
 
 /// Makes `unit` ready for the next battle: a player unit at full HP, not
 /// acted, with no timed effects.
-fn rest(unit: &mut Unit) {
+pub(crate) fn rest(unit: &mut Unit) {
     unit.hp = unit.stats.hp;
     unit.acted = false;
     unit.effects.clear();

@@ -73,6 +73,8 @@ pub struct WorldMapDef {
     /// The picture the picture look draws under the places (an image
     /// path in the bundle), if the map has one.
     pub picture: Option<String>,
+    /// The delves its places name, by id (`delves/`, ticket 1277).
+    pub delves: BTreeMap<String, trpg_core::DelveDef>,
 }
 
 impl WorldMapDef {
@@ -125,6 +127,9 @@ enum RawKind {
         shops: Vec<RawShop>,
         #[serde(default)]
         capital: bool,
+    },
+    Delve {
+        delve: String,
     },
     Empty,
 }
@@ -218,7 +223,7 @@ fn battle_of<'a>(kind: &'a RawKind, chapters: &'a BTreeMap<String, ChapterDef>) 
         RawKind::SideQuest(quest) | RawKind::FixedSkirmish { battle: quest, .. } => {
             Some(&quest.battle)
         }
-        RawKind::Town { .. } | RawKind::Empty => None,
+        RawKind::Town { .. } | RawKind::Delve { .. } | RawKind::Empty => None,
     }
 }
 
@@ -275,6 +280,7 @@ fn build(
                     capital,
                 }
             }
+            RawKind::Delve { delve } => NodeKind::Delve { delve },
             RawKind::Empty => NodeKind::Empty,
         };
         let opens_when = node.opens_when;
@@ -413,7 +419,8 @@ fn check_places(def: &WorldMapDef, refs: WorldRefs<'_>, err: &mut dyn FnMut(Stri
                     check_condition(id, condition, &ids, refs, err);
                 }
             }
-            NodeKind::Empty => {}
+            // Checked when the delves load (`crate::delve`).
+            NodeKind::Delve { .. } | NodeKind::Empty => {}
         }
         for condition in &node.opens_when {
             check_condition(id, condition, &ids, refs, err);

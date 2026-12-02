@@ -21,6 +21,7 @@ pub mod camp;
 pub mod campaign;
 pub mod class;
 pub mod combat;
+pub mod delve;
 pub mod element;
 pub mod history;
 pub mod item;
@@ -71,6 +72,10 @@ pub use combat::{
     MitigationStat, OneSided, PlannedStrike, PowerStat, Reactions, Side, SideForecast, Strike,
     StrikePlan, StrikeReaction, WeaponStats, WeaponTrait, forecast, if_all_hit, resolve, roll_hit,
     strike_order,
+};
+pub use delve::{
+    Carried, DelveDef, DelveError, DelveEvent, DelveState, DelveTiles, FloorPlan, Haul,
+    PlannedEnemy, RetryPoint, plan_floor,
 };
 pub use element::{
     BurningRule, ElementRules, On, ReactionEffect, StateDef, StateId, TerrainState, TileState,

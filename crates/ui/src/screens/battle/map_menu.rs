@@ -257,7 +257,8 @@ pub fn objective_text(state: &BattleState, place: Option<&str>, words: Words<'_>
         Objective::Survive { turns } => {
             words.text_with("battle.objective.survive", &[("turns", &turns)])
         }
-        Objective::Escape { .. } => {
+        // A delve floor's own line is 1281's: until then, an escape's.
+        Objective::Escape { .. } | Objective::WayDown { .. } => {
             // Those out of those still standing: on the map or out.
             let out = state.escaped().len();
             let on_map = state.units().iter();
@@ -300,7 +301,7 @@ pub fn turn_text(state: &BattleState, words: Words<'_>) -> String {
 /// turn limit, or for Survive the turn that wins.
 pub fn shown_limit(state: &BattleState) -> Option<Turn> {
     match state.objective() {
-        Objective::Survive { turns } => Some(turns),
+        Objective::Survive { turns } | Objective::WayDown { count: turns, .. } => Some(turns),
         other => other.turn_limit(),
     }
 }

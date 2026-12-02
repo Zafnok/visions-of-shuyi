@@ -32,6 +32,9 @@
          kind: FixedSkirmish(battle: (battle: "test_fixed_guard"), guards_path: true), opens_when: [Flag("test_skirmishes")], hidden: true),
         (id: "training", name: "Old Camp", pos: (57, 7),
          kind: FixedSkirmish(battle: (battle: "test_fixed_optional"), guards_path: false), opens_when: [Flag("test_skirmishes")], hidden: true),
+        // A delve (ticket 1277), hidden until its test sets the flag.
+        (id: "mine", name: "Old Mine", pos: (64, 12),
+         kind: Delve(delve: "test_delve"), opens_when: [Flag("test_delve")], hidden: true),
         (id: "city", name: "Kingsgate", pos: (25, 26), music: Some("capital"),
          kind: Town(shops: [(kind: Tailor, stock: ["leather_vest"]), (kind: Blacksmith)], capital: true)),
     ],
@@ -47,6 +50,7 @@
         (from: "camp", to: "training", via: [(8, 7)]),
         (from: "chapel", to: "guard", via: [(54, 22)]),
         (from: "guard", to: "training", via: [(57, 20)]),
+        (from: "training", to: "mine", via: [(64, 7)]),
     ],
     // ' ' '.' ',' plain, 'f' forest, 't' thicket, '^' mountain, 'A' peak,
     // 'w' river, '~' sea.

@@ -13,8 +13,8 @@
 //!   are drawn, and how, is the map file's look, not the rules.
 //! - **Places** ([`NodeKind`]): a **story battle** (a chapter's battle,
 //!   whose chapter lives on this map), a **side quest** (a battle with its
-//!   own scenes), a **town** (its shops) and an **empty** place to pass
-//!   through. Fixed skirmishes name authored battles; saved random groups overlay cleared battle places (1008).
+//!   own scenes), a **town** (its shops), a **delve** (1277,
+//!   [`crate::delve`]) and an **empty** place to pass through. Fixed skirmishes name authored battles; saved random groups overlay cleared battle places (1008).
 //! - **Open places** ([`WorldMap::is_open`]): a place can be reached once
 //!   every one of its conditions ([`NodeCondition`]) holds; a story battle
 //!   also waits for its chapter to be the campaign's
@@ -38,7 +38,8 @@
 //!   starts it ([`WorldEvent::BattleAhead`]). Nothing else opens by itself
 //!   in the rules; whether a town opens on arrival is the player's setting.
 //! - **Entering** ([`WorldCommand::Enter`]) the army's place: a town opens
-//!   ([`WorldEvent::Entered`]); a battle not yet won starts.
+//!   ([`WorldEvent::Entered`]); a delve picks its party
+//!   ([`WorldEvent::DelveAhead`]); a battle not yet won starts.
 //! - **Towns** ([`Campaign::trade`]): a town's shops, whose stock grows with
 //!   the story ([`WorldMap::town_shops`]), trade with the
 //!   party's stock and gold, as between chapters ([`ShopSession`]); its
@@ -138,6 +139,12 @@ pub enum NodeKind {
         #[serde(default)]
         capital: bool,
     },
+    /// A dungeon delve (1277, [`crate::delve`]): entering it gives
+    /// [`WorldEvent::DelveAhead`]. Not a battle.
+    Delve {
+        /// The delve, by id (`delves/`).
+        delve: String,
+    },
     /// A place to pass through.
     Empty,
 }
@@ -230,6 +237,8 @@ pub enum WorldEvent {
     BattleAhead(String),
     /// The army entered this town.
     Entered(String),
+    /// The army entered this delve's place: its party is picked next.
+    DelveAhead(String),
     /// This place's battle is won.
     Cleared(String),
     /// A random group appeared on a cleared place.
@@ -547,6 +556,7 @@ impl Campaign {
             }
             WorldCommand::Enter => match map.node(&at).map(|n| &n.kind) {
                 Some(NodeKind::Town { .. }) => Ok(vec![WorldEvent::Entered(at)]),
+                Some(NodeKind::Delve { .. }) => Ok(vec![WorldEvent::DelveAhead(at)]),
                 Some(_) if map.is_unwon_battle(&at, self) => Ok(vec![WorldEvent::BattleAhead(at)]),
                 _ => Err(WorldError::NothingHere),
             },
