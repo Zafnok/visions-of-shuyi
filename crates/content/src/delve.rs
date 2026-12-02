@@ -2,7 +2,7 @@
 //! each delve's rules, checked and attached to the world maps that place
 //! it ([`WorldMapDef::delves`]), and a floor's battle, built while the game
 //! runs from its plan ([`trpg_core::plan_floor`]) through the checks every
-//! battle file gets (ADR-0104, ADR-0138).
+//! battle file gets (ADR-0104, ADR-0139).
 
 use crate::prelude::*;
 

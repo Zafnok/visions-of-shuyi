@@ -1158,7 +1158,7 @@ pub(crate) struct FloorParts {
 }
 
 /// Builds a delve floor from `parts` with every check a battle file gets
-/// (ADR-0104, ADR-0138): its objective must be [`Objective::WayDown`] or
+/// (ADR-0104, ADR-0139): its objective must be [`Objective::WayDown`] or
 /// a rout.
 pub(crate) fn floor(
     parts: FloorParts,

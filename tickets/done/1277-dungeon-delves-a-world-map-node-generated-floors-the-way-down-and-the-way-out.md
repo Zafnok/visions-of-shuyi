@@ -305,7 +305,7 @@ Done 2026-12-02: the rules half of the delves.
 - **Test data**: `assets-test/delves/test_delve.ron` (3 floors, Way Out
   on 3) on `test_world` as the hidden place `mine` (opens on the
   `test_delve` flag, so no world-map picture changes).
-- **ADR-0138**: floors generated while the game runs, in `core`, from a
+- **ADR-0139**: floors generated while the game runs, in `core`, from a
   saved seed.
 
 Deviations:

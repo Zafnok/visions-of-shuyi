@@ -1,4 +1,4 @@
-# ADR-0138: Delve floors are generated while the game runs, in core, from a saved seed
+# ADR-0139: Delve floors are generated while the game runs, in core, from a saved seed
 
 - **Status:** Accepted
 - **Date:** 2026-12-02

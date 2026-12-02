@@ -1,7 +1,7 @@
 //! A delve floor's plan (ticket 1277): rooms carved from a seed, the
 //! party's tiles, the hole down, the enemies and chests, and where what a
 //! cave-in carried lands. Pure and deterministic: the same delve, floor,
-//! seed and carried units give the same plan (ADR-0138).
+//! seed and carried units give the same plan (ADR-0139).
 //!
 //! # Rules
 //!
