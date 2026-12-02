@@ -33,6 +33,10 @@
 #
 # The default `ShopLines::holder` (`crates/ui/src/screens/shop.rs`) names no
 # holder, so `None` changes nothing (ticket 1216).
+#
+# `BoxPicture::clone` (`crates/ui/src/screens/battle/guide_picture.rs`)
+# returns no picture playing, which is what `Default::default()` is: that
+# mutant changes nothing (ticket 1321).
 exclude_re = [
     "Debuffs>::visit_(none|unit)",
     "engine::(gain_problems|check_with_gains)",
@@ -40,6 +44,7 @@ exclude_re = [
     'FlowScreen>::actions.*Some\(vec!\[\]\)',
     "ShuyiPreview>::rules",
     'replace ShopLines::holder -> Option<String> with None',
+    "BoxPicture>::clone",
 ]
 # `crates/ui/src/screens/battle/view/texts.rs` is the tests' reader of the
 # battle views' text (ticket 1289): built only for tests and the `harness`

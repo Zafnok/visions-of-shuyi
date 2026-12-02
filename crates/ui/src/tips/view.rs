@@ -3,7 +3,8 @@
 //! (ticket 0475: her lines are spoken and name no key) and the close hint. A skin paints it
 //! ([`super::glyph::paint`]). A lesson's box (0456) is the same box with a
 //! checklist instead of the close hint ([`LessonView`],
-//! [`super::glyph::paint_lesson`]).
+//! [`super::glyph::paint_lesson`]). Either may show its Guides picture
+//! beside the text (ticket 1321), a frame of it the battle plays.
 
 use crate::prelude::*;
 use trpg_content::tip::{self, GUIDE_PORTRAIT};
@@ -13,6 +14,7 @@ use trpg_core::Pos;
 use shuyi_ui::text::StyledText;
 
 use super::{fill_placeholders, fill_styled};
+use crate::glyph_buffer::GlyphBuffer;
 use crate::screen::Ctx;
 use crate::widgets::Ask;
 use crate::widgets::help::styled_lines;
@@ -32,7 +34,7 @@ pub const LESSONS_END_TEXT: &str = "battle.lessons_end.text";
 const LESSONS_END_FACE: &str = "sly";
 
 /// One tip box.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct TipView {
     /// The box's title: the guide's name.
     pub title: String,
@@ -48,6 +50,10 @@ pub struct TipView {
     pub how: Vec<StyledText>,
     /// The close hint, e.g. `f close`, its key in a key span.
     pub close: StyledText,
+    /// Its Guides picture's frame now (ticket 1321): the part of its
+    /// staged game's screen the box shows beside the text, painted by the
+    /// game's own skins; `None` if it has none or pictures aren't shown.
+    pub picture: Option<GlyphBuffer>,
 }
 
 /// A face beside the text: an expression of a portrait.
@@ -85,6 +91,7 @@ impl TipView {
                 styled_lines(&how)
             },
             close: ctx.text_styled(CLOSE_HINT, &[]),
+            picture: None,
         }
     }
 }
@@ -92,7 +99,7 @@ impl TipView {
 /// One lesson's box (0456): the tip box, with the lesson's checklist and
 /// how much of it is done in place of the close hint (a lesson takes no
 /// keys).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct LessonView {
     /// The box's title: the guide's name.
     pub title: String,
@@ -110,6 +117,8 @@ pub struct LessonView {
     /// The map tile the box must not hide: the cursor's. The skin puts the
     /// box where it doesn't.
     pub clear_of: Pos,
+    /// Its Guides picture's frame now, as [`TipView::picture`].
+    pub picture: Option<GlyphBuffer>,
 }
 
 /// One item of a lesson's checklist.
@@ -230,6 +239,7 @@ impl LessonView {
             items,
             progress,
             clear_of,
+            picture: None,
         }
     }
 }
