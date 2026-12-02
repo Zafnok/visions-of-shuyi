@@ -136,77 +136,66 @@ fn a_unit_on_no_side_is_labelled_in_the_text_colour() {
     assert_eq!(none.overlays().len() + 2, sided.overlays().len());
 }
 
-/// The threat arrows and marks are the last things painted, over the
-/// units, the path and the cursor, on the skin's 16 px tiles.
+/// A highlighted unit (one a battle note is about, 0411) has its tile's
+/// colours swapped: its letters in the terrain's background colour on
+/// its side's.
 #[test]
-fn threat_arrows_and_marks_are_painted_last_over_everything() {
+fn a_highlighted_unit_has_its_tiles_colours_swapped() {
     let c = ctx();
     let pal = &c.palette;
+    let display = &c.game.content.terrain.display;
+    let plain_id = display.id_of("plain").unwrap();
+    let bg = pal.lookup(&display.get(plain_id).unwrap().bg).unwrap();
+    let mut scene = MapScene::new(p(0, 0), (1, 1));
+    scene.set_terrain(|_| Some(plain_id));
+    let paint = |scene: &MapScene| {
+        let mut buf = blank();
+        MapSkin::glyph().paint(&c, scene, Rect::new(0, 0, 2, 1), &mut buf);
+        (*buf.get(0, 0).unwrap(), *buf.get(1, 0).unwrap())
+    };
+    let enemy = pal.get(UiColor::Enemy);
+    scene.push_unit(brigand(p(0, 0)));
+    assert_eq!(
+        paint(&scene),
+        (Cell::new('B', enemy, bg), Cell::new('r', enemy, bg))
+    );
+    scene.units[0].highlight = true;
+    assert_eq!(
+        paint(&scene),
+        (Cell::new('B', bg, enemy), Cell::new('r', bg, enemy))
+    );
+}
+
+/// The threat arrows are the kit's (`shuyi_ui::grid::threat`), in this
+/// game's colours: the enemy's. The glyph skin draws them as arcs by
+/// default, and as each Threat arrows option's shape (ticket 0908).
+#[test]
+fn each_threat_arrows_option_draws_its_shape() {
+    let c = ctx();
     let area = Rect::new(10, 5, 8, 3);
     let mut scene = MapScene::new(p(2, 2), (4, 3));
     scene.push_unit(brigand(p(5, 3)));
-    scene.path = vec![p(2, 2), p(3, 2)];
-    scene.cursor = Some(CursorView::new(p(3, 2), 1.0, CursorStyle::Corners));
-    // Straight arrows (an option since ticket 0908; the default is below).
-    let straight =
-        MapSkin::glyph().with_marks(crate::ThreatArrows::Straight, crate::RangeStyle::Slab);
-    let mut buf = blank();
-    straight.paint(&c, &scene, area, &mut buf);
-    let before = buf.overlays();
     let threat = ThreatView {
         tile: p(3, 2),
         enemies: vec![p(5, 3)],
     };
+    let paint = |skin: &MapSkin, scene: &MapScene| {
+        let mut buf = blank();
+        skin.paint(&c, scene, area, &mut buf);
+        buf.overlays()
+    };
+    let before = paint(&MapSkin::glyph(), &scene).len();
     scene.threat = Some(threat.clone());
-    let mut with = blank();
-    straight.paint(&c, &scene, area, &mut with);
-    // No cell changes: the arrows are drawn over the glyphs.
-    for y in 0..32 {
-        for x in 0..100 {
-            assert_eq!(with.get(x, y), buf.get(x, y), "({x}, {y})");
-        }
-    }
     let colors = with_looks(&c, |looks| looks.threat(&MAP_COLORS));
-    assert_eq!(colors.arrow, pal.get(UiColor::Enemy));
-    assert_eq!(colors.mark, pal.get(UiColor::TextHighlight));
-    assert_eq!(colors.edge, pal.get(UiColor::Black));
+    assert_eq!(colors.arrow, c.palette.get(UiColor::Enemy));
     let grid = Layout::new(&scene, area).grid();
-    let expect = threat::threat_overlays(&threat, &grid, threat::Start::Edge, colors);
-    let after = with.overlays();
-    assert_eq!(&after[..before.len()], before);
-    assert_eq!(&after[before.len()..], expect);
-    // The arrow's line starts just off the brigand's tile (cells
-    // (16, 6) and (17, 6): pixels 128..144 × 96..112), on its way up
-    // and left from the tile's middle, and no red is on the tile; the
-    // mark is above that tile, 3 px clear of it.
-    let red: Vec<_> = expect.iter().filter(|o| o.color == colors.arrow).collect();
-    assert_eq!(red[0].rect, Rect::new(127, 100, 1, 1));
-    let tile = Rect::new(128, 96, 16, 16);
-    assert!(red.iter().all(|o| o.rect.intersect(&tile).is_none()));
-    assert!(
-        red.iter()
-            .all(|o| o.layer == crate::glyph_buffer::Layer::Over)
-    );
-    let yellow: Vec<_> = expect.iter().filter(|o| o.color == colors.mark).collect();
-    assert_eq!(yellow[0].rect, Rect::new(134, 84, 3, 6));
-    assert_eq!(yellow[1].rect, Rect::new(134, 91, 3, 2));
-    assert_eq!(yellow.len(), 2);
-    // By default, and with each option, the skin draws that option's shape.
-    let mut arcs = blank();
-    MapSkin::glyph().paint(&c, &scene, area, &mut arcs);
     let shaped =
         |shape| threat::threat_overlays_shaped(&threat, &grid, threat::Start::Edge, shape, colors);
-    assert_eq!(&arcs.overlays()[before.len()..], shaped(threat::Shape::Arc));
-    for arrows in crate::ThreatArrows::ALL {
-        let mut buf = blank();
-        MapSkin::glyph()
-            .with_marks(arrows, crate::RangeStyle::Slab)
-            .paint(&c, &scene, area, &mut buf);
-        assert_eq!(
-            &buf.overlays()[before.len()..],
-            shaped(arrows.shape()),
-            "{arrows:?}"
-        );
+    let arrows = |skin: &MapSkin| paint(skin, &scene)[before..].to_vec();
+    assert_eq!(arrows(&MapSkin::glyph()), shaped(threat::Shape::Arc));
+    for option in crate::ThreatArrows::ALL {
+        let skin = MapSkin::glyph().with_marks(option, crate::RangeStyle::Slab);
+        assert_eq!(arrows(&skin), shaped(option.shape()), "{option:?}");
     }
 }
 
@@ -236,73 +225,6 @@ fn the_building_tiles_are_one_picture_each() {
         let expected = (Cell::new(left, fg, bg), Cell::new(right, fg, bg));
         assert_eq!(cells, expected, "{id}");
     }
-}
-
-#[test]
-fn paints_terrain_then_tints_then_units_path_and_cursor() {
-    let c = ctx();
-    let pal = &c.palette;
-    let display = &c.game.content.terrain.display;
-    let plain_id = display.id_of("plain").unwrap();
-    let plain = display.get(plain_id).unwrap();
-    let (fg, bg) = (
-        pal.lookup(&plain.fg).unwrap(),
-        pal.lookup(&plain.bg).unwrap(),
-    );
-    let area = Rect::new(10, 5, 8, 3);
-    let mut scene = MapScene::new(p(2, 2), (4, 3));
-    for pos in [p(2, 2), p(3, 2), p(4, 2), p(5, 2), p(2, 3)] {
-        scene.tile_mut(pos).unwrap().terrain = Some(plain_id);
-    }
-    // A terrain the content lacks is left blank, as off the map.
-    scene.tile_mut(p(3, 3)).unwrap().terrain = Some(TerrainId(999));
-    scene.tint([p(3, 2)], range::DANGER);
-    scene.tint([p(3, 2), p(4, 2)], range::MOVE);
-    // A range off the map still tints.
-    scene.tint([p(4, 4)], range::HEAL);
-    scene.push_unit(brigand(p(4, 2)));
-    // A highlighted unit: its tile's colours swapped.
-    scene.push_unit(brigand(p(2, 3)).highlighted(true));
-    scene.path = vec![p(2, 2), p(3, 2)];
-    scene.cursor = Some(CursorView::new(p(5, 2), 1.0, CursorStyle::Corners));
-    let mut buf = blank();
-    still().paint(&c, &scene, area, &mut buf);
-    let cell = |x, y| *buf.get(x, y).unwrap();
-    // Tile (2, 2) at cells (10, 5) and (11, 5): plain.
-    assert_eq!(cell(10, 5), Cell::new(plain.glyphs[0], fg, bg));
-    assert_eq!(cell(11, 5), Cell::new(plain.glyphs[1], fg, bg));
-    // (3, 2): danger under move.
-    let blend = |bg: Rgb, kind: RangeName| bg.lerp(pal.lookup(kind.0).unwrap(), OVERLAY_BLEND);
-    let both = blend(blend(bg, range::DANGER), range::MOVE);
-    assert_eq!(cell(12, 5), Cell::new(plain.glyphs[0], fg, both));
-    assert_eq!(cell(13, 5).bg, both);
-    // (4, 2): the unit's letters on the tinted tile.
-    let moved = blend(bg, range::MOVE);
-    assert_eq!(cell(14, 5), Cell::new('B', pal.get(UiColor::Enemy), moved));
-    assert_eq!(cell(15, 5), Cell::new('r', pal.get(UiColor::Enemy), moved));
-    // (2, 3) plain; (3, 3) unknown and (4, 3) off the map: untouched;
-    // (4, 4) off the map but tinted.
-    assert_eq!(cell(10, 6), Cell::new('B', bg, pal.get(UiColor::Enemy)));
-    assert_eq!(cell(11, 6), Cell::new('r', bg, pal.get(UiColor::Enemy)));
-    assert_eq!(cell(12, 6), fill());
-    assert_eq!(cell(14, 6), fill());
-    let healed = Cell {
-        bg: blend(fill().bg, range::HEAL),
-        ..fill()
-    };
-    assert_eq!((cell(14, 7), cell(15, 7)), (healed, healed));
-    assert_eq!(cell(16, 7), fill());
-    // Overlays in order: the unit's HP bar, the path, the cursor.
-    let colors: Vec<Rgb> = buf.overlays().iter().map(|o| o.color).collect();
-    let path = pal.get(UiColor::Path);
-    let hp = pal.get(UiColor::HpHigh);
-    let mut expect = vec![hp, hp, path];
-    expect.extend([path; 6]);
-    expect.extend([pal.get(UiColor::Cursor); 8]);
-    assert_eq!(colors, expect);
-    // The HP bar under the unit: cells 14..16 of row 5, a pixel in
-    // from each side.
-    assert_eq!(buf.overlays()[0].rect, Rect::new(113, 94, 14, 2));
 }
 
 #[test]
@@ -352,67 +274,6 @@ fn an_arrow_in_the_cursors_colour_on_each_edge_the_map_goes_on_past() {
         assert_eq!(buf.overlays(), none.overlays());
     }
     assert_eq!(none.get(16, 6).map(|c| c.glyph), Some('B'));
-}
-
-#[test]
-fn a_changed_tile_flashes_and_a_tile_a_spell_would_change_shows_what_it_becomes() {
-    let c = ctx();
-    let pal = &c.palette;
-    let display = &c.game.content.terrain.display;
-    let look = |name: &str| {
-        let t = display.get(display.id_of(name).unwrap()).unwrap();
-        let (fg, bg) = (pal.lookup(&t.fg).unwrap(), pal.lookup(&t.bg).unwrap());
-        (t.glyphs, fg, bg)
-    };
-    let (plain, forest) = (look("plain"), look("forest"));
-    let mut scene = MapScene::new(p(0, 0), (5, 1));
-    for tile in &mut scene.tiles {
-        tile.terrain = display.id_of("plain");
-    }
-    // Half a flash; a full flash under a range; two flashes at once.
-    scene.tile_mut(p(0, 0)).unwrap().flashes = vec![0.5];
-    scene.tile_mut(p(1, 0)).unwrap().flashes = vec![1.0];
-    scene.tile_mut(p(4, 0)).unwrap().flashes = vec![1.0, 0.5];
-    scene.tint([p(1, 0), p(2, 0), p(3, 0)], range::ATTACK);
-    // A forest-to-be, and a terrain the content lacks.
-    scene.tile_mut(p(2, 0)).unwrap().becomes = display.id_of("forest");
-    scene.tile_mut(p(3, 0)).unwrap().becomes = Some(TerrainId(999));
-    let mut buf = blank();
-    still().paint(&c, &scene, Rect::new(0, 0, 10, 1), &mut buf);
-    let cell = |x| *buf.get(x, 0).unwrap();
-    let (glyphs, fg, bg) = plain;
-    let attack = pal.get(UiColor::AttackRange);
-    // Towards the tile's own glyph colour, by the flash's strength.
-    let half = bg.lerp(fg, OVERLAY_BLEND * 0.5);
-    assert_eq!(cell(0), Cell::new(glyphs[0], fg, half));
-    assert_eq!(cell(1), Cell::new(glyphs[1], fg, half));
-    // The range goes over the flash.
-    let full = bg.lerp(fg, OVERLAY_BLEND);
-    assert_eq!(cell(2).bg, full.lerp(attack, OVERLAY_BLEND));
-    // What it would become replaces the tile, range and all…
-    assert_eq!(cell(4), Cell::new(forest.0[0], forest.1, forest.2));
-    assert_eq!(cell(5), Cell::new(forest.0[1], forest.1, forest.2));
-    // …unless the content lacks it.
-    assert_eq!(
-        cell(6),
-        Cell::new(glyphs[0], fg, bg.lerp(attack, OVERLAY_BLEND))
-    );
-    // Each flash tints in turn.
-    assert_eq!(cell(8).bg, full.lerp(fg, OVERLAY_BLEND * 0.5));
-    assert_ne!(forest, plain);
-}
-
-#[test]
-fn units_and_the_cursor_off_the_view_are_not_drawn() {
-    let c = ctx();
-    let area = Rect::new(0, 0, 4, 1);
-    let mut scene = MapScene::new(p(0, 0), (2, 1));
-    // Not through `push_unit`: a scene built by hand.
-    scene.units.push(brigand(p(2, 0)));
-    scene.cursor = Some(CursorView::new(p(0, 1), 1.0, CursorStyle::TileGlow));
-    let mut buf = blank();
-    MapSkin::glyph().paint(&c, &scene, area, &mut buf);
-    assert_eq!(buf, blank());
 }
 
 prop_compose! {
@@ -559,13 +420,6 @@ proptest! {
             prop_assert_eq!(seen.intersect(&px), Some(seen), "{:?} in {:?}", item, area);
         }
     }
-}
-
-/// The glyph skin with the ranges in still tints (ticket 0923's Still,
-/// the look before it): for the tests of what tints a tile and in which
-/// order.
-fn still() -> MapSkin {
-    MapSkin::glyph().with_marks(crate::ThreatArrows::Arcs, crate::RangeStyle::Still)
 }
 
 /// Whether `a` and `b` have the same cells.

@@ -232,7 +232,7 @@ Modules that do not import `trpg_core` at all are the first set to move:
 | `flow.rs`, `save.rs`, `screens/{title,save,preparations,class_change,results,lead_select,game_over,mode_select}` | G | — |
 | `screens/credits` | E | Moves with 1211 (the engine's credits screen, engine#3201). |
 
-`tests/it` in `ui` totals about 21,100 lines on 2026-11-28 (`wc -l`, its
+`tests/it` in `ui` totals about 21,000 lines on 2026-12-02 (`wc -l`, its
 `.rs` files). Every one runs through the game's Harness, which wraps the
 engine's (`shuyi_ui::harness::Harness<G>`, 1111). The engine has its own
 tests of what the game's E and K tests check of the engine, on its toy
@@ -245,12 +245,19 @@ screen and a scene in the engine's text box, `tests/it/screens.rs`).
 The screens those tests were kept for moved in 1112 and 1164, so the
 game's copies of them go:
 
-- **The engine's screen, kit and camera tests** (`key_bindings`,
-  `key_bindings_screen`, `rebind_buttons`, `layout_picker`, `profiles`;
-  the scene camera's; the copies in `map_view/{sprite.rs,glyph/tests.rs,scene/tests.rs}`)
-  go with 1232, which keeps any case that reaches the game's code (its
-  unit painters, `UnitView`, Nick's default keys, its font, its settings
-  migration and per-profile storage).
+- **The engine's screen, kit and camera tests** went in 1232 (about 1,300
+  lines): the cases of `key_bindings`, `key_bindings_screen`,
+  `rebind_buttons`, `layout_picker` and `profiles` that the engine's
+  screens test (rebinding, Escape, leaving blocked, restarts, the picker,
+  the name box and the delete question) with two of the Profile screen's
+  three snapshots; the scene camera's zoom, pan, window and Cancel tests;
+  and the kit's cases in `map_view/{sprite.rs,glyph/tests.rs,scene/tests.rs}`
+  (the view's tiles, the zoom, the ground, the cursor, the path, the
+  threat arrows, the ring, the look and the light, tints and visible
+  units). What stays reaches the game's code: its unit painters (the
+  units at 2× moved to `sprite/units.rs`), `UnitView` and its text, a
+  highlighted unit and the Threat arrows option on the glyph skin, Nick's
+  default keys, its font, its settings migration and per-profile storage.
 - **The dialogue player's** go with 1218 (the dialogue tests keep only the
   game's hooks).
 - `controller`, `voice`, `sprite_test`, `map_skin`, `map_zoom` and

@@ -69,40 +69,6 @@ fn every_glyph_drawn_is_in_the_font() {
 }
 
 #[test]
-fn picker_works_with_either_hand() {
-    // Up/Down or w/s choose; f, j, Enter or Space pick.
-    for (script, layout) in [
-        ("f", RIGHT_HANDED),
-        ("Down Enter", LEFT_HANDED),
-        ("s j", LEFT_HANDED),
-        ("s w Space", RIGHT_HANDED),
-        ("Up Up j", RIGHT_HANDED),
-    ] {
-        let mut h = picker();
-        h.keys(script);
-        assert_eq!(h.screens(), ["title"], "{script}");
-        assert_eq!(h.game().ctx().layout(), Some(layout), "{script}");
-    }
-}
-
-#[test]
-fn picker_cannot_be_cancelled() {
-    let mut h = picker();
-    h.keys("d k Escape Backspace");
-    assert_eq!(h.top_screen(), "layout_picker");
-    assert!(!h.quit_requested());
-}
-
-#[test]
-fn the_choice_persists_across_restart() {
-    let mut h = picker();
-    h.keys("s j");
-    let h = Harness::with_storage(h.into_storage());
-    assert_eq!(h.screens(), ["title"], "second launch skips the picker");
-    assert_eq!(h.game().ctx().layout(), Some(LEFT_HANDED));
-}
-
-#[test]
 fn left_handed_wasd_moves_and_j_confirms() {
     let mut h = picker();
     h.keys("s j");

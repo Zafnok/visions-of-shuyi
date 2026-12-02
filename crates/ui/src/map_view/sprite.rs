@@ -184,81 +184,23 @@ pub fn edge_dest(side: Side, tile: PxRect) -> PxRect {
 
 #[cfg(test)]
 pub(crate) mod tests {
-    use std::collections::BTreeSet;
-
     use insta::assert_snapshot;
     use proptest::prelude::*;
-    use trpg_content::ImageRect;
-    use trpg_content::tileset::{CornerLayer, Layer as TileLayerKind, Look, MIXES, TileLayer};
-    use trpg_core::{CharacterId, ClassId, Faction, Pos, TerrainId, UnitId};
+    use trpg_core::{CharacterId, ClassId, Faction, Pos, UnitId};
 
     use super::*;
     use crate::color::Rgb;
-    use crate::glyph_buffer::{Cell, Item, PxRect, Rect, Sprite};
+    use crate::glyph_buffer::{Cell, Item, Rect, Sprite};
     use crate::map_view::glyph::tests::any_scene;
     use crate::map_view::grid::px_rect;
     use crate::map_view::scene::{
         CursorStyle, CursorView, Facing, STANDING_FRAME, ThreatView, TileView, UnitEffects,
         UnitView, range,
     };
-    use crate::map_view::skin::with_looks;
-    use crate::map_view::threat;
     use crate::screen::tests::ctx;
     use crate::screens::battle::layout::MAP_VIEW;
     use shuyi_ui::grid::scene::RangesShown;
     use shuyi_ui::grid::{Ends, MapEdges};
-
-    /// The picture of mix `m` in a test layer: one rectangle of the test
-    /// tileset's image for each.
-    fn mix_rect(m: u8) -> ImageRect {
-        ImageRect {
-            x: 24 * u32::from(m % 8),
-            y: 96 + 24 * u32::from(m / 8),
-            w: 24,
-            h: 24,
-        }
-    }
-
-    /// The test tileset's skin with layers: a shore between the water (and
-    /// the sea and the bridge) and the rest, a picture for every mix; then
-    /// a bridge that has another picture with water to its left and
-    /// right.
-    pub(crate) fn layered(c: &Ctx) -> MapSkin {
-        let id = |name| c.game.content.terrain.display.id_of(name).unwrap();
-        let mut tileset = c.game.content.tilesets["test"].clone();
-        let terrain = tileset.terrain.as_mut().unwrap();
-        let mut tiles = [None; MIXES];
-        for m in 1..16 {
-            tiles[usize::from(m)] = Some(mix_rect(m));
-        }
-        let shore = CornerLayer::new(
-            BTreeSet::from([id("water"), id("sea"), id("bridge")]),
-            tiles,
-        );
-        let mut sides = [None; MIXES];
-        sides[0b0101] = Some(mix_rect(0));
-        let bridge = TileLayer {
-            of: BTreeSet::from([id("bridge")]),
-            tile: mix_rect(15),
-            beside: BTreeSet::from([id("water")]),
-            sides,
-        };
-        terrain.look.layers = vec![TileLayerKind::Corners(shore), TileLayerKind::Tiles(bridge)];
-        MapSkin::sprite(tileset)
-    }
-
-    /// `skin` with an indoor look: every terrain's tile another one of
-    /// the image's, and no layers.
-    pub(crate) fn with_indoor(skin: &MapSkin) -> MapSkin {
-        let mut tileset = skin.tileset().unwrap().clone();
-        let terrain = tileset.terrain.as_mut().unwrap();
-        let mut indoor = Look::default();
-        for (&id, rect) in &terrain.look.tiles {
-            indoor.tiles.insert(id, ImageRect { y: 72, ..*rect });
-        }
-        terrain.looks.insert("indoor".to_owned(), indoor);
-        MapSkin::sprite(tileset)
-    }
 
     pub(crate) fn p(x: i32, y: i32) -> Pos {
         Pos::new(x, y)
@@ -303,7 +245,7 @@ pub(crate) mod tests {
 
     /// `skin` with the brigand's picture in a walking sheet: the test unit
     /// sheets' (the test tileset's own pictures don't walk).
-    fn with_walking_brigand(c: &Ctx, skin: &MapSkin) -> MapSkin {
+    pub(crate) fn with_walking_brigand(c: &Ctx, skin: &MapSkin) -> MapSkin {
         let sheets = &c.game.content.tilesets["test_units"];
         let brigand = ClassId("brigand".into());
         let picture = sheets.classes[&brigand];
@@ -351,65 +293,6 @@ pub(crate) mod tests {
         }
     }
 
-    /// The threat arrows and marks are the last things painted, over the
-    /// units and the cursor, on the skin's own tiles at its zoom: under a
-    /// tileset with terrain tiles and under one without.
-    #[test]
-    fn threat_arrows_and_marks_are_painted_last_on_the_skins_tiles() {
-        let c = ctx();
-        let colors = with_looks(&c, |looks| {
-            looks.threat(&crate::map_view::glyph::MAP_COLORS)
-        });
-        // 192 × 128 px: the whole 3 × 2 view even at twice the size.
-        let area = Rect::new(2, 1, 24, 8);
-        let skins = [
-            skin(&c),
-            zoomed(skin(&c), MapZoom::X2),
-            sheets(&c),
-            zoomed(sheets(&c), MapZoom::X2),
-        ];
-        for skin in skins {
-            let mut scene = plains(&c);
-            scene.push_unit(brigand(p(1, 1)));
-            scene.cursor = Some(CursorView::new(p(1, 1), 1.0, CursorStyle::Corners));
-            let mut buf = blank();
-            skin.paint(&c, &scene, area, &mut buf);
-            let before = buf.items().len();
-            scene.threat = Some(threat(p(0, 0), &[p(1, 1)]));
-            let mut buf = blank();
-            skin.paint(&c, &scene, area, &mut buf);
-            let grid = skin.grid(&scene, area);
-            let arrows = threat(p(0, 0), &[p(1, 1)]);
-            // Arcs, the default (ticket 0908).
-            let shape = threat::Shape::Arc;
-            let expect: Vec<Item> = threat::threat_overlays_shaped(
-                &arrows,
-                &grid,
-                threat::Start::Middle,
-                shape,
-                colors,
-            )
-            .into_iter()
-            .map(Item::Rect)
-            .collect();
-            assert!(expect.len() > 4, "{}", skin.name());
-            assert_eq!(&buf.items()[before..], expect, "{}", skin.name());
-            // The mark is over the brigand's tile, in the highlight colour.
-            let tile = grid.rect(p(1, 1)).unwrap();
-            let marks: Vec<_> = buf
-                .overlays()
-                .into_iter()
-                .filter(|o| o.color == colors.mark)
-                .collect();
-            assert_eq!(marks.len(), 2, "{}", skin.name());
-            for mark in marks {
-                let r = mark.rect;
-                assert!(r.x > tile.x && r.x + r.w < tile.x + tile.w, "{r:?}");
-                assert!(r.y + r.h <= tile.y, "{r:?}");
-            }
-        }
-    }
-
     /// A 3 × 2 view from (0, 0): plains, but a forest at (1, 0).
     pub(crate) fn plains(c: &Ctx) -> MapScene {
         let display = &c.game.content.terrain.display;
@@ -428,330 +311,6 @@ pub(crate) mod tests {
         let mut buf = blank();
         skin.paint(c, scene, Rect::new(2, 1, 6, 4), &mut buf);
         buf
-    }
-
-    /// The item at `i` as a rectangle.
-    pub(crate) fn rect_at(buf: &GlyphBuffer, i: usize) -> Overlay {
-        match buf.items()[i] {
-            Item::Rect(o) => o,
-            Item::Sprite(s) => panic!("item {i} is a sprite: {s:?}"),
-            ref other => panic!("item {i} is not a rectangle: {other:?}"),
-        }
-    }
-
-    #[test]
-    fn view_tiles_and_the_margin_follow_the_tile_size() {
-        let c = ctx();
-        let s = skin(&c);
-        assert_eq!((s.name(), s.tile_size()), ("sprite", (24, 24)));
-        assert_eq!(s.tileset().unwrap().id, "test");
-        // The map area is 560 × 480 px.
-        let fit = |w, h, area| {
-            let s = sized(&c, w, h);
-            let scene = MapScene::new(p(0, 0), s.view_tiles(area));
-            let g = s.grid(&scene, area);
-            (g.tiles, g.corner)
-        };
-        // 552 × 480 px of 24 px tiles: 4 px to spare each side.
-        assert_eq!(fit(24, 24, MAP_VIEW), ((23, 20), (4, 0)));
-        assert_eq!(fit(16, 16, MAP_VIEW), ((35, 30), (0, 0)));
-        assert_eq!(fit(64, 64, MAP_VIEW), ((8, 7), (24, 16)));
-        // 9 × 13: 2 px to spare across, 12 down.
-        assert_eq!(fit(9, 13, MAP_VIEW), ((62, 36), (1, 6)));
-        // One cell: no tile across; the odd pixel goes right.
-        assert_eq!(fit(9, 13, Rect::new(0, 0, 1, 1)), ((0, 1), (4, 1)));
-        // An area away from the corner: 56 × 32 px from (32, 48).
-        assert_eq!(fit(24, 24, Rect::new(4, 3, 7, 2)), ((2, 1), (36, 52)));
-        // An empty area shows nothing.
-        let empty = Rect::new(3, 3, -4, -1);
-        assert_eq!(s.view_tiles(empty), (0, 0));
-        assert_eq!(s.grid(&MapScene::new(p(0, 0), (5, 5)), empty).tiles, (0, 0));
-        // Where the skin has a tile, for menus beside it.
-        let scene = MapScene::new(p(-3, 2), s.view_tiles(MAP_VIEW));
-        let px = |tile| s.tile_px(&scene, MAP_VIEW, tile);
-        assert_eq!(px(p(-3, 2)), Some(Rect::new(4, 0, 24, 24)));
-        assert_eq!(px(p(0, 3)), Some(Rect::new(76, 24, 24, 24)));
-        assert_eq!(px(p(20, 2)), None);
-        let cells = s.tile_cells(&scene, MAP_VIEW, p(0, 3));
-        assert_eq!(cells, Some(Rect::new(9, 1, 4, 2)));
-        // A scene smaller than the area: only its tiles.
-        let small = s.grid(&MapScene::new(p(0, 0), (2, 1)), MAP_VIEW);
-        assert_eq!(small.tiles, (2, 1));
-    }
-
-    #[test]
-    fn the_zoom_multiplies_the_tile_and_divides_the_view() {
-        let c = ctx();
-        let s = skin(&c);
-        assert_eq!(s.zoom(), Some(MapZoom::X1));
-        let twice = zoomed(s.clone(), MapZoom::X2);
-        assert_eq!(
-            (twice.zoom(), twice.tile_size()),
-            (Some(MapZoom::X2), (48, 48))
-        );
-        assert_eq!((twice.name(), twice.tileset_id()), ("sprite", Some("test")));
-        // 560 × 480 px of 48 px tiles: 11 × 10, 16 px to spare each side.
-        assert_eq!(twice.view_tiles(MAP_VIEW), (11, 10));
-        let scene = MapScene::new(p(0, 0), (11, 10));
-        let grid = twice.grid(&scene, MAP_VIEW);
-        assert_eq!((grid.corner, grid.tile, grid.scale), ((16, 0), (48, 48), 2));
-        assert_eq!(s.grid(&scene, MAP_VIEW).scale, 1);
-        assert_eq!(
-            twice.tile_px(&scene, MAP_VIEW, p(2, 1)),
-            Some(Rect::new(112, 48, 48, 48))
-        );
-        // A menu beside a tile: the cells it touches (8 × 16 px each).
-        assert_eq!(
-            twice.tile_cells(&scene, MAP_VIEW, p(2, 1)),
-            Some(Rect::new(14, 3, 6, 3))
-        );
-        // 16 px tiles, the bought art's size: 35 × 30 and 17 × 15.
-        let small = sized(&c, 16, 16);
-        assert_eq!(small.view_tiles(MAP_VIEW), (35, 30));
-        assert_eq!(zoomed(small, MapZoom::X2).view_tiles(MAP_VIEW), (17, 15));
-        // The trait's way: the same skin at another zoom, and back.
-        let dynamic = s.at_zoom(MapZoom::X2).unwrap();
-        assert_eq!(dynamic.zoom(), Some(MapZoom::X2));
-        assert_eq!(dynamic.view_tiles(MAP_VIEW), (11, 10));
-        let back = dynamic.at_zoom(MapZoom::X1).unwrap();
-        assert_eq!(
-            (back.zoom(), back.view_tiles(MAP_VIEW)),
-            (s.zoom(), (23, 20))
-        );
-        // Unit pictures on glyph terrain stay on font cells: no zoom.
-        let mixed = sheets(&c);
-        assert_eq!(mixed.zoom(), None);
-        assert!(mixed.at_zoom(MapZoom::X2).is_none());
-        let forced = zoomed(mixed.clone(), MapZoom::X2);
-        assert_eq!((forced.zoom(), forced.tile_size()), (None, (16, 16)));
-        assert_eq!(forced.view_tiles(MAP_VIEW), mixed.view_tiles(MAP_VIEW));
-        assert_eq!(forced.grid(&scene, MAP_VIEW).scale, 1);
-        // The glyph skin never zooms.
-        assert_eq!(MapSkin::glyph().zoom(), None);
-        assert!(MapSkin::glyph().at_zoom(MapZoom::X2).is_none());
-    }
-
-    /// A scene with one of everything, painted at 1× into 2 × 2 tiles from
-    /// the console's corner and at 2× into an area twice the size: the
-    /// same items in the same order, every one twice as far from the
-    /// corner and twice as big (tiles, units and their outlines, HP bars,
-    /// effect arrows, the path and the ranges), each showing the same part
-    /// of the same image. (Not the cursor: its marks have a size for each
-    /// zoom.)
-    #[test]
-    fn at_twice_the_zoom_everything_is_twice_the_size() {
-        let c = ctx();
-        let s = with_walking_brigand(&c, &with_lord(&skin(&c)));
-        let twice = zoomed(s.clone(), MapZoom::X2);
-        let double = |r: PxRect| Rect::new(2 * r.x, 2 * r.y, 2 * r.w, 2 * r.h);
-        for clock_ms in [0, units::BOUNCE_MS, units::TURN_MS] {
-            let mut scene = MapScene::new(p(0, 0), (2, 2));
-            scene.set_terrain(|_| c.game.content.terrain.display.id_of("plain"));
-            scene.clock_ms = clock_ms;
-            scene.tint([p(0, 0)], range::MOVE);
-            scene.tile_mut(p(1, 0)).unwrap().flashes.push(0.5);
-            let mut lord = brigand(p(0, 1));
-            lord.faction = Faction::Player;
-            lord.character = Some(CharacterId("test_lord".into()));
-            lord.hp = (5, 30);
-            lord.effects.bonus = true;
-            lord.highlight = true;
-            scene.push_unit(lord);
-            // Half a tile into its walk, under the unit above it.
-            let mut enemy = brigand(p(1, 1));
-            enemy.acted = true;
-            enemy.effects = UnitEffects {
-                bonus: true,
-                penalty: true,
-            };
-            enemy.offset = (-0.5, 0.0);
-            enemy.facing = Facing::Left;
-            enemy.frame = 0;
-            scene.push_unit(enemy);
-            scene.push_unit(brigand(p(1, 0)).fading(0.25));
-            scene.path = vec![p(0, 0), p(0, 1), p(1, 1)];
-            scene.more = every_edge();
-            let paint = |skin: &MapSkin, area| {
-                let mut buf = blank();
-                skin.paint(&c, &scene, area, &mut buf);
-                buf
-            };
-            // 48 × 48 px, and 96 × 96 px.
-            let small = paint(&s, Rect::new(0, 0, 6, 3));
-            let big = paint(&twice, Rect::new(0, 0, 12, 6));
-            assert!(small.items().len() > 20, "{}", small.items().len());
-            assert_eq!(small.items().len(), big.items().len());
-            for (one, two) in small.items().iter().zip(big.items()) {
-                let expected = match *one {
-                    Item::Rect(mut o) => {
-                        o.rect = double(o.rect);
-                        Item::Rect(o)
-                    }
-                    Item::Sprite(mut sprite) => {
-                        sprite.dest = double(sprite.dest);
-                        sprite.clip = double(sprite.clip);
-                        sprite.base = sprite.base.map(double);
-                        Item::Sprite(sprite)
-                    }
-                    ref other => panic!("an item the sprite skin doesn't paint: {other:?}"),
-                };
-                assert_eq!(*two, expected, "at {clock_ms} ms");
-            }
-        }
-    }
-
-    #[test]
-    fn a_tile_is_its_terrain_sprite() {
-        let c = ctx();
-        let s = skin(&c);
-        let buf = painted(&c, &s, &plains(&c));
-        let display = &c.game.content.terrain.display;
-        let tile = |name| {
-            src_rect(
-                s.tileset()
-                    .unwrap()
-                    .tile(display.id_of(name).unwrap())
-                    .unwrap()
-                    .rect,
-            )
-        };
-        let sprites = buf.sprites();
-        // 2 × 2 tiles fit, from (16, 24).
-        assert_eq!(sprites.len(), 4);
-        let at = |x, y| Rect::new(x, y, 24, 24);
-        let expect = [
-            (tile("plain"), at(16, 24)),
-            (tile("forest"), at(40, 24)),
-            (tile("plain"), at(16, 48)),
-            (tile("plain"), at(40, 48)),
-        ];
-        for (sprite, (src, dest)) in sprites.iter().zip(expect) {
-            assert_eq!((sprite.src, sprite.dest, sprite.clip), (src, dest, dest));
-            assert_eq!(sprite.image.path(), "tilesets/test.png");
-            let look = (sprite.layer, sprite.opacity, sprite.flip_x);
-            assert_eq!(look, (Layer::Under, 255, false));
-        }
-        assert_ne!(tile("plain"), tile("forest"));
-        // No cell changes.
-        let cells = |b: &GlyphBuffer| {
-            let all = (0..32).flat_map(|y| (0..100).map(move |x| (x, y)));
-            all.map(|(x, y)| *b.get(x, y).unwrap()).collect::<Vec<_>>()
-        };
-        assert_eq!(cells(&buf), cells(&blank()));
-        // Tiles off the map, or of a terrain the tileset lacks: nothing.
-        let mut scene = plains(&c);
-        scene.tiles[0].terrain = None;
-        scene.tiles[1].terrain = Some(TerrainId(999));
-        assert_eq!(painted(&c, &s, &scene).sprites().len(), 2);
-    }
-
-    /// Ticket 0444: thick marks with a dark edge at the art's own size,
-    /// thin ones with a dark edge zoomed in; a pixel longer as large
-    /// corners; the glow style is the corners.
-    #[test]
-    fn the_cursor_is_dark_edged_corner_marks_inside_its_tile() {
-        let c = ctx();
-        let s = skin(&c);
-        let cursor = c.palette.get(UiColor::Cursor);
-        let black = c.palette.get(UiColor::Black);
-        let painted_with = |skin: &MapSkin, pos, style, brightness| {
-            let mut scene = plains(&c);
-            scene.cursor = Some(CursorView::new(pos, brightness, style));
-            painted(&c, skin, &scene)
-        };
-        let buf = painted_with(&s, p(1, 1), CursorStyle::Corners, 1.0);
-        let r = Rect::new;
-        let rects = |buf: &GlyphBuffer| buf.overlays().iter().map(|o| o.rect).collect::<Vec<_>>();
-        // Tile (1, 1): pixels 40..64 × 48..72. The dark edges, then the
-        // marks a pixel inside them.
-        assert_eq!(
-            rects(&buf),
-            [
-                r(40, 48, 6, 4),
-                r(40, 48, 4, 6),
-                r(58, 48, 6, 4),
-                r(60, 48, 4, 6),
-                r(40, 68, 6, 4),
-                r(40, 66, 4, 6),
-                r(58, 68, 6, 4),
-                r(60, 66, 4, 6),
-                r(41, 49, 4, 2),
-                r(41, 49, 2, 4),
-                r(59, 49, 4, 2),
-                r(61, 49, 2, 4),
-                r(41, 69, 4, 2),
-                r(41, 67, 2, 4),
-                r(59, 69, 4, 2),
-                r(61, 67, 2, 4),
-            ]
-        );
-        let looks = |buf: &GlyphBuffer, range: std::ops::Range<usize>, color| {
-            let look = |o: &Overlay| (o.color, o.layer);
-            buf.overlays()[range]
-                .iter()
-                .all(|o| look(o) == (color, Layer::Over))
-        };
-        assert!(looks(&buf, 0..8, black));
-        assert!(looks(&buf, 8..16, cursor));
-        // Large corners: a pixel longer. The marks pulse; the edge doesn't.
-        let large = painted_with(&s, p(1, 1), CursorStyle::LargeCorners, 0.5);
-        assert_eq!(large.overlays()[2].rect, r(57, 48, 7, 4));
-        assert_eq!(large.overlays()[8].rect, r(41, 49, 5, 2));
-        assert!(looks(&large, 0..8, black));
-        assert!(looks(&large, 8..16, cursor.scale(0.5)));
-        // The glow style: the corners, and nothing tints the tile.
-        let glow = painted_with(&s, p(1, 1), CursorStyle::TileGlow, 1.0);
-        assert_eq!(glow, buf);
-        // At 2×, one 48 px tile from (16, 24): thin marks, 1 px of the
-        // art thick and 3 long, their edge 1 px of the art.
-        let twice = zoomed(s.clone(), MapZoom::X2);
-        let zoomed = painted_with(&twice, p(0, 0), CursorStyle::Corners, 1.0);
-        let all = rects(&zoomed);
-        assert_eq!(all.len(), 16);
-        assert_eq!((all[0], all[1]), (r(16, 24, 10, 6), r(16, 24, 6, 10)));
-        assert_eq!((all[8], all[9]), (r(18, 26, 6, 2), r(18, 26, 2, 6)));
-        assert_eq!((all[7], all[15]), (r(58, 62, 6, 10), r(60, 64, 2, 6)));
-        let zoomed = painted_with(&twice, p(0, 0), CursorStyle::LargeCorners, 1.0);
-        let all = rects(&zoomed);
-        assert_eq!((all[0], all[8]), (r(16, 24, 12, 6), r(18, 26, 8, 2)));
-        // A cursor off the view: nothing.
-        let off = painted_with(&s, p(2, 0), CursorStyle::Corners, 1.0);
-        assert_eq!(off, painted(&c, &s, &plains(&c)));
-    }
-
-    #[test]
-    fn the_path_runs_under_units_and_its_arrowhead_over_them() {
-        let c = ctx();
-        let s = skin(&c);
-        let mut scene = plains(&c);
-        scene.push_unit(brigand(p(1, 1)));
-        scene.path = vec![p(0, 1), p(1, 1)];
-        let buf = painted(&c, &s, &scene);
-        let path = c.palette.get(UiColor::Path);
-        let kinds: Vec<&str> = buf
-            .items()
-            .iter()
-            .map(|i| match i {
-                Item::Sprite(_) => "sprite",
-                Item::Rect(o) if o.color == path => "path",
-                Item::Rect(_) => "mark",
-                _ => "other",
-            })
-            .collect();
-        // Four tiles; the line; the unit's outline (four) and picture;
-        // its HP bar (full: one rectangle); the arrowhead.
-        let mut expect = vec!["sprite"; 4];
-        expect.push("path");
-        expect.extend(["sprite"; 5]);
-        expect.push("mark");
-        expect.extend(["path"; 6]);
-        assert_eq!(kinds, expect);
-        // Through the centres of 24 px tiles: pixels 11..=13 of each.
-        let line = rect_at(&buf, 4);
-        assert_eq!(
-            (line.rect, line.layer),
-            (Rect::new(40, 59, 14, 3), Layer::Under)
-        );
     }
 
     /// A small scene with one of everything, painted: the frame's items.
@@ -779,7 +338,7 @@ pub(crate) mod tests {
     }
 
     /// The map goes on past every side.
-    fn every_edge() -> MapEdges {
+    pub(crate) fn every_edge() -> MapEdges {
         let both = Ends {
             before: true,
             after: true,
@@ -881,8 +440,7 @@ pub(crate) mod tests {
             "tiles",
             "ranges",
             // Painted only by a tileset with layers, and one with other
-            // looks: `the_ring_and_the_look_are_painted_by_a_tileset_
-            // that_has_layers_and_looks`.
+            // looks: the kit's sprite skin's tests (`shuyi_ui::grid`).
             "rim",
             "look",
             "units",
@@ -1028,54 +586,6 @@ pub(crate) mod tests {
                 assert_ne!(without, with, "{} under {}: not painted", f.name, s.name());
             }
         }
-    }
-
-    /// The ring of terrain round the view and the map's look change the
-    /// frame of a tileset that has layers and another look (and of no
-    /// other: a tileset without them has nothing to paint them with).
-    #[test]
-    fn the_ring_and_the_look_are_painted_by_a_tileset_that_has_layers_and_looks() {
-        let c = ctx();
-        let water = c.game.content.terrain.display.id_of("water");
-        let s = with_indoor(&layered(&c));
-        let base = plains(&c);
-        let mut ring = base.clone();
-        // Left of the view's first tile.
-        ring.rim[5] = water;
-        let mut indoor = base.clone();
-        indoor.look.tiles = "indoor".to_owned();
-        for (name, with) in [("rim", &ring), ("look", &indoor)] {
-            assert_ne!(base, *with, "{name}: no change");
-            let (without, with) = (painted(&c, &s, &base), painted(&c, &s, with));
-            assert_ne!(without, with, "{name}: not painted");
-        }
-        for plain in [skin(&c), sheets(&c)] {
-            assert_eq!(painted(&c, &plain, &base), painted(&c, &plain, &ring));
-            assert_eq!(painted(&c, &plain, &base), painted(&c, &plain, &indoor));
-        }
-    }
-
-    /// The map's light changes the frame of every tileset with terrain
-    /// tiles (ADR-0058), and of no skin that paints the glyph skin's
-    /// ground.
-    #[test]
-    fn the_light_is_painted_by_a_tileset_that_has_terrain_tiles() {
-        let c = ctx();
-        let base = plains(&c);
-        let mut dusk = base.clone();
-        dusk.look.light = "dusk".to_owned();
-        assert_ne!(base, dusk);
-        for s in [skin(&c), layered(&c)] {
-            assert_ne!(painted(&c, &s, &base), painted(&c, &s, &dusk));
-        }
-        let s = sheets(&c);
-        assert_eq!(painted(&c, &s, &base), painted(&c, &s, &dusk));
-        let glyphs = |scene: &MapScene| {
-            let mut buf = blank();
-            MapSkin::glyph().paint(&c, scene, MAP_VIEW, &mut buf);
-            buf
-        };
-        assert_eq!(glyphs(&base), glyphs(&dusk));
     }
 
     #[test]
@@ -1256,44 +766,6 @@ pub(crate) mod tests {
                 let seen = item.visible();
                 prop_assert_eq!(seen.intersect(&px), Some(seen), "{:?} in {:?}", item, area);
             }
-        }
-
-        /// For any tile size at either zoom, every visible tile lies
-        /// inside the area, and the tiles sit edge to edge without
-        /// overlapping.
-        #[test]
-        fn tiles_lie_inside_the_area_edge_to_edge(
-            area in any_area(),
-            tile in (8..=64u32, 8..=64u32),
-            origin in (-30..30i32, -30..30i32),
-            zoom in prop::sample::select(MapZoom::ALL.to_vec()),
-        ) {
-            let c = ctx();
-            let s = zoomed(sized(&c, tile.0, tile.1), zoom);
-            let (w, h) = (side(tile.0) * zoom.factor(), side(tile.1) * zoom.factor());
-            let all = px_rect(area);
-            prop_assert_eq!(s.view_tiles(area), (all.w.max(0) / w, all.h.max(0) / h));
-            let scene = MapScene::new(Pos::new(origin.0, origin.1), s.view_tiles(area));
-            let px = px_rect(area);
-            let rect = |dx, dy| s.tile_px(&scene, area, Pos::new(origin.0 + dx, origin.1 + dy));
-            for dy in 0..scene.size.1 {
-                for dx in 0..scene.size.0 {
-                    let r = rect(dx, dy);
-                    prop_assert!(r.is_some());
-                    let r = r.unwrap_or(Rect::new(0, 0, 0, 0));
-                    prop_assert_eq!((r.w, r.h), (w, h));
-                    prop_assert_eq!(r.intersect(&px), Some(r), "{:?} in {:?}", r, area);
-                    if let Some(right) = rect(dx + 1, dy) {
-                        prop_assert_eq!((right.x, right.y), (r.x + w, r.y));
-                    }
-                    if let Some(below) = rect(dx, dy + 1) {
-                        prop_assert_eq!((below.x, below.y), (r.x, r.y + h));
-                    }
-                }
-            }
-            let (across, down) = scene.size;
-            prop_assert!(rect(across, 0).is_none() && rect(0, down).is_none());
-            prop_assert!(rect(-1, 0).is_none() && rect(0, -1).is_none());
         }
     }
 }

@@ -13,8 +13,8 @@
 
 use insta::assert_snapshot;
 use trpg_ui::harness::Harness;
-use trpg_ui::input::{Action, Button, Device, PadBindings, PadKind};
-use trpg_ui::input::{LEFT_HANDED, RIGHT_HANDED};
+use trpg_ui::input::RIGHT_HANDED;
+use trpg_ui::input::{Action, Device, PadBindings, PadKind};
 use trpg_ui::screen::KEYBINDINGS_KEY;
 use trpg_ui::screens::key_bindings::{KeyBindingsScreen, KeyBindingsView, SlotView};
 use trpg_ui::{MemoryStorage, Storage};
@@ -23,8 +23,6 @@ use trpg_ui::{MemoryStorage, Storage};
 const TO_CONFIRM: &str = "DpadDown DpadDown DpadDown DpadDown";
 const TO_INFO: &str = "DpadDown DpadDown DpadDown DpadDown DpadDown DpadDown DpadDown \
                        DpadDown DpadDown DpadDown DpadDown";
-/// From Unit info back up to Confirm.
-const INFO_TO_CONFIRM: &str = "DpadUp DpadUp DpadUp DpadUp DpadUp DpadUp DpadUp";
 
 /// The Key bindings screen, opened from Options with a pad of `kind`: on
 /// its controller side.
@@ -94,17 +92,6 @@ fn has(h: &Harness, action: Action, text: &str) -> bool {
     shown(h, action).iter().any(|s| s == text)
 }
 
-/// Whether `action` has nothing in any slot (the screen says `! not
-/// mapped`).
-fn unmapped(h: &Harness, action: Action) -> bool {
-    view(h).row(action).is_some_and(|r| r.unmapped)
-}
-
-/// The message under the panel; empty if none.
-fn message(h: &Harness) -> String {
-    view(h).message.unwrap_or_default()
-}
-
 /// The help line.
 fn help(h: &Harness) -> String {
     view(h).help.plain()
@@ -127,66 +114,6 @@ fn the_choices_and_the_capture_prompt_snapshots() {
     assert!(has(&h, Action::Info, "Press a button…"));
     assert_eq!(help(&h), "Press a button… · hold any button to cancel");
     assert_snapshot!("capture_prompt_playstation", h.snapshot());
-}
-
-/// Acceptance: move Confirm's button to Unit info; Confirm shows `! not
-/// mapped` and leaving is blocked.
-#[test]
-fn a_button_moved_off_confirm_blocks_leaving_until_it_has_one_again() {
-    let mut h = open(PadKind::Xbox);
-    // Unit info: Change, then tap Confirm's own button.
-    h.pad(TO_INFO).pad("South South South");
-    assert!(unmapped(&h, Action::Confirm));
-    assert!(has(&h, Action::Info, "A"));
-    assert_snapshot!(h.snapshot());
-    // Nothing changes in the game until the screen closes.
-    assert_eq!(buttons(&h), default_buttons(&h));
-    h.pad("East");
-    assert_eq!(h.top_screen(), "key_bindings");
-    assert_eq!(message(&h), "Give Confirm a button first");
-    // The buttons the screen was opened with still steer it: give Confirm
-    // the right stick pressed in, and leaving works.
-    h.pad(INFO_TO_CONFIRM).pad("South South RightStickPress");
-    assert!(has(&h, Action::Confirm, "RS"));
-    assert_eq!(message(&h), "");
-    h.pad("East");
-    assert_eq!(h.screens(), ["title", "options"]);
-    assert_eq!(slots(&h, Action::Confirm), ["RightStickPress", "-", "-"]);
-    assert_eq!(slots(&h, Action::Info), ["South", "-", "-"]);
-    // In the game the new buttons count: the old Confirm button is Unit
-    // info now, and pressing the right stick confirms.
-    h.pad("East South");
-    assert_eq!(h.screens(), ["title"]);
-    // (The title is still on Options.)
-    h.pad("RightStickPress");
-    assert_eq!(h.screens(), ["title", "options"]);
-}
-
-/// Acceptance: holding a button during `Press a button…` backs out with
-/// nothing changed; a tap binds; `Clear` empties a slot.
-#[test]
-fn a_hold_backs_out_a_tap_binds_and_clear_empties() {
-    let mut h = open(PadKind::Xbox);
-    let before = h.snapshot_whole();
-    h.pad(TO_INFO).pad("DpadRight South South");
-    assert!(has(&h, Action::Info, "Press a button…"));
-    h.hold_pad("RightStickPress", 1.2);
-    assert!(!has(&h, Action::Info, "Press a button…"));
-    assert!(!has(&h, Action::Info, "RS"));
-    h.pad("DpadLeft")
-        .pad(INFO_TO_CONFIRM)
-        .pad("DpadUp DpadUp DpadUp DpadUp");
-    assert_eq!(h.snapshot_whole(), before, "nothing changed");
-    // A hold just short of the time is a tap.
-    h.pad(TO_INFO).pad("DpadRight South South");
-    h.hold_pad("RightStickPress", 0.8);
-    assert_eq!(shown(&h, Action::Info), ["Y", "RS", "-"]);
-    // Clear: the second line of the choices.
-    h.pad("DpadLeft South DpadDown South");
-    assert_eq!(shown(&h, Action::Info), ["-", "RS", "-"]);
-    h.pad("East East");
-    assert_eq!(slots(&h, Action::Info), ["-", "RightStickPress", "-"]);
-    assert_eq!(h.screens(), ["title"]);
 }
 
 /// Acceptance: the screen can be used start to finish with pad events
@@ -238,33 +165,6 @@ fn a_stick_direction_can_be_bound_like_a_button() {
     assert_ne!(h.snapshot_whole(), before);
     h.pad("DpadDown");
     assert_eq!(h.snapshot_whole(), before);
-}
-
-/// Acceptance: switching right/left-handed leaves the buttons unchanged.
-#[test]
-fn switching_layout_leaves_the_buttons_unchanged() {
-    let mut h = open(PadKind::Xbox);
-    h.pad(TO_INFO)
-        .pad("DpadRight South South RightStickPress East East");
-    let edited = buttons(&h);
-    assert_eq!(slots(&h, Action::Info), ["North", "RightStickPress", "-"]);
-    for layout in [LEFT_HANDED, RIGHT_HANDED] {
-        assert_eq!(h.ctx_mut().choose_layout(layout), Ok(()));
-        assert_eq!(buttons(&h), edited, "{layout}");
-        let keymap = &h.game().ctx().keymap;
-        assert_eq!(
-            keymap.pad_action(Button::RightStickPress),
-            Some(Action::Info)
-        );
-        // The keys are that layout's own defaults.
-        let ctx = h.game().ctx();
-        assert!(!ctx.player_keys().is_custom(layout));
-    }
-    // The screen shows the same buttons under the other layout.
-    assert_eq!(h.ctx_mut().choose_layout(LEFT_HANDED), Ok(()));
-    reopen_from_options(&mut h);
-    assert_eq!(view(&h).switch.unwrap().keyboard, "Keyboard · Left-handed");
-    assert_eq!(shown(&h, Action::Info), ["Y", "RS", "-"]);
 }
 
 /// Acceptance: edits persist across a restart.
