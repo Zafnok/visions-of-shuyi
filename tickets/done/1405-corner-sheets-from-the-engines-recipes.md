@@ -132,11 +132,11 @@ found the engine picks the same tile for every mix as the old reader.
 
 Follow-ups: engine#3807 (a public Tiled tileset read with loops and tiles
 per mix, and a recipe built in code; ibasho-corp/shuyi-engine#790) and
-game 1450, which deletes the glue on it.
+game 1451, which deletes the glue on it.
 
 Engine friction: estimate 40 (the ticket's), measured 192 added, 213
 removed, net −21: a refactor, no ratio; signals: workaround yes
-(1: Tiled tiles and loops; 2: recipe from text; engine#3807, 1450).
+(1: Tiled tiles and loops; 2: recipe from text; engine#3807, 1451).
 
 Nothing for the playtest: the imported tileset is byte for byte the one
 committed, so nothing a player sees changed.

@@ -1,5 +1,5 @@
 ---
-id: "1450"
+id: "1451"
 title: "The tileset importer reads a Tiled sheet's tiles and loops, and makes its recipes, through the engine"
 type: infra
 milestone: "Engine: carve"
@@ -11,7 +11,7 @@ nick_input: none
 completed:
 ---
 
-# 1450 — The tileset importer reads Tiled loops and makes recipes through the engine
+# 1451 — The tileset importer reads Tiled loops and makes recipes through the engine
 
 ## Context
 
@@ -39,7 +39,7 @@ review (`docs/engine/friction.md`, 2026-12-02) left two pieces of glue:
 
 Both are engine#3807 (Nick's OK, 2026-12-02; its PR
 ibasho-corp/shuyi-engine#790), and marked
-`// engine-friction: engine#3807, moves (game 1450 deletes it)` in the
+`// engine-friction: engine#3807, moves (game 1451 deletes it)` in the
 importer.
 
 ## Nick input
