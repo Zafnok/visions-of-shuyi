@@ -324,7 +324,7 @@ Deviations:
 - The screens' parts touched only to keep them compiling (1281 replaces
   them): a delve's place shows as an empty place, and a floor's
   objective line reads as an escape's with the count as the turn limit.
-- PR size: about 2,500 changed lines, past the 2,000 at which the
+- PR size: about 2,800 changed lines, past the 2,000 at which the
   ticket said to split off the retry point, rewinds per stretch and
   coming back. They were already built and tested together with the
   rest (the retry point is the state the Way Out stop saves), so the
