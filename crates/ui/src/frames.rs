@@ -38,10 +38,13 @@ pub const PORTRAIT: &str = "portrait";
 pub const TITLE: &str = "title";
 
 /// Whether the windows wear pictures: the PC's skins, with *Window look*
-/// on pictures. A build without the pictures still draws lines
-/// ([`frame`] finds none).
+/// on pictures, in a build with the bought frames (the side panel's). A
+/// build without them draws lines everywhere, though it has the public
+/// portraits' frame (CC0, `assets/ui/portrait.png`): one look, not a mix.
 pub fn pictures(ctx: &Ctx) -> bool {
-    ctx.game.skin_set == SkinSet::Glyph && ctx.settings().game.window_look == WindowLook::Pictures
+    ctx.game.skin_set == SkinSet::Glyph
+        && ctx.settings().game.window_look == WindowLook::Pictures
+        && ctx.game.content.frames.frame(PANEL).is_some()
 }
 
 /// The frame called `name`, when the windows wear pictures and this

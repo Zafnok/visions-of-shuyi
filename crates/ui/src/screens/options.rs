@@ -532,7 +532,14 @@ pub fn shown_rows(ctx: &Ctx) -> Vec<Row> {
     let campaign = ctx.game.campaign_mode.is_some();
     let tutorial = ctx.game.campaign_tutorial.is_some();
     let pictures = has_pictures(&ctx.game.content);
-    let frames = !ctx.game.content.frames.frames.is_empty();
+    // The bought frames (the side panel's), not the public portraits'
+    // alone: without them every window keeps its lines (1381).
+    let frames = ctx
+        .game
+        .content
+        .frames
+        .frame(crate::frames::PANEL)
+        .is_some();
     let zooms = pictures || ctx.game.map_skin.zoom().is_some();
     let keyboard = ctx.platform.keyboard == Keyboard::Present;
     let pc = ctx.game.skin_set == SkinSet::Glyph;
