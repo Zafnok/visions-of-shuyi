@@ -123,6 +123,17 @@ fn a_delve_of_one_party_size_and_no_chests_is_fine_and_a_last_floor_needs_the_sl
         ),
         ("(4, 4)", "(3, 7)", party),
         ("(4, 4)", "(5, 4)", party),
+        (
+            "count: 7",
+            "count: 0",
+            "enemies, count and level: at least 1",
+        ),
+        (
+            "level: 1",
+            "level: 0",
+            "enemies, count and level: at least 1",
+        ),
+        ("chests: 0", "chests: 1", "loot: chests need loot"),
     ] {
         let text = file("").replace(from, to);
         assert_eq!(problems(&c, &text), [wanted], "{to}");

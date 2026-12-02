@@ -2240,11 +2240,10 @@ impl BattleState {
     /// ([`Objective::WayDown`]): won with player units and enemies still
     /// on the map.
     pub fn caved_in(&self) -> bool {
-        let on_map = |f| self.units.iter().any(|u: &Unit| u.faction == f);
         matches!(self.objective, Objective::WayDown { .. })
             && self.outcome == Some(Outcome::Victory)
-            && on_map(Faction::Player)
-            && on_map(Faction::Enemy)
+            && self.units.iter().any(|u| u.faction == Faction::Player)
+            && self.units.iter().any(|u| u.faction == Faction::Enemy)
     }
 
     /// Whether the chest at `pos` has been opened.
