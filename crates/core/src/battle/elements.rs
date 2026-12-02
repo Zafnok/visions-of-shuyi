@@ -32,8 +32,15 @@ pub(super) struct Hit {
 /// ties in [`Dir::ALL`] order (`magic.md`: Wind's push and "onward").
 pub(super) fn onward(from: Pos, to: Pos) -> Option<Dir> {
     let (dx, dy) = (to.x - from.x, to.y - from.y);
-    let along_x = if dx > 0 { Dir::Right } else { Dir::Left };
-    let along_y = if dy > 0 { Dir::Down } else { Dir::Up };
+    // By the sign: a zero side is never the one followed.
+    let along_x = match dx.signum() {
+        1 => Dir::Right,
+        _ => Dir::Left,
+    };
+    let along_y = match dy.signum() {
+        1 => Dir::Down,
+        _ => Dir::Up,
+    };
     match dx.abs().cmp(&dy.abs()) {
         _ if dx == 0 && dy == 0 => None,
         core::cmp::Ordering::Greater => Some(along_x),

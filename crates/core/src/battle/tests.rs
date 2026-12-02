@@ -1663,6 +1663,10 @@ fn error_cannot_seize() {
 fn error_messages() {
     let cases = [
         (CommandError::BattleOver, "the battle is over"),
+        (
+            CommandError::AttackBlocked { target: UnitId(4) },
+            "unit 4 can't be attacked through the steam",
+        ),
         (CommandError::UnknownUnit(UnitId(4)), "no unit with id 4"),
         (CommandError::UnitFallen(UnitId(4)), "unit 4 has fallen"),
         (

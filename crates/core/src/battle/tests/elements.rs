@@ -698,6 +698,51 @@ fn oil_makes_a_fire_burn_a_round_longer() {
 }
 
 #[test]
+fn oil_twice_makes_a_fire_burn_two_rounds_longer() {
+    let mut units = caster();
+    for (id, y) in [(2, 3), (3, 1)] {
+        units.push(Unit {
+            learned: [SpellId::new("slick")].into(),
+            ..unit(id, Faction::Player, p(1, y))
+        });
+    }
+    let mut s = field(emap(&OPEN), units);
+    on_tile(&mut s, 1, "fire", T);
+    on_tile(&mut s, 2, "slick", T);
+    on_tile(&mut s, 3, "slick", T);
+    // Turns 2 and 3 it burns on; turn 4's Player phase it burns out.
+    walk(&mut s, 5);
+    assert_eq!(tile(&s, T), BURNING);
+    assert_eq!(
+        end(&mut s),
+        [changed(T, BURNING, BURNT), started(4, Phase::Player)]
+    );
+}
+
+#[test]
+fn a_fire_elsewhere_doesnt_stop_a_puddle_drying() {
+    let mut s = field(with(emap(&OPEN), &[]), caster());
+    on_tile(&mut s, 1, "fire", T);
+    s.map.states.states.insert(
+        p(5, 0),
+        TileState {
+            state: sid("wet"),
+            side: Phase::Player,
+            rounds_left: Some(1),
+        },
+    );
+    end(&mut s);
+    assert_eq!(
+        end(&mut s),
+        [
+            changed(T, BURNING, BURNT),
+            now(p(5, 0), Some("wet"), None),
+            started(2, Phase::Player),
+        ]
+    );
+}
+
+#[test]
 fn oil_makes_the_ground_oily_for_three_rounds() {
     let mut s = field(emap(&FIELD), caster());
     assert_eq!(
@@ -879,6 +924,8 @@ fn a_charged_tile_hurts_a_unit_that_ends_its_move_on_it() {
     let events = act(&mut s, 1, p(1, 2), UnitAction::Wait);
     assert_eq!(events[1], hurt(1, p(1, 2), 3), "{events:?}");
     assert_eq!(hp(&s, 1), 7);
+    // Hurt, not felled: it still acts.
+    assert_eq!(events.last(), Some(&Event::UnitActed { unit: UnitId(1) }));
 }
 
 #[test]
