@@ -645,6 +645,14 @@ mod tests {
         let at = (r.x + r.w - 2 - 16, r.y + 1);
         assert_eq!(buf.get(at.0, at.1).map(|c| c.glyph), Some('#'));
         assert_eq!(buf.get(r.x + 2, r.y + 2).map(|c| c.glyph), Some('H'));
+        // Without a face, a box of one line is as tall as the picture and
+        // its borders, as with the face.
+        let faceless = TipView {
+            picture: Some(picture()),
+            ..view(false, "Guide", &["a"])
+        };
+        assert_eq!(rect(&view(false, "Guide", &["a"]), &N).h, 1 + 4 + 2);
+        assert_eq!(rect(&faceless, &N).h, 8 + 2);
     }
 
     /// Ticket 1321: beside the face and the picture a 60-character line
