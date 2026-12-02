@@ -668,6 +668,38 @@ starting places (2026-11-24):
   none). **Lamps** burn at the fort's gate and the bridges.
 - **Rocks** are few: "the rocks are too numerous".
 
+#### Chapter 1's battle: what drifts and what lives there
+
+Ticket 1362, asked 2026-12-02 over two rounds of moving mockups: the
+battle's own frames, picture look, with the effects and creatures laid
+over them (kept in the session, never committed: they show bought art).
+Why these fit the story is in the private repository's
+`story/design/look-and-feel.md`, under the same ticket.
+
+- **Drifting: autumn leaves, at full strength** (`leaves_autumn`), over
+  **autumn trees**: Rogue Adventure's own red variant of the same swaying
+  trees (its `animated-trees`' `_s_03` sheets), big and half-size, in
+  place of today's olive ones. The grass stays green. Nick: "if we wanna
+  have autumn leaves the trees should be autumn trees too otherwise where
+  are these orange leaves coming from", then "A: autumn trees". Shown and
+  not picked: the leaves half see-through, green leaves (as drawn,
+  lighter, or in the trees' own yellow-green), light ash, and none.
+- **Moving tiles:** as 0096 built them (the river, the swaying trees, the
+  lamps), now with the autumn trees.
+- **Creatures** (ByteWright's *Ambient Critters*, in its `forest_autumn`
+  colours): **rabbits, a songbird, a duck and a butterfly**, on open plain
+  (0096), startling as 1323 decided. Nick: "not a fan of the snail but I
+  like the bunnies, songbird, duck, and butterfly, rest not so good" (the
+  hare, the heron and the dragonfly were the rest). *Claude's starting
+  rule:* about five on the map, two of them rabbits; the duck keeps to
+  plain beside the river.
+- **No change mid-battle.** Of the leaves settling at a death and a gust
+  at the boss's fall: "I don't like these examples". A change mid-battle
+  is for a big turn of a later chapter, such as a blizzard rising or a
+  volcano erupting, with snow or ash starting to fall (1363–1369 ask it
+  for their own chapters).
+- **The Playdate** shows the map still, as everywhere (0096, 1314).
+
 ### Particles and small touches
 
 Ticket 1323, asked 2026-11-23 to 2026-11-27 over five rounds of moving
