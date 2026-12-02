@@ -22,6 +22,9 @@ conversaiton = "conversaiton"
 # Verbatim quote of Nick on key hints (Chapter 1 playtest round 3, tickets
 # 0804 and 0250).
 discernable = "discernable"
+# Verbatim quote of Nick on the beasts' aiming look (ticket 0087,
+# docs/design/beasts.md).
+tthat = "tthat"
 # Two-letter runs of colour keys in snapshot colour grids (ADR-0007),
 # e.g. `Iy` in the portrait snapshots, `abd` in the dialogue ones.
 iy = "iy"

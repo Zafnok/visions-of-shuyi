@@ -833,6 +833,67 @@ fn the_box_comes_after_the_last_lesson_and_keep_going_closes_it() {
     assert_ne!(h.cursor_tile(), at, "the map is the player's again");
 }
 
+/// `Short` on Chapter 1 as [`finish_short`] plays it, but Rue never opens
+/// her spells by a forest: on turn 2 Rewind closes with Spells that change
+/// tiles left, and no box comes; then on to turn 3's player phase.
+fn short_to_turn_3_without_tile_spells(h: &mut Harness) {
+    assert_eq!(shown(h), Some("keys"));
+    h.keys("Right Left");
+    visit_options(h);
+    go(h, SERGEANT);
+    assert_eq!(shown(h), Some("threat_arrows"));
+    h.keys("f Left Left Down d").wait(0.1);
+    sergeant_menu_on_brigand(h);
+    assert_eq!(shown(h), Some("combat_arts"));
+    pick(h, MenuEntry::Arts);
+    h.keys("f").wait(1.0);
+    h.keys("f").hold("f", 4.0);
+    wait_all(h);
+    h.wait(0.5);
+    end_turn(h);
+    to_turn(h, 2);
+    assert_eq!(shown(h), Some("rewind"));
+    h.keys("r d");
+    nudge(h);
+    h.wait(0.1);
+    assert!(!done(h).contains(&"terrain_magic".to_owned()));
+    assert!(!end_box(h), "turn 2, Spells that change tiles left");
+    end_turn(h);
+    to_turn(h, 3);
+}
+
+/// Acceptance (0485), `Short`: with Spells that change tiles never done, the
+/// box comes at the first idle moment of turn 3, and answers as ever.
+#[test]
+fn the_box_comes_on_turn_3_whatever_lessons_are_left() {
+    if skip_without_the_game() {
+        return;
+    }
+    let mut h = chapter_1(TutorialLevel::Short, &[]);
+    short_to_turn_3_without_tile_spells(&mut h);
+    assert_eq!(shown(&h), None);
+    assert!(end_box(&h), "{}", h.snapshot());
+    h.keys("f");
+    assert!(!end_box(&h));
+    assert_eq!(battle(&h).state().turn(), 3);
+    assert!(done(&h).contains(&"lessons_end_answered".to_owned()));
+}
+
+/// Acceptance (0485): the demo edition, which holds only Chapter 1, asks
+/// the same on turn 3 of a `Short` run that casts no tile spell.
+#[test]
+fn in_the_demo_the_box_comes_on_turn_3_without_a_tile_spell() {
+    if skip_without_the_game() {
+        return;
+    }
+    trpg_content::bundle::reading(crate::demo::demo(), || {
+        let mut h = chapter_1(TutorialLevel::Short, &[]);
+        assert!(h.game().ctx().game.demo);
+        short_to_turn_3_without_tile_spells(&mut h);
+        assert!(end_box(&h), "{}", h.snapshot());
+    });
+}
+
 /// Acceptance: "Restart the battle" is turn 1 with every charge and the
 /// lessons done; the box doesn't come back.
 #[test]

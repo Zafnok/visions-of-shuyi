@@ -8,7 +8,7 @@ engine ADR-0006. The module-by-module audit is in [`boundary.md`](boundary.md).
 > - **The choice.** Nick chose **plan B**, with the extra styles and
 >   networking parked "after MVP/parity".
 > - **The name and the repository.** The engine is **Shuyi Engine**. Its
->   own public repository is [`Zafnok/shuyi-engine`](https://github.com/Zafnok/shuyi-engine), under
+>   own public repository is [`ibasho-corp/shuyi-engine`](https://github.com/ibasho-corp/shuyi-engine), under
 >   **MIT OR Apache-2.0**.
 > - **What moved there.** The ADRs this report calls 0064–0067 became
 >   its ADR-0003 to ADR-0006 (written "engine ADR-…" below). The

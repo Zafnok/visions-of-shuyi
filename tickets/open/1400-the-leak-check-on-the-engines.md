@@ -5,8 +5,8 @@ type: infra
 milestone: "Engine: carve"
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: blocked
-blocked_by: ["engine#3443"]
+status: todo
+blocked_by: []
 nick_input: none
 completed:
 ---
@@ -43,6 +43,18 @@ its amendment (shuyi-engine PR 692, Nick's OK) passes the literal
 `save-if: false` and fails the pair, as here. Check that it merged
 before porting.
 
+2026-12-01 (pin move `4a7b556f` → `81ff016f`): engine 3443 (#701) and
+3499 (#712, the workflows half) are at the pin; PR 692 merged
+2026-11-29. The engine's check differs from the game's in what Scope
+now carries: it reads the private checkout's every `.dlg` and `.map`
+under `private_assets.folders` (the same 10 scripts and 31 maps today)
+through `parse_dlg`; it treats a job as private by `leaks.action`, whose
+default is the template's `private-files`; it fails *every* upload of a
+private job that `leaks.uploads` doesn't allow (the game's fails only
+one under `target/` or `dist/`); and it doesn't read
+`cache-workspace-crates`. `content_layer.rs` and `workflow_guard.rs`
+have other users (below).
+
 ## Nick input
 
 None.
@@ -50,40 +62,76 @@ None.
 ## Scope
 
 **In:**
-- Move the pin past engine 3443 if it is behind (`engine-change` §7).
+- ~~Move the pin past engine 3443 if it is behind (`engine-change` §7).~~
+  (done by the pin move of 2026-12-01, `4a7b556f` → `81ff016f`)
 - Set `private_assets.leaks` in `shuyi.ron` to today's values:
   - phrase 7, short 4, row 12;
   - unsearched `tickets/`;
-  - the allowed uploads of `workflow_guard::ALLOWED_UPLOADS`.
-- In CI, `ci.yml` runs `cargo shuyi check-leaks` in place of
-  `cargo xtask check-leaks`.
-- Delete `leaks.rs`, `content_layer.rs` and `workflow_guard.rs`, their
-  tests, and their lines in `crates/xtask/src/main.rs` and `lib.rs`.
-  `content_layer` has no other user (`grep -rn content_layer crates`).
+  - `action: "./.github/actions/private-assets"` (without it no job is
+    read as private, and the workflows half passes on nothing);
+  - `uploads`: every upload of a job with the private files, by its
+    `path:` as written: `ci.yml` `clippy` `clippy.json`; `ci.yml` `test`
+    `lcov.info`; `ci.yml` `bench` `dist/bench`; `long-run.yml`
+    `long-run` `dist/bench/long-report.*`; `mutants.yml` `pr`
+    `mutants.out` and `outcomes`; `mutants.yml` `weekly` `mutants.out`;
+    `playtest.yml` `detect` `reports/`; `playtest.yml` `build`
+    `target/release/trpg-tools`; `playtest.yml` `play` `parts/` and
+    `reports/`; `proptest-explore.yml` `explore` `proptest-report`;
+    `release.yml` `package` `dist/release/kept/*` (check the list
+    against the workflows when starting).
+- In CI, `cargo shuyi check-leaks` runs in `ci.yml`'s `shuyi-checks`
+  job (it builds trpg-tools and checks out the content), and the
+  `tickets` job's `cargo xtask check-leaks` step goes. In
+  `crates/xtask/src/gates.rs` the step moves from "tickets' checks" to
+  the `shuyi-checks` gate. `check-leaks` joins xtask's `FORWARDED` and
+  leaves the own-commands list of `main.rs`'s
+  `the_forwarded_commands_are_not_xtask_s_own`.
+- Delete `leaks.rs` and its line in `main.rs`. In `workflow_guard.rs`,
+  delete `check`, `ALLOWED_UPLOADS`, `is_under` and `names_target` with
+  their tests, and `main.rs`'s test
+  `no_job_with_private_files_caches_or_uploads_a_build`.
+  `PUSH_BY_HAND_ONLY` and `pushes_not_by_hand` (ticket 0778,
+  `story_kit_pushes_to_itch_only_by_hand`) stay, with the parser they
+  use (`jobs`, `steps`, `Step`, `uncomment`), in a file of their own
+  name, without the marker.
+- `content_layer.rs` is re-exported by `crates/tools/src/content_layer.rs`
+  for `check-script` and `voice`: move its code there, remove it from
+  `crates/xtask/src/lib.rs`, and update the `xtask` dependency's comment
+  in `crates/tools/Cargo.toml` (the dependency stays for `FORWARDED`).
 - Fix the docs that name the old command: `AGENTS.md`, the
   `content-change` skill, ADR-0118's "how it is checked" line and
-  `run-gates`.
+  `run-gates`, `docs/engine/boundary.md`'s `check-leaks` row (now the
+  engine's) and `docs/engine/friction.md`'s row for it.
 
 **Out (do not do):**
 - Changing what counts as a leak. If the engine's rules differ from the
   game's, say so in the completion notes, and keep the stricter rule
   through the settings.
+- The game's `cache-workspace-crates: "true"` failure: the engine
+  doesn't read it, no private job sets it, and every private rust-cache
+  step has `cache-targets: false` or `save-if: false`.
 
 ## Implementation steps
 
-1. Write the engine-friction estimate: about 15 lines added (config, CI
-   line), about 800 removed.
-2. Move the pin, if needed. Set the config.
+1. Write the engine-friction estimate: about 30 lines added (config, CI
+   and gate lines), about 750 removed; `content_layer` moves.
+2. Set the config.
 3. Run `cargo shuyi check-leaks` locally with the private files checked
    out (`cargo shuyi private-assets`). It must pass on `main`'s files.
+   Its workflows line must count the 27 jobs that use
+   `./.github/actions/private-assets`, not 0.
 4. Plant a 7-word quote of a private line in a scratch file. It must
    fail, naming the place, not the words. Then remove the scratch file.
+   Plant an upload of `target/` in a private job (a scratch edit): it
+   must fail, naming the workflow, the job and the step. Revert it.
 5. Delete the old code and update the docs.
 
 ## Acceptance criteria
 
-- [ ] `grep -rn "check-leaks\|workflow_guard\|content_layer" crates .github`
-      finds only the engine command in `ci.yml`.
+- [ ] `grep -rn "engine-friction: engine#3443\|ALLOWED_UPLOADS\|mod leaks" crates`
+      finds nothing; `crates/xtask/src/content_layer.rs` is gone;
+      `ci.yml` runs `cargo shuyi check-leaks` in `shuyi-checks` and no
+      `cargo xtask check-leaks`.
 - [ ] `cargo shuyi check-leaks` passes in CI on the PR.
 - [ ] The planted quote of step 4 fails it locally (noted in the
       completion notes).

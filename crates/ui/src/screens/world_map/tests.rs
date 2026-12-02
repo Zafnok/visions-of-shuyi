@@ -902,7 +902,7 @@ fn arriving_at_a_battle_pops_with_it() {
     );
     assert_eq!(s.cursor(), "ford");
     press(&mut s, &mut ctx, &[Action::Confirm]);
-    assert_eq!(ctx.game.ambience.cue(), Some("bed_summer_meadow"));
+    assert_eq!(ctx.game.ambience.cue(), Some("bed_meadow_river"));
     let t = arrive(&mut s, &mut ctx);
     // The map's bed fades out with it (1332).
     assert_eq!(ctx.game.ambience.cue(), None);
@@ -1022,11 +1022,11 @@ fn the_maps_bed_plays_and_a_towns_own_while_it_is_open() {
     table.ambiences.insert("hall".into(), hall);
     let mut s = screen(&ctx);
     press(&mut s, &mut ctx, &[]);
-    assert_eq!(ctx.game.ambience.cue(), Some("bed_summer_meadow"));
+    assert_eq!(ctx.game.ambience.cue(), Some("bed_meadow_river"));
     // Millbrook has none of its own: the map's goes on.
     press(&mut s, &mut ctx, &[Action::Confirm]);
     assert!(matches!(s.open, Open::Town(..)));
-    assert_eq!(ctx.game.ambience.cue(), Some("bed_summer_meadow"));
+    assert_eq!(ctx.game.ambience.cue(), Some("bed_meadow_river"));
     press(&mut s, &mut ctx, &[Action::Cancel]);
     // Kingsgate's own while it is open, then the map's again.
     s.open = Open::Town("city".into(), Menu::new(Vec::new()));
@@ -1034,7 +1034,7 @@ fn the_maps_bed_plays_and_a_towns_own_while_it_is_open() {
     assert_eq!(ctx.game.ambience.cue(), Some("hall_bed"));
     s.open = Open::Nothing;
     press(&mut s, &mut ctx, &[]);
-    assert_eq!(ctx.game.ambience.cue(), Some("bed_summer_meadow"));
+    assert_eq!(ctx.game.ambience.cue(), Some("bed_meadow_river"));
 }
 
 /// Music: the map's track on the map, a town's own cue while it is open

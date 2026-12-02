@@ -41,6 +41,68 @@ fn the_shipped_files_load_with_the_test_lesson() {
     let story = bundle::story_only(|| load(Refs::default())).unwrap();
     assert_eq!(story.get("test_cursor"), None);
     assert!(story.lessons.iter().all(|l| l.battles.is_empty()));
+    // The box at the end asks in the test files' battles (0485), and in
+    // the game's own lessons in Chapter 1 from turn 3; the public
+    // stand-in asks nowhere.
+    assert_eq!(table.end_box(Some("quick")).map(|e| e.from_turn), Some(3));
+    if !bundle::has_the_game() {
+        assert_eq!(story.end_boxes, []);
+        return;
+    }
+    let ch01 = EndBox {
+        battles: vec!["ch01".into()],
+        from_turn: 3,
+    };
+    assert_eq!(story.end_boxes, core::slice::from_ref(&ch01));
+    assert_eq!(story.end_box(Some("ch01")), Some(&ch01));
+    assert_eq!(story.end_box(Some("ch02")), None);
+    assert_eq!(story.end_box(None), None);
+    assert_eq!(table.end_box(Some("ch01")), Some(&ch01));
+}
+
+/// Ticket 0485: `end_box` is optional (a file without it asks nowhere),
+/// written plainly, and checked: a battle, a turn from 1, each battle known.
+#[test]
+fn the_end_box_loads_and_is_checked() {
+    let one = format!("(lessons: [{}])", lesson("a", UP));
+    assert_eq!(
+        from_source("t.ron", &one, Refs::default())
+            .unwrap()
+            .end_boxes,
+        []
+    );
+    let with = |end: &str| format!("(end_box: {end}, lessons: [{}])", lesson("a", UP));
+    let table = from_source(
+        "t.ron",
+        &with(r#"(battles: ["test"], from_turn: 2)"#),
+        Refs::default(),
+    );
+    assert_eq!(
+        table.unwrap().end_box(Some("test")).map(|e| e.from_turn),
+        Some(2)
+    );
+    assert_eq!(
+        errors(&with("(battles: [], from_turn: 0)")),
+        [
+            "end_box: it needs at least one battle",
+            "end_box: from_turn counts from 1",
+        ]
+    );
+    let content = crate::load_embedded().unwrap();
+    let refs = Refs {
+        battles: Some(&content.battles),
+        faces: None,
+    };
+    let all: Vec<String> = from_source(
+        "t.ron",
+        &with(r#"(battles: ["test", "nowhere"], from_turn: 3)"#),
+        refs,
+    )
+    .unwrap_err()
+    .into_iter()
+    .map(|e| e.message)
+    .collect();
+    assert_eq!(all, ["end_box: no battle \"nowhere\""]);
 }
 
 #[test]

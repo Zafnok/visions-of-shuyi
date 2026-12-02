@@ -572,3 +572,18 @@ fn shop_errors_display() {
         assert_eq!(e.to_string(), text);
     }
 }
+
+#[test]
+fn actions_at_offers_shops_and_unopened_chests_to_player_units() {
+    use ActionKind::{Open, Shop, Wait};
+    let mut s = shopping(500);
+    assert_eq!(s.actions_at(UnitId(1), p(1, 0)), [Shop, Wait]);
+    assert_eq!(s.actions_at(UnitId(1), p(3, 0)), [Shop, Wait], "a smithy");
+    assert_eq!(s.actions_at(UnitId(1), p(0, 1)), [Open, Wait]);
+    assert_eq!(s.actions_at(UnitId(1), p(4, 0)), [Wait], "plain ground");
+    assert_eq!(s.actions_at(UnitId(3), p(6, 0)), [Wait], "an enemy's shop");
+    assert_eq!(s.actions_at(UnitId(4), p(6, 2)), [Wait], "an enemy's chest");
+    act(&mut s, 1, p(0, 1), UnitAction::Open);
+    assert_eq!(s.actions_at(UnitId(2), p(0, 1)), [Wait], "opened");
+    assert_eq!(s.actions_at(UnitId(2), p(1, 1)), [Open, Wait]);
+}

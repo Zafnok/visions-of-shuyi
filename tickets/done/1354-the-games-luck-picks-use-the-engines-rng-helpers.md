@@ -5,10 +5,10 @@ type: feature
 milestone: M1 Engine
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-11-29
 ---
 
 # 1354 — The game's luck picks use the engine's RNG helpers
@@ -94,5 +94,33 @@ None. Nothing a player sees changes: every pick draws what it drew before.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done, deviations,
-follow-up tickets created, notes for Nick.)*
+Most of this had already landed with 1421 (PR #913, 2026-11-28): the
+skirmish spawn's place, battle and reward are `index`/`pick`, and
+`level_up`'s safety net is `weighted_index`. What this ticket did:
+
+- `crates/bots/src/record.rs`: `choose`'s `pick` closure is
+  `RandomSource::pick` over the candidates; its count and cast are gone.
+- `crates/bots/src/skirmish.rs`: the template and `map_text`'s ground
+  tile are `pick`; the `len` helper is deleted. Neither list can be
+  empty (`templates` errs on none, `region` always holds `at`), so the
+  `map_or` fallbacks are never taken.
+
+Kept, deviations from the plan:
+
+- **`worldmap::skirmish::roll`** stays. It works in `u32` and `range`
+  takes `Range<i32>`: the two conversions (and their failure cases)
+  would cost more lines than the three it has.
+- **The bots' `around`** stays a plain `roll_below(3)`: it has no cast
+  or `len` to remove, and `range(-1..2)` would move `Level` through
+  `i32` for nothing.
+- **The empty-rewards draw**: no explicit `roll_below` was needed.
+  `SimRng::roll_below(0)` returns 0 without drawing (engine `rng.rs`,
+  "`0` when `n` is 0", before `next_u32`), so the old code drew nothing
+  for an empty `rewards` either, and `pick` matches it. No test added:
+  there is no draw to keep.
+
+Draws are unchanged: no snapshot, session, record or bot band moved.
+
+### For the Act 1 playtest (1064)
+
+Nothing for the playtest: every pick draws what it drew before.

@@ -15,6 +15,9 @@ workspace = true
 [dependencies]
 # The play loop and the `Bot` trait (ticket 1116).
 shuyi-core = { workspace = true, features = ["std"] }
+# `ron_text`, the comment-keeping RON editor a skirmish joins a world map
+# and a pool file with (ticket 1220).
+shuyi-assets.workspace = true
 trpg-core = { path = "../core" }
 # The battle files the autobalance's knobs change, loaded as the content
 # check does (ticket 0509).

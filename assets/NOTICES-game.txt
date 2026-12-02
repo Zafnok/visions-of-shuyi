@@ -309,10 +309,46 @@ Campfire 02
   Version: HQ preview; 40 s from 1:00, compressed and looped
   License: CC0-1.0
 
-Summer Meadow
-  Author: baryy
-  Source: https://freesound.org/s/409143/
-  Version: HQ preview; 40 s from 0:20, mono, levelled like the music and looped
+Hungary Meadow Afternoon Birds Crickets
+  Author: Alcappuccino
+  Source: https://freesound.org/s/416206/
+  Version: HQ preview; from 0:20, mixed into the places' sound beds
+  License: CC0-1.0
+
+Kervijen babbling creek travelling.wav
+  Author: bruno.auzet
+  Source: https://freesound.org/s/690326/
+  Version: HQ preview; from 0:20, 1:20 and 2:10, under 60 Hz cut, mixed into the places' sound beds
+  License: CC0-1.0
+
+Soft Wind in the Trees - Leaves rustle
+  Author: Borgory
+  Source: https://freesound.org/s/751473/
+  Version: HQ preview; from 0:20 and 1:20, mixed into the places' sound beds
+  License: CC0-1.0
+
+Dawn chorus.wav
+  Author: Synge101
+  Source: https://freesound.org/s/611453/
+  Version: HQ preview; from 0:20, under 90 Hz cut and its mains hum notched out, mixed into the places' sound beds
+  License: CC0-1.0
+
+Wind in forest with crows
+  Author: Cinetony
+  Source: https://freesound.org/s/563572/
+  Version: HQ preview; from 0:20, under 90 Hz cut, mixed into the places' sound beds
+  License: CC0-1.0
+
+AMB_Wind_Howling_empty Church close to window
+  Author: Tonmeister88
+  Source: https://freesound.org/s/557380/
+  Version: HQ preview; from 0:20, mixed into the places' sound beds
+  License: CC0-1.0
+
+Kitchen Wall Clock Ticking 2
+  Author: giddster
+  Source: https://freesound.org/s/434841/
+  Version: HQ preview; from 0:10.43, under 90 Hz cut, mixed into the places' sound beds
   License: CC0-1.0
 
 Idylwild's Chromatic Campfires

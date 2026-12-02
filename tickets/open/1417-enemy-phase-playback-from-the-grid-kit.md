@@ -28,6 +28,12 @@ what follows the move (the combat's playback).
 `shuyi_core::ease::Lerp` (halves round up) in place of its `f32` lerp;
 engine 3256 already ports the camera on `Lerp`, so it covers this.
 
+2026-11-30, 1358: the pan always lasts its time, even when the camera
+doesn't move (how far it moves is the map skin's, and a skin must not
+move a sound), and the cursor marks the unit from the start when the
+camera stays. Engine 3256 now covers it (a Scope line and an acceptance
+criterion, added by Zafnok/shuyi-engine#741).
+
 ## Nick input
 
 None.

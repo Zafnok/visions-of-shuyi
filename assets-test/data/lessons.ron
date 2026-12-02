@@ -1,7 +1,9 @@
 // The test lesson (ticket 0456): the cursor's four directions, on the first
 // turn of the test chapter and of the debug Quick Battle. Added to the
-// story's lessons by id; the format is in assets/data/lessons.ron.
+// story's lessons by id; the format is in assets/data/lessons.ron. The box
+// at the end of the lessons asks in the same battles (ticket 0485).
 (
+    end_box: (battles: ["test", "quick"], from_turn: 3),
     lessons: [
         (
             id: "test_cursor",

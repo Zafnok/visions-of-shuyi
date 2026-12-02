@@ -27,6 +27,11 @@ The engine pin move of 2026-11-23 passed:
 - engine PRs #529 and #537 (engine tickets 2203 and 2234): `.flac` and
   `.mp3` sounds and tracks load and play (and JPEG, WebP, QOI and JPEG XL
   pictures draw), each behind a feature of `shuyi-assets`.
+- engine PR #757 (engine ticket 2275, the pin move of 2026-12-01): the
+  `in-house-sound` backend streams FLAC and MP3 tracks, which it refused
+  before, so a kept MP3 or FLAC source plays on 1241's backend. Each time
+  round a loop region far into a FLAC or MP3 file, it decodes the way in
+  until engine ticket 3806 seeks there; an Ogg track seeks.
 
 The game's music was cut and re-encoded by hand to get around both
 (`docs/design/audio.md`'s table and the content's audio credits say which):
@@ -55,7 +60,8 @@ playtest's checklist (1064).
 - The tracks that came as MP3 or FLAC: measure each source against its
   Ogg (bytes in the package and the web download, and whether the
   browser and the Playdate's bake take it) and keep whichever is
-  smaller; a re-encode stays only when it is.
+  smaller (for a track with a far loop region, keep the Ogg until engine
+  3806 lands); a re-encode stays only when it is.
 - A test that each cue with a region loads and passes the manifest's
   check; the music clock's position round the region (the Harness).
 

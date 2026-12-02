@@ -25,10 +25,13 @@ part is about to attack and what breaking one does; 1098 says what a
 broken part leaves on the map.
 
 **The rules come from 0087's answers** in `docs/design/beasts.md`
-(question 2: each body tile is a part, as with Three Houses' demonic
-beasts; question 8: whether damage to a part also comes off a total,
-whether the part you hit strikes back). Where they differ from the
-sketch here, the decision wins. The beasts' story framing is 0087's and
+(*Body and parts*). 0087 decided (2026-11-30): **each body tile belongs
+to a part** (a part may cover several tiles); **every hit on a part also
+lowers the beast's total HP**, and the beast falls when the total
+reaches 0, whatever parts are left; **the part you hit strikes back**
+like any unit; a broken part's tiles stay the beast's (0087's starting
+rule); no retreat. Where they differ from the sketch here, the decision
+wins. The beasts' story framing is 0087's and
 0772's, in the private repository; none of it goes here.
 
 **What the game does today:**
@@ -99,23 +102,31 @@ the first beast fight (1280).
     part is then `acted`. A sibling's own `Act` that phase is refused
     (`CommandError::AlreadyActed`). The AI needs nothing new: each part
     "decides" and the best-scoring one acts, its siblings then done.
+  - **The total.** The body has a total HP (`Body::hp`, its maximum from
+    the beast table). Every hit on a part lowers the part's HP **and**
+    the total by the damage dealt (`Event::BodyHurt { body, hp }` or the
+    existing damage events carrying it).
   - **Breaking.** A part at 0 HP **breaks**: `Event::PartBroken { body,
-    part }`, then it leaves the map as a fall does; its attack goes with
-    it. The body goes on with the parts left (*starting rule*: a broken
-    part comes off; 0087 question 8 may say it stays as a broken tile).
-    When the `core` part breaks (or the last part, or a total HP pool if
-    0087 has one: `Body::hp`), the beast is defeated and every part
-    leaves (`Event::UnitFell` each; `is_defeated(core)` true), so a
-    `DefeatUnit` objective names the core part. A part doesn't counter
-    if 0087 says the part you hit doesn't strike back (a flag per part).
-  - 1095's retreat moves the whole body to `fled`.
+    part }`; its attack goes with it (it no longer attacks or
+    counters). It **stays on its tiles** (0087's starting rule: the
+    picture still shows it) and can still be attacked there, the hit
+    lowering only the total; it never breaks again. How a broken part
+    keeps its tiles without counting as fallen (a part HP apart from the
+    unit's, or a broken flag the fall checks read) is this ticket's
+    call, in the ADR.
+  - **Falling.** When the total reaches 0 the beast is defeated: every
+    part leaves (`Event::UnitFell` each; `is_defeated(core)` true), so a
+    `DefeatUnit` objective names the core part, which is only the body's
+    anchor (its offsets are measured from it), not a weak point.
+  - **Counters:** a part counters like any unit, with its own attack if
+    it reaches the attacker (0087); no flag.
 - **Content** (`crates/content`): a new beast table (e.g.
   `crates/content/src/beast.rs` reading `data/beasts.ron`): per beast its
   name, movement type and parts, each with an id, name, map label,
   offset from the core part, stats (a template and level, as an enemy
-  entry), loadout (its attack) and whether it is the core. A battle file
-  places one with `beasts: [(beast: "…", pos: (x, y), ai: …,
-  retreats_on: …)]`; `BattleLoader` expands it into part units and a
+  entry), loadout (its attack) and whether it is the core; and the
+  beast's total HP. A battle file
+  places one with `beasts: [(beast: "…", pos: (x, y), ai: …)]`; `BattleLoader` expands it into part units and a
   `Body` and checks every part's tile is on the map, enterable and free.
   A public stand-in `assets/data/beasts.ron` with one test beast of
   three or four parts (ADR-0121's table gets its row; if the beast
@@ -150,9 +161,8 @@ and the battle file.
   picture, the target cycle's part names (1097).
 - What a broken part leaves on the map, carving, drops (1098).
 - One picture drawn across several tiles: each part has its own picture
-  here. If a big picture is wanted later, the engine's `MapUnit` knows
-  one `pos` per unit: that is an `engine-friction` call then, never a
-  wait.
+  here. 0087's aiming look needs one picture over the body; that is
+  1097's (or the ticket it splits off).
 - Beasts that fly, swim or push units.
 - The real beasts and their numbers (1280).
 
@@ -182,9 +192,12 @@ and the battle file.
 - [ ] A body acts once per Beast Phase; a sibling's `Act` after it is
       refused (tests).
 - [ ] Breaking a part emits `Event::PartBroken`, removes its attack (the
-      AI's next choice never uses it) and leaves the other parts
-      fighting; breaking the core defeats the beast and wins a
-      `DefeatUnit` on it (tests).
+      AI's next choice never uses it, and it doesn't counter) and leaves
+      the other parts fighting; the broken part stays on its tiles and a
+      hit there lowers only the total (tests).
+- [ ] Every hit on a part lowers the total too; the total at 0 defeats
+      the beast, with parts left unbroken, and wins a `DefeatUnit` on it
+      (tests).
 - [ ] A player unit's move range and the threat arrows treat every part's
       tile as a hostile unit's (tests).
 - [ ] A suspend and resume and a rewind keep bodies, parts and broken
@@ -199,7 +212,7 @@ and the battle file.
 ## Tests required
 
 - Unit: the body's reach (walls, water, units in the way, its own parts
-  never blocking it), acting, breaking, defeat, the retreat of a body,
+  never blocking it), acting, breaking, the total, defeat,
   content checks (overlapping parts, a part off the map).
 - Property: for random boards and bodies, every tile of a body's reach
   keeps the whole body on enterable, free tiles; a body's parts keep

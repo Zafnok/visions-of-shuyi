@@ -690,7 +690,8 @@ yet, nor any ring.
   `Shop` action. Kinds:
   - **Armoury**: weapons, armour, accessories.
   - **Vendor**: consumables.
-  - **Blacksmith**: repairs (and later, forging).
+  - **Blacksmith**: repairs; in towns also forging and the trade shop
+    (*Forging*, `beasts.md`).
   Buying, selling or repairing **ends that unit's action**; leaving without
   doing anything doesn't (FE rule). Bought weapons/gear go to the buyer's
   free loadout slot, else the stock.
@@ -730,6 +731,76 @@ yet, nor any ring.
 - **Chests** (*Claude's starting rule*): a player unit on a chest uses `Open`;
   no key needed for now. Contents: gold or an item.
 - Chapter 1 has no shop, village or chest (0009, `assets-private/story/design/chapter-1.md`).
+
+## Forging
+
+Decided 2026-11-30, ticket 0087 (with the beasts, [`beasts.md`](beasts.md)).
+Nick's words on balance are quoted there in full ("we shouldnt go
+overboard with [traits] or else we turn from SRPG to looter"; "we need
+gated progression gates like you cannot get tier 3 weps super early").
+His answers here:
+
+> **Can forging raise a weapon's numbers?** "traits + numbers, dont know
+> what the cap is in path of radiance but pretty much it should have a
+> real incentive to forge, without being op. so idk if thats B or C",
+> then, of three caps, **"2: just under next tier"**.
+>
+> **How many traits?** "I like atelier. But probably a gradual slope. 1
+> for a while, 2 for a while, 3 end game", then, by act or by weapon
+> tier: **"B: by weapon tier"**.
+>
+> **What sets a forged weapon's strength?** "I think you should prob
+> start on a base iron / steel etc / and if you outgrow the base i.e. you
+> forged an iron beast sword and wanna upgrade you can / we might have 2
+> options for approaching this / 1 is a way of disenchating / 1 is a way
+> of weapon promotion / idk which is better or more popular", then, of
+> promotion, disenchanting or both: **"Disenchant"**.
+>
+> **The trait list:** "this needs its own design ticket, we're asking too
+> many questions in one ticket. You can start that design ticket with
+> this list and we can grow or cut as we work thru that ticket."
+
+- **Forging is done at a town Blacksmith**, on a **base weapon** the
+  player owns (an Iron Sword, a Steel Bow…), with **beast materials**
+  (`beasts.md`) and gold. The result is the same weapon, forged: the same
+  kind, tier and rank, with **traits** and **better numbers**. *The
+  agent's starting rules:* not in Preparations or at an on-map
+  Blacksmith; the gold and material costs are 1099's data.
+- **A trait is a thing the weapon does**, never a bare number: "a hit
+  leaves frost on the target's tile", "a hit pushes the target one tile".
+  The list is ticket 1434's, starting from twelve. A beast's element
+  (frost from a Rime Shard) comes on top of the traits and doesn't count
+  as one (its rules are 0085's).
+- **Trait slots grow with the base's tier** (Nick: "1 for a while, 2 for
+  a while, 3 end game"): **Iron and Steel hold 1**, the **next tier 2**,
+  the **top tier 3**. The chapters of the tiers after Steel are set when
+  Acts 2 and 3 are outlined, like the shop's (*The Preparations shop*).
+- **The numbers go up to just under the next tier** (Nick's "2"):
+  - at most **Mt +2, Hit +10, Crit +10** over the base, and
+  - **Mt never reaches the next tier's** weapon of the same kind: at most
+    its Mt − 1.
+  - Weight, range and durability stay the base's, and so does the repair
+    price: gold only (*the agent's starting rule*).
+  - Example: a forged Iron Sword is at most Mt 7 / Hit 100 / Crit 10, a
+    Steel Sword Mt 8 / Hit 75 / Crit 0: it trades blows with Steel and is
+    lighter, but Steel still hits harder. A forged Iron Gauntlet stops at
+    Mt 4, since Steel Gauntlets are Mt 5.
+  - All *tunable*; how much of the cap one forge gives is 1099's data.
+- **The chapter gates it:** a base can only be forged once you can have
+  it (the shop's tiers), so forging never outruns the chapter. A forged
+  weapon is always weaker than the next tier's plain weapon in might.
+- **Moving up is disenchanting** (Nick): when you outgrow a forged
+  weapon, its traits come off and go onto a new base of a later tier.
+  *The agent's starting rules:* the old weapon goes back to its plain
+  base (its number boosts are lost, not moved); the new base gets the
+  boosts its own forge gives; disenchanting costs gold; the new base's
+  trait slots still limit how many traits it takes.
+- **No farming:** each beast is fought once (`beasts.md`). Materials come
+  from breaks and kills, the trade shop and delve floors.
+- **Forging is never required:** every story battle is balanced for an
+  army that only buys from the shop, and the grinder bot checks that a
+  fully forged army doesn't run away with it (`playtest-bots.md`, *The
+  grinder bot*).
 
 ## Worked examples
 
@@ -845,8 +916,8 @@ damage is still **2** a hit: the minimum comes after terrain.
 - **Class weapon kinds, starting/max ranks, armour limits, tags:** 0005.
 - **Pack cap, shops/villages/chests in Chapter 1:** decided in 0009
   (`assets-private/story/design/chapter-1.md`: cap 3, no shops/villages/chests).
-- **Materials and forging** at the blacksmith: later; towns, skirmishes or
-  side quests on the world map (`world-structure.md`) are the likely sources.
+- **Materials and forging** at the blacksmith: decided in 0087 (*Forging*
+  above, `beasts.md`); the trait list is ticket 1434.
 - **Enemies destroying villages, chest keys, thief classes:** later chapters.
 - **Number scale:** decided by ticket 0013: FE-sized, so no rescale.
 - **The Preparations shop's basics and tiers:** decided in 0044 (*The

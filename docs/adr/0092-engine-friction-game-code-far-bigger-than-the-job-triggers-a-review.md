@@ -157,6 +157,25 @@ reference, because it inherits the ticket's split. Non-Rust code is
 counted by hand beside `code-lines` (§2), and the PR line (§8) also
 answers the signals. The skill has the steps.
 
+**Amendment (2026-11-29, ticket 1174): an area and a net in the log, and
+a check that a due sweep is filed.** The log's rows gain an `Area` (from
+a fixed list at the top of `docs/engine/friction.md`) and a `Net` (the
+game's production lines added − removed, from `code-lines`' new `net`
+column). A change whose net is zero or negative is a refactor, and its
+ratio triggers nothing: most overruns logged by the carve's refactors
+(1160–1167) were rewritten lines, which a changed line counts as added,
+and their notes asked for a better estimate five times without it
+coming. Signals still trigger a review at any net. `cargo xtask
+friction-check` runs in the gates and CI's `tickets` job and fails when a
+sweep is due (three counting rows on one area since the last sweep, or a
+roadmap block with no open ticket left) and no sweep ticket names it.
+This is not the ratio gate rejected below: it reads the log's outcomes
+and the ticket folders, never an estimate, a line count or a diff, so
+padding an estimate can't pass it, and an honest big job is never
+blocked. What it asks for is one ticket file, in the PR that made the
+sweep due, which is the "session that sees the trigger" §8 relied on
+noticing.
+
 ## Consequences
 
 - Every ticket costs one sentence before the code and one command after

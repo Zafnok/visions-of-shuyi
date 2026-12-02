@@ -32,7 +32,7 @@ folders: `tickets/open/` vs `tickets/done/`.
 | `07xx` | M6 Story & dialogue | Story bible, dialogue engine, two-portrait scenes, Chapter 1 art + script, lead reply choices | 0701–0708 |
 | `08xx` | M7 Chapter 1 | Full flow, saves, Chapter 1 content, **Nick's playtest**, options, colour themes, music, credits, end-of-battle music, results, title art, chapter card, transitions | 0801–0813 |
 | `09xx` | M8 Release | itch.io, Windows polish, Steam readiness | 0901–0903 |
-| `11xx` | The engine | Shuyi Engine, an open-source 2D engine carved out of this codebase; the game built on it ([`docs/engine/`](engine/README.md), [its repository](https://github.com/Zafnok/shuyi-engine)) | 1101–1118, 1131, 1151–1153, 1157, 1158–1187 (the rest moved to the engine's repository) |
+| `11xx` | The engine | Shuyi Engine, an open-source 2D engine carved out of this codebase; the game built on it ([`docs/engine/`](engine/README.md), [its repository](https://github.com/ibasho-corp/shuyi-engine)) | 1101–1118, 1131, 1151–1153, 1157, 1158–1187 (the rest moved to the engine's repository) |
 
 **Audio** (decided in 0020, [`docs/design/audio.md`](design/audio.md)) runs
 across the blocks: **0212** playback plumbing → **0213** our own sounds and
@@ -243,7 +243,7 @@ turns out feasible without jeopardizing our own velocity").
 - **The study.** Ticket 1101: [`docs/engine/feasibility.md`](engine/feasibility.md)
   is the report and ADR-0063 the split.
 - **Nick's answers.** Plan B. The engine's own repository,
-  [`Zafnok/shuyi-engine`](https://github.com/Zafnok/shuyi-engine), is public under MIT OR Apache-2.0 and
+  [`ibasho-corp/shuyi-engine`](https://github.com/ibasho-corp/shuyi-engine), is public under MIT OR Apache-2.0 and
   holds its ADRs, tickets, decisions and roadmap. The extra game styles
   and networking are parked until the engine reaches parity with the game.
 - **The critical path.** From 2026-10-16 the carve was the critical
@@ -299,11 +299,12 @@ The order:
      cuts), **1186** (one rule for a broken content file,
      engine#2233), **1187** (friction estimates against a reference,
      the signals in the PR). None is on the Act 1 critical path.
-   - **Then the second friction sweep**, when the `11xx` block closes:
-     **1174** (an area column in the friction log, `cargo xtask
-     friction-check` in the gates, net lines for refactors) writes the
-     sweep ticket, blocked by the block's other open tickets, so it is
-     scheduled, not left to whichever session notices.
+   - **Then the next friction sweep**, when the `11xx` block closes:
+     **1432** (the fourth sweep; 1397 ran the third on Nick's request),
+     written by **1174** (an area column in the friction log, `cargo
+     xtask friction-check` in the gates, net lines for refactors) and
+     blocked by the block's other open tickets, so it is scheduled, not
+     left to whichever session notices.
 3. **Then the engine's own tickets, in its repository:** its MVP
    (parity), then what comes after, and the parked tickets. Our game's
    own multiplayer stays **0053**'s decision, after launch.
@@ -390,7 +391,7 @@ recruit joins outside battle.
   Cascade scoring, before final bot certification; **0328** reuses the
   corrected first-hit handling.
 - **C. Bots**, engine first (0130): each step is an engine PR in
-  `Zafnok/shuyi-engine`, then the game PR that moves the pin and adds
+  `ibasho-corp/shuyi-engine`, then the game PR that moves the pin and adds
   the game's parts. engine#2125 the rollout bot (`Determinize`, flat
   Monte Carlo) · engine#2126 the playtest runner with pass bands (both
   done) → engine#2128 the turn planner (whole-turn plans; one command at
@@ -542,6 +543,14 @@ recruit joins outside battle.
   pictures in Vix's tips. After their decisions say which battles:
   **0099** → **0336** deep water; **0097** → **0337** barricades ·
   **0338** one-way doors.
+- **M. Element states in Act 1** (Nick, 2026-12-01, 0085: "can start at
+  ch1 but slowly ramp up interactions"): **1442** who carries which
+  element and each chapter's element (Nick decides) · **1091** the tile
+  states → **1439** marks on units · **1441** innate elements and the
+  new spells (also after 1442) · **1443** powder kegs → **1440** on
+  screen (after 1439) → **1444** Act 1's battles bring them in, a
+  chapter at a time (before 1064). Chapters 6–8's battles (0852–0854)
+  take them in either order.
 
 **Phase 3: content.** **0743** the new cast's character sheets (after
 0736) → the scripts, one chapter at a time because the ledger makes
@@ -618,7 +627,7 @@ Design answers unblock most of the rules work. Suggested order:
 7. After the Act 1 playtest (1064), replayability (`design/replayability.md`): **0046** stars, Replay and "Move on?" · **0047** Visions and heat for random skirmishes · **0049** Ironman · **0050** the run mode (after 0047) · **0051** the randomizer · then **0048** what stars and Visions pay (after 0046, 0047) · **0052** replays, the veteran's ghost, sharing (after 0046) · **0054** the mod policy: what mods may change, modded saves, Workshop, the licence
 8. ~~**0061** the Playdate version of Chapter 1~~ ✅ decided 2026-10-15 (`design/playdate.md`) · **0062** how the Playdate's one-bit pictures look (portraits, combat picture, launcher card) · **0066** the guide's tip and lesson box on the Playdate's screen · **0067** the bought tiles and unit sprites on the Playdate's map, in one-bit (instead of 0061's glyphs?)
 9. After the single-player launch: **0053** multiplayer (modes, armies, fairness, servers)
-10. After the writer audition (0766), the storefront hook (Nick, 2026-11-16: legendary beasts hidden at the bottom of dungeon delves, fought as a raid, with timed parries and a stolen turn): **0085** element states on tiles · **0086** timed presses and Steal the Turn · **0087** legendary beasts, their hunts, their parts and forging (the story answer goes private) · **0088** dungeon delves; then **0772** the beasts in the story documents (after 0087, with the writer)
+10. After the writer audition (0766), the storefront hook (Nick, 2026-11-16: legendary beasts hidden at the bottom of dungeon delves, fought as a raid, with timed parries and a stolen turn): ~~**0085** element states on tiles~~ ✅ decided 2026-12-01 (six elements, marks on units, from Chapter 1 a little at a time; who carries which: **1442**) · **0086** timed presses and Steal the Turn · **0087** legendary beasts, their hunts, their parts and forging (the story answer goes private) · **0088** dungeon delves; then **0772** the beasts in the story documents (after 0087, with the writer)
 
 No sign-offs after merge any more (Nick, 2026-10-21): he checks design
 (the `00xx` tickets and questions asked before building) and plays the
@@ -691,13 +700,16 @@ early so every later PR is checked by them.
   first (Nick's queue, row 10: 0085–0088, then 0772 with the writer).
   Building starts after the Act 1 playtest (1064), with tickets on one
   row able to run side by side:
-  1. **1091** element states on tiles · **1092** timed presses in the
+  1. **1091** element states on tiles (then **1439** marks on units ·
+     **1441** innate elements and the new spells, after 1442 · **1443**
+     powder kegs; then **1440** the states and marks on screen, after
+     1439; all of them → **1444** in Act 1, Lane M) · **1092** timed presses in the
      rules · **1095** the beast army and its Beast Phase · **1099**
      materials and forging gated by chapter · **1277** dungeon delves
   2. **1093** the timing ring and bar in the combat frame (also after
      1078, the Playdate's fight at 30 frames a second) · **1096**
      beasts on several tiles with parts · **1275** the forge at the
-     blacksmith · **1278** dark floors and light · **1281** delves on
+     blacksmith · **1278** dark floors and hints of unseen enemies (→ **1445** light from the elements, also after 1091) · **1281** delves on
      screen (the world-map mark, the party picker, the floors' flow)
   3. **1094** Steal the Turn · **1097** aiming at a part · **1279** beast
      hunts on the world map

@@ -6,7 +6,7 @@ milestone: Post–Chapter 1
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
-blocked_by: ["0087", "1064", "1091"]
+blocked_by: ["0087", "1091", "1434"]
 nick_input: answer-first
 completed:
 ---
@@ -16,25 +16,38 @@ completed:
 ## Context
 
 Nick's storefront-hook search (2026-11-16) ended on legendary beasts
-hidden at the bottom of dungeon delves. Their reward is **forging**: a
-broken beast part drops a material, and the blacksmith forges it into a
-weapon along a tree (Iron Spear → Steel Spear → Rime Lance). Nick on the
-balance: "we shouldnt go overboard with [traits] or else we turn from
-SRPG to looter", and "we need gated progression gates like you cannot
-get tier 3 weps super early … we can prob gate based on act/chapter like
-we're doing w steel". So **the beast part decides what kind of weapon,
-the chapter decides how strong**, and forging changes what a weapon
-*does* (a trait such as "a hit leaves frost on the target's tile") more
-than its numbers.
+hidden at the bottom of dungeon delves. Their reward is **forging**. Nick
+on the balance: "we shouldnt go overboard with [traits] or else we turn
+from SRPG to looter", and "we need gated progression gates like you
+cannot get tier 3 weps super early … we can prob gate based on
+act/chapter like we're doing w steel".
 
-This ticket builds the rules and the data; the screen is 1275, carving a
-part into a material is 1098, and the grinder bot that keeps crafting
-optional is 1276. **The rules come from 0087's answers** in
+This ticket builds the rules and the data; the screen is 1275, a broken
+part's material is 1098, and the grinder bot that keeps crafting
+optional is 1276. **The rules are 0087's answers** in
 `docs/design/weapons-and-items.md` (*Forging*) and
-`docs/design/beasts.md`; where they differ from the sketch here, the
-decision wins. 0087's questions 4 (numbers), 5 (traits per weapon),
-6 (farming) and 11 (the gates and the trait list) are the ones this
-ticket reads.
+`docs/design/beasts.md` (*Breaks*, *Drops at the kill*, *The trade
+shop*); the trait list is 1434's. Where they differ from the sketch
+here, the decision wins. 0087 decided (2026-11-30):
+
+- **Forging is onto a base weapon** the player owns (Iron, Steel…), with
+  beast materials and gold, at a town Blacksmith. The result is the same
+  weapon, forged: same kind, tier and rank, with **traits** and better
+  numbers.
+- **Numbers:** at most Mt +2, Hit +10, Crit +10 over the base, and Mt
+  never reaching the next tier's weapon of the same kind (at most its
+  Mt − 1). Weight, range, durability and repair price stay the base's.
+- **Trait slots by the base's tier:** Iron and Steel 1, the next tier 2,
+  the top tier 3. A beast's element (0085) comes on top, not a slot.
+- **Moving up is disenchanting:** a forged weapon's traits come off onto
+  a new base; the old weapon goes back to its plain base (*the agent's
+  starting rules*: the boosts aren't moved, it costs gold).
+- **Materials:** each part's rare material, the body's commons, and a
+  **generic material** (delve floors and beast fights). **No farming:**
+  each beast is fought once.
+- **The trade shop:** once a beast is slain, it sells that beast's parts
+  for the generic material (*tunable*: common 3, rare 15); *the agent's
+  starting rule*: a tab of every town Blacksmith.
 
 What it builds on:
 
@@ -70,41 +83,52 @@ checklist (1064) or the next playtest after this chain.
 ## Scope
 
 **In:**
-- A **material** item kind, kept in the party `Stock` as counted items.
-- **Forged weapons**: ordinary `WeaponDef`s with **traits** from a trait
-  table, and the traits' effects in combat (0087's list, about 10–12).
-- **Recipes** (from weapon + materials + gold → forged weapon) in a new
-  data table, each gated by a **tier** whose unlock is a chapter.
-- `Campaign::forge`, checked before it changes anything, and the farm
-  limit if 0087 sets one the rules enforce (`Campaign::gain_material`).
-- Content checks: a forged weapon never outdoes its tier (0087 Q4), no
-  more traits than allowed (Q5), recipes name real weapons and materials.
+- A **material** item kind (rare, common, generic), kept in the party
+  `Stock` as counted items.
+- **Forged weapons**: a base weapon with **traits** (1434's table) and
+  number boosts, and the traits' effects in combat.
+- **Recipes** (base kind or weapon + materials + gold → the traits and
+  boosts it gives), in a new data table; **tiers** with their trait slots
+  and chapter unlocks.
+- `Campaign::forge` and `Campaign::disenchant`, checked before they
+  change anything; `Campaign::gain_material` for every source.
+- **The trade shop's rules:** what it stocks (the slain beasts' parts:
+  the campaign remembers which beasts were slain) and its prices in the
+  generic material; `Campaign::trade_material`.
+- Content checks: a forged weapon never passes 0087's caps, never more
+  traits than its tier's slots, recipes name real weapons and materials.
 - Public stand-in data, test data, and the real data in the private
   repository (`content-change` skill).
 
 **Out (do not do):**
-- The forge screen (1275). Carving a broken part (1098). Beasts and their
-  parts (1095–1097). The grinder bot (1276). Delve loot (1277) and hunts
+- The forge and trade screens (1275). A broken part's material (1098).
+  Beasts and their parts (1095–1097). The grinder bot (1276). Delve loot (1277) and hunts
   (1279): they hand materials over through `Campaign::gain_material`.
 - Forging armour or accessories, forging at an on-map Blacksmith or in
-  Preparations, unless 0087 asks for it (then a follow-up ticket).
+  Preparations (0087: town Blacksmiths only, a starting rule).
 - Materials as rewards for stars or visions (0048's decision).
 - The frost wyrm's own materials and recipes (1280).
 
 ## Implementation steps
 
-1. Read 0087's *Forging* (`weapons-and-items.md`), `beasts.md` and
-   *The grinder bot* (`playtest-bots.md`). Measure the trait list: if more
-   than about six traits need new combat code (not `CombatMods` fields
-   that exist), the ticket won't fit about 2,000 lines; split it before
-   coding with `write-ticket` (this number keeps materials, recipes,
-   gates and the traits that reuse `CombatMods`; the rest is a new
-   ticket blocked by it, which 1276 and 1280 then name too).
+1. Read *Forging* (`weapons-and-items.md`), `beasts.md`, *The grinder
+   bot* (`playtest-bots.md`) and 1434's trait list. Measure the trait
+   list: if more than about six traits need new combat code (not
+   `CombatMods` fields that exist), or disenchanting and the trade shop
+   push the estimate past about 2,000 lines, split it before coding with
+   `write-ticket` (this number keeps materials, recipes, tiers and the
+   traits that reuse `CombatMods`; the rest is a new ticket blocked by
+   it, which 1275, 1276 and 1280 then name too).
+   The sketch below models a forged weapon as another `ItemId` (`to`).
+   Since disenchanting moves traits between bases, a forged weapon is
+   more likely its base plus a forging (e.g. `WeaponInstance { def,
+   durability_left, forged: Option<Forging { traits, boosts }> }`):
+   this ticket chooses, in an ADR if it is a new pattern.
 2. **Materials** (`item.rs`): `ItemDef::Material(MaterialDef { name,
-   rarity, price })` (`rarity` only if 0087 has common and rare parts),
-   `ItemTable::material`, and the `name`/`price` arms. In `shop.rs`, no
-   shop stocks a material; whether one is sold, and where, is 0087's (if
-   it is silent: never, as a seal, *the agent's starting rule*). Every
+   rarity, beast })` (rare, common or generic; the beast it comes from,
+   if any), `ItemTable::material`, and the `name`/`price` arms. In
+   `shop.rs`, no gold shop stocks a material; only the trade shop sells
+   them (step 7). Every
    other `match` on `ItemDef` in `core`, `content`, `ui` and `bots` gets
    its arm (the Preparations pack takes consumables only; a material is
    never packed).
@@ -120,7 +144,7 @@ checklist (1064) or the next playtest after this chain.
    unlock: Unlock, caps: BTreeMap<WeaponKind, ItemId> }` (the shop weapon
    a forged weapon of that kind and tier may not outdo), `Recipe { id,
    from: ItemId, to: ItemId, tier, materials: Vec<(ItemId, u32)>, gold:
-   Gold }`, `ForgeTable { tiers, recipes, farm }`, and
+   Gold }`, `ForgeTable { tiers, recipes, trade }`, and
    `ForgeTable::recipes_for(&self, weapon, chapter) -> impl Iterator`.
    Reuse `Unlock` (so a special unlock, 0044, works here too).
 5. **Forging** (`forge.rs` and `campaign.rs`): `forge(recipe, copy,
@@ -143,22 +167,26 @@ checklist (1064) or the next playtest after this chain.
    state, `Event::TileStateChanged`) here; if not, the content check
    refuses such a trait with "needs element states (1091)" and 1098,
    which needs both 1091 and this ticket, adds its effect.
-7. **The farm limit** (0087 Q6): if the rules cap repeatable materials,
-   `Campaign::gain_material(&mut self, forge, item, count, source) ->
-   u32` (what was kept) with a `Campaign` field counting them, saved with
-   `#[serde(default, skip_serializing_if = …)]` so older saves load
-   (ADR-0039, as `battles_won`). One-time sources (a battle's
-   `clear_items`, chests' `Loot::Item`) add to the stock as any item.
+7. **Materials in, and the trade shop.** `Campaign::gain_material(&mut
+   self, item, count)` for every source (1098's won spoils, delve
+   floors). The campaign remembers the slain beasts (e.g.
+   `Campaign::slain_beasts`, saved with `#[serde(default,
+   skip_serializing_if = …)]` so older saves load, ADR-0039); the trade
+   shop stocks exactly their parts, priced in the generic material
+   (`ForgeTable::trade` data, *tunable* common 3, rare 15), through
+   `Campaign::trade_material(order) -> Result<…>`, checked first like
+   `TownTrade`. **Disenchanting:** `Campaign::disenchant(from, onto)`
+   moves the traits within the new base's slots, returns the old weapon
+   to its plain base and takes the gold; refused over the slots.
 8. **Content** (`trpg-content`): `RawMaterial` and `RawTrait` lists and
    `RawWeapon::traits` (serde default) in `item.rs`; a new
    `crates/content/src/forge.rs` modelled on `basic_shop.rs`
    (`FORGE_PATH = "data/forge.ron"`, `TableRon::<ForgeTable>` registered
    in `formats.rs`, `Content::forge`). Every error reported (ADR-0005):
    unknown item, a `from` or `to` that isn't a weapon, a `to` that isn't
-   forged or not of `from`'s kind (if 0087 keeps the kind), a material
-   that isn't one, an unknown tier or trait, more traits than 0087
-   allows, and **a forged weapon over its tier's cap** by more than 0087's
-   allowance (might, hit, crit). Add the real table,
+   forged or not of `from`'s kind, a material that isn't one, an unknown
+   tier or trait, more traits than the tier's slots, and **boosts over
+   0087's caps** (Mt +2 and below the next tier's Mt, Hit +10, Crit +10). Add the real table,
    `assets-private/content/data/forge.ron`, to
    `.github/playtest-levers.sh`'s content arm (0172), and the stand-in
    `assets/data/forge.ron` only if the content has no forge table.
@@ -169,7 +197,7 @@ checklist (1064) or the next playtest after this chain.
    `test_…`) in the test files' part (`bundle::test_part`, as
    `assets-test/data/characters.ron` is merged; give the item and forge
    loaders a test part if they lack one); the game's real tiers and
-   traits, and any material or recipe 0087 names that isn't a beast's
+   traits, the generic material, and any recipe that isn't a beast's
    (those come with their beast, 1280), in the private `content/data/`
    through the `content-change` skill (a pull request there, the pin
    moved here).
@@ -187,15 +215,19 @@ checklist (1064) or the next playtest after this chain.
       stock, gold and weapon are unchanged.
 - [ ] `Campaign::forge` forges a stock copy and a held weapon; the
       forged copy keeps its slot and its equip.
-- [ ] Each trait in 0087's list has a test that shows its effect in a
+- [ ] Each trait in 1434's list has a test that shows its effect in a
       combat (`combat` or `battle` tests), and a forged weapon's
       forecast matches the strike it forecasts.
-- [ ] No shop stocks a material or a forged weapon (`shop::tests`).
+- [ ] No gold shop stocks a material or a forged weapon; the trade shop
+      stocks only slain beasts' parts, at their generic-material prices
+      (`shop::tests`, `campaign` tests).
+- [ ] Disenchanting moves the traits onto a later base within its slots,
+      returns the old weapon to its plain base, and is refused over the
+      slots (tests).
 - [ ] The content check reports each bad recipe, trait and tier above
       (one test each), and passes on the real content with
       `cargo shuyi check`.
-- [ ] If the farm limit is built: `gain_material` keeps no more than the
-      cap, and a save made before the field loads.
+- [ ] A save made before the slain-beasts field loads (test).
 - [ ] The PR's playtest job (`.github/workflows/playtest.yml`) reports
       every Act 1 battle's numbers unchanged from `main`'s (the bots'
       army never forges).
@@ -203,11 +235,12 @@ checklist (1064) or the next playtest after this chain.
 
 ## Tests required
 
-- Unit: materials in the stock, recipes per chapter, forging and every
-  refusal, each trait's effect, the farm cap, the content checks.
-- Property: forging never changes gold, stock or weapon on `Err`; a
-  forged weapon is never over its tier's cap plus 0087's allowance
-  (generated recipes against the checker).
+- Unit: materials in the stock, recipes per chapter, forging,
+  disenchanting and trading and every refusal, each trait's effect, the
+  content checks.
+- Property: forging, disenchanting and trading never change gold, stock
+  or weapon on `Err`; a forged weapon is never over 0087's caps or its
+  tier's slots (generated recipes against the checker).
 - Snapshot / integration: a battle replay with a forged weapon gives the
   same hash twice (determinism); the bots' Act 1 numbers unchanged.
 

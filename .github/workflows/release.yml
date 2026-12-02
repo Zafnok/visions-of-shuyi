@@ -178,7 +178,7 @@ jobs:
         with:
           key: ${{ secrets.PRIVATE_ASSETS_KEY }}
           content: "true"
-          required: ${{ github.repository == 'Zafnok/visions-of-shuyi' && needs.check-version.outputs.dry_run == 'false' }}
+          required: ${{ github.repository == 'ibasho-corp/visions-of-shuyi' && needs.check-version.outputs.dry_run == 'false' }}
       - run: rustup toolchain install --no-self-update
       # .cargo/config.toml links the GNU target with MSYS2's mingw-w64 GCC,
       # whose binutils give `objcopy` and `windres`.
@@ -220,7 +220,7 @@ jobs:
           && needs.check-version.outputs.dry_run == 'false'
         env:
           DEBUG_FILES_TOKEN: ${{ secrets.DEBUG_FILES_TOKEN }}
-          DEBUG_FILES_REPO: Zafnok/visions-of-shuyi-assets
+          DEBUG_FILES_REPO: ibasho-corp/visions-of-shuyi-assets
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           VERSION: ${{ needs.check-version.outputs.version }}
           NAME: visions-of-shuyi-${{ needs.check-version.outputs.version }}-${{ matrix.release_name }}.debug
@@ -320,7 +320,7 @@ jobs:
   # the attestations of where each package was built. They attest
   # SHA256SUMS's digests, as no package is published (ticket 0158), and no
   # GitHub Release is made (ticket 0920);
-  # `gh attestation verify <package> --repo Zafnok/visions-of-shuyi` checks
+  # `gh attestation verify <package> --repo ibasho-corp/visions-of-shuyi` checks
   # one (docs/releasing.md).
   attest:
     name: attest

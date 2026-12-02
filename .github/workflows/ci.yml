@@ -535,6 +535,11 @@ jobs:
   tickets:
     name: tickets
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # id-check reads the open PRs' files and posts the status `ids` (0144).
+      pull-requests: read
+      statuses: write
     env:
       HEAD_REF: ${{ github.head_ref }}
       EVENT_NAME: ${{ github.event_name }}
@@ -589,6 +594,28 @@ jobs:
           else
             cargo xtask ticket-lint
           fi
+      # A ticket id or ADR number another open PR adds first, or that main
+      # already holds under another file, fails the PR opened later, naming
+      # the other (ticket 0144). A push to main checks every open PR again
+      # and posts each verdict as the commit status `ids`, so a PR whose
+      # number a merge just took turns red. It also warns when this PR edits
+      # tickets/open/NNNN while another open PR is working NNNN.
+      - name: Check ticket and ADR numbers against open PRs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            cargo xtask id-check --main HEAD^1 --pr "$PR" --post-status
+          else
+            cargo xtask id-check --main HEAD --post-status
+          fi
+      # An engine-friction sweep that is due is filed in the PR that makes
+      # it due: three counting rows on one area of docs/engine/friction.md,
+      # or a roadmap block with no open ticket left (ticket 1174, ADR-0092).
+      - name: Check that no engine-friction sweep is due unfiled
+        run: cargo xtask friction-check
       # No accidental mention of a GitHub user in the PR title: the release
       # notes are generated from it (ticket 0124).
       - name: Check the PR title for accidental mentions
@@ -817,10 +844,10 @@ jobs:
   # (ticket 1426): a commit status on that commit, red runs included. The
   # context `visions-of-shuyi` is the one the engine's release check reads
   # (`cargo xtask game-green`, engine#3551:
-  # https://github.com/Zafnok/shuyi-engine/blob/main/tickets/open/3551-a-release-waits-for-the-games-green-report.md);
+  # https://github.com/ibasho-corp/shuyi-engine/blob/main/tickets/open/3551-a-release-waits-for-the-games-green-report.md);
   # rename it on both sides or not at all. Only a push to main: a PR's pin
   # may never merge. The token is ENGINE_STATUS_TOKEN, a fine-grained token
-  # with only Commit statuses: write on Zafnok/shuyi-engine, a secret of the
+  # with only Commit statuses: write on ibasho-corp/shuyi-engine, a secret of the
   # `engine-status` environment, which only main may deploy to.
   engine-status:
     name: engine-status
@@ -864,10 +891,10 @@ jobs:
           fi
           description="visions-of-shuyi ${SHA:0:12} on main is $words at this pin"
           if out=$(GH_TOKEN="$STATUS_TOKEN" gh api --method POST \
-              "repos/Zafnok/shuyi-engine/statuses/$pin" \
+              "repos/ibasho-corp/shuyi-engine/statuses/$pin" \
               -f state="$state" -f context=visions-of-shuyi \
               -f target_url="$RUN_URL" -f description="$description" 2>&1); then
-            echo "Set visions-of-shuyi: $state on Zafnok/shuyi-engine@$pin ($description)"
+            echo "Set visions-of-shuyi: $state on ibasho-corp/shuyi-engine@$pin ($description)"
           else
-            echo "::warning::Could not set the status on Zafnok/shuyi-engine@$pin: $(printf '%s' "$out" | tr '\n' ' '). If the token expired, make a new one as ticket 1426's setup says and replace the secret in the engine-status environment."
+            echo "::warning::Could not set the status on ibasho-corp/shuyi-engine@$pin: $(printf '%s' "$out" | tr '\n' ' '). If the token expired, make a new one as ticket 1426's setup says and replace the secret in the engine-status environment."
           fi

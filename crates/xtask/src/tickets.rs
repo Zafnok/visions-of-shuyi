@@ -430,7 +430,7 @@ fn string_list(map: &serde_norway::Mapping, key: &str) -> Option<Vec<String>> {
 
 /// `NNNN-slug.md`: exactly four ASCII digits, a hyphen, then one or more
 /// lowercase-kebab characters.
-fn is_valid_ticket_filename(name: &str) -> bool {
+pub(crate) fn is_valid_ticket_filename(name: &str) -> bool {
     let Some(stem) = name.strip_suffix(".md") else {
         return false;
     };
@@ -647,23 +647,6 @@ pub fn pr_ticket_numbers(
     Ok(found)
 }
 
-/// Asks `gh` (in `repo_root`, so it reads this repository) for the files
-/// of the open pull requests.
-pub fn open_pr_files(repo_root: &Path) -> Result<String, String> {
-    let output = Command::new("gh")
-        .current_dir(repo_root)
-        .args(["pr", "list", "--state", "open"])
-        .args(["--json", "number,headRefName,files"])
-        .args(["--limit", "100"])
-        .output()
-        .map_err(|e| format!("can't run gh: {e}"))?;
-    if !output.status.success() {
-        let said = String::from_utf8_lossy(&output.stderr);
-        return Err(format!("gh pr list failed: {}", said.trim()));
-    }
-    Ok(String::from_utf8_lossy(&output.stdout).into_owned())
-}
-
 /// What `ticket-next` says: the number, then the notes (which open PR holds
 /// a number past the local highest or one of the local ones, or the
 /// warning that PRs weren't read).
@@ -674,13 +657,15 @@ pub struct Next {
 
 /// `ticket-next <block>` over the ticket files in `repo_root` and the open
 /// PRs' files, `prs` (`gh`'s JSON, or why it couldn't be read), less the PR
-/// of `own_branch`. An open PR's new ticket that has a number of this
-/// checkout too is reported: one of the two must be renumbered.
+/// of `own_branch`, and the numbers `on_main` holds (`origin/main`'s, ticket
+/// 0144). An open PR's new ticket that has a number of this checkout too is
+/// reported: one of the two must be renumbered.
 pub fn ticket_next(
     repo_root: &Path,
     block: &str,
     prs: Result<String, String>,
     own_branch: Option<&str>,
+    on_main: &[String],
 ) -> Result<Next, String> {
     if block.len() != 2 || !block.bytes().all(|b| b.is_ascii_digit()) {
         return Err(format!(
@@ -694,6 +679,7 @@ pub fn ticket_next(
         names.extend(files.into_iter().map(|(name, _)| name));
     }
     let mut taken: BTreeSet<String> = ticket_numbers(&names).into_iter().collect();
+    taken.extend(on_main.iter().cloned());
     let full = || format!("block {block}xx is full");
     let local = next_free(block, &taken).ok_or_else(full)?;
 
@@ -1342,9 +1328,20 @@ completed:
     #[test]
     fn ticket_next_skips_a_number_an_open_pr_holds() {
         let root = repo_with(&["open/0854-a.md", "done/0801-b.md"], "next-pr");
-        let next = ticket_next(&root, "08", Ok(PR_LIST.to_owned()), Some("t0131-mine")).unwrap();
+        let next =
+            ticket_next(&root, "08", Ok(PR_LIST.to_owned()), Some("t0131-mine"), &[]).unwrap();
         assert_eq!(next.number, "0856");
         assert_eq!(next.notes, ["0855 is taken by PR #402"]);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    /// A number `origin/main` holds and this checkout lacks is taken (0144).
+    #[test]
+    fn ticket_next_skips_a_number_on_main() {
+        let root = repo_with(&["open/0854-a.md"], "next-main");
+        let next =
+            ticket_next(&root, "08", Ok("[]".to_owned()), None, &["0860".to_owned()]).unwrap();
+        assert_eq!(next.number, "0861");
         let _ = fs::remove_dir_all(&root);
     }
 
@@ -1356,7 +1353,7 @@ completed:
             &["open/0855-mine.md", "open/0856-mine-too.md"],
             "next-clash",
         );
-        let next = ticket_next(&root, "08", Ok(PR_LIST.to_owned()), None).unwrap();
+        let next = ticket_next(&root, "08", Ok(PR_LIST.to_owned()), None, &[]).unwrap();
         assert_eq!(next.number, "0858");
         assert_eq!(
             next.notes,
@@ -1371,10 +1368,10 @@ completed:
     #[test]
     fn ticket_next_without_gh_answers_locally_with_a_warning() {
         let root = repo_with(&["open/0854-a.md"], "next-no-gh");
-        let next = ticket_next(&root, "08", Err("can't run gh".to_owned()), None).unwrap();
+        let next = ticket_next(&root, "08", Err("can't run gh".to_owned()), None, &[]).unwrap();
         assert_eq!(next.number, "0855");
         assert_eq!(next.notes, ["warning: open PRs not checked (can't run gh)"]);
-        let bad = ticket_next(&root, "08", Ok("[{]".to_owned()), None).unwrap();
+        let bad = ticket_next(&root, "08", Ok("[{]".to_owned()), None, &[]).unwrap();
         assert!(bad.notes[0].starts_with("warning: open PRs not checked (not gh's JSON"));
         let _ = fs::remove_dir_all(&root);
     }
@@ -1384,7 +1381,7 @@ completed:
         let root = repo_with(&[], "next-bad-block");
         for block in ["3", "003", "0x", ""] {
             assert!(
-                ticket_next(&root, block, Ok("[]".to_owned()), None).is_err(),
+                ticket_next(&root, block, Ok("[]".to_owned()), None, &[]).is_err(),
                 "{block}"
             );
         }

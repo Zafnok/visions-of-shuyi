@@ -32,6 +32,15 @@ is public. This ticket writes Nick's answer to 0087's question 1 into
 the story documents, so the writer, the content and the later tickets
 share one canon.
 
+0087 decided it on 2026-11-30 and recorded it in the private
+`story/design/beasts.md`: one of the framings, **held loosely** (Nick:
+"keep in mind all is subject to change as a human writer joins the
+project ... We can keep B but keep it less rigid"). The writer may reword
+or change it; the gameplay doesn't depend on it. The public facts this
+ticket builds on (`docs/design/beasts.md`): nine beasts, three per act;
+a rival enemy column hunts them; a beast the player never reaches waits
+in a late-game gathering, never lost.
+
 **Dialogue writing is paused** (Nick, 2026-11-08) until the writer is
 hired (0766). That's why this ticket waits for 0766 and works with the
 writer:
@@ -43,21 +52,20 @@ writer:
 
 ## Nick input
 
-**Answer first:** 0087 (what the beasts are in the story, whether the
-rival column's hunt has stakes beyond loot, and what happens to a beast
-whose act locks behind you). If 0087 left the story part open, ask it
-here with the same options before writing.
+**Answer first:** 0087 (decided, above; the private
+`story/design/beasts.md`). Nothing else is asked here; anything the
+writer wants changed goes to Nick through them.
 
 ## Scope
 
 **In** (all in the private repository, through the `content-change`
 skill):
-- `story/design/beasts.md`, or the file 0087 created: the decided
-  facts.
+- `story/design/beasts.md` (0087 created it): the decided facts, filled
+  out.
   - What the beasts are.
   - Which faction hunts them, and why, in each act.
-  - Roughly where each act's beasts sleep, by region, matched to the
-    world map's regions (`docs/design/world-structure.md`).
+  - Roughly where each act's three beasts sleep, by region, matched to
+    the world map's regions (`docs/design/world-structure.md`).
   - What the canon rules out.
   - What the rewards are called in the world (relics, materials).
 - The bible's line that makes beasts possible (one line, per the research
@@ -87,14 +95,14 @@ skill):
    writer hasn't worded it), and the outline notes.
 3. Check every new fact against the canon and the writer's guide. List
    anything that might clash in the private PR for Nick and the writer.
-4. Open the private PR, move the pin here (`cargo shuyi private-assets
-   --pin`), and move this ticket to `done/`.
+4. Open the private PR, add its pin file here (`cargo xtask assets-pin
+   --add`, the `content-change` skill), and move this ticket to `done/`.
 
 ## Acceptance criteria
 
 - [ ] The private repository has the facts file, the bible line and the
       outline notes, merged.
-- [ ] `assets-private.rev` points at that commit.
+- [ ] This PR carries the private branch's pin file (`assets-private.d/`).
 - [ ] No plot detail appears in this repository's diff (`cargo xtask
       check-leaks` passes).
 - [ ] The writer's list of lines for 1279 and 1280 is in the private

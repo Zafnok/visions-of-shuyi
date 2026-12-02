@@ -1145,3 +1145,35 @@ fn the_lesson_steps_aside_for_unit_info() {
     assert_eq!(s.shown_lesson(), Some(TEST_LESSON));
     assert_eq!(s.view(&c).lesson.unwrap().progress, "0 of 4 done");
 }
+
+/// Ticket 0485: from turn 3 of a battle its `end_box` names (the Quick
+/// Battle's, in the test files) the box comes at the first quiet moment
+/// whatever lessons are left, but never while a lesson is open; in a
+/// battle no `end_box` names, never.
+#[test]
+fn from_turn_three_the_end_box_comes_whatever_is_left_but_not_over_a_lesson() {
+    let mut c = lessoned();
+    c.game.campaign_tutorial = Some(TutorialLevel::Full);
+    let mut state = quick_battle(&c.game.content).unwrap();
+    while state.turn() < 3 || state.phase() != Phase::Player {
+        state.apply(&Command::EndPhase).unwrap();
+    }
+    let mut elsewhere = BattleScreen::new(state.clone()).in_battle("test_hold");
+    step(&mut elsewhere, &mut c, &[]);
+    assert!(!elsewhere.lessons_end_shown(&c), "no end_box there");
+    let mut s = BattleScreen::new(state).in_battle(QUICK_BATTLE);
+    step(&mut s, &mut c, &[]);
+    assert!(!c.game.campaign_lessons.contains(TEST_LESSON));
+    assert!(s.lessons_end_shown(&c), "turn 3, the lesson left");
+    // The lesson in play (here its trigger fired again): the box waits.
+    s.guide.lessons.fire(TipTrigger::FirstBattleStart);
+    s.take_in_lessons(&c);
+    step(&mut s, &mut c, &[]);
+    assert!(s.lesson_open());
+    assert!(!s.lessons_end_shown(&c), "a lesson open");
+    step(&mut s, &mut c, &CURSORS);
+    step(&mut s, &mut c, &[]);
+    assert!(!s.lesson_open());
+    step(&mut s, &mut c, &[Action::ZoomMap]);
+    assert!(s.lessons_end_shown(&c), "after it");
+}

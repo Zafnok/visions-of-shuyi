@@ -232,6 +232,8 @@ pub const GATES: &[Gate] = &[
     gate("tickets' checks", "tickets", Filter::Always).steps(&[
         "cargo xtask check-leaks",
         "cargo xtask engine-pin --check",
+        // A sweep due and not filed fails here (ticket 1174, ADR-0092).
+        "cargo xtask friction-check",
         "cargo xtask assets-pin --check",
         "cargo xtask pr-size",
     ]),

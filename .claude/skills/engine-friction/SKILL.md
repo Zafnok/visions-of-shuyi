@@ -1,6 +1,6 @@
 ---
 name: engine-friction
-description: Judge whether game code is far bigger than the job, and if so whether the fix is an engine feature, engine ergonomics, a game-side structure, or nothing (ADR-0092). Use when a ticket's measured production lines reach 3× its estimate, when you write a workaround for an engine assumption, when the same boilerplate appears a third time, when a performance budget is missed because of the engine, when the friction log shows three "accept" rows on one engine area, or to run a sweep of the whole game (after a roadmap milestone closes, or three accept or 2×–3× rows on one engine area). Not for making the engine change it decides on (engine-change).
+description: Judge whether game code is far bigger than the job, and if so whether the fix is an engine feature, engine ergonomics, a game-side structure, or nothing (ADR-0092). Use when a ticket's measured production lines reach 3× its estimate, when you write a workaround for an engine assumption, when the same boilerplate appears a third time, when a performance budget is missed because of the engine, when `cargo xtask friction-check` reports a sweep is due, or to run a sweep of the whole game (after a roadmap milestone closes, or three counting rows on one area of the friction log). Not for making the engine change it decides on (engine-change).
 metadata:
   version: "1.0"
 ---
@@ -64,15 +64,29 @@ cargo xtask code-lines
 
 It compares the working tree with its merge base with `origin/main`
 (`--base <ref>` for another). The measure is the **added** column of
-`total (game)`: a changed line counts as one removed and one added. If
-you changed the engine in the same PR (fix first, before 1131), its lines
-are in `total (engine)` and are not part of the game's ratio. Add the
-non-Rust code you counted by hand (step 1).
+`total (game)`: a changed line counts as one removed and one added. Its
+`net` column is added − removed. If you changed the engine in the same
+PR (fix first, before 1131), its lines are in `total (engine)` and are
+not part of the game's ratio. Add the non-Rust code you counted by hand
+(step 1).
 
-Ratio = measured ÷ estimate:
+Ratio = measured ÷ estimate.
+
+**The refactor rule** (ticket 1174): when `net` of `total (game)` is zero
+or negative, the ratio triggers nothing. The change made the game
+smaller, so its extra added lines are rewritten lines, not glue. The PR
+line says "Engine friction: estimate N, measured M, net −K: a refactor,
+no ratio", and no log row is written unless a signal (step 3) fired; a
+signal still triggers the review at any net. Why a rule and not "estimate
+the changed lines": the 1161, 1162, 1163, 1165 and 1167 notes each said
+to estimate the rewritten lines, and the next estimate still missed. A
+rule the tool decides beats a habit. Applied to the log, it would have
+skipped 1160, 1161, 1162, 1163, 1165 and 1167 and kept 1159 (+67), the
+one that grew.
 
 | Ratio | What to do |
 | ----- | ---------- |
+| net ≤ 0 | nothing on the ratio; signals still apply |
 | under 2× | nothing; the PR line says "under 2×" |
 | 2× to 3× | one line in the Completion notes ("friction: 2.4×, accepted because …") and a row in the log (step 7) |
 | 3× or more | this review, steps 3–7, before opening the PR |
@@ -89,9 +103,10 @@ Any of these triggers the review at any ratio:
   it: `grep -rn "<a distinctive line you just wrote>" crates/`.
 - **A performance budget missed** because of how the engine does
   something (the Playdate is about 700× slower than a PC; ADR-0070).
-- **Three or more rows in `docs/engine/friction.md` on the same engine
-  area with outcome "accept"**. Since the last sweep, that (or three
-  2×–3× rows there) also starts a sweep: see *Sweep* below.
+- **`cargo xtask friction-check` reports it**: three rows in
+  `docs/engine/friction.md` on the same area since the last sweep count
+  (outcome "accept" or 4, or 2×–3×, with a net above zero). It starts a
+  sweep: see *Sweep* below. Nobody counts by hand.
 
 Answer the first three in the PR's `Engine friction:` line, at any ratio:
 `signals: workaround no · third copy no · budget no`. Each "yes" names the
@@ -169,12 +184,20 @@ At 10× or more, fix first is the default; the review must say why not
 Add one row to `docs/engine/friction.md` for every review and every
 2×–3× note, newest last:
 
-| Date | Ticket | The job | Estimate | Measured | Ratio | Outcome | Follow-up |
-| ---- | ------ | ------- | -------- | -------- | ----- | ------- | --------- |
-| 2026-10-18 | NNNN | one sentence | 40 | 130 | 3.3× | 3: game-side builder, fixed first | — |
+| Date | Ticket | The job | Area | Estimate | Measured | Net | Ratio | Outcome | Follow-up |
+| ---- | ------ | ------- | ---- | -------- | -------- | --- | ----- | ------- | --------- |
+| 2026-10-18 | NNNN | one sentence | `menu` | 40 | 130 | +95 | 3.3× | 3: game-side builder, fixed first | — |
 
-Outcome is the number and a few words; several findings go in one cell,
-separated by `;`. Follow-up names the tickets written in step 6, or `—`.
+Area is the engine area the job leaned on, from the *Areas* list at the
+top of `docs/engine/friction.md` (`game` for game-side work only,
+`tooling` for the repository's tools; several separated by `;`). A new
+area joins that list in the same PR. Net is `net` of `total (game)`
+(`+95`, `−20`). Outcome is the number and a few words; several findings
+go in one cell, separated by `;`. Follow-up names the tickets written in
+step 6, or `—`. `cargo xtask friction-check` (in the gates) refuses an
+unknown area or an empty Area or Net, and fails when this row is the
+third counting one on its area since the last sweep: then write the
+sweep ticket in this PR (*Sweep*).
 
 Then put the line in the PR body: "Engine friction: estimate N, measured
 M (R×), <outcome>; signals: workaround no · third copy no · budget no".
@@ -184,27 +207,46 @@ M (R×), <outcome>; signals: workaround no · third copy no · budget no".
 Tickets only find friction in the code they touch. A **sweep** measures
 the whole game once against the log, and files what it finds. Ticket
 1153 was the first; its section in `docs/engine/friction.md` is the
-baseline and the model.
+baseline and the model. 1397 (the whole game, on request) is the latest.
 
 ### When a sweep runs
 
 Either of these starts one:
 
-1. **A milestone in `docs/ROADMAP.md` closes**: the last open ticket of
-   its block moves to `tickets/done/`.
-2. **The log has three rows on the same engine area since the last
-   sweep** with outcome "accept" (4) or a ratio from 2× to 3×. An
-   "engine area" is a module of the engine the rows' jobs lean on (the
-   menu, the text box, the grid skin, the bundle, the screen stack).
+1. **A milestone in `docs/ROADMAP.md` closes**: its block (a row of the
+   *Milestones* table) has no open ticket left but sweep tickets.
+2. **The log has three counting rows on the same area since the last
+   sweep**: outcome "accept" or 4, or a ratio from 2× to under 3×, and a
+   net above zero or `—` (the refactor rule, step 2). The area is the
+   row's `Area` cell, from the log's *Areas* list. A `(area review)` row
+   restarts the count of the areas it names.
 
-The session that sees the trigger (closing the milestone, or writing
-the third row) writes the sweep ticket with `write-ticket`, in the
-`11xx` block, titled like 1153: "The Nth engine-friction sweep:
-measure the game's biggest jobs against what they should take, and
-file the fixes". It copies 1153's Scope, steps and acceptance criteria,
-with two changes: it names the trigger in its Context, and its
-candidates add every row of the last sweep that was filed and not yet
-done. It is never on the Act 1 critical path.
+Both are checked by `cargo xtask friction-check` in the gates (the
+`tickets' checks` gate, and CI's `tickets` job). It fails until the
+sweep ticket is filed, so the session that sees the trigger (closing the
+milestone, or writing the third row) is the one whose PR turns red, and
+it writes the sweep ticket with `write-ticket` in that PR. Number it with
+`cargo xtask next-id ticket <block>` (the `11xx` block is full), titled like 1153:
+"The Nth engine-friction sweep: measure the game's biggest jobs against
+what they should take, and file the fixes". It copies 1153's Scope, steps
+and acceptance criteria, with two changes: its Context names the
+trigger, and its candidates add every row of the last sweep that was
+filed and not yet done. It is never on the Act 1 critical path.
+
+The trigger is a line of its own in the sweep ticket's Context, one per
+trigger, which is how the check finds it:
+
+```markdown
+**Sweep trigger:** milestone `11xx`
+**Sweep trigger:** area `menu`
+```
+
+While a ticket with such a line is open, the area trigger stays quiet (a
+sweep covers the whole game). A milestone's trigger is met by a ticket
+in `open/` or `done/` that names that block. A scheduled sweep ticket
+waits in `open/` with `blocked_by` the block's other open tickets; a
+ticket written later for that block adds itself to the sweep's
+`blocked_by`.
 
 ### How a sweep runs
 
@@ -223,8 +265,8 @@ done. It is never on the Act 1 critical path.
    engine ticket already holds gets a note on that ticket, not a new
    one.
 4. **Log**: a row per candidate in the table, `(sweep)` after the
-   ticket id, including those under 2× (they are the next sweep's
-   baseline); then a section for the sweep under *Sweeps* with the
+   ticket id, with its Area and `—` for Net, including those under 2×
+   (they are the next sweep's baseline); then a section for the sweep under *Sweeps* with the
    findings ranked by ratio × how many screens would shrink.
 5. **File** (step 6, "ship and follow up", since a sweep fixes
    nothing): grouped by engine fix, each engine ticket with its leak
@@ -270,8 +312,9 @@ done. It is never on the Act 1 critical path.
   `crates/ui` in an engine PR, then this PR moves the pin, puts the
   builder into the game, and deletes the copied wrapping code.
 - **Log row**: `| 2026-10-18 | NNNN | one line of dialogue in a box with a
-  portrait, paged | 60 | 420 | 7× | 1: text panel with portrait slot and
-  paging (engine); 3: game dialogue box builder; fixed first | — |`
+  portrait, paged | text box | 60 | 420 | +380 | 7× | 1: text panel with
+  portrait slot and paging (engine); 3: game dialogue box builder; fixed
+  first | — |`
 
 ## Worked example 2: a scene at 700 lines
 
@@ -301,8 +344,8 @@ done. It is never on the Act 1 critical path.
   engine ticket MMMM for the tween helper, and a game ticket that
   rewrites the walks on it, blocked by MMMM.
 - **Log row**: `| 2026-10-18 | NNNN | lay out a scene and walk two
-  characters in | 30 | 700 | 23× | 2: scene builder, fixed first; 2:
-  tween helper, follow-up | MMMM, PPPP |`
+  characters in | cinematic; motion | 30 | 700 | +690 | 23× | 2: scene
+  builder, fixed first; 2: tween helper, follow-up | MMMM, PPPP |`
 
 ## Don'ts
 
@@ -312,4 +355,5 @@ done. It is never on the Act 1 critical path.
   "engine". Run the leak test.
 - Don't refactor other code you find while reviewing. Write a ticket.
 - Don't add a CI gate on the ratio, and don't adjust the estimate after
-  measuring.
+  measuring. `friction-check` gates whether a due sweep is *filed*, never
+  a number (ADR-0092, its 1174 amendment).

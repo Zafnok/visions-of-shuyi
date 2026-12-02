@@ -37,10 +37,10 @@ unless the person who asked for the game wants one.
 
 | Kind | Files |
 | ---- | ----- |
-| a picture | `.png` (its size for the image table; the platform draws its pixels) |
+| a picture | `.png` (its size for the image table; the platform draws its pixels); behind `shuyi-assets` features, `.jpg` (`jpeg`), `.webp` (`webp`), `.qoi` (`qoi`) and `.jxl` (`jpeg-xl`). A picture whose pixels the rules read, or that a capture or golden test compares across machines, is lossless (a PNG, a QOI or a JPEG XL made lossless from an sRGB PNG, `cjxl -d 0`; not a JPEG transcoded to JPEG XL, nor one in another colour encoding): a lossy or transcoded JPEG XL may round a pixel apart on another CPU, and is for pictures only looked at |
 | a language's own picture | a copy at the same path in the language's folder, `lang/<tag>/files/<path>` (`lang/ja/files/title/end.png`), for a picture with words in it; a screen draws `ctx.localized("lang", path, …)` each frame |
 | a palette | the palette file, `files/palette.ron`: colours by name |
-| a font atlas | `files/font/atlas.ron` and its `.png`, made from BDF fonts by `cargo shuyi font-atlas`, with every character the game's text uses that the font has; `--wide <font.bdf>` adds Japanese or Chinese ones, two cells wide, from a font twice as wide, and `--wide <set>=<font.bdf>` a named set a pack's `lang.ron` draws from (`wide_font`), one a language; `cargo shuyi check` names one the atlas lacks |
+| a font atlas | `files/font/atlas.ron` and its `.png`, made from BDF fonts by `cargo shuyi font-atlas` (a TTF or OTF too, drawn at `--px <n>` pixels per em, its cell its widest advance unless `--cell <w>x<h>` pins it), with every character the game's text uses that the font has; `--wide <font.bdf>` adds Japanese or Chinese ones, two cells wide, from a font twice as wide, and `--wide <set>=<font.bdf>` a named set a pack's `lang.ron` draws from (`wide_font`), one a language; `cargo shuyi check` names one the atlas lacks |
 | a grid map | the `.map` text format: a RON header, a `---` line, one character a tile (a stage's own format, registered by its tools) |
 | sounds and music | `.wav` and `.ogg`, and the audio manifest |
 | text and talk | the language files, `.dlg` scenes (`shuyi-dialogue`) |
@@ -63,7 +63,13 @@ A corner layer's 15 pictures need not be drawn: with `shuyi-cli`'s
 makes them from the terrain's one tile, rounded and seamless, with an
 optional wobble and rim (`make: Generated(…)`), or turns 5 drawn square
 pieces into the other 10 (`make: Rotated(image, size, pieces: [...])`,
-the pieces of mixes 8, 12, 9, 14 and 15 in that order). `cargo shuyi corners <recipe>` writes the PNG
+the pieces of mixes 8, 12, 9, 14 and 15 in that order), or cuts a
+bought Tiled tileset's 15 by its tagged corners (`make: Tiled(tsx,
+terrain, outside, pick)`, older `terrain=` tags or a Wang set of
+corners), a 3 × 3 patch and its 2 × 2 inside corners beside it (`make:
+Patch(image, origin, size, inside)`), or a quarter kit joined the RPG
+Maker way (`make: Quarters(image, origin, size, layout: RpgMaker)`, or
+`Cells(outer, across, down, inside, middle)`). `cargo shuyi corners <recipe>` writes the PNG
 sheet (8 × 2 pictures, mix `m` at column `m % 8`, row `m / 8`); the
 `terrain-tiles` file's corner layer names it as its own `image:
 "tiles/water-corners.png"`, its cells counted in the sheet, rather than

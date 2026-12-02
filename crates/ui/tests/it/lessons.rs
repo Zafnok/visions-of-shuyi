@@ -111,6 +111,29 @@ fn at_full_the_lesson_opens_holds_the_turn_and_closes() {
     assert_ne!(battle(&h).state().phase(), Phase::Player);
 }
 
+/// Acceptance (0485): in a battle the lessons' `end_box` doesn't name (here
+/// it names only another battle), the last lesson closes and is kept, and
+/// the box at the end of the lessons never comes, on a press or a later
+/// turn.
+#[test]
+fn outside_the_end_box_battle_the_last_lesson_closes_and_no_box_comes() {
+    let mut h = launch(Box::new(MemoryStorage::new()));
+    h.ctx_mut().game.content.lessons.end_boxes = vec![trpg_content::EndBox {
+        battles: vec!["ch01".to_owned()],
+        from_turn: 3,
+    }];
+    to_battle(&mut h, "");
+    assert_eq!(battle(&h).shown_lesson(), Some(TEST_LESSON));
+    h.keys("Up Down Left Right");
+    assert_eq!(lessons_done(&h), [TEST_LESSON]);
+    h.keys("q");
+    assert!(!battle(&h).lessons_end_shown(h.game().ctx()));
+    // End turn asks at once: no box holds the keys.
+    h.keys("Space f");
+    assert_ne!(battle(&h).state().phase(), Phase::Player);
+    assert!(!lessons_done(&h).contains(&END_ANSWERED.to_owned()));
+}
+
 /// Acceptance: at `None` the lesson never opens, nor at `Short` (it is a
 /// `Full` lesson); the turn ends as usual.
 #[test]

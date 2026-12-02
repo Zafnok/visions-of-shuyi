@@ -131,9 +131,24 @@ New Game asks the player how familiar they are, with three answers:
   box waits until the map is back to browsing, so it doesn't cut into what
   the last lesson had the player doing; it shows once per campaign, so
   finishing the lessons a second time doesn't ask again; it needs a
-  campaign, so the debug Quick Battle has none. Since Spells that change
-  tiles and Combat Arts wait for their first chance, it can come on a
-  later turn or in a later battle.
+  campaign, so the debug Quick Battle has none.
+  **Only in Chapter 1** (0485, Nick, 2026-11-08: "that option should
+  probably only appear in ch1, even though Vix might have tutorials later.
+  Probably determine some cutoff in ch1 that she asks it"). The box asks
+  only in Chapter 1's battle, at the first quiet moment (the map idle on
+  the player's phase, no lesson open or about to open, no tip due) once
+  either every lesson the tutorial level shows is done or turn 3's player
+  phase has begun, whichever is first, whatever lessons are left. Lessons
+  not done yet still show in later battles when their chance comes, but
+  the box never comes again outside Chapter 1; if Chapter 1 is won before
+  then, it is never asked. For example: at Short the keys, threat arrows
+  and Combat Arts lessons are done on turn 1 and Rewind on turn 2, but Rue
+  never opens her spells by a forest; when turn 3's map is idle, the box
+  comes. In Chapter 3 her spell list by a forest opens Spells that change
+  tiles; closing it asks nothing. Turn 3 because the turn-1 lessons and
+  Rewind (turn 2) are done by then, so the box doesn't cut in early, and
+  every Chapter 1 run reaches it. The battle and the turn are data
+  (`end_box` in the lessons file). *Claude's starting rule.*
 
 **Basic controls** (Full only), in the order turn 1 shows them:
 

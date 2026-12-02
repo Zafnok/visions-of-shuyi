@@ -26,7 +26,7 @@ pack=trpg-app.pack
 # shuyi.ron's `app` part: the export names the `.app` after `name`, and the
 # Linux desktop entry and icons after `id` (engine#3049).
 app_folder="Visions of Shuyi.app"
-app_id=com.zafnok.visionsofshuyi
+app_id=com.ibasho.visionsofshuyi
 report="$out/export-report.json"
 
 fail() { echo "check: $*"; exit 1; }

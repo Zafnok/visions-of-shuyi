@@ -439,3 +439,23 @@ fn the_rewards_on_offer_are_capped_by_the_houses_past_the_minimum() {
     // Every house needed: none past it.
     assert_eq!(on_offer(3, 2), Some(0));
 }
+
+#[test]
+fn actions_at_offers_evacuate_on_a_standing_house_only() {
+    use ActionKind::{Evacuate, Wait};
+    let mut units = villagers();
+    units[0].pos = p(4, 1);
+    units[1].pos = p(1, 1);
+    let mut s = village(units, goal(1, vec![]));
+    assert_eq!(s.actions_at(UnitId(1), p(5, 0)), [Evacuate, Wait]);
+    assert_eq!(s.actions_at(UnitId(1), p(4, 0)), [Wait], "no house");
+    assert_eq!(s.actions_at(UnitId(3), p(5, 0)), [Wait], "an enemy");
+    act(&mut s, 2, p(2, 0), UnitAction::Evacuate);
+    assert_eq!(s.actions_at(UnitId(1), p(2, 0)), [Wait], "saved");
+    act(&mut s, 1, p(4, 1), UnitAction::Wait);
+    to_enemy_phase(&mut s);
+    act(&mut s, 3, p(6, 0), UnitAction::Wait);
+    end(&mut s);
+    assert_eq!(s.actions_at(UnitId(1), p(5, 0)), [Wait], "burned");
+    assert_eq!(s.actions_at(UnitId(1), p(5, 4)), [Evacuate, Wait]);
+}

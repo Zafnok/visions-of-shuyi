@@ -395,6 +395,25 @@ impl GameData for Shuyi {
     }
 }
 
+/// The content embedded in the binary, with the UI text's keys checked:
+/// what [`ShuyiCtx::embedded`] starts a context over.
+///
+/// # Errors
+///
+/// Every file that failed to load or validate, and every key missing.
+pub(crate) fn embedded_content() -> Result<Content, ContentErrors> {
+    let content = trpg_content::load_embedded();
+    let keys = crate::lang_keys::check_ui_text_keys(trpg_content::bundle::install());
+    match (content, keys) {
+        (Ok(content), Ok(())) => Ok(content),
+        (content, keys) => {
+            let mut errors = content.err().map_or_else(Vec::new, |e| e.0);
+            errors.extend(keys.err().unwrap_or_default());
+            Err(ContentErrors(errors))
+        }
+    }
+}
+
 /// What this game's screens ask of the [`Ctx`] that needs its part and the
 /// engine's together. It is in the crate's prelude; elsewhere, import it.
 pub trait ShuyiCtx: Sized {
@@ -435,16 +454,7 @@ pub trait ShuyiCtx: Sized {
 
 impl ShuyiCtx for Ctx {
     fn embedded() -> Result<Self, LoadError> {
-        let content = trpg_content::load_embedded();
-        let keys = crate::lang_keys::check_ui_text_keys(trpg_content::bundle::install());
-        match (content, keys) {
-            (Ok(content), Ok(())) => Self::from_content(content),
-            (content, keys) => {
-                let mut errors = content.err().map_or_else(Vec::new, |e| e.0);
-                errors.extend(keys.err().unwrap_or_default());
-                Err(LoadError::Content(ContentErrors(errors)))
-            }
-        }
+        Self::from_content(embedded_content().map_err(LoadError::Content)?)
     }
 
     fn from_content(content: Content) -> Result<Self, LoadError> {
@@ -663,7 +673,9 @@ pub(crate) mod tests {
     /// already chosen.
     /// Debug tools are on whatever the build profile, as in the harness.
     pub(crate) fn ctx() -> Ctx {
-        let mut ctx = Ctx::embedded().unwrap().with_layout(RIGHT_HANDED);
+        let mut ctx = crate::harness::embedded()
+            .unwrap()
+            .with_layout(RIGHT_HANDED);
         ctx.debug_tools = true;
         // New Game plays the small test chapter, as in the harness.
         ctx.game.content.new_game = trpg_content::NewGameDef::test_chapter();
@@ -724,6 +736,49 @@ pub(crate) mod tests {
             c.text_with("title.help", &[("Cursor", &7)]),
             "7 MOVE · f SELECT · d BACK"
         );
+    }
+
+    /// The names `text` fills with values: a message's arguments, or the
+    /// `{name}`s of plain text.
+    fn value_names(text: &str) -> Vec<String> {
+        use shuyi_assets::message::Form;
+        match Form::of(text) {
+            Form::Message(message) => message.names().into_iter().map(str::to_owned).collect(),
+            form => form
+                .text()
+                .split('{')
+                .skip(1)
+                .filter_map(|after| after.split_once('}'))
+                .map(|(name, _)| name.to_owned())
+                .collect(),
+        }
+    }
+
+    /// Ticket 1299: every screen text filled by key, from the form its
+    /// language kept at load (`Ctx::text_with`), is what the held text
+    /// fills to (`Words::text_with`), in English and the test language,
+    /// each of its names given a value.
+    #[test]
+    fn a_fill_by_key_equals_the_fill_of_the_held_text() {
+        let mut c = ctx();
+        let mut filled = 0;
+        for lang in [LangCode::default(), LangCode::new(TEST).unwrap()] {
+            c.lang = lang;
+            let words = c.words();
+            for (key, english) in trpg_content::lang::english_ui() {
+                let mut names = value_names(english);
+                names.extend(value_names(words.text(key)));
+                let args: Vec<(&str, &dyn shuyi_assets::message::ToArg)> =
+                    names.iter().map(|n| (n.as_str(), &2 as _)).collect();
+                filled += usize::from(!args.is_empty());
+                assert_eq!(
+                    c.text_with(key, &args),
+                    words.text_with(key, &args),
+                    "{key}"
+                );
+            }
+        }
+        assert!(filled > 200, "{filled}");
     }
 
     #[test]

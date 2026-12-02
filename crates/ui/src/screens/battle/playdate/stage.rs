@@ -195,7 +195,7 @@ fn numbers(ctx: &Ctx, fighter: &FighterView, room: usize) -> String {
         "battle.forecast.strike"
     };
     let parts = [
-        words.text_with(key, &[("n", &n.damage)]),
+        ctx.text_with(key, &[("n", &n.damage)]),
         format!("{} {}", words.text("battle.forecast.hit"), n.hit),
         format!("{} {}", words.text("battle.forecast.crit"), n.crit),
     ];

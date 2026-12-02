@@ -10,6 +10,7 @@ use alloc::sync::Arc;
 use core::fmt::Write as _;
 use core::ops::Range;
 
+use shuyi_assets::ron_text;
 use trpg_core::{BattleDef, ItemId, Level, LoadoutDef};
 
 use super::{BattleRefs, RawEnemy, from_source};
@@ -75,7 +76,14 @@ impl BattleText {
     /// Battle file `source` (named `path`, for battle `stem`), with its
     /// enemy list as authored.
     pub fn parse(path: &str, stem: &str, source: &str) -> Result<Self, ContentError> {
-        let spans = enemy_spans(source);
+        let root = ron_text::parse(source).map_err(|e| {
+            let (line, column) = e.line_column();
+            let at = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
+            ContentError::new(path, e.message()).at(at(line), Some(at(column)))
+        })?;
+        let spans: Vec<Range<usize>> = root.at(&["enemies"]).map_or_else(Vec::new, |list| {
+            list.items().iter().map(ron_text::Item::span).collect()
+        });
         let entries = spans
             .iter()
             .map(|span| parse_ron::<RawEnemy>(path, &source[span.clone()]).map(|e| entry(&e)))
@@ -128,7 +136,7 @@ impl BattleText {
                     e if !foe.copy && e > 0 => out += &source[spans[e - 1].end..spans[e].start],
                     e => {
                         out += ",\n";
-                        out += indent(source, spans[e].start);
+                        out += &ron_text::indent_at(source, spans[e].start);
                     }
                 }
             }
@@ -151,27 +159,30 @@ impl BattleText {
         if foe.template != authored.template
             && let Some(t) = &foe.template
         {
-            text = set_field(&text, "template", &format!("\"{t}\""));
+            text = set_field(text, "template", &format!("\"{t}\""));
         }
         if foe.level != authored.level
             && let Some(level) = foe.level
         {
-            text = set_field(&text, "level", &format!("Some({level})"));
+            text = set_field(text, "level", &format!("Some({level})"));
         }
         if foe.pos != authored.pos {
-            text = set_field(&text, "pos", &format!("({}, {})", foe.pos.0, foe.pos.1));
+            text = set_field(text, "pos", &format!("({}, {})", foe.pos.0, foe.pos.1));
         }
         if foe.loadout != authored.loadout
             && let Some(loadout) = &foe.loadout
         {
-            text = set_field(
-                &text,
-                "loadout",
-                &format!("Some({})", loadout_text(loadout)),
-            );
+            text = set_field(text, "loadout", &format!("Some({})", loadout_text(loadout)));
         }
         text
     }
+}
+
+/// Entry `text` with field `key` set to `value`. The entry read as a
+/// struct and every value given is one RON value, so the edit can't fail;
+/// if it did, the text would stay as it is.
+fn set_field(text: String, key: &str, value: &str) -> String {
+    ron_text::set_field(&text, &[], key, value).unwrap_or(text)
 }
 
 fn entry(e: &RawEnemy) -> Entry {
@@ -202,196 +213,6 @@ fn loadout_text(loadout: &LoadoutDef) -> String {
         }
     }
     text + ")"
-}
-
-/// The whitespace before byte `at` on its line.
-fn indent(source: &str, at: usize) -> &str {
-    let line = source[..at].rfind('\n').map_or(0, |n| n + 1);
-    let lead = &source[line..at];
-    &lead[..lead.len() - lead.trim_start().len()]
-}
-
-// engine-friction: engine#2244, moves (game 1220 deletes it)
-/// `source`'s bytes with every string's contents and every comment
-/// blanked, so brackets and names in them don't count. One pass, byte by
-/// byte.
-fn code(source: &str) -> Vec<u8> {
-    let b = source.as_bytes();
-    let mut out = b.to_vec();
-    let mut state = In::Code;
-    for (i, &c) in b.iter().enumerate() {
-        let (blank, next) = match (state, c, b.get(i + 1)) {
-            (In::Code, b'"', _) => (false, In::Str),
-            (In::Code, b'/', Some(b'/')) => (true, In::Line),
-            (In::Code, b'/', Some(b'*')) => (true, In::BlockOpen),
-            // A string's quotes and a line comment's end stay.
-            (In::Code, ..) | (In::Str, b'"', _) | (In::Line, b'\n', _) => (false, In::Code),
-            (In::Str, b'\\', _) => (true, In::Escape),
-            (In::Str | In::Escape, ..) => (true, In::Str),
-            (In::Line, ..) => (true, In::Line),
-            (In::BlockStar, b'/', _) => (true, In::Code),
-            (In::Block | In::BlockStar, b'*', _) => (true, In::BlockStar),
-            (In::BlockOpen | In::Block | In::BlockStar, ..) => (true, In::Block),
-        };
-        if blank {
-            out[i] = b' ';
-        }
-        state = next;
-    }
-    out
-}
-
-// engine-friction: engine#2244, moves (game 1220 deletes it)
-/// Where [`code`] is in the text.
-#[derive(Debug, Clone, Copy)]
-enum In {
-    Code,
-    /// Inside a string.
-    Str,
-    /// After a `\` in a string.
-    Escape,
-    /// In a `//` comment.
-    Line,
-    /// On the `*` that opens a `/*` comment.
-    BlockOpen,
-    /// In a `/* */` comment.
-    Block,
-    /// In a `/* */` comment, after a `*`.
-    BlockStar,
-}
-
-// engine-friction: engine#2244, moves (game 1220 deletes it)
-/// Where field `key` is in `code`, at bracket depth `depth`: the byte
-/// after its `:`.
-fn field_at(code: &[u8], key: &str, depth: i32) -> Option<usize> {
-    let mut d = 0;
-    for i in 0..code.len() {
-        match code[i] {
-            b'(' | b'[' | b'{' => d += 1,
-            b')' | b']' | b'}' => d -= 1,
-            _ if d == depth
-                && code[i..].starts_with(key.as_bytes())
-                && (i == 0 || !is_name(code[i - 1])) =>
-            {
-                let rest = &code[i + key.len()..];
-                let colon = rest.iter().position(|c| !c.is_ascii_whitespace())?;
-                if rest[colon] == b':' {
-                    return Some(i + key.len() + colon + 1);
-                }
-            }
-            _ => {}
-        }
-    }
-    None
-}
-
-// engine-friction: engine#2244, moves (game 1220 deletes it)
-fn is_name(c: u8) -> bool {
-    c.is_ascii_alphanumeric() || c == b'_'
-}
-
-// engine-friction: engine#2244, moves (game 1220 deletes it)
-/// The span of each entry of the root's `enemies: [...]`: none if it has
-/// no such list.
-fn enemy_spans(source: &str) -> Vec<Range<usize>> {
-    let code = code(source);
-    let Some(after) = field_at(&code, "enemies", 1) else {
-        return Vec::new();
-    };
-    let Some(open) = code[after..].iter().position(|&c| c == b'[') else {
-        return Vec::new();
-    };
-    let mut spans = Vec::new();
-    let (mut depth, mut start) = (0, 0);
-    for (i, &c) in code.iter().enumerate().skip(after + open + 1) {
-        match c {
-            b'(' | b'[' | b'{' => {
-                if depth == 0 {
-                    start = i;
-                }
-                depth += 1;
-            }
-            b')' | b']' | b'}' if depth == 0 => break,
-            b')' | b']' | b'}' => {
-                depth -= 1;
-                if depth == 0 {
-                    spans.push(start..i + 1);
-                }
-            }
-            _ => {}
-        }
-    }
-    spans
-}
-
-// engine-friction: engine#2244, moves (game 1220 deletes it)
-/// `source` with `line` added as the last entry of the root's `key: [...]`
-/// list, on a line of its own indented `indent`; `None` if it has no such
-/// list. Everything else, comments too, stays as written (a generated
-/// skirmish joining a world map's places, ticket 0510).
-pub fn add_to_list(source: &str, key: &str, line: &str, indent: &str) -> Option<String> {
-    let code = code(source);
-    let after = field_at(&code, key, 1)?;
-    let open = after + code[after..].iter().position(|&c| c == b'[')?;
-    let mut depth = 0;
-    let close = (open..code.len()).find(|&i| {
-        match code[i] {
-            b'(' | b'[' | b'{' => depth += 1,
-            b')' | b']' | b'}' => depth -= 1,
-            _ => {}
-        }
-        depth == 0
-    })?;
-    let body = source[..close].trim_end();
-    let last = code[..body.len()]
-        .iter()
-        .rposition(|c| !c.is_ascii_whitespace())?;
-    let comma = if last == open || code[last] == b',' {
-        ""
-    } else {
-        ","
-    };
-    Some(format!(
-        "{body}{comma}\n{indent}{line},\n{}{}",
-        self::indent(source, close),
-        &source[close..]
-    ))
-}
-
-// engine-friction: engine#2244, moves (game 1220 deletes it)
-/// Entry `text` (`(` to `)`) with field `key` set to `value`: its value
-/// replaced, or the field added at the end.
-fn set_field(text: &str, key: &str, value: &str) -> String {
-    let code = code(text);
-    if let Some(colon) = field_at(&code, key, 1) {
-        let start = colon + (text[colon..].len() - text[colon..].trim_start().len());
-        let mut depth = 0;
-        let end = (start..code.len())
-            .find(|&i| match code[i] {
-                b'(' | b'[' | b'{' => {
-                    depth += 1;
-                    false
-                }
-                b')' | b']' | b'}' if depth > 0 => {
-                    depth -= 1;
-                    false
-                }
-                b')' | b']' | b'}' | b',' => depth == 0,
-                _ => false,
-            })
-            .unwrap_or(code.len());
-        let end = start + text[start..end].trim_end().len();
-        return format!("{}{value}{}", &text[..start], &text[end..]);
-    }
-    let close = text.len() - 1;
-    let body = text[..close].trim_end();
-    let sep = match body.as_bytes().last() {
-        Some(b'(') => "",
-        Some(b',') => " ",
-        _ => ", ",
-    };
-    let comma = if sep == " " { "," } else { "" };
-    format!("{body}{sep}{key}: {value}{comma}{}", &text[body.len()..])
 }
 
 #[cfg(test)]

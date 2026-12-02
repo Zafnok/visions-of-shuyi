@@ -56,6 +56,9 @@ impl<'a> Walk<'a> {
                 Step::Choice { options } => options.iter().map(|o| &o.steps[..]).collect(),
                 Step::If {
                     then, otherwise, ..
+                }
+                | Step::IfTest {
+                    then, otherwise, ..
                 } => vec![then, otherwise],
                 Step::Directive(Stage::Opening(_)) => {
                     self.opening(line, depth);

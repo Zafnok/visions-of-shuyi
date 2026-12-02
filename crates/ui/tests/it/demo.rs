@@ -19,7 +19,7 @@ use trpg_ui::{Ctx, ShuyiCtx};
 use crate::ch01_winnable::{chapter_1_fought, lead};
 
 /// The demo's bundle, as the demo edition embeds it.
-fn demo() -> &'static Bundle {
+pub(crate) fn demo() -> &'static Bundle {
     Box::leak(Box::new(Bundle::new(bundle::demo_layers())))
 }
 

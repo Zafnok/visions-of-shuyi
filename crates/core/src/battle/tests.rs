@@ -3576,3 +3576,34 @@ mod support;
 mod terrain;
 mod triggers;
 mod village;
+
+/// [`BattleState::actions_at`] on a seize map: Seize for the lord on the
+/// tile, then Wait; only Wait elsewhere, for others and on a rout.
+#[test]
+fn actions_at_offers_seize_only_where_it_is_legal() {
+    use ActionKind::{Seize, Wait};
+    let seize = Objective::Seize {
+        pos: p(2, 1),
+        by_lord: true,
+        turn_limit: None,
+    };
+    let s = with_objective(cast(), seize);
+    assert_eq!(s.actions_at(UnitId(1), p(2, 1)), [Seize, Wait]);
+    assert_eq!(s.actions_at(UnitId(1), p(2, 0)), [Wait]);
+    assert_eq!(s.actions_at(UnitId(2), p(2, 1)), [Wait], "not the lord");
+    assert_eq!(s.actions_at(UnitId(3), p(2, 1)), [Wait], "an enemy");
+    assert_eq!(s.actions_at(UnitId(99), p(2, 1)), [], "no such unit");
+    let rout = with_objective(cast(), Objective::Rout { turn_limit: None });
+    assert_eq!(rout.actions_at(UnitId(1), p(2, 1)), [Wait]);
+}
+
+#[test]
+fn an_action_kind_names_its_action_unless_it_needs_more() {
+    assert_eq!(ActionKind::Seize.action(), Some(UnitAction::Seize));
+    assert_eq!(ActionKind::Escape.action(), Some(UnitAction::Escape));
+    assert_eq!(ActionKind::Open.action(), Some(UnitAction::Open));
+    assert_eq!(ActionKind::Evacuate.action(), Some(UnitAction::Evacuate));
+    assert_eq!(ActionKind::Wait.action(), Some(UnitAction::Wait));
+    assert_eq!(ActionKind::Shop.action(), None, "takes its transactions");
+    assert_eq!(ActionKind::Talk.action(), None, "a command of its own");
+}

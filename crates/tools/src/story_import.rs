@@ -17,9 +17,9 @@ use std::process::Command;
 use serde_json::Value;
 
 /// The writer's mirror.
-pub const MIRROR: &str = "Zafnok/visions-of-shuyi-story";
+pub const MIRROR: &str = "ibasho-corp/visions-of-shuyi-story";
 /// The private assets repository (ADR-0040, ADR-0117).
-pub const ASSETS: &str = "Zafnok/visions-of-shuyi-assets";
+pub const ASSETS: &str = "ibasho-corp/visions-of-shuyi-assets";
 /// Whose approval takes a pull request in: the mirror's owner, Nick.
 pub const OWNER: &str = "Zafnok";
 /// What the mirror holds, read by the sync too.
@@ -28,7 +28,7 @@ pub const FILES: &str = "tools/story-mirror/files.txt";
 const CHECKOUT: &str = "assets-private/";
 
 pub const USAGE: &str = "usage: cargo xtask story-import <pull request> [--dry-run]\n\n\
-takes a pull request of the writer's mirror (Zafnok/visions-of-shuyi-story)\n\
+takes a pull request of the writer's mirror (ibasho-corp/visions-of-shuyi-story)\n\
 that Nick approved into the private assets repository: applies its change\n\
 three-way onto origin/main in assets-private/, with the writer as the\n\
 commit's author, pushes the branch story-<n>-<slug> and opens its pull\n\
@@ -660,7 +660,7 @@ mod tests {
         assert_eq!(author(json).unwrap().0, "inkwell");
         let said = body(12, "inkwell");
         assert!(
-            said.contains("Zafnok/visions-of-shuyi-story#12 (by inkwell)"),
+            said.contains("ibasho-corp/visions-of-shuyi-story#12 (by inkwell)"),
             "{said}"
         );
         assert_eq!(

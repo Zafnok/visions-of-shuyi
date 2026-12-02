@@ -11,7 +11,7 @@
     // (`%APPDATA%/tactical-rpg`, `localStorage` keys under `tactical-rpg/`).
     app: (
         name: "Visions of Shuyi",
-        id: "com.zafnok.visionsofshuyi",
+        id: "com.ibasho.visionsofshuyi",
         storage: "tactical-rpg",
         code: "crates/app/src/app_info.rs",
         icon: "assets-src/icon/icon.png",
@@ -582,7 +582,11 @@
         // against the bundle). The bought art stays inside the program.
         allowed_pack_entries: [
             "NOTICES-game.txt",
-            "audio/ambience/summer_meadow.ogg",
+            "audio/ambience/crows_river.ogg",
+            "audio/ambience/dawn_fire.ogg",
+            "audio/ambience/hall_night.ogg",
+            "audio/ambience/meadow_river.ogg",
+            "audio/ambience/river_leaves.ogg",
             "audio/audio.ron",
             "audio/licenses/CC-BY-3.0.txt",
             "audio/licenses/CC-BY-4.0.txt",
@@ -1000,7 +1004,11 @@
                 // The demo's pack (ADR-0120): what its cut bundle keeps.
                 allowed_pack_entries: [
                     "NOTICES-game.txt",
-                    "audio/ambience/summer_meadow.ogg",
+                    "audio/ambience/crows_river.ogg",
+                    "audio/ambience/dawn_fire.ogg",
+                    "audio/ambience/hall_night.ogg",
+                    "audio/ambience/meadow_river.ogg",
+                    "audio/ambience/river_leaves.ogg",
                     "audio/audio.ron",
                     "audio/licenses/CC-BY-3.0.txt",
                     "audio/licenses/CC-BY-4.0.txt",
@@ -1274,7 +1282,11 @@
                 // The game's pack (the project's part) without the scripts.
                 allowed_pack_entries: [
                     "NOTICES-game.txt",
-                    "audio/ambience/summer_meadow.ogg",
+                    "audio/ambience/crows_river.ogg",
+                    "audio/ambience/dawn_fire.ogg",
+                    "audio/ambience/hall_night.ogg",
+                    "audio/ambience/meadow_river.ogg",
+                    "audio/ambience/river_leaves.ogg",
                     "audio/audio.ron",
                     "audio/licenses/CC-BY-3.0.txt",
                     "audio/licenses/CC-BY-4.0.txt",
@@ -1560,7 +1572,11 @@
                 // The demo's pack without its script.
                 allowed_pack_entries: [
                     "NOTICES-game.txt",
-                    "audio/ambience/summer_meadow.ogg",
+                    "audio/ambience/crows_river.ogg",
+                    "audio/ambience/dawn_fire.ogg",
+                    "audio/ambience/hall_night.ogg",
+                    "audio/ambience/meadow_river.ogg",
+                    "audio/ambience/river_leaves.ogg",
                     "audio/audio.ron",
                     "audio/licenses/CC-BY-3.0.txt",
                     "audio/licenses/CC-BY-4.0.txt",
@@ -1771,7 +1787,7 @@
     // (ADR-0117), and `story/` its story documents, which no build reads;
     // neither needs a credit.
     private_assets: (
-        url: "https://github.com/Zafnok/visions-of-shuyi-assets.git",
+        url: "https://github.com/ibasho-corp/visions-of-shuyi-assets.git",
         checkout: "assets-private",
         pin_file: "assets-private.rev",
         folders: ["game", "test", "voice", "content", "story"],

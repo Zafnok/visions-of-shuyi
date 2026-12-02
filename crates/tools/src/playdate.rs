@@ -46,7 +46,7 @@ const AUTHOR: &str = "Ibasho Corp.";
 
 /// The Playdate's bundle ID: the game's data folder on the device is named
 /// after it, so it never changes once a build is out.
-pub const BUNDLE_ID: &str = "com.zafnok.visionsofshuyi";
+pub const BUNDLE_ID: &str = "com.ibasho.visionsofshuyi";
 
 /// Which game is built.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -849,7 +849,7 @@ mod tests {
     fn pdxinfo_names_the_game_and_its_version() {
         assert_eq!(
             pdxinfo("0.2.0").unwrap(),
-            "name=Visions of Shuyi\nauthor=Ibasho Corp.\nbundleID=com.zafnok.visionsofshuyi\n\
+            "name=Visions of Shuyi\nauthor=Ibasho Corp.\nbundleID=com.ibasho.visionsofshuyi\n\
              version=0.2.0\nbuildNumber=200\n"
         );
     }

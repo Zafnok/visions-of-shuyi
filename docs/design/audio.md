@@ -351,6 +351,14 @@ isn't story:
   be a call, 1344).
 - **A river plays at one level** wherever the camera is: "for now A, but
   we might revisit if we get spatial aware audio mixing in a good way".
+- **In the game** (ticket 1335): one file per place, premixed from its
+  layers at Nick's levels (`assets-src/audio/import.py`), in
+  `assets/audio/ambience/`: `bed_meadow_river`, `bed_dawn_fire`,
+  `bed_river_leaves`, `bed_crows_river` and `bed_hall_night`; the two
+  6 dB lower are their cues' volume (90). The dawn chorus, the crows and
+  the clock lose what is under 90 Hz, the dawn chorus also its mains hum
+  (50 Hz and its harmonics), and the creek what is under 60 Hz (a faint
+  46.5 Hz tone). The test files' battles play the battle's bed.
 
 The sounds Chapter 1 uses (all on Freesound; credit them all):
 

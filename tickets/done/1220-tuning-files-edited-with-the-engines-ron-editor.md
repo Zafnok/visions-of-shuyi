@@ -5,10 +5,10 @@ type: infra
 milestone: "Engine: carve"
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-11-29
 ---
 
 # 1220 — Tuning files edited with the engine's RON editor
@@ -92,17 +92,17 @@ columns; if not, write it as the rows are today, and 1174 backfills it.
 
 ## Acceptance criteria
 
-- [ ] `shuyi-engine.rev` is at or past the commit that closed
+- [x] `shuyi-engine.rev` is at or past the commit that closed
       engine#2244.
-- [ ] `grep -n "fn code\|enum In\|fn field_at\|fn add_to_list"
+- [x] `grep -n "fn code\|enum In\|fn field_at\|fn add_to_list"
       crates/content/src/battle/tune.rs` finds nothing, and
       `grep -rn "tune::add_to_list" crates` finds nothing.
-- [ ] `tune/tests.rs`'s `BattleText` tests (those that call
+- [x] `tune/tests.rs`'s `BattleText` tests (those that call
       `BattleText`, not the scanner) pass with their expected text
       unchanged.
-- [ ] The bots' and xtask's skirmish tests pass.
-- [ ] `docs/engine/friction.md` has the 0510 row and this ticket's row.
-- [ ] All gates in the `run-gates` skill pass, including
+- [x] The bots' and xtask's skirmish tests pass.
+- [x] `docs/engine/friction.md` has the 0510 row and this ticket's row.
+- [x] All gates in the `run-gates` skill pass, including
       `cargo xtask ticket-lint --check-engine`.
 
 ## Tests required
@@ -111,5 +111,29 @@ columns; if not, write it as the rows are today, and 1174 backfills it.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done,
-deviations, follow-up tickets created, notes for Nick.)*
+- `tune.rs` reads the enemy entries' spans from
+  `ron_text::parse(source)?.at(&["enemies"])`'s items (a parse error
+  becomes a `ContentError` with its line and column), rewrites an
+  entry's fields with `ron_text::set_field(&text, &[], key, value)` and
+  takes a copy's indentation from `ron_text::indent_at`. The scanner
+  (`code`, `In`, `field_at`, `is_name`, `enemy_spans`, `add_to_list`,
+  `set_field`, `indent`) and its five tests are gone; the `BattleText`
+  tests pass with their expected text unchanged, every shipped battle
+  file still round-trips byte for byte.
+- `bots/src/skirmish.rs`: `add_place` and `add_to_pool` call
+  `ron_text::append_to_list`, the engine's error in their messages
+  ("the world map's text: no list at `nodes`"). The engine indents an
+  appended item as the list's last item, which in every world map and
+  pool file is the 8 spaces the bots passed, so `skirmish/tests.rs`
+  needed no change. `trpg-bots` depends on `shuyi-assets` (the engine,
+  already in the workspace).
+- One behavior difference, not reachable by today's files: a field the
+  autobalance adds to an entry written across lines now goes on a line
+  of its own (the engine's rule) instead of before the closing `)`.
+- Friction rows: 0510's (engine feature, engine#2244) and this ticket's
+  (estimate 20, measured 25 added and 165 removed, 1.25×). 1174 is still
+  open, so the rows have today's columns; 1174 backfills them.
+
+### For the Act 1 playtest (1064)
+
+Nothing for the playtest: tooling only, no file the game ships changes.
