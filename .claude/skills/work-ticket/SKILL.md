@@ -209,6 +209,8 @@ program and holds the call for the whole build (about two minutes); no
 other `shuyi` call goes out until it answers, so don't wait on a `step`
 sent beside it. Claude Code doesn't take the server's tasks, so nothing
 answers early (`docs/engine/README.md`, ticket 1394).
+A moving picture for the PR is `cargo shuyi clip out.gif <steps>` (a
+span of a headless run as a looping GIF), beside `frame-png`'s stills.
 
 Measure the change against the estimate: `cargo xtask code-lines`, the
 **added** column of `total (game)` (ADR-0092). Ratio = measured ÷
@@ -275,8 +277,11 @@ when he says it's right. Then put only the settled value in the branch,
 and in the PR body the value, the values tried and a `cargo shuyi
 frame-png` picture at the settled value. A value in
 `assets-private/content/` still lands through the `content-change`
-skill. If Nick can't sit for it, work the ticket as before and say so in
-the PR.
+skill. If Nick can't sit for it, show him the values side by side
+instead: `cargo shuyi compare out.gif --file data/classes.ron --field
+<field> --a <x> --b <y> <steps>` plays one replay at each value into one
+GIF, with the scene's numbers that differ; put it in the PR, work the
+ticket as before and say so there.
 
 ## 5. Archive the ticket (same PR)
 

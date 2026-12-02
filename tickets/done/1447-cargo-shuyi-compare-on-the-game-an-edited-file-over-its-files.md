@@ -5,10 +5,10 @@ type: infra
 milestone: "Engine: carve"
 model: opus-5.5 / gpt-6.1-sol
 effort: medium
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-02
 ---
 
 # 1447 — `cargo shuyi compare` on the game: Trpg lays an edited file over its files
@@ -92,13 +92,13 @@ None.
 
 ## Acceptance criteria
 
-- [ ] `cargo shuyi compare out.gif --file <a data table> --field <a stat>
+- [x] `cargo shuyi compare out.gif --file <a data table> --field <a stat>
       --a <x> --b <y> <steps>` writes a GIF and a table whose numbers
       differ; the GIF is in the PR.
-- [ ] The same with `--a` equal to `--b` gives identical halves (a test).
-- [ ] A missing or non-text `--file` is an error naming it (a test).
-- [ ] `pwsh -File scripts/sync-agent-skills.ps1 -Check` passes.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] The same with `--a` equal to `--b` gives identical halves (a test).
+- [x] A missing or non-text `--file` is an error naming it (a test).
+- [x] `pwsh -File scripts/sync-agent-skills.ps1 -Check` passes.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -109,5 +109,33 @@ None.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done, deviations,
-follow-up tickets created, notes for Nick.)*
+- `Trpg::session_edited` (`crates/tools/src/game_tools.rs`): reads the
+  file from the game's installed bundle (the content's over `assets/`'s),
+  runs `edit`, and lays the result as an owned layer, `compare`, first in
+  a new leaked `Bundle`. The harness is built inside
+  `bundle::reading(..)` with it. Every file is loaded at the start;
+  nothing in the UI reads a data file again afterwards. Only the picture
+  reads files later (the font atlas and the images), so the session's
+  picture closure runs inside `reading` too. The other `Session` calls
+  read no files.
+- One change from the plan: when the file comes from a test layer
+  (`assets-test/`), the edited layer is marked as a test layer too. Data
+  tables that add the test files' entries (`test_part`) then still find
+  the two parts apart. `Bundle::new` sorts the layers stably, so the
+  edited layer is the first of its group.
+- `compare --field` names only struct fields, never a list entry, so the
+  tests and the PR's GIF swap the test battle's `enemies` value: a
+  level-1 `test_brigand` against a level-2 `test_raider` on the same tile.
+  The first try lowered `data/classes.ron`'s `hard_ceilings`, and the
+  content checks refused it: every class base went over the new
+  ceilings. The error named `compare/data/classes.ron`, which showed the
+  edit had reached the load.
+- `cargo shuyi compare` on that swap gives 12 differing numbers (HP 20 |
+  22, level 1 | 2, Str 6 | 7, …); the GIF is
+  `docs/screenshots/1447-compare.gif`. The GIF uses the test files and the
+  placeholder art only.
+- `work-ticket` names `cargo shuyi clip` in §4 and `cargo shuyi compare`
+  in §4b; the loaders were already current.
+- Engine friction: estimate 60, measured 37 (0.6×).
+
+Nothing for the playtest: tooling only, no gameplay change.
