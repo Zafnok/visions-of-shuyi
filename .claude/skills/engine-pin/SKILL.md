@@ -49,6 +49,20 @@ engine commit (ticket 1426), and an engine release waits for a green one
    ```
 
    Work from this report, not the issue's, and note `main`'s commit.
+   Then, still on `main` (the call sites are searched in the code as it
+   is, so this runs before the pin moves), read the engine's change feed
+   up to that commit and keep the answer beside the report:
+
+   ```bash
+   cargo shuyi changes --to <main's full commit> --json > target/changes.json
+   cargo shuyi changes --to <main's full commit>
+   ```
+
+   It exits 1 whenever something is new (`ok: false`, no `error`): that
+   is the answer, not a failure. Each entry has its PRs, `Breaking:` and
+   `Behaviour:` lines and migrations, each migration with the places the
+   game holds its `find` strings (ticket 1446). An entry marked
+   `Partial` straddles the old pin, so some of it is already in.
 
 3. **Branch, pin, build.** With `<8 hex>` the first eight of that
    commit:
@@ -67,13 +81,25 @@ engine commit (ticket 1426), and an engine release waits for a green one
    `keyboard-input`, `shuyi-gates` under `run-gates`), take out of the
    game's skill any rule the pack's now states.
 
-   Run the gates (`run-gates`). Fix every *Breaking* row **on the game
-   side, with behaviour unchanged**: the row's `Breaking:` lines say what
-   changed (a type moved onto `new`, a field added). A row's `Behaviour:`
+   Fix every *Breaking* row **on the game side, with behaviour
+   unchanged**: the row's `Breaking:` lines say what changed (a type
+   moved onto `new`, a field added). Start from step 2's `changes`
+   answer: each migration's call sites, its code before and after. They
+   are a start, not the list: a `find` string matches text, so it names
+   unrelated code (2503's `Plan {` found `AttackPlan` and the xtask's
+   `Plan`) and misses a site written another way (2140's
+   `Step::Directive(_) =>` found 2 of the 6 walks that needed an
+   `IfTest` arm), and a migration with no `find` says "Call sites: none
+   in this game" whatever the game holds (3520's kit features, which the
+   root `Cargo.toml` needed). So run the gates (`run-gates`) too: the
+   compiler and the tests find the rest. A row's `Behaviour:`
    lines (engine ADR-0108) are changes the game sees without a break: a
    loosened or tightened check, a default, an error text, a label, an
-   order or a timing. For each, search the game's code, tests and ADRs for
-   the rule it touches, and keep the game's rule on the game side or take
+   order or a timing. Take them from the `changes` answer, which lists
+   them by entry with their ticket and crate. For each, search the game's
+   code, tests and ADRs for the rule it touches (a line that names the
+   game's own file or text, as 2140's did `presence.rs`, starts there),
+   and keep the game's rule on the game side or take
    the engine's on purpose (the engine's 2350 loosened `.dlg` text, and
    the game kept ADR-0045 with `AsciiDlg`). Its ledger row's `fixed:` says
    which, and names the search when nothing changes. A snapshot that
