@@ -12,7 +12,9 @@
 //! the game stretches to a title's width).
 //!
 //! The output is bought art (ADR-0040): it goes to the private assets
-//! checkout, never into this repository.
+//! checkout, never into this repository; but a picture marked `public`, a
+//! free work whose licence lets anyone have it (the portraits' CC0 Dragon
+//! Regalia), goes to `assets/ui/`, so its credit can name its own licence.
 
 use std::fmt::Write as _;
 use std::fs;
@@ -27,6 +29,8 @@ use crate::battler_import::{to_hsv, to_rgb};
 pub const SOURCES: &str = "assets-src/ui/pictures.ron";
 /// Where the pictures go, from the repository's root.
 pub const OUT_DIR: &str = "assets-private/game/ui";
+/// Where a `public` picture goes, from the repository's root.
+pub const PUBLIC_DIR: &str = "assets/ui";
 /// What a source's path is under, from the repository's root.
 pub const PRIVATE_DIR: &str = "assets-private";
 
@@ -64,6 +68,10 @@ pub struct Picture {
     /// other three.
     #[serde(default)]
     pub mirror: Option<u32>,
+    /// Written to `assets/ui/` in this repository, not the private
+    /// checkout: a free work whose licence lets anyone have it.
+    #[serde(default)]
+    pub public: bool,
 }
 
 /// A colour swapped for another: the Dragon Regalia's blue fill made the
@@ -225,6 +233,9 @@ pub fn list(sources: &Sources) -> String {
         if let Some(n) = s.mirror {
             let _ = write!(how, " (its {n}-pixel corner mirrored)");
         }
+        if s.public {
+            how.push_str(" (public)");
+        }
         let _ = writeln!(out, "{} <- {}{how}", s.out, s.from);
     }
     out
@@ -258,13 +269,17 @@ pub fn run(root: &Path) -> Result<String, String> {
         if let Some(cut) = s.plate {
             (w, pixels) = cut_plate(w, h, &pixels, cut).map_err(|e| format!("{}: {e}", s.out))?;
         }
-        let out = out_dir.join(&s.out);
+        let out = if s.public {
+            root.join(PUBLIC_DIR).join(&s.out)
+        } else {
+            out_dir.join(&s.out)
+        };
         fs::write(&out, encode_png(w, h, &pixels)?)
             .map_err(|e| format!("writing {}: {e}", out.display()))?;
     }
     Ok(format!(
-        "ui-import: wrote {} pictures to {OUT_DIR}/; commit and push in assets-private/, then run \
-         `cargo shuyi private-assets --pin`",
+        "ui-import: wrote {} pictures to {OUT_DIR}/ (the public ones to {PUBLIC_DIR}/); commit and \
+         push in assets-private/, then run `cargo xtask assets-pin --add`",
         sources.pictures.len()
     ))
 }
@@ -415,7 +430,7 @@ mod tests {
         assert!(listed.contains("recoloured to hue 218"));
         assert!(listed.contains("recoloured to hue 215"));
         assert!(listed.contains("#4393d6 made #3a2c36"), "{listed}");
-        assert!(listed.contains("its 72-pixel corner mirrored"));
+        assert!(listed.contains("its 72-pixel corner mirrored) (public)"));
         assert!(listed.contains("cut to a plate"));
     }
 

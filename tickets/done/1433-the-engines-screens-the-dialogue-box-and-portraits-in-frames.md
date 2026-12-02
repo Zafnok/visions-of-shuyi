@@ -148,8 +148,12 @@ passed engine#3280 (2026-12-01): one PR for both tickets.
   2026-12-02).
 - **Pictures:** `ui-import` gained `swap` (a colour made another) and
   `mirror` (the top-right corner mirrored to the other three);
-  `options.png`, `dialogue.png` and `portrait.png` are in the private
-  repository's PR #56, this PR's pin file `assets-private.d/t1381-ui-frames.rev`.
+  `options.png` and `dialogue.png` are in the private repository's PR
+  #56, this PR's pin file `assets-private.d/t1381-ui-frames.rev`;
+  `portrait.png` (CC0) is public, `assets/ui/portrait.png`, written there
+  by `ui-import`'s new `public` flag: the engine's credits rule makes
+  every credit with private files a bought one (`Custom (<seller>)`), and
+  this one is CC0.
   `frames.ron`'s new `half_step` draws the portrait frame at 1.5x. The
   slate fill is `#31353a` (the recolour of the panel's plum).
 - **Portraits:** in `buf.panel` (was `draw_box`) in the `portrait` frame,
@@ -162,7 +166,8 @@ passed engine#3280 (2026-12-01): one PR for both tickets.
   theirs wear the frame too (not moved).
 - **Credits:** Pixel Quest's credit lists `options.png` and
   `dialogue.png`; a new credit for Dragon Regalia (CC0, tiopalada, credited
-  all the same); `THIRD_PARTY_ASSETS.md` rows updated and added.
+  all the same, its licence `assets/audio/licenses/CC0-1.0.txt`);
+  `THIRD_PARTY_ASSETS.md` rows updated and added.
 - **Tests:** the hook by kind, with the copy and on the Playdate; Options,
   key bindings, the profile screen and the layout picker framed; the
   save screen's question; lead select's typing box; the dialogue box and

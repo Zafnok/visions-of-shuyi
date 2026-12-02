@@ -12,7 +12,9 @@
 // column `column` between them, which the game stretches to a title.
 // `swap` makes every pixel of colour `from` the colour `to`; `mirror`
 // copies the top-right corner, that many pixels square, to the other
-// three corners, flipped (ticket 1381).
+// three corners, flipped; `public: true` writes it to assets/ui/ in this
+// repository instead, for a free work whose licence lets anyone have it
+// (ticket 1381).
 (
     pictures: [
         // Barely Games' 2D Pixel Quest Vol.3: the side panel and the
@@ -47,12 +49,13 @@
         ),
         // tiopalada's Dragon Regalia (CC0): the dialogue portraits' frame,
         // its blue fill made the windows' plum and its flourished top-right
-        // corner mirrored to the other three.
+        // corner mirrored to the other three. CC0, so public: assets/ui/.
         (
             out: "portrait.png",
             from: "library/tiopalada/ui/dragon-regalia/20240707dragon9SlicesA.png",
             swap: Some((from: "#4393d6", to: "#3a2c36")),
             mirror: Some(72),
+            public: true,
         ),
         // Barely Games' Post-Baroque UI/GUI Kit: the title plate, its gold
         // end caps and a plain column of its dark body.

@@ -178,8 +178,7 @@
          title: "Tiny RPG – Dragon Regalia GUI (modified: recolored, a corner mirrored)",
          author: "tiopalada (Gabriel Lima)",
          source: "https://tiopalada.itch.io/tiny-rpg-dragon-regalia-gui",
-         license: "CC0-1.0",
-         private: ["ui/portrait.png"]),
+         license: "CC0-1.0"),
 
         // The title screen's campfire (0922).
         (id: "idylwild_campfires", group: Art, title: "Idylwild's Chromatic Campfires",
