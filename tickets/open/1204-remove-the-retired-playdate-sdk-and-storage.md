@@ -20,6 +20,10 @@ The 2026-11-01 audit split 1170's oversized deletion into bounded PRs.
 from Cargo; this ticket physically removes its remaining SDK entry/file
 glue, C shim and storage implementation. The engine now owns those rules.
 The source list is recorded by 1170 so this is deletion, not a second port.
+Since engine #768 (the pin move of 2026-12-01) the engine's protocol
+is `shuyi_ui::storage::KeyFiles`, shared by `SdkStorage` and the
+desktop's `FileStorage`, so `src/storage.rs` has no rule left that only
+it holds.
 
 ## Nick input
 

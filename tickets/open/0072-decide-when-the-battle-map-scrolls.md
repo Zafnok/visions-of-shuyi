@@ -38,8 +38,10 @@ No design doc settles this: the 3-tile margin was a technical default.
 **Decision**, asked with the `ask-nick` skill and pictures (Nick judges
 pictures; render with `cargo shuyi frame-png`, the bought art with
 `--features private-assets`, Chapter 1 at 2×; the key route is in 0449's
-completion notes). Show a short sequence of frames (or a GIF) of the
-cursor walking toward the right edge for each option. Offer at least:
+completion notes). Show a short sequence of frames (or a GIF: `cargo
+shuyi clip` plays a key script headless and writes frames `--from`..`--to`
+as a looping GIF, one per option's scratch build) of the cursor walking
+toward the right edge for each option. Offer at least:
 
 - **A. As now: 3 tiles from the edge** (the view keeps 3 tiles of
   look-ahead), like Fire Emblem (GBA)'s map, which scrolls before the

@@ -42,6 +42,9 @@ screen pixel at other scales, the font's pixel at scale 1); the portrait
 windows move up (1379's mock: 40 screen pixels at scale 2) so their
 frames clear the dialogue box; each name and its plate sit inside the
 portrait's frame, the name between the plate's caps. Fills are solid.
+The engine draws such a frame with `NineSlice::with_half_step(true)`
+(engine PR #737): 1, 3, 4 and 6 screen pixels a picture pixel at
+scales 1 to 4.
 
 **The kits are in the private repository from commit `b68863cc` on**
 (its PR #42, `library/barely-games/`, `library/tiopalada/`,
@@ -67,10 +70,14 @@ for it:
 - **Dialogue:** the text box and the speaker's name plate, the two
   portrait frames and their name plates (`screens/dialogue/glyph*`), the
   log (`dialogue/log/glyph.rs`), the guide's tip and lesson box.
-- **Menus:** title menu, options (the engine's `screens/options.rs`
-  skin: if it can't take a frame name, that is an engine-ergonomics
-  item for the `engine-friction` skill), key bindings, files/save/save
-  import, language list, mode select, voices question, profile, credits.
+- **Menus:** title menu, options, key bindings, files/save/save import,
+  language list, mode select, voices question, profile, credits. The
+  engine's screens and widgets among them (options, key bindings, the
+  layout picker, profile, the questions, lead select's name boxes) take
+  the frame through one hook in the game's `GameData` impl
+  (`crates/ui/src/screen.rs`): `panel_look(kind, look)`, each
+  `PanelKind` mapped to 1380's helper (engine PR #737, engine ticket
+  3280, engine ADR-0176, in the pin since 2026-12-01). No engine change.
 - **Between battles:** preparations (its lists and shop), camp, town,
   results, class change, familiarity, lead select, chapter card, game
   over, world map's windows.
@@ -90,7 +97,11 @@ for it:
    Measure with `cargo xtask code-lines`. If past about 2,000 changed
    lines, split by the groups above (`write-ticket`) before coding.
 2. Screen by screen, the `glyph.rs` skin's `panel` calls take the
-   helper's `PanelLook`. Screens without a box keep none.
+   helper's `PanelLook`. Screens without a box keep none. A box a skin
+   still draws with `draw_box` (the portrait frames in
+   `screens/dialogue/glyph.rs`, the columns in `class_change/glyph.rs`)
+   becomes a `buf.panel` call first, as engine PR #729 did for the
+   engine's own boxes, and a box centred by hand uses `Rect::centered_in`.
 3. `frame-png` each screen in both looks and check by eye: text inside
    frames on its cells, nothing cut off, the name plate fits the
    longest name in each language pack (`test` pack included).

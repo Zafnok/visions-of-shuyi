@@ -195,7 +195,7 @@ pub(super) fn last_setting(step: &Step) -> Option<&PlaceLine> {
     match step {
         Step::Directive(Stage::Setting(place)) => Some(place),
         Step::Choice { options } => last_in(&options.first()?.steps),
-        Step::If { then, .. } => last_in(then),
+        Step::If { then, .. } | Step::IfTest { then, .. } => last_in(then),
         _ => None,
     }
 }
@@ -218,6 +218,9 @@ fn directives<'s>(steps: &'s [Step], lines: &Lines, out: &mut Vec<(u32, &'s Stag
             }
             Step::Choice { options } => options.iter().map(|o| &o.steps[..]).collect(),
             Step::If {
+                then, otherwise, ..
+            }
+            | Step::IfTest {
                 then, otherwise, ..
             } => vec![then, otherwise],
             _ => continue,

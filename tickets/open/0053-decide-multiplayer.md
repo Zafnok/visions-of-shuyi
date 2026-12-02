@@ -79,6 +79,18 @@ for real-time games, and the bot-in-an-empty-seat idea as one a
 co-op or PvP option could borrow (the game's own bots, `crates/bots`,
 already play a side).
 
+**Since the pin move of 2026-12-01 (`4a7b556f` → `81ff016f`):** a
+desktop game can reach a server: `shuyi::net::connect(url)` gives a
+`Transport` over a WebSocket (`ws://` or `wss://`), behind `shuyi`'s
+`net` feature, off by default, about 1.6 MB more in a game that
+connects; on the web it says unsupported until engine 1142 (#760,
+2617). Unlike the rooms it isn't tied to `TickSim`, so a lockstep match
+of turns could send its commands over it once a relay (1141) or a
+server of ours exists: count it in the size of options 2 and 5. The
+real-time rooms now bound their catch-ups and let a player go whose
+game keeps diverging, its seat to a bot (#725, 2623); still for tick
+games only.
+
 What Steam gives (Nick: "doesn't steam provide servers somehow"), as told
 to him on 2026-10-05; **re-check against Valve's Steamworks documentation
 on the day**:

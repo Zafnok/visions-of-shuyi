@@ -5,8 +5,8 @@ type: feature
 milestone: "Engine: carve"
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: blocked
-blocked_by: ["engine#2291"]
+status: todo
+blocked_by: []
 nick_input: none
 completed:
 ---
@@ -42,7 +42,7 @@ None. Nothing on screen changes: the snapshots show it.
 ## Scope
 
 **In:**
-- Move the pin past engine 2291 if it isn't (`engine-change` §7).
+- ~~Move the pin past engine 2291 if it isn't (`engine-change` §7).~~ (done by the pin move of 2026-12-01, `4a7b556f` → `81ff016f`)
 - Every call onto the engine's functions; `clip`, `pad_cells`,
   `wrap_indented`, `after_line` and `wrap_notes` go; the widest-then-pad
   copies use `column_width`.
@@ -58,7 +58,7 @@ None. Nothing on screen changes: the snapshots show it.
 ## Implementation steps
 
 1. Estimate: about 130 lines removed, 30 added.
-2. Move the pin if needed.
+2. ~~Move the pin if needed.~~ (done by the pin move of 2026-12-01, `4a7b556f` → `81ff016f`)
 3. The padding and clipping calls (mechanical), then the wraps, then the
    notes' view, with the snapshot tests after each.
 

@@ -319,11 +319,20 @@ impl<'a> Walk<'a> {
                     self.steps(otherwise, &without.lines);
                     self.gone.pop();
                 }
-                Step::Caption { .. }
-                | Step::Clear { .. }
-                | Step::Narrate { .. }
-                | Step::Music(_)
-                | Step::Directive(_) => {}
+                // Refused by `parse_dlg` (ADR-0055); its parts are walked as
+                // the scene stands, crediting no one.
+                Step::IfTest {
+                    then, otherwise, ..
+                } => {
+                    let Some([with, without]) = blocks.next().map(Vec::as_slice) else {
+                        continue;
+                    };
+                    self.steps(then, &with.lines);
+                    self.steps(otherwise, &without.lines);
+                }
+                // Captions, clears, narration, music, directives, `@set`
+                // and the steps the format grows later bring no one in.
+                _ => {}
             }
         }
     }

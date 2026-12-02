@@ -25,6 +25,7 @@ fn the_registry_lists_its_kinds_and_their_formats() {
         r#"("audio manifest", ["audio-manifest"])"#,
         r#"("credits", ["credits"])"#,
         r#"("font atlas", ["font-atlas"])"#,
+        r#"("proportional font", ["proportional-font", "bmfont"])"#,
         r#"("palette", ["palette"])"#,
         r#"("pattern map", ["pattern-map"])"#,
         r#"("lights", ["lights"])"#,

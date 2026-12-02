@@ -5,8 +5,8 @@ type: feature
 milestone: "Engine: carve"
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: blocked
-blocked_by: ["engine#2286"]
+status: todo
+blocked_by: []
 nick_input: none
 completed:
 ---
@@ -21,9 +21,10 @@ turn bought kits into the 15 mixes of a corner layer: the Tiled reader
 (`tags`, `unescape`, `corner_terrains`, `parse_tsx`, `Sheet::corners`),
 the 3×3 patch (`PATCH`, `patch_layer`) and the RPG Maker quarter kits
 (`Kit::quarters`, `quartered`, `joined`, `quarters_layer`). None of it
-names a game concept. Engine ticket 2286 (`Zafnok/shuyi-engine`) adds
-`Make::Tiled`, `Make::Patch` and `Make::Quarters` corner recipes beside
-`Generated` and `Rotated`. Each item it replaces is marked
+names a game concept. Engine tickets 2286 (`Make::Tiled`, engine #734)
+and 3803 (`Make::Patch` and `Make::Quarters` with `Layout::Cells` or
+`Layout::RpgMaker`, engine #751), in `ibasho-corp/shuyi-engine`, add
+corner recipes beside `Generated` and `Rotated`. Each item it replaces is marked
 `// engine-friction: engine#2286, moves (game 1405 deletes it)`.
 
 ## Nick input
@@ -34,7 +35,9 @@ None. The imported sheets must come out the same: the tileset tests and
 ## Scope
 
 **In:**
-- Move the pin past engine 2286 if it isn't (`engine-change` §7).
+- ~~Move the pin past engine 2286 if it isn't (`engine-change` §7).~~
+  (done by the pin move of 2026-12-01, `4a7b556f` → `81ff016f`: 2286
+  and 3803 are both in it)
 - The importer builds each corner layer from the engine's recipe for its
   kit; the marked code goes.
 - The importer's mapping file keeps naming the kit per layer (its own
@@ -49,9 +52,18 @@ None. The imported sheets must come out the same: the tileset tests and
 
 1. Estimate: about 360 lines removed, 40 added (the translation from
    `LayerMap` to `Make`).
-2. Move the pin if needed; read 2286's completion notes.
+2. Read 2286's and 3803's completion notes (the pin move of 2026-12-01
+   has both).
 3. Replace the Tiled, patch and quarter paths of `layer` with the
-   recipes; delete the marked items.
+   recipes; delete the marked items. Watch two differences: the
+   engine's `Quarters` draws a `middle` quarter where all three
+   neighbours and the diagonal are in, while the game's `Kit::quarters`
+   draws nothing there (the ground below shows): point `middle` at a
+   clear cell, or file an engine ticket if a clear middle can't be
+   expressed. The game's kit counts cells as a sheet's tiles (`u32`);
+   the engine's `Cells` takes `(column, row)` from the kit's `origin`:
+   `LayerMap`'s kit translates. Faces, `skip` and shadows stay the
+   game's, applied over the recipe's 15 pictures.
 4. Run the importer's `--check` and compare its output with the
    committed tileset files.
 

@@ -125,7 +125,7 @@ fn a_blocks_character_must_be_known() {
     assert_eq!(
         errors(&scene("@if\n> a\n@endif")),
         [
-            "t.dlg:4: @if needs one character id",
+            "t.dlg:4: @if needs a character id or a test",
             "t.dlg:4: unknown character \"\"",
         ]
     );

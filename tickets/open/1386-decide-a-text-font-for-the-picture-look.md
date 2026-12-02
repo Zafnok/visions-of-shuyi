@@ -55,7 +55,9 @@ The questions:
 1. Keep today's font, or a candidate, for all window text?
 2. If a candidate: also for the dialogue box, or only menus and panels?
 3. A display font only for titles and name plates (Kingsrune, Crypt or a
-   candidate), or none?
+   candidate), or none? (Built like the chapter card's Cinzel: `cargo
+   shuyi text-font` bakes it as a proportional font, engine #767; drawn
+   as the card's lettering is until engine 2334's text runs.)
 
 ## Scope
 
@@ -70,7 +72,9 @@ The questions:
   the answer and Nick's words.
 - If a new font is picked: its licence in `assets/fonts/`, its row in
   `THIRD_PARTY_ASSETS.md`, and a build ticket (`write-ticket`) that adds it
-  to the font atlas (`cargo shuyi font-atlas`), blocked by 1380.
+  to the font atlas (`cargo shuyi font-atlas`; a TTF or OTF pixel font
+  too: `font-atlas --px <pixels>` reads one since engine #767, a BDF as
+  before, so a candidate needs no converting), blocked by 1380.
 
 **Out (do not do):**
 - Building the font into the game (the build ticket above).

@@ -24,9 +24,20 @@ which quad-snd's native loops don't (the pin move of 2026-11-01, #206).
 Past its voice limit it skips a sound with a log line, where quad-snd steals a voice.
 Nick signed off on its sounds and music on 2026-11-02.
 
-A game that turns the feature on needs the engine's `alsa-sys` patch in
-its root `Cargo.toml`, because CPAL and quad-snd each bring a crate with
-`links = "alsa"`. Engine ticket 3084 makes the backend the engine's
+A game that turns the feature on patches `quad-alsa-sys` in its root
+`Cargo.toml` (engine PR #534, engine ticket 3032, engine ADR-0142, in the
+pin since 2026-12-01; it was `alsa-sys` before). Since #534 the backend
+plays on Linux and macOS too, through CPAL, so the Linux and macOS
+packages move with Windows and the web.
+
+Engine ticket 3358 (filed by engine PR #719): paused and muted without
+focus, the music runs on silently on both backends today, against
+`options.md`'s "The music keeps its place"; 3358 holds it in place on
+the in-house backend. Once both are in, add a test to
+`crates/ui/tests/it/focus.rs` that the music's place stands still while
+paused.
+
+Engine ticket 3084 makes the backend the engine's
 default with quad-snd still selectable. Once it lands, the game gets the
 backend at a pin move rather than carrying the patch itself.
 

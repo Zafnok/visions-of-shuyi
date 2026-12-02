@@ -83,6 +83,9 @@ fn texts_mut(steps: &mut [Step], f: &mut impl FnMut(&mut String)) {
             }
             Step::If {
                 then, otherwise, ..
+            }
+            | Step::IfTest {
+                then, otherwise, ..
             } => {
                 texts_mut(then, f);
                 texts_mut(otherwise, f);
@@ -166,6 +169,9 @@ fn walk(steps: &[Step], lines: &Lines, f: &mut impl FnMut(&str, &LineId, u32)) {
             }
             Step::Choice { options } => options.iter().map(|o| &o.steps[..]).collect(),
             Step::If {
+                then, otherwise, ..
+            }
+            | Step::IfTest {
                 then, otherwise, ..
             } => vec![then, otherwise],
             _ => continue,
