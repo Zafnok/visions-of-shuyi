@@ -8,7 +8,7 @@ use crate::screens::battle::testing::{Lines as _, Values as _};
 use insta::assert_snapshot;
 use trpg_core::{
     Affinity, BattleSetup, BattleState, CastTarget, ClassId, Command, Element, Equipped, Objective,
-    Phase, Pos, Reinforcement, SkillId, SpellId, StatValue, UnitAction, UnitId,
+    Phase, Pos, Reinforcement, SkillId, SpellDef, SpellId, StatValue, UnitAction, UnitId,
 };
 
 use super::art_list::Technique;
@@ -16,8 +16,8 @@ use super::attack::{Targeting, aimed_options, attack_tile, can_hit};
 use super::items::{can_equip, equip_choices, equip_menu};
 use super::layout::{ABOVE_HELP_BAR, MAP_VIEW, MESSAGE_ROW, SIDE_PANEL, snap};
 use super::magic::{
-    CastTargeting, SpellChoice, can_cast, cast, cast_targets, knows_spells, reaches_an_enemy,
-    spell_choices, spell_effect_text, spell_label, spell_menu, target_pos,
+    CastTargeting, SpellChoice, can_cast, cast, cast_targets, changes, knows_spells,
+    reaches_an_enemy, spell_choices, spell_effect_text, spell_label, spell_menu, target_pos,
 };
 use super::mode::{Effect, MenuEntry, Mode, Selection, entries_at, open_menu};
 use super::playback::TIMINGS;
@@ -298,6 +298,55 @@ fn a_spells_targets_are_what_the_core_accepts_in_reading_order() {
             active: None
         }
     );
+}
+
+/// A spell aims at the tiles its element reacts with even without a
+/// terrain effect of its own (1091).
+#[test]
+fn an_element_that_reacts_aims_at_tiles_without_a_terrain_effect() {
+    let c = ctx();
+    let s = field(&c, 0);
+    let fire = c.game.content.spells.get(&sid("fire")).unwrap();
+    let bare = SpellDef {
+        terrain_effect: None,
+        ..fire.clone()
+    };
+    let tiles = |def: &SpellDef| {
+        cast_targets(&s, MAGE, p(0, 4), def)
+            .into_iter()
+            .filter(|t| matches!(t, CastTarget::Tile(_)))
+            .count()
+    };
+    assert_eq!(tiles(&bare), tiles(fire));
+    assert_eq!(tiles(&bare), 4);
+}
+
+/// The terrain effect's own change is shown only on an empty tile of its
+/// terrain with no stored state; anywhere else the spell reacts (1091).
+#[test]
+fn only_an_empty_bare_forest_shows_fires_change() {
+    let c = ctx();
+    let s = field(&c, 0);
+    let fire = c.game.content.spells.get(&sid("fire")).unwrap();
+    let burn = fire.terrain_effect.as_ref().unwrap();
+    assert!(changes(&s, burn, p(1, 5)));
+    assert!(!changes(&s, burn, p(2, 4)), "not a forest");
+    let mut units = s.units().to_vec();
+    units[3].pos = p(1, 5);
+    let rout = Objective::Rout { turn_limit: None };
+    let taken = battle_with(&c, s.map().clone(), units, rout);
+    assert!(!changes(&taken, burn, p(1, 5)), "a unit stands there");
+    let mut map = s.map().clone();
+    map.states.states.insert(
+        p(1, 5),
+        trpg_core::TileState {
+            state: trpg_core::StateId::new("wet"),
+            side: Phase::Player,
+            rounds_left: None,
+        },
+    );
+    let wet = battle_with(&c, map, s.units().to_vec(), rout);
+    assert!(!changes(&wet, burn, p(1, 5)), "wet: Fire makes steam");
 }
 
 #[test]

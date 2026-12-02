@@ -241,7 +241,8 @@ fn fire_on_wet_ground_makes_steam() {
 fn fire_on_a_frozen_sea_melts_it_and_bumps_a_rider_off() {
     // Frost freezes the sea at (2,2); enemy 3 walks onto the ice, and Fire
     // melts it under him: 5 + 5, and he lands on the nearest free tile he
-    // can stand on, the first in `Dir` order: (3,2).
+    // can stand on, the first in `Dir` order: (3,2) holds enemy 4, (2,3)
+    // is sea, so (1,2).
     let rows = ["........", "..s.....", "..s.....", "..s.....", "........"];
     let units = vec![
         Unit {
@@ -249,6 +250,7 @@ fn fire_on_a_frozen_sea_melts_it_and_bumps_a_rider_off() {
             ..mage(1, Faction::Player, p(0, 2))
         },
         tough(unit(3, Faction::Enemy, p(3, 3)), 20),
+        unit(4, Faction::Enemy, p(3, 2)),
     ];
     let mut s = field(emap(&rows), units);
     on_tile(&mut s, 1, "frost", T);
@@ -265,14 +267,14 @@ fn fire_on_a_frozen_sea_melts_it_and_bumps_a_rider_off() {
             Event::Pushed {
                 unit: UnitId(3),
                 from: T,
-                to: p(3, 2),
+                to: p(1, 2),
                 collided: None,
                 damage: 5,
             },
         ]
     );
     assert_eq!(hp(&s, 3), 10);
-    assert_eq!(s.unit(UnitId(3)).unwrap().pos, p(3, 2));
+    assert_eq!(s.unit(UnitId(3)).unwrap().pos, p(1, 2));
 }
 
 #[test]
@@ -361,9 +363,9 @@ fn ice_on_a_wet_tile_freezes_it_and_roots_its_unit() {
     refused_act(
         &mut s,
         3,
-        p(3, 2),
+        p(2, 3),
         UnitAction::Wait,
-        CommandError::CannotStop(p(3, 2)),
+        CommandError::CannotStop(p(2, 3)),
     );
     act(&mut s, 3, T, UnitAction::Wait);
     assert_eq!(
@@ -590,9 +592,13 @@ fn wind_on_burning_jumps_one_tile_onward_onto_forest_only() {
             now(p(3, 2), None, Some("burning")),
         ]
     );
-    // Onto plain it goes nowhere.
+    // Onto plain it goes nowhere, nor onto water (no steam).
     assert_eq!(
         fan(&["........", "........", "..f.....", "........", "........"]),
+        [reacted(T, Element::Wind, Some("burning"))]
+    );
+    assert_eq!(
+        fan(&["........", "........", "..f~....", "........", "........"]),
         [reacted(T, Element::Wind, Some("burning"))]
     );
 }
@@ -659,16 +665,34 @@ fn wind_pushes_the_unit_on_open_ground_onward() {
     let mut s = field(emap(&rows), units);
     let events = at_unit(&mut s, 1, "gust", 3);
     assert_eq!(
-        events[1],
-        Event::Pushed {
-            unit: UnitId(3),
-            from: T,
-            to: T,
-            collided: Some(p(3, 2)),
+        events,
+        [
+            reacted(T, Element::Wind, None),
+            Event::Pushed {
+                unit: UnitId(3),
+                from: T,
+                to: T,
+                collided: Some(p(3, 2)),
+                damage: 5,
+            },
+        ]
+    );
+    assert_eq!(hp(&s, 3), 3);
+    // Into a unit: both take 5.
+    let mut units = caster();
+    units.push(unit(3, Faction::Enemy, T));
+    units.push(unit(4, Faction::Enemy, p(3, 2)));
+    let mut s = field(emap(&FIELD), units);
+    let events = at_unit(&mut s, 1, "gust", 3);
+    assert_eq!(
+        events[2],
+        Event::CollisionDamage {
+            unit: UnitId(4),
+            by: UnitId(3),
             damage: 5,
         }
     );
-    assert_eq!(hp(&s, 3), 3);
+    assert_eq!(events.len(), 3, "{events:?}");
 }
 
 // ---- Oil ---------------------------------------------------------------
@@ -793,6 +817,42 @@ fn a_counter_reacts_with_the_attackers_tile() {
     assert_eq!(tile(&s, T), BURNING);
     // The enemy's fire: it burns out at the Enemy phase's start.
     assert_eq!(s.burning()[0].phase, Phase::Enemy);
+}
+
+#[test]
+fn a_hit_that_misses_doesnt_react() {
+    // The target dodges everything (Spd 100): the forest stays.
+    let mut units = caster();
+    let mut dodger = unit(3, Faction::Enemy, T);
+    dodger.stats.spd = 100;
+    units.push(dodger);
+    let mut s = field(emap(&OPEN), units);
+    assert_eq!(at_unit(&mut s, 1, "fire", 3), [] as [Event; 0]);
+    assert_eq!(tile(&s, T), FOREST);
+}
+
+#[test]
+fn a_unit_a_hit_fells_isnt_pushed() {
+    let mut units = caster();
+    let mut weak = unit(3, Faction::Enemy, T);
+    weak.hp = 2;
+    units.push(weak);
+    let mut s = field(emap(&FIELD), units);
+    let events = act(
+        &mut s,
+        1,
+        p(0, 2),
+        UnitAction::Cast {
+            spell: SpellId::new("gust"),
+            target: CastTarget::Unit(UnitId(3)),
+            active: None,
+        },
+    );
+    assert!(
+        !events.iter().any(|e| matches!(e, Event::Pushed { .. })),
+        "{events:?}"
+    );
+    assert!(events.contains(&Event::UnitFell { unit: UnitId(3) }));
 }
 
 #[test]

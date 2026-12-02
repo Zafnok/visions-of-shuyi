@@ -661,6 +661,25 @@ fn an_enemy_out_of_range_isnt_shot_and_the_stance_waits() {
 }
 
 #[test]
+fn steam_hides_an_enemy_from_overwatch_two_tiles_away() {
+    let (mut s, _) = on_watch(vec![sure(4, p(4, 1))]);
+    s.tables.terrain = Arc::new(TerrainTable {
+        elements: crate::element::tests::test_rules(),
+        ..(*s.tables.terrain).clone()
+    });
+    s.map.states.states.insert(
+        p(1, 1),
+        crate::element::TileState {
+            state: crate::element::StateId::new("steam"),
+            side: Phase::Player,
+            rounds_left: None,
+        },
+    );
+    let events = act(&mut s, 4, p(1, 1), UnitAction::Wait);
+    assert!(combats(&events).is_empty(), "{events:?}");
+}
+
+#[test]
 fn an_enemy_shot_down_by_overwatch_doesnt_act() {
     let weak = tuned(unit(3, Faction::Enemy, p(3, 1)), 3, 30, 0);
     let (mut s, _) = on_watch(vec![weak]);

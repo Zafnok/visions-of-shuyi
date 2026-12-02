@@ -108,7 +108,7 @@ pub fn cast_targets(
 /// Whether a tile cast of `effect` on `pos` changes its terrain as the
 /// effect says (a tile of its `from` terrain, empty, with no stored
 /// state), rather than reacting with it.
-fn changes(state: &BattleState, effect: &TerrainEffect, pos: Pos) -> bool {
+pub(super) fn changes(state: &BattleState, effect: &TerrainEffect, pos: Pos) -> bool {
     let empty = !state.units().iter().any(|u| u.pos == pos)
         && !state.map().states.states.contains_key(&pos);
     empty

@@ -151,13 +151,13 @@ impl BattleState {
             }
             ReactionEffect::Onward => {
                 let next = onward(hit.from, pos).map(|d| pos.step(d));
+                // The same hit, as Fire (whose rows don't read `from`).
                 let fire = Hit {
                     element: Element::Fire,
                     ..hit
                 };
                 if let Some(next) = next.filter(|&p| self.sets_burning(p)) {
-                    let more = self.react(next, Hit { from: pos, ..fire }, events);
-                    hurt.extend(more);
+                    hurt.extend(self.react(next, fire, events));
                 }
             }
             ReactionEffect::Push(damage) => {
@@ -362,6 +362,10 @@ impl BattleState {
         let Some(fire) = self.burning.iter().find(|b| b.pos == pos) else {
             return;
         };
+        // Never 0 extra rounds stored: [`Self::burns_on`] counts on it.
+        if rounds == 0 {
+            return;
+        }
         let side = fire.phase;
         let Some(state) = self.tile_state(pos).cloned() else {
             return;
@@ -380,15 +384,17 @@ impl BattleState {
         let Some(stored) = self.map.states.states.get_mut(&pos) else {
             return false;
         };
+        // At least 1 extra round is stored ([`Self::burn_longer`]).
         match stored.rounds_left {
-            Some(n) if n > 0 => {
-                stored.rounds_left = Some(n - 1);
-                if n == 1 {
-                    self.map.states.states.remove(&pos);
-                }
+            Some(1) => {
+                self.map.states.states.remove(&pos);
                 true
             }
-            _ => false,
+            Some(n) => {
+                stored.rounds_left = Some(n - 1);
+                true
+            }
+            None => false,
         }
     }
 
