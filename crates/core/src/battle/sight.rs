@@ -35,7 +35,7 @@ use alloc::collections::BTreeMap;
 use super::{BattleState, CommandError};
 use crate::geom::Pos;
 use crate::movement::TileSet;
-use crate::unit::{Faction, Unit};
+use crate::unit::{Faction, Unit, UnitId};
 
 /// How far a unit sees on a dark floor, in tiles (`delves.md`).
 pub const SIGHT_RADIUS: i32 = 2;
@@ -195,6 +195,13 @@ impl BattleState {
     /// The tiles `faction` sees (see the module docs): every tile on a lit
     /// map.
     pub fn visible_to(&self, faction: Faction) -> TileSet {
+        self.visible_to_with(faction, None)
+    }
+
+    /// [`visible_to`](Self::visible_to) with unit `moved.0` on tile
+    /// `moved.1` instead of its own: what a move about to be made would
+    /// show (the player's screen, while it picks the move's action).
+    pub fn visible_to_with(&self, faction: Faction, moved: Option<(UnitId, Pos)>) -> TileSet {
         let tiles = &self.map.tiles;
         let mut seen = TileSet::new(tiles.width(), tiles.height());
         if !self.is_dark() {
@@ -205,10 +212,14 @@ impl BattleState {
         }
         let r = SIGHT_RADIUS;
         for unit in self.eyes_of(faction) {
+            let at = match moved {
+                Some((id, to)) if id == unit.id => to,
+                _ => unit.pos,
+            };
             for dy in -r..=r {
                 for dx in -r..=r {
-                    let pos = Pos::new(unit.pos.x + dx, unit.pos.y + dy);
-                    if in_sight(unit.pos, pos) && tiles.get(pos).is_some() {
+                    let pos = Pos::new(at.x + dx, at.y + dy);
+                    if in_sight(at, pos) && tiles.get(pos).is_some() {
                         seen.insert(pos);
                     }
                 }

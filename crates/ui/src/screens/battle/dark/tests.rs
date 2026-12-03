@@ -1,0 +1,187 @@
+//! Tests of a dark floor on the battle screen (ticket 1278): what the
+//! scene, the threat arrows, the danger zone and the cursor show of the
+//! units the player can't see, and where the hints go. They read the
+//! scene and the state (ADR-0038).
+
+use trpg_core::{Amount, BattleState, Compass, Faction, Hint, Nearness, Pos, UnitId, in_sight};
+
+use super::super::testing::{battle, p, quick_units};
+use super::super::{BattleScreen, Mode};
+use super::{eyes, glow, pairs, player_sight};
+use crate::FrameInput;
+use crate::input::Action;
+use crate::map_view::scene::dark;
+use crate::screen::tests::ctx;
+use crate::screen::{Ctx, Screen};
+use crate::settings::UnseenEnemies;
+
+/// The Quick Battle on a dark map: the lord at (3, 5), the brigand at
+/// (7, 4) out of everyone's sight.
+fn dark_quick(c: &Ctx) -> BattleState {
+    let (mut map, units) = quick_units(c);
+    map.dark = true;
+    battle(c, map, units)
+}
+
+/// The units the scene shows, by id.
+fn shown(s: &BattleScreen, c: &Ctx) -> Vec<UnitId> {
+    s.scene(c).units.iter().map(|u| u.id).collect()
+}
+
+/// Whether any of the player's units sees `pos` in `state`.
+fn seen(state: &BattleState, pos: Pos) -> bool {
+    state
+        .units()
+        .iter()
+        .filter(|u| u.faction == Faction::Player)
+        .any(|u| in_sight(u.pos, pos))
+}
+
+#[test]
+fn the_scene_leaves_out_the_units_in_the_dark_and_darkens_their_tiles() {
+    let c = ctx();
+    let state = dark_quick(&c);
+    let brigand = state.units().iter().find(|u| u.pos == p(7, 4)).unwrap().id;
+    assert!(!seen(&state, p(7, 4)));
+    let s = BattleScreen::new(state.clone());
+    let units = shown(&s, &c);
+    for u in state.units() {
+        let expected = u.faction == Faction::Player || seen(&state, u.pos);
+        assert_eq!(units.contains(&u.id), expected, "{u:?}");
+    }
+    assert!(!units.contains(&brigand));
+    let scene = s.scene(&c);
+    let unlit: Vec<Pos> = dark::tiles(&scene, dark::UNLIT).collect();
+    assert!(unlit.contains(&p(7, 4)));
+    assert!(!unlit.contains(&p(3, 5)));
+    for &t in &unlit {
+        assert!(!seen(&state, t), "{t:?}");
+    }
+    // In the light: everybody, no dark.
+    let (map, units) = quick_units(&c);
+    let lit = BattleScreen::new(battle(&c, map, units));
+    assert_eq!(shown(&lit, &c).len(), state.units().len());
+    assert_eq!(dark::tiles(&lit.scene(&c), dark::UNLIT).count(), 0);
+}
+
+#[test]
+fn a_unit_in_the_dark_is_not_hovered_and_its_threat_isnt_shown() {
+    let c = ctx();
+    let mut s = BattleScreen::new(dark_quick(&c));
+    // The lord's threat arrows would point at the brigand at (7, 4).
+    assert_eq!(s.scene(&c).threat, None);
+    s.cursor.jump(p(7, 4));
+    assert!(s.hovered().is_none() && s.looked_at().is_none());
+    // Confirm on it opens the map menu, as on an empty tile, not its
+    // threat area.
+    let mut c = c;
+    s.update(&mut c, &FrameInput::new(vec![Action::Confirm], 0.0, vec![]));
+    assert!(
+        !matches!(s.mode, Mode::Idle { threat: Some(_) }),
+        "{:?}",
+        s.mode
+    );
+}
+
+#[test]
+fn the_danger_zone_counts_only_the_enemies_the_player_sees() {
+    let c = ctx();
+    let state = dark_quick(&c);
+    let zone = super::super::threat::danger_tiles(&state);
+    let seen_enemies = state
+        .units()
+        .iter()
+        .any(|u| u.faction == Faction::Enemy && seen(&state, u.pos));
+    if !seen_enemies {
+        assert!(zone.is_empty());
+    }
+    let (map, units) = quick_units(&c);
+    assert!(!super::super::threat::danger_tiles(&battle(&c, map, units)).is_empty());
+}
+
+#[test]
+fn the_eyes_are_on_dark_open_tiles_in_the_hints_direction_never_on_a_unit() {
+    let c = ctx();
+    let (mut map, units) = quick_units(&c);
+    map.dark = true;
+    for shift in 0..6 {
+        let mut units = units.clone();
+        for u in units.iter_mut().filter(|u| u.faction == Faction::Player) {
+            u.pos.y = (u.pos.y - shift).max(0);
+        }
+        // Units moved onto each other are left out.
+        let mut taken = Vec::new();
+        units.retain(|u| {
+            let free = !taken.contains(&u.pos);
+            taken.push(u.pos);
+            free
+        });
+        let state = battle(&c, map.clone(), units);
+        let sight = player_sight(&state, None);
+        let hints = state.hints(Faction::Player);
+        let most: usize = hints.iter().map(|h| pairs(h.amount)).sum();
+        for turn_eyes in [eyes(&state, &sight, &hints)] {
+            assert!(turn_eyes.len() <= most);
+            for e in &turn_eyes {
+                assert!(!sight.contains(*e), "{e:?} is lit");
+                assert!(state.units().iter().all(|u| u.pos != *e), "{e:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn each_hint_shows_one_pair_more_than_its_amount_and_the_glow_its_strength() {
+    assert_eq!(pairs(Amount::One), 2);
+    assert_eq!(pairs(Amount::Few), 3);
+    assert_eq!(pairs(Amount::Many), 4);
+    let c = ctx();
+    let state = dark_quick(&c);
+    let sight = player_sight(&state, None);
+    let hint = |amount, nearness| Hint {
+        dir: Compass::E,
+        amount,
+        nearness,
+    };
+    let level = |h: Hint| {
+        let g = glow(&state, &sight, &[h]);
+        g.iter().position(|tiles| !tiles.is_empty())
+    };
+    assert_eq!(level(hint(Amount::One, Nearness::Far)), Some(0));
+    assert_eq!(level(hint(Amount::Few, Nearness::Near)), Some(1));
+    assert_eq!(level(hint(Amount::Many, Nearness::Close)), Some(2));
+    // The glow lies on lit tiles at the edge of the light.
+    for t in glow(&state, &sight, &[hint(Amount::One, Nearness::Far)])[0].iter() {
+        assert!(sight.contains(*t));
+    }
+}
+
+#[test]
+fn the_options_pick_eyes_or_a_red_glow_never_both() {
+    let mut c = ctx();
+    let s = BattleScreen::new(dark_quick(&c));
+    assert_eq!(c.settings().game.unseen_enemies, UnseenEnemies::Eyes);
+    let count = |s: &BattleScreen, c: &Ctx| {
+        let scene = s.scene(c);
+        let glow: usize = dark::GLOW
+            .iter()
+            .map(|&g| dark::tiles(&scene, g).count())
+            .sum();
+        (dark::tiles(&scene, dark::EYES).count(), glow)
+    };
+    let (eyes, glow) = count(&s, &c);
+    assert!(eyes > 0 && glow == 0, "{eyes} {glow}");
+    c.change_settings(|s| s.game.unseen_enemies = UnseenEnemies::RedGlow)
+        .unwrap();
+    let (eyes, glow) = count(&s, &c);
+    assert!(eyes == 0 && glow > 0, "{eyes} {glow}");
+}
+
+#[test]
+fn the_eyes_stay_put_through_a_turn() {
+    let c = ctx();
+    let state = dark_quick(&c);
+    let sight = player_sight(&state, None);
+    let hints = state.hints(Faction::Player);
+    assert_eq!(eyes(&state, &sight, &hints), eyes(&state, &sight, &hints));
+}

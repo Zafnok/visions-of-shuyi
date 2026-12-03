@@ -20,4 +20,9 @@
     "dawn": (grey: 0.30, tint: (0.78, 0.68, 0.70)),
     // Claude's starting values: darker and bluer than dusk.
     "night": (grey: 0.45, tint: (0.40, 0.44, 0.58)),
+    // A dark dungeon floor's tiles the party doesn't see (ticket 1278;
+    // Claude's starting values, after 0088's pictures: a dark navy wash),
+    // and those on the edge of its light, between it and night.
+    "dark": (grey: 0.55, tint: (0.20, 0.23, 0.40)),
+    "dark_edge": (grey: 0.50, tint: (0.32, 0.35, 0.52)),
 }

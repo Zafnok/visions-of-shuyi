@@ -1,0 +1,342 @@
+//! How this game's map skins paint a dark floor (ticket 1278,
+//! `docs/design/delves.md`, *The dark*): the [`dark`] layers of the scene,
+//! taken off it before the kit's skin paints the rest ([`Night::take`]),
+//! then painted over the ground by [`InTheDark`], round the skin's own
+//! painter of units. Animated from the scene's clock alone.
+//!
+//! - **The dark:** a tile the player doesn't see is washed towards the
+//!   palette's `map_unlit` (a dark navy), less on the edge of the light (an
+//!   unlit tile beside a lit one), so the light has a soft edge. The glyph
+//!   look blends its cells' colours; the picture look draws the ground's
+//!   pictures again over it in the `dark` and `dark_edge` lights of
+//!   `data/lighting.ron`; the Playdate fills the tile with `map_unlit`'s
+//!   dither (`playdate@onebit.ron`), its glyphs still black on it.
+//! - **Eyes:** a pair of `•` in `map_eyes` on the tile (the picture look:
+//!   `images/dark_eyes.png`), each pair blinking on its own beat and
+//!   away for part of a longer one ([`eyes_open`]), so they can't be
+//!   counted.
+//! - **Red glow:** the tile's ground washed towards `map_glow`, faint,
+//!   plain or strong ([`GLOW`]), pulsing slowly; on the Playdate,
+//!   `map_glow`'s lines.
+//!
+//! *Claude's starting look* (tunable): 0088's pictures are the reference,
+//! "a dark navy wash with soft edges round each unit's light".
+
+use crate::prelude::*;
+use alloc::collections::BTreeSet;
+
+use shuyi_ui::grid::glyph::{TILE_W_CELLS, cell_of};
+use shuyi_ui::grid::skin::UnitPainter;
+use trpg_core::Pos;
+
+use super::grid::Grid;
+use super::scene::{MapScene, UnitView, dark};
+use crate::color::{Rgb, UiColor};
+use crate::glyph_buffer::{Cell, GlyphBuffer, Item, Paint, Rect, Sprite};
+use crate::screen::Ctx;
+
+/// How far a deep unlit tile's colours go towards `map_unlit` on the
+/// glyph looks, and one on the light's edge.
+pub const UNLIT: (f32, f32) = (0.72, 0.5);
+
+/// How strongly the red glow tints a tile: faint, plain, strong.
+pub const GLOW: [f32; 3] = [0.22, 0.38, 0.55];
+
+/// The picture of a pair of eyes (the picture look).
+pub const EYES_PATH: &str = "images/dark_eyes.png";
+
+/// The glyph of an eye (the glyph looks): one in each cell of its tile.
+pub const EYE: char = '•';
+
+/// A dark floor's layers, taken off a scene.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Night {
+    /// The tiles the player doesn't see.
+    pub unlit: BTreeSet<Pos>,
+    /// Where eyes blink.
+    pub eyes: Vec<Pos>,
+    /// The glowing tiles, faint, plain and strong.
+    pub glow: [Vec<Pos>; 3],
+}
+
+impl Night {
+    /// `scene`'s dark-floor layers, taken off it; `None` if it has none
+    /// (a lit map).
+    pub fn take(scene: &mut MapScene) -> Option<Night> {
+        let layers = dark::take(scene);
+        if layers.is_empty() {
+            return None;
+        }
+        let mut night = Night::default();
+        for layer in layers {
+            let tiles = layer.tiles.into_iter();
+            if layer.kind == dark::UNLIT {
+                night.unlit.extend(tiles);
+            } else if layer.kind == dark::EYES {
+                night.eyes.extend(tiles);
+            } else if let Some(i) = dark::GLOW.iter().position(|&g| g == layer.kind) {
+                night.glow[i].extend(tiles);
+            }
+        }
+        Some(night)
+    }
+
+    /// How dark unlit tile `pos` of `scene` is: deep, or on the light's
+    /// edge (a lit tile of the view beside it, corners too).
+    fn depth(&self, scene: &MapScene, pos: Pos) -> f32 {
+        let lit = (-1..=1)
+            .flat_map(|dy| (-1..=1).map(move |dx| Pos::new(pos.x + dx, pos.y + dy)))
+            .any(|n| {
+                scene.tile(n).is_some_and(|t| t.terrain.is_some()) && !self.unlit.contains(&n)
+            });
+        if lit { UNLIT.1 } else { UNLIT.0 }
+    }
+}
+
+/// Whether the eyes on `pos` are open at `clock_ms`: each pair blinks
+/// for a fifth of a second every 1.8 to 3.4 seconds, and is away a third
+/// of a 5 to 8 second beat, each pair's beats its own (from its tile).
+pub fn eyes_open(pos: Pos, clock_ms: u64) -> bool {
+    let h = tile_hash(pos);
+    let blink = 1800 + h % 1600;
+    let away = 5000 + (h >> 16) % 3000;
+    let shut = (clock_ms + h) % blink < 200;
+    let gone = (clock_ms + (h >> 8)) % away < away / 3;
+    !shut && !gone
+}
+
+/// How strongly the glow pulses at `clock_ms`: from 0.8 to 1 and back
+/// every 2.4 seconds.
+pub fn pulse(clock_ms: u64) -> f32 {
+    let t = (clock_ms % 2400) as f32 / 1200.0;
+    let tri = if t < 1.0 { t } else { 2.0 - t };
+    0.8 + 0.2 * tri
+}
+
+/// A hash of a tile, for its eyes' beats.
+fn tile_hash(pos: Pos) -> u64 {
+    let mut z = (u64::from(pos.x.unsigned_abs()) << 32) ^ u64::from(pos.y.unsigned_abs());
+    z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+    z ^ (z >> 31)
+}
+
+/// Which look paints the night.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Look {
+    /// The glyph look: cells.
+    Glyph,
+    /// The picture look over its terrain pictures: the ground's items from
+    /// this index on.
+    Pictures {
+        /// The index of the first item the ground painted.
+        ground_from: usize,
+    },
+    /// The Playdate's one bit: cells, filled.
+    OneBit,
+}
+
+/// A skin's painter of units, `units`, with a dark floor's `night` painted
+/// over the ground under them and its eyes over them.
+pub struct InTheDark<'a> {
+    /// The skin's own painter.
+    pub units: &'a dyn UnitPainter<UnitView>,
+    /// What to paint.
+    pub night: &'a Night,
+    /// How.
+    pub look: Look,
+    /// The frame's context: its palette, its images, its lights.
+    pub ctx: &'a Ctx,
+}
+
+impl InTheDark<'_> {
+    /// The palette's colour `name`, else `fallback`'s.
+    fn ink(&self, name: &str, fallback: UiColor) -> Rgb {
+        let palette = &self.ctx.palette;
+        palette
+            .lookup(name)
+            .unwrap_or_else(|| palette.get(fallback))
+    }
+
+    /// The dark and the glow in cells (the glyph looks).
+    fn paint_cells(&self, scene: &MapScene, grid: &Grid, buf: &mut GlyphBuffer, fill: bool) {
+        let unlit = self.ink("map_unlit", UiColor::Black);
+        for &pos in &self.night.unlit {
+            let Some((x, y)) = cell_of(grid, pos) else {
+                continue;
+            };
+            let k = self.night.depth(scene, pos);
+            for x in x..x + TILE_W_CELLS {
+                if let Some(&cell) = buf.get(x, y) {
+                    let (fg, bg) = if fill {
+                        (cell.fg, unlit)
+                    } else {
+                        (cell.fg.lerp(unlit, k), cell.bg.lerp(unlit, k))
+                    };
+                    buf.set(x, y, Cell { fg, bg, ..cell });
+                }
+            }
+        }
+        let glow = self.ink("map_glow", UiColor::Enemy);
+        let pulse = pulse(scene.clock_ms);
+        for (tiles, strength) in self.night.glow.iter().zip(GLOW) {
+            for &pos in tiles {
+                if let Some((x, y)) = cell_of(grid, pos) {
+                    let cells = Rect::new(x, y, TILE_W_CELLS, 1);
+                    if fill {
+                        for x in x..x + TILE_W_CELLS {
+                            if let Some(&cell) = buf.get(x, y) {
+                                buf.set(x, y, Cell { bg: glow, ..cell });
+                            }
+                        }
+                    } else {
+                        buf.blend_bg(cells, glow, strength * pulse);
+                    }
+                }
+            }
+        }
+    }
+
+    /// The dark and the glow over the ground's pictures: each picture the
+    /// ground painted on an unlit tile drawn again over it in the dark's
+    /// light (the light's edge in `dark_edge`'s), and a wash of it in
+    /// `map_glow` on a glowing tile. What else lies on the ground there
+    /// (the ranges' tints and lines) is drawn again over that, as it was.
+    fn paint_pictures(&self, scene: &MapScene, grid: &Grid, buf: &mut GlyphBuffer, from: usize) {
+        let lights = &self.ctx.game.content.lighting;
+        let shade = |name: &str| lights.get(name).map(Paint::Shaded);
+        let (Some(deep), Some(edge)) = (shade("dark"), shade("dark_edge")) else {
+            return;
+        };
+        let ground: Vec<Item> = buf.items()[from.min(buf.items().len())..].to_vec();
+        for &pos in &self.night.unlit {
+            let Some(tile) = grid.rect(pos) else {
+                continue;
+            };
+            let paint = if self.night.depth(scene, pos) == UNLIT.0 {
+                deep
+            } else {
+                edge
+            };
+            for item in &ground {
+                match item {
+                    Item::Sprite(s) => {
+                        let Some(clip) = s.clip.intersect(&tile) else {
+                            continue;
+                        };
+                        let mut copy = *s;
+                        copy.clip = clip;
+                        if matches!(s.paint, Paint::Image | Paint::Shaded(_)) {
+                            copy.paint = paint;
+                        }
+                        buf.add_sprite(copy);
+                    }
+                    Item::Rect(o) => {
+                        if let Some(rect) = o.rect.intersect(&tile) {
+                            let mut copy = *o;
+                            copy.rect = rect;
+                            buf.add_overlay(copy);
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+        let glow = self.ink("map_glow", UiColor::Enemy);
+        let pulse = pulse(scene.clock_ms);
+        for (tiles, strength) in self.night.glow.iter().zip(GLOW) {
+            for &pos in tiles {
+                let Some(tile) = grid.rect(pos) else {
+                    continue;
+                };
+                for item in &ground {
+                    let Item::Sprite(s) = item else {
+                        continue;
+                    };
+                    let Some(clip) = s.clip.intersect(&tile) else {
+                        continue;
+                    };
+                    if matches!(s.paint, Paint::Image | Paint::Shaded(_)) {
+                        let mut wash = *s;
+                        wash.clip = clip;
+                        wash.paint = Paint::Solid(glow);
+                        wash.opacity = crate::color::to_channel(255.0 * strength * pulse);
+                        buf.add_sprite(wash);
+                    }
+                }
+            }
+        }
+    }
+
+    /// The eyes open at the scene's clock.
+    fn paint_eyes(&self, scene: &MapScene, grid: &Grid, buf: &mut GlyphBuffer) {
+        let open = self
+            .night
+            .eyes
+            .iter()
+            .copied()
+            .filter(|&p| eyes_open(p, scene.clock_ms));
+        if let Look::Pictures { .. } = self.look {
+            let Some(image) = self.ctx.game.content.images.id(EYES_PATH) else {
+                return;
+            };
+            let art = Rect::new(0, 0, 9, 3);
+            for pos in open {
+                let Some(tile) = grid.rect(pos) else {
+                    continue;
+                };
+                let art_tile = grid.art_tile();
+                let at = ((art_tile.w - art.w) / 2, (art_tile.h - art.h) / 2);
+                let dest = grid.zoomed((tile.x, tile.y), Rect::new(at.0, at.1, art.w, art.h));
+                let mut sprite = Sprite::new(image, art, dest, crate::glyph_buffer::Layer::Over);
+                if let Some(clip) = dest.intersect(&grid.bounds()) {
+                    sprite.clip = clip;
+                    buf.add_sprite(sprite);
+                }
+            }
+            return;
+        }
+        let fg = self.ink("map_eyes", UiColor::TextHighlight);
+        for pos in open {
+            let Some((x, y)) = cell_of(grid, pos) else {
+                continue;
+            };
+            for x in x..x + TILE_W_CELLS {
+                if let Some(&cell) = buf.get(x, y) {
+                    buf.set(
+                        x,
+                        y,
+                        Cell {
+                            glyph: EYE,
+                            fg,
+                            ..cell
+                        },
+                    );
+                }
+            }
+        }
+    }
+}
+
+impl UnitPainter<UnitView> for InTheDark<'_> {
+    fn paint_under(&self, scene: &MapScene, grid: &Grid, buf: &mut GlyphBuffer) {
+        self.units.paint_under(scene, grid, buf);
+        match self.look {
+            Look::Glyph => self.paint_cells(scene, grid, buf, false),
+            Look::OneBit => self.paint_cells(scene, grid, buf, true),
+            Look::Pictures { ground_from } => self.paint_pictures(scene, grid, buf, ground_from),
+        }
+    }
+
+    fn paint(&self, scene: &MapScene, grid: &Grid, buf: &mut GlyphBuffer) {
+        self.units.paint(scene, grid, buf);
+    }
+
+    fn paint_over(&self, scene: &MapScene, grid: &Grid, buf: &mut GlyphBuffer) {
+        self.units.paint_over(scene, grid, buf);
+        self.paint_eyes(scene, grid, buf);
+    }
+}
+
+#[cfg(test)]
+mod tests;

@@ -49,7 +49,7 @@ use crate::screen::{Ctx, Keyboard, ModeSwitch, Shuyi, SkinSet};
 use crate::screens::Skins;
 use crate::settings::{
     AnimSpeed, AutoAdvance, EnemyPhaseSpeed, LogVoice, MapLook, MapZoom, PortraitStyle, RangeStyle,
-    Settings, ThreatArrows, TownsOpen, WindowLook,
+    Settings, ThreatArrows, TownsOpen, UnseenEnemies, WindowLook,
 };
 use crate::tips::reset_tips;
 
@@ -155,6 +155,9 @@ pub enum Row {
     /// [`ShuyiSettings::range_style`](crate::ShuyiSettings::range_style)
     /// (ticket 0923).
     RangeStyle,
+    /// [`ShuyiSettings::unseen_enemies`](crate::ShuyiSettings::unseen_enemies)
+    /// (ticket 1278).
+    UnseenEnemies,
     /// [`ShuyiSettings::portrait_style`](crate::ShuyiSettings::portrait_style)
     /// (only on the Playdate).
     PortraitStyle,
@@ -203,7 +206,7 @@ pub enum Row {
 
 impl Row {
     /// Every row, top to bottom.
-    pub const ALL: [Row; 30] = [
+    pub const ALL: [Row; 31] = [
         Row::TextSpeed,
         Row::AnimSpeed,
         Row::CombatAnimations,
@@ -216,6 +219,7 @@ impl Row {
         Row::MapZoom,
         Row::ThreatArrows,
         Row::RangeStyle,
+        Row::UnseenEnemies,
         Row::PortraitStyle,
         Row::Intro,
         Row::Towns,
@@ -253,6 +257,7 @@ impl Row {
             Row::MapZoom => "options.row.map_zoom",
             Row::ThreatArrows => "options.row.threat_arrows",
             Row::RangeStyle => "options.row.range_style",
+            Row::UnseenEnemies => "options.row.unseen_enemies",
             Row::PortraitStyle => "options.row.portrait_style",
             Row::Intro => "options.row.intro",
             Row::Towns => "options.row.towns",
@@ -312,6 +317,7 @@ impl Row {
             Row::MapZoom => choice::<MapZoom>(self),
             Row::ThreatArrows => choice::<ThreatArrows>(self),
             Row::RangeStyle => choice::<RangeStyle>(self),
+            Row::UnseenEnemies => choice::<UnseenEnemies>(self),
             Row::PortraitStyle => choice::<PortraitStyle>(self),
             Row::Theme => choice::<Theme>(self),
             Row::CombatAnimations => OptionRow::new(
@@ -687,6 +693,20 @@ impl Named for RangeStyle {
     }
     fn put(self, s: &mut Settings) {
         s.game.range_style = self;
+    }
+}
+
+// engine-friction: engine#2314, moves (game 1168 deletes it)
+impl Named for UnseenEnemies {
+    const ALL: &'static [Self] = &UnseenEnemies::ALL;
+    fn key(self) -> &'static str {
+        UnseenEnemies::key(self)
+    }
+    fn get(s: &Settings) -> Self {
+        s.game.unseen_enemies
+    }
+    fn put(self, s: &mut Settings) {
+        s.game.unseen_enemies = self;
     }
 }
 

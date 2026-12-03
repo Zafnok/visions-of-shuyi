@@ -261,6 +261,31 @@ pub enum RangeStyle {
     Still,
 }
 
+/// How a dark dungeon floor hints at the enemies the party can't see
+/// (ticket 1278, `docs/design/options.md`, *Unseen enemies*): eyes by
+/// default, or a red glow; never both.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum UnseenEnemies {
+    /// Pairs of eyes blinking in the dark roughly where they are.
+    #[default]
+    Eyes,
+    /// The edge of the party's light glowing red on their side.
+    RedGlow,
+}
+
+impl UnseenEnemies {
+    /// Both, the default first.
+    pub const ALL: [Self; 2] = [Self::Eyes, Self::RedGlow];
+
+    /// The key of the name the Options screen shows.
+    pub const fn key(self) -> &'static str {
+        match self {
+            Self::Eyes => "options.unseen_enemies.eyes",
+            Self::RedGlow => "options.unseen_enemies.red_glow",
+        }
+    }
+}
+
 impl RangeStyle {
     /// Every look, the default first.
     pub const ALL: [Self; 5] = [
@@ -402,6 +427,8 @@ pub struct ShuyiSettings {
     pub threat_arrows: ThreatArrows,
     /// How a selected unit's ranges show (ticket 0923).
     pub range_style: RangeStyle,
+    /// How a dark floor hints at the enemies it hides (ticket 1278).
+    pub unseen_enemies: UnseenEnemies,
     /// Whether the title plays its intro cinematic when left alone (ticket
     /// 0844); off, it stays on the logo and menu.
     pub intro: bool,
@@ -465,6 +492,7 @@ impl Default for ShuyiSettings {
             map_zoom: MapZoom::default(),
             threat_arrows: ThreatArrows::default(),
             range_style: RangeStyle::default(),
+            unseen_enemies: UnseenEnemies::default(),
             intro: true,
             towns: TownsOpen::OnArrival,
             log_voice: LogVoice::OnHover,
@@ -561,6 +589,10 @@ struct SettingsFile {
     /// `intro` (ticket 0923).
     #[serde(skip_serializing_if = "Option::is_none")]
     range_style: Option<RangeStyle>,
+    /// The unseen enemies' hint when not the default, otherwise left out,
+    /// as `intro` (ticket 1278): a save from before it loads as Eyes.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    unseen_enemies: Option<UnseenEnemies>,
     /// The language the player picked, as its tag
     /// ([`language_to_text`]); left out until they pick one (ticket 0825).
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -605,6 +637,8 @@ fn file(s: &Settings) -> SettingsFile {
         threat_arrows: (game.threat_arrows != ThreatArrows::default())
             .then_some(game.threat_arrows),
         range_style: (game.range_style != RangeStyle::default()).then_some(game.range_style),
+        unseen_enemies: (game.unseen_enemies != UnseenEnemies::default())
+            .then_some(game.unseen_enemies),
         language: language_to_text(s.language.as_ref()),
     }
 }
@@ -691,6 +725,7 @@ impl GameSettings for ShuyiSettings {
             portrait_style: file.portrait_style.unwrap_or_default(),
             threat_arrows: file.threat_arrows.unwrap_or_default(),
             range_style: file.range_style.unwrap_or_default(),
+            unseen_enemies: file.unseen_enemies.unwrap_or_default(),
         };
         Ok(match file.layout.as_deref().and_then(Layout::from_name) {
             Some(layout) => s.with_layout(layout),
@@ -737,6 +772,8 @@ mod tests {
             threat_arrows: ThreatArrows::Arcs,
             // The default: a save from before ticket 0923 has none.
             range_style: RangeStyle::Slab,
+            // The default: a save from before ticket 1278 has none.
+            unseen_enemies: UnseenEnemies::Eyes,
         };
         s
     }
@@ -908,6 +945,25 @@ mod tests {
         assert_eq!(keys[0], "options.threat_arrows.arcs");
         let shapes = ThreatArrows::ALL.map(ThreatArrows::shape);
         assert_eq!(shapes, [Arc, ArcAndFrame, Straight]);
+    }
+
+    /// Ticket 1278: the unseen enemies are hinted with eyes by default,
+    /// left out of a save then (a save from before loads as Eyes), and
+    /// saved by name otherwise.
+    #[test]
+    fn unseen_enemies_default_to_eyes_and_round_trip() {
+        let s = Settings::default();
+        assert_eq!(s.game.unseen_enemies, UnseenEnemies::Eyes);
+        assert!(!s.to_ron().contains("unseen_enemies"));
+        for hint in UnseenEnemies::ALL {
+            let mut set = Settings::default();
+            set.game.unseen_enemies = hint;
+            let back = Settings::from_ron(&set.to_ron()).unwrap();
+            assert_eq!(back.game.unseen_enemies, hint);
+        }
+        let mut glow = Settings::default();
+        glow.game.unseen_enemies = UnseenEnemies::RedGlow;
+        assert!(glow.to_ron().contains("unseen_enemies: Some(RedGlow)"));
     }
 
     /// Ticket 0923: the ranges are the slab by default, left out of a save

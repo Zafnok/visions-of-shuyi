@@ -61,6 +61,12 @@ things here:
   (2026-12-02, 1277: the escape branch of `flow_field` now reads
   `Objective::exit_area`, so a delve floor's hole down is walked to as an
   exit; the hostile-target flow engine#2131 copies is unchanged.)
+  (2026-12-03, 1278: on a dark floor `flow_field` takes only the
+  hostile units its side sees as targets, the player's side with none
+  seen walks to dark tiles instead, and the AI's danger zone is fed only
+  the units its side sees. Both are filters on what the game passes in,
+  so the hostile-target rule engine#2131 copies is unchanged: the game
+  keeps the filters when it calls the engine's.)
 
 **Blocked again by engine#2148** (2026-11-24, the session that started
 this ticket). The game's `order` gained steps after engine#2132 built

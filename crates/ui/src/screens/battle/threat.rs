@@ -17,14 +17,15 @@ use crate::map_view::ThreatView;
 
 /// The tiles units hostile to the player could attack this turn
 /// ([`danger_zone`] with each unit's attack ranges); empty if it can't be
-/// worked out.
+/// worked out. On a dark floor, only the units the player sees (1278).
 pub fn danger_tiles(state: &BattleState) -> TileSet {
     let tiles = &state.map().tiles;
+    let seen = state.is_dark().then(|| state.seen_units(Faction::Player));
     danger_zone(
         state.map(),
         state.terrain(),
         state.classes(),
-        state.units(),
+        seen.as_deref().unwrap_or(state.units()),
         Faction::Player,
         |u| state.threat_ranges(u),
     )
@@ -220,13 +221,19 @@ impl BattleScreen {
     }
 
     /// The threat arrows to show: the tile [`threat_target`] gives and
-    /// the enemies that could attack its unit there, if any can
-    /// ([`ThreatDisplay::arrows`]).
+    /// the enemies the player sees that could attack its unit there, if
+    /// any can ([`ThreatDisplay::arrows`]).
     ///
     /// [`threat_target`]: Self::threat_target
     pub(super) fn threat_view(&self) -> Option<ThreatView> {
         let target = self.threat_target()?;
         let selected = !matches!(self.mode, Mode::Idle { .. });
-        self.threat.arrows(&self.state, target, selected)
+        let mut view = self.threat.arrows(&self.state, target, selected)?;
+        if self.state.is_dark() {
+            // Only the enemies the player sees (1278).
+            let sight = self.sight();
+            view.enemies.retain(|&p| sight.contains(p));
+        }
+        (!view.enemies.is_empty()).then_some(view)
     }
 }

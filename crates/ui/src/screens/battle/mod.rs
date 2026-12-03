@@ -31,6 +31,7 @@ pub mod art_list;
 pub mod attack;
 pub mod banner;
 pub mod cursor;
+pub mod dark;
 pub mod doable;
 pub mod effects;
 pub mod event_sounds;
@@ -937,6 +938,14 @@ impl BattleScreen {
         let Some(start) = before.iter().find(|u| u.id == unit).map(|u| u.pos) else {
             return;
         };
+        // A unit that acts in the dark from start to end isn't shown
+        // (1278): no pan, no walk; a fight it starts plays as any does.
+        let sight = self.sight();
+        let faction = before.iter().find(|u| u.id == unit).map(|u| u.faction);
+        let seen = |p: &Pos| faction.is_some_and(|f| dark::shown(&sight, f, *p));
+        if !seen(&start) && !path.iter().any(seen) {
+            return;
+        }
         let from = self.camera.origin;
         self.follow(start);
         let to = self.camera.origin;
@@ -1135,7 +1144,30 @@ impl BattleScreen {
     /// The unit drawn under the cursor, if any.
     pub fn hovered(&self) -> Option<&Unit> {
         let pos = self.cursor.pos;
-        self.state.units().iter().find(|u| self.drawn_pos(u) == pos)
+        let unit = self
+            .state
+            .units()
+            .iter()
+            .find(|u| self.drawn_pos(u) == pos)?;
+        self.shows(unit.faction, pos).then_some(unit)
+    }
+
+    /// What the player sees now (ticket 1278): every tile on a lit map;
+    /// on a dark floor what the player's side sees, a unit being moved
+    /// counted where it is drawn.
+    pub fn sight(&self) -> TileSet {
+        let moved = self
+            .state
+            .units()
+            .iter()
+            .filter(|u| Faction::Player.is_allied_to(u.faction))
+            .find_map(|u| self.mode.drawn_pos(u.id).map(|at| (u.id, at)));
+        dark::player_sight(&self.state, moved)
+    }
+
+    /// Whether a unit of `faction` on `pos` is shown ([`dark::shown`]).
+    fn shows(&self, faction: Faction, pos: Pos) -> bool {
+        !self.state.is_dark() || dark::shown(&self.sight(), faction, pos)
     }
 
     /// The unit drawn under the cursor to look at: [`hovered`](Self::hovered),
@@ -1144,6 +1176,7 @@ impl BattleScreen {
     pub fn looked_at(&self) -> Option<&Unit> {
         let pos = self.cursor.pos;
         let down = || self.state.down().iter().find(|u| u.pos == pos);
+        let down = || down().filter(|u| self.shows(u.faction, pos));
         self.hovered().or_else(down)
     }
 
@@ -1876,6 +1909,8 @@ impl BattleScreen {
             }
         }
         self.add_ranges(&mut scene);
+        let hint = ctx.settings().game.unseen_enemies;
+        dark::lay(&mut scene, &self.state, &self.sight(), hint);
         scene.ranges_shown = self.ranges_shown;
         let notes_t = match ctx.idle_motion {
             IdleMotion::On => self.notes_t,
@@ -1989,6 +2024,15 @@ impl BattleScreen {
     /// they are highlighted in the on half of the blink, `notes_t` seconds
     /// after they came up.
     fn add_units(&self, scene: &mut MapScene, notes_t: f32) {
+        let sight = self.sight();
+        self.add_all_units(scene, notes_t);
+        scene
+            .units
+            .retain(|u| dark::shown(&sight, u.faction, u.pos));
+    }
+
+    /// [`add_units`](Self::add_units), those in the dark among them.
+    fn add_all_units(&self, scene: &mut MapScene, notes_t: f32) {
         if !self.playing() {
             let blink = self.notes_shown() && notes::blink_on(notes_t);
             for unit in self.state.units().iter().chain(self.state.down()) {

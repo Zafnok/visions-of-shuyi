@@ -48,6 +48,51 @@ pub mod range {
     pub const ALL: [RangeName; 6] = [DANGER, MOVE, ATTACK, HEAL, EXIT, SEIZE];
 }
 
+/// What a dark floor lays on the battle map (ticket 1278, `delves.md`,
+/// *The dark*): the tiles the player doesn't see, and the hints of the
+/// enemies hidden there, as layers of the scene beside the [`range`]s.
+/// Not ranges: this game's skins paint them ([`MapSkin`](super::MapSkin)
+/// takes them off the scene before the kit's skin paints the rest). The
+/// scene's text marks them `u` (unlit), `w` (watching eyes) and `r` (red
+/// glow).
+pub mod dark {
+    use shuyi_ui::grid::scene::{MapScene, RangeLayer, RangeName};
+
+    /// The tiles the player doesn't see.
+    pub const UNLIT: RangeName = RangeName("unlit");
+    /// Where a pair of eyes blinks.
+    pub const EYES: RangeName = RangeName("watching_eyes");
+    /// The red glow on the light's edge, faint, plain and strong.
+    pub const GLOW: [RangeName; 3] = [
+        RangeName("red_glow_faint"),
+        RangeName("red_glow"),
+        RangeName("red_glow_strong"),
+    ];
+
+    /// Whether `kind` is one of a dark floor's layers.
+    pub fn is_dark(kind: RangeName) -> bool {
+        kind == UNLIT || kind == EYES || GLOW.contains(&kind)
+    }
+
+    /// The tiles of `scene`'s layers of `kind`.
+    pub fn tiles<U>(scene: &MapScene<U>, kind: RangeName) -> impl Iterator<Item = trpg_core::Pos> {
+        scene
+            .ranges
+            .iter()
+            .filter(move |l| l.kind == kind)
+            .flat_map(|l| l.tiles.iter().copied())
+    }
+
+    /// `scene`'s dark-floor layers, taken off it.
+    pub fn take<U>(scene: &mut MapScene<U>) -> Vec<RangeLayer> {
+        let (dark, rest) = core::mem::take(&mut scene.ranges)
+            .into_iter()
+            .partition(|l| is_dark(l.kind));
+        scene.ranges = rest;
+        dark
+    }
+}
+
 /// This game's terrains, as the kit's skins and the scene's text look them
 /// up: their string ids, glyphs and colour names.
 #[derive(Debug, Clone, Copy)]

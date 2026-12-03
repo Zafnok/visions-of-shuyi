@@ -685,7 +685,7 @@ impl Mode {
     /// (0451) there.
     pub fn cursor_moved(&mut self, to: Pos, state: &BattleState) {
         if let Mode::Selected(sel) = self {
-            let unit = state.units().iter().find(|u| u.pos == to).map(|u| u.id);
+            let unit = seen_unit_at(state, to).map(|u| u.id);
             let tile = |id| attack_tile(state, sel, id).or_else(|| heal_tile(state, sel, id));
             let aim = unit.and_then(|id| tile(id).map(|t| (id, t)));
             if let Some((id, tile)) = aim {
@@ -732,7 +732,7 @@ impl Mode {
     pub fn info_unit(&self, cursor: Pos, state: &BattleState) -> Option<UnitId> {
         match self {
             Mode::Selected(sel) => {
-                let here = state.units().iter().find(|u| u.pos == cursor);
+                let here = seen_unit_at(state, cursor);
                 Some(here.map_or(sel.unit, |u| u.id))
             }
             Mode::ActionMenu { sel, .. } => Some(sel.unit),
@@ -1285,8 +1285,8 @@ fn step_map_menu(
     }
 }
 
-/// The units the info screen cycles through from `id`: its faction's, in
-/// reading order `(y, x)`.
+/// The units the info screen cycles through from `id`: its faction's that
+/// the player sees (1278), in reading order `(y, x)`.
 fn same_faction(state: &BattleState, id: UnitId) -> Vec<UnitId> {
     let Some(faction) = state.unit(id).map(|u| u.faction) else {
         return vec![];
@@ -1294,7 +1294,7 @@ fn same_faction(state: &BattleState, id: UnitId) -> Vec<UnitId> {
     let mut units: Vec<_> = state
         .units()
         .iter()
-        .filter(|u| u.faction == faction)
+        .filter(|u| u.faction == faction && state.sees(Faction::Player, u.pos))
         .collect();
     units.sort_by_key(|u| (u.pos.y, u.pos.x));
     units.iter().map(|u| u.id).collect()
@@ -1644,6 +1644,13 @@ impl Picker for TalkTargeting {
     }
 }
 
+/// The unit on `pos`, if the player sees it there: on a dark floor a unit
+/// in the dark is as good as not there (ticket 1278).
+pub fn seen_unit_at(state: &BattleState, pos: Pos) -> Option<&trpg_core::Unit> {
+    let unit = state.units().iter().find(|u| u.pos == pos)?;
+    state.sees(Faction::Player, pos).then_some(unit)
+}
+
 /// [`step`] while browsing: Confirm selects a ready player unit or toggles
 /// another faction's unit's threat area, and opens the map menu on an empty
 /// tile; Cancel hides the threat area, or opens the map menu if none is
@@ -1654,7 +1661,7 @@ fn step_idle(threat: Option<Threat>, action: Action, at: MenuAt<'_>) -> (Mode, E
     let idle = |threat| (Mode::Idle { threat }, Effect::None);
     match action {
         Action::Confirm => {
-            let Some(unit) = state.units().iter().find(|u| u.pos == cursor) else {
+            let Some(unit) = seen_unit_at(state, cursor) else {
                 return (at.open(MapEntry::Units), Effect::None);
             };
             if is_ready_player(state, unit.id) {
@@ -1674,7 +1681,7 @@ fn step_idle(threat: Option<Threat>, action: Action, at: MenuAt<'_>) -> (Mode, E
         }
         Action::Cancel if threat.is_some() => idle(None),
         Action::Cancel | Action::Menu => (at.open(MapEntry::Units), Effect::None),
-        Action::Info => match state.units().iter().find(|u| u.pos == cursor) {
+        Action::Info => match seen_unit_at(state, cursor) {
             Some(unit) => {
                 let info = Mode::Info {
                     unit: unit.id,
