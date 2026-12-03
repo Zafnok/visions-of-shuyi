@@ -37,7 +37,7 @@ sight. This ticket joins them.
 `crates/core/src/battle/sight.rs` (each unit's circle, the side's
 units together); lit tiles join it there, and the AI, the bots, the
 refused attacks (`CommandError::Unseen`) and the screen's dark
-(`screens/battle/dark.rs`) all follow. 1456 asks the tactics kit for a
+(`screens/battle/dark.rs`) all follow. 1458 asks the tactics kit for a
 per-tile light: if it lands first, the lit tiles' look uses it.
 
 ## Nick input

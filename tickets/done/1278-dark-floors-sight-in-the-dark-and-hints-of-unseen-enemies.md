@@ -212,12 +212,12 @@ animated overlays the size of the threat arrows' skin, 1251); about
 **Deviations.** Darkness is a set of scene layers the game's own skins
 paint (`scene::dark`), not ranges the kit paints. The kit would draw
 them as ranges, and it has no light per tile, so the picture look draws
-the ground a second time. Both are marked `engine-friction: 1456`. The
+the ground a second time. Both are marked `engine-friction: 1458`. The
 test delve needed no data change: `floor_battle` makes every floor
 dark.
 
-**Follow-ups.** 1455 (Nick's decision: moving into, or peeking at, an
-enemy you can't see); 1456 (the tactics kit's per-tile light, an engine
+**Follow-ups.** 1457 (Nick's decision: moving into, or peeking at, an
+enemy you can't see); 1458 (the tactics kit's per-tile light, an engine
 ticket once Nick says yes, then the workarounds go).
 
 ### For the Act 1 playtest (1064)
@@ -237,7 +237,7 @@ by the same rule" and the two hints):
   enemy's tile is a hole in the move range, which hints at where it
   stands. **Peeking:** while a moved unit's action menu is open, it
   sees from the end of its path, and Cancel takes the move back.
-  Both wait for Nick's answer in 1455.
+  Both wait for Nick's answer in 1457.
 - **An enemy acting wholly in the dark** isn't shown (no pan, no walk).
   If it attacks one of your units from the dark, the fight plays as
   usual and names it, and the map still hides its tile.

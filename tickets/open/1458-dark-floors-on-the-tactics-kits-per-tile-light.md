@@ -1,5 +1,5 @@
 ---
-id: "1456"
+id: "1458"
 title: "Dark floors on the tactics kit's per-tile light"
 type: infra
 milestone: Post–Chapter 1
@@ -11,7 +11,7 @@ nick_input: none
 completed:
 ---
 
-# 1456 — Dark floors on the tactics kit's per-tile light
+# 1458 — Dark floors on the tactics kit's per-tile light
 
 ## Context
 
@@ -19,7 +19,7 @@ completed:
 battle map's scene the game's own skins paint (`map_view::scene::dark`,
 `map_view::darkness`). The engine-friction review of 1278 (ADR-0092,
 `docs/engine/friction.md`) found two workarounds for the tactics kit's
-assumptions, both marked `// engine-friction: 1456`:
+assumptions, both marked `// engine-friction: 1458`:
 
 - **The kit paints every range layer.** A dark floor's layers aren't
   ranges (no outline, no spread from a unit, no relief), so
@@ -71,7 +71,7 @@ filed (the `engine-change` skill).
 
 ## Acceptance criteria
 
-- [ ] No `engine-friction: 1456` marker is left.
+- [ ] No `engine-friction: 1458` marker is left.
 - [ ] The look tests of `map_view/darkness/tests.rs` still pass, read
       through the kit's per-tile light.
 - [ ] All gates in the `run-gates` skill pass.

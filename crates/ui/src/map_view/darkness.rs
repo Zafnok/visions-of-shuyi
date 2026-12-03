@@ -202,7 +202,7 @@ impl InTheDark<'_> {
         }
     }
 
-    // engine-friction: 1456
+    // engine-friction: 1458
     /// The dark and the glow over the ground's pictures: each picture the
     /// ground painted on an unlit tile drawn again over it in the dark's
     /// light (the light's edge in `dark_edge`'s), and a wash of it in

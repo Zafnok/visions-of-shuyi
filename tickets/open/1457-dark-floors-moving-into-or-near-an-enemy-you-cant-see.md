@@ -1,5 +1,5 @@
 ---
-id: "1455"
+id: "1457"
 title: "Dark floors: moving into or near an enemy you can't see"
 type: design-decision
 milestone: Post–Chapter 1
@@ -11,7 +11,7 @@ nick_input: decision
 completed:
 ---
 
-# 1455 — Dark floors: moving into or near an enemy you can't see
+# 1457 — Dark floors: moving into or near an enemy you can't see
 
 ## Context
 
