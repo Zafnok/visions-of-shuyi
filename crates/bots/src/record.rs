@@ -254,9 +254,16 @@ fn try_phase(
         if state.outcome().is_some() || state.phase() != Phase::Player || state.turn() != turn {
             break;
         }
-        let ai = next_command(state, &content.ai);
         let roll = if plain { 0 } else { rng.roll_below(10) };
-        let command = choose(roll, ai, &useful(state), rng);
+        // Each worked out only for the rolls that read it (0537): neither
+        // takes any luck, so the commands and `rng` stay the same.
+        let ai = (roll <= 7).then(|| next_command(state, &content.ai)).flatten();
+        let legal = if (5..=8).contains(&roll) {
+            useful(state)
+        } else {
+            Vec::new()
+        };
+        let command = choose(roll, ai, &legal, rng);
         if state.apply(&command).is_ok() {
             commands.push(command);
         }
