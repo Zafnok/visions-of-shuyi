@@ -1,6 +1,8 @@
 use shuyi_core::prelude::play;
 use shuyi_core::{Evaluate, Order, TurnPlan};
-use trpg_core::{Command, GameMode, LeadGender, LeadProfile, Objective, UnitAction, legal_commands};
+use trpg_core::{
+    Command, GameMode, LeadGender, LeadProfile, Objective, UnitAction, legal_commands,
+};
 
 use super::*;
 use crate::persona::{Goals, PersonaOrder, Personas, Scoring, Tally, order, personas_from_ron};
@@ -71,7 +73,11 @@ fn the_goals_field_misses_when_the_goals_or_the_tiles_change() {
     battle.act(1, 4, attack(2));
     assert!(battle.state.unit(UnitId(2)).is_none(), "the enemy fell");
     assert_eq!(distance(&battle.state, &memo), Some(7));
-    assert_eq!(memo.fields.borrow().len(), 2, "a field for each set of goals");
+    assert_eq!(
+        memo.fields.borrow().len(),
+        2,
+        "a field for each set of goals"
+    );
     assert_eq!(distance(&before, &memo), Some(4));
     assert_eq!(memo.fields.borrow().len(), 2, "the first one kept");
     // The same goals over other terrain.
@@ -87,7 +93,10 @@ fn the_goals_field_misses_when_the_goals_or_the_tiles_change() {
     let changed = BattleState::new(changed).0;
     let goals = [Pos::new(5, 4), Pos::new(8, 4)];
     let field = memo.field(&changed, movement(&changed, 1), &goals);
-    assert_eq!(*field, work_out_field(&changed, movement(&changed, 1), &goals));
+    assert_eq!(
+        *field,
+        work_out_field(&changed, movement(&changed, 1), &goals)
+    );
     assert_eq!(memo.fields.borrow().len(), 3);
 }
 
@@ -100,7 +109,12 @@ fn a_threat_area_misses_when_a_unit_moves() {
     let first = memo.threats(&state);
     let mut moved = Scripted::new(state.clone());
     moved.act(1, 3, UnitAction::Wait);
-    assert_eq!(kept(memo.threats(&moved.state)), fresh_threats(&moved.state));
+    // Standing in the enemy's way, the player unit changes its area.
+    assert_ne!(fresh_threats(&state), fresh_threats(&moved.state));
+    assert_eq!(
+        kept(memo.threats(&moved.state)),
+        fresh_threats(&moved.state)
+    );
     assert_eq!(memo.boards.borrow().len(), 2);
     let back = memo.threats(&state);
     assert!(Rc::ptr_eq(&first[0].1, &back[0].1), "the first board kept");
@@ -145,7 +159,10 @@ impl Evaluate<BattleState> for Checked {
             Tally::with_memo(start, end, &self.scoring.memo),
             Tally::between(start, end)
         );
-        assert_eq!(kept, Tally::between(start, end).score(&self.scoring.weights));
+        assert_eq!(
+            kept,
+            Tally::between(start, end).score(&self.scoring.weights)
+        );
         self.calls.set(self.calls.get() + 1);
         kept
     }
@@ -208,7 +225,10 @@ fn play_checked(mut state: BattleState, name: &str, seed: u64, turns: u32) -> u3
     let mut bot = checked(name, seed, &calls);
     let mut enemy = BaselineBot::new(content().ai);
     let mut other = enemy;
-    let mut bots: [(trpg_core::Phase, &mut dyn shuyi_core::prelude::Bot<BattleState>); 3] = [
+    let mut bots: [(
+        trpg_core::Phase,
+        &mut dyn shuyi_core::prelude::Bot<BattleState>,
+    ); 3] = [
         (trpg_core::Phase::Player, &mut bot),
         (trpg_core::Phase::Enemy, &mut enemy),
         (trpg_core::Phase::Other, &mut other),

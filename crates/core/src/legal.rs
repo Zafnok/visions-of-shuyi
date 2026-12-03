@@ -247,9 +247,9 @@ impl Options {
             let tiles = state.map().tiles.positions();
             let castable = cast_at(state, spell);
             let tiles = tiles.filter(|&pos| {
-                self.every_tile || castable.is_some_and(|(min, max)| {
-                    (min..=max).contains(&Pos::manhattan(dest, pos))
-                })
+                self.every_tile
+                    || castable
+                        .is_some_and(|(min, max)| (min..=max).contains(&Pos::manhattan(dest, pos)))
             });
             out.extend(tiles.map(|pos| UnitAction::Cast {
                 spell: spell.clone(),

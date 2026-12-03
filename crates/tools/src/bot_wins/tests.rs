@@ -7,7 +7,15 @@ fn args(items: &[&str]) -> Vec<String> {
 #[test]
 fn a_battle_or_all_with_the_lines_and_seed() {
     let one = parse(&args(&[
-        "ch03", "--lines", "4", "--seed", "9", "--out", "x",
+        "ch03",
+        "--lines",
+        "4",
+        "--seed",
+        "9",
+        "--out",
+        "x",
+        "--threads",
+        "6",
     ]))
     .unwrap();
     assert_eq!(
@@ -17,6 +25,7 @@ fn a_battle_or_all_with_the_lines_and_seed() {
             lines: 4,
             seed: 9,
             out: Some("x".to_owned()),
+            threads: Some(6),
         }
     );
     let all = parse(&args(&["--all"])).unwrap();
@@ -36,6 +45,7 @@ fn a_usage_error_says_what_is_wrong() {
     assert!(error(&["--all", "--lines", "x"]).contains("not a number"));
     assert!(error(&["--all", "--lines", "0"]).contains("records nothing"));
     assert!(error(&["--all", "--bogus"]).contains("unknown option --bogus"));
+    assert!(error(&["--all", "--threads", "0"]).contains("not a count"));
     assert_eq!(command(Path::new("."), &args(&["--bogus"])), 2);
     assert_eq!(command(Path::new("."), &args(&["--help"])), 0);
 }

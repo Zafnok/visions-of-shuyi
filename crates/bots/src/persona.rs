@@ -258,8 +258,7 @@ fn progress(start: &BattleState, end: &BattleState, memo: &Memo) -> i64 {
 
 /// [`Tally::approach`].
 fn approach(start: &BattleState, end: &BattleState, memo: &Memo) -> i64 {
-    let (Some(mut before), Some(mut after)) = (Goals::of(start, memo), Goals::of(end, memo))
-    else {
+    let (Some(mut before), Some(mut after)) = (Goals::of(start, memo), Goals::of(end, memo)) else {
         return 0;
     };
     let player = start

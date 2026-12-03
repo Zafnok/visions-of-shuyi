@@ -50,7 +50,7 @@ a persona plays its own\n  \
 --json <path>      also write the report as JSON\n  \
 --history <dir>    where every run is kept, to compare the next one with\n                     \
 (default target/playtest-history/)\n  \
---threads <n>      threads to play on (default: half the cores, at least 1)\n  \
+--threads <n>      threads to play on (default: five sixths of the cores)\n  \
 --until-sure       stop a persona once its share of successes is clearly\n                     \
 inside or outside its band (checked every 10 tries\n                     \
 from 20 on, by seed, with a 99% interval): a screen\n                     \
@@ -703,11 +703,12 @@ pub fn play(
 /// One entrant's tries, by name.
 type NamedTries = (String, Vec<Tried>);
 
-/// The threads a run plays on by default: half the cores, at least 1. A
-/// laptop's every core is no faster than half of them under all-core load,
-/// and the machine stays usable (ticket 0537's threads table).
+/// The threads a run plays on by default: five sixths of the cores, at
+/// least 1. On Nick's 24-thread laptop 20 threads play `ch01 --bot all`
+/// within 15% of all 24's speed, and leave the machine some room; 12 take
+/// half as long again (ticket 0537's threads table).
 pub fn default_threads(cores: usize) -> usize {
-    (cores / 2).max(1)
+    (cores - cores / 6).max(1)
 }
 
 /// How much a persona with `settings` thinks per decision: the copies it
@@ -775,12 +776,18 @@ fn play_on_threads(
     options: &Options,
 ) -> Result<Vec<EntrantRun>, String> {
     let cores = std::thread::available_parallelism().map_or(1, std::num::NonZero::get);
-    let threads = options.threads.unwrap_or_else(|| default_threads(cores)).max(1);
+    let threads = options
+        .threads
+        .unwrap_or_else(|| default_threads(cores))
+        .max(1);
     let work = work_order(thinking, options.runs);
     let next = AtomicUsize::new(0);
     let stoppers: Option<Mutex<Vec<sure::Stopper>>> = stops.map(|checks| {
         let each = entrants.iter();
-        Mutex::new(each.map(|e| sure::Stopper::new(e.name(), checks, options.runs)).collect())
+        Mutex::new(
+            each.map(|e| sure::Stopper::new(e.name(), checks, options.runs))
+                .collect(),
+        )
     });
     let (work, next, stoppers) = (&work, &next, &stoppers);
     let done: Vec<Done> = std::thread::scope(|scope| {

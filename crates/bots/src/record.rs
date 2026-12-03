@@ -257,7 +257,9 @@ fn try_phase(
         let roll = if plain { 0 } else { rng.roll_below(10) };
         // Each worked out only for the rolls that read it (0537): neither
         // takes any luck, so the commands and `rng` stay the same.
-        let ai = (roll <= 7).then(|| next_command(state, &content.ai)).flatten();
+        let ai = (roll <= 7)
+            .then(|| next_command(state, &content.ai))
+            .flatten();
         let legal = if (5..=8).contains(&roll) {
             useful(state)
         } else {

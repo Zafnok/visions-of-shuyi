@@ -137,7 +137,10 @@ impl Stopper {
             .iter()
             .map(|(_, success)| success.iter().all(|c| c.met_by(&tried.measures)))
             .collect();
-        if let Some(slot) = usize::try_from(index).ok().and_then(|i| self.done.get_mut(i)) {
+        if let Some(slot) = usize::try_from(index)
+            .ok()
+            .and_then(|i| self.done.get_mut(i))
+        {
             *slot = Some(met);
         }
         while self.stopped.is_none() && self.next < self.runs && !self.rates.is_empty() {

@@ -993,12 +993,12 @@ fn a_playtest_run_reports_each_player_unit() {
 
 // ---- The queue and --until-sure (0537) -----------------------------------------
 
-/// The threads default to half the cores, at least one.
+/// The threads default to five sixths of the cores, at least one.
 #[test]
-fn the_default_threads_are_half_the_cores() {
+fn the_default_threads_are_five_sixths_of_the_cores() {
     assert_eq!(
-        [1, 2, 3, 8, 24].map(default_threads),
-        [1, 1, 1, 4, 12]
+        [1, 2, 5, 6, 8, 12, 24].map(default_threads),
+        [1, 2, 5, 5, 7, 10, 20]
     );
 }
 
@@ -1045,8 +1045,10 @@ fn baseline_targets(min: u32, max: u32) -> String {
         // Every table's Normal tier: the Quick Battle's, whatever its kind.
         .replace(
             "Normal: {",
-            &format!("Normal: {{
-            \"baseline\": (min: {min}, max: {max}),"),
+            &format!(
+                "Normal: {{
+            \"baseline\": (min: {min}, max: {max}),"
+            ),
         )
 }
 

@@ -1383,7 +1383,15 @@ mod tests {
         };
         assert_eq!(
             forwarded(false, false),
-            args(&["run", "-q", "-p", "trpg-tools", "--", "check-script", "ch01"])
+            args(&[
+                "run",
+                "-q",
+                "-p",
+                "trpg-tools",
+                "--",
+                "check-script",
+                "ch01"
+            ])
         );
         assert_eq!(
             forwarded(true, true),

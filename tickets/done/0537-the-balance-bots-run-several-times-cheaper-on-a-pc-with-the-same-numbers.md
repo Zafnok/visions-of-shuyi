@@ -5,10 +5,10 @@ type: infra
 milestone: M4 Enemy AI
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-03
 ---
 
 # 0537 — The balance bots run several times cheaper on a PC, with the same numbers
@@ -317,31 +317,31 @@ its own ticket with `write-ticket` before going on.
 
 ## Acceptance criteria
 
-- [ ] `cargo xtask bot-wins …` and `cargo xtask playtest …` run
+- [x] `cargo xtask bot-wins …` and `cargo xtask playtest …` run
       `trpg-tools` optimised (a unit test of `forward_args` for each, and
       the Completion notes show `ch01`'s Hardcore seed-1 try through
       `cargo xtask` within 10% of the direct release run).
-- [ ] The ch01 line-1 recording of step 1 is byte-identical after the
+- [x] The ch01 line-1 recording of step 1 is byte-identical after the
       change, and recording it takes **≤ 30 s** (from 58 s) on Nick's
       machine.
-- [ ] `playtest ch01 --bot hardcore --runs 1 --seed 1 --threads 1` takes
+- [x] `playtest ch01 --bot hardcore --runs 1 --seed 1 --threads 1` takes
       **≤ 7 s** (from 11.2 s) with identical measures.
-- [ ] `playtest ch01 --bot all` (100 tries, seeds 1–100, default
+- [x] `playtest ch01 --bot all` (100 tries, seeds 1–100, default
       threads) gives a report equal to step 1's in every try's measures,
       and takes **≤ 3 minutes** wall on Nick's machine (from about 5),
       with the default threads below every core.
-- [ ] `cargo xtask bot-wins --all` takes **≤ 15 minutes** on Nick's
+- [x] `cargo xtask bot-wins --all` takes **≤ 15 minutes** on Nick's
       machine with the new default threads, and every file of
       `crates/bots/wins/` is unchanged.
-- [ ] `--until-sure` on 0528's kind of miss: a test with a staged
+- [x] `--until-sure` on 0528's kind of miss: a test with a staged
       entrant at a share far below its band stops at 20–40 tries with the
       same ✗ a full run gives. A test in the band runs every try. A test
       shows `--threads 1` and `--threads 8` stop at the same try.
-- [ ] The threads table (6–24) is in the PR, and the default is the one
+- [x] The threads table (6–24) is in the PR, and the default is the one
       it picked.
-- [ ] `docs/playtesting.md` has *Trying a variant cheaply*, the
+- [x] `docs/playtesting.md` has *Trying a variant cheaply*, the
       optimised `bot-wins` lines and the new timings.
-- [ ] All gates in the `run-gates` skill pass (mutation testing in CI).
+- [x] All gates in the `run-gates` skill pass (mutation testing in CI).
 
 ## Tests required
 
@@ -361,5 +361,108 @@ its own ticket with `write-ticket` before going on.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done, deviations,
-follow-up tickets created, notes for Nick.)*
+Done on 2026-12-03, every lever but 9, with the same numbers: every
+try's measures and every recording byte for byte.
+
+**Baseline (step 1).** Content had moved since the ticket was measured:
+0528 (enemies close in) landed first and made Chapter 1's tries longer,
+so the "before" here is today's, not the ticket's 11.2 s. The machine
+was shared with other sessions' builds the whole time, so single tries
+are compared as process CPU seconds, base and new binaries back to back.
+The base binary (`main` at `eae95a65`, private content `855de3d4`) was
+kept for every comparison.
+
+| Run | Before | After |
+| --- | -----: | ----: |
+| ch01 Hardcore try, seed 1, one thread (CPU s) | 15.3–17.8 | 4.3–6.2 |
+| ch01 Normal try, seed 1 (CPU s) | 6.8–10.2 | 1.6–2.2 |
+| ch01 Casual try, seed 1 (CPU s) | 1.3–1.6 | 0.5 |
+| `playtest ch01 --bot all`, 100 tries, default threads (wall) | 296 s (24 threads) | 60 s (20 threads) |
+| per try in that run: Hardcore / Normal / Casual | 35.6 / 15.1 / 4.7 s | 8.1 / 2.8 / 0.9 s |
+| `bot-wins ch01 --lines 1`, ch01 recorded (wall) | 86 s | 12.8 s |
+| `bot-wins ch01 --lines 1`, the whole line (6 battles) | 299 s | 40 s |
+| `bot-wins --all` (24 lines, every core) | not run (15–30 min documented) | 110 s |
+
+Every `--json` report of the single tries and of the full `--bot all`
+run is equal to the baseline's but for the speed lines; the six
+recordings of line 1 are byte-identical, and `bot-wins --all` into a
+scratch folder gave every file of `crates/bots/wins/` unchanged. The
+Hardcore try through `cargo xtask` took 4.15–4.27 s against 4.13–4.17 s
+run directly (within 3%).
+
+**What each lever did.**
+
+- Lever 1 (`crates/xtask/src/main.rs`): `OPTIMISED` lists `playtest` and
+  `bot-wins`; `forward_args` adds `--release` for them whatever xtask
+  was built in, and `forward` says once on stderr when the release
+  `trpg-tools` is missing or older than a source (`crates/`, `assets/`,
+  `Cargo.lock`, `shuyi-engine.rev`). Chose forwarding in release over
+  `opt-level = 2` for the two crates in dev: nothing relied on the debug
+  profile, and a dev profile change would slow every other build.
+- Lever 2 (`record.rs`): the useful list is built only for rolls 5–8 and
+  the AI's command only for rolls 0–7; `rng` is touched exactly as
+  before (`a_lazy_try_plays_as_the_eager_one_did` keeps the old one as
+  its oracle).
+- Lever 3 (`persona/memo.rs`): a memo of flow fields keyed by (movement,
+  goals, the map's tiles) and of threat areas keyed by (the map, every
+  unit's id, tile, side and stopping stance, the enemy whole), shared by
+  `PersonaOrder` and `Scoring` through `PersonaBot`. It drops what it
+  keeps at 64 of a kind instead of clearing per decision (a deviation):
+  the keys are the whole inputs, so a hit across decisions is still
+  exact, and a phase's decisions share goals. `Scoring` and
+  `PersonaOrder` are now made by `new` and lost `Copy`. `Evaluate::score`
+  takes `&self`, so the memo is a `RefCell` behind an `Rc`: no engine
+  friction worth a ticket (interior mutability is the usual way).
+- Lever 4 (`core/src/legal.rs`): the profile (the throwaway patch, kept
+  outside the repository as before) showed `legal_commands` at about 70%
+  of a Hardcore try once lever 3 was in, nearly all of it 31.8 million
+  tile casts checked for 34 thousand accepted: every spell at every tile
+  of the map from every tile a unit can stop on. A tile cast is now
+  listed only where `check` could accept it (a spell with a terrain
+  effect or a reacting element, at a tile in its range). The list is
+  the same, in the same order: a proptest in core and the Chapter 1–4
+  recorded wins in `trpg-bots` compare it with the old list
+  (`testing::legal_commands_every_tile`, behind core's `testing`
+  feature). About 30 lines, far under the 300 that would have split it.
+  This lever alone was the biggest saving, bigger than the ticket
+  expected.
+- Levers 5–7 (`crates/tools/src/playtest.rs`, `playtest/sure.rs`): one
+  shared queue (`work_order`, Hardcore's tries first); `--until-sure`
+  (99% Wilson interval every 10 tries from 20 on, a stop that touches no
+  band edge, the same at any thread count, `stopped at 20 of 40 (sure:
+  outside)` in the report and `Played::stopped` in the JSON, left out of
+  a full run's JSON so its reports are unchanged); `--threads` defaults
+  to five sixths of the cores. `bot-wins` got a `--threads` option but
+  keeps every core by default (below).
+- Lever 8: *Trying a variant cheaply* in `docs/playtesting.md`, with the
+  optimised `bot-wins` and `playtest` lines and the new timings. A
+  40-try Normal screen of Chapter 1 took 6 s.
+
+**Threads table** (`playtest ch01 --bot all --runs 48`, 144 tries, wall
+seconds, machine otherwise mostly idle; repeated runs in one cell):
+
+| Threads | 6 | 8 | 12 | 16 | 18 | 20 | 24 |
+| ------- | -: | -: | -: | -: | -: | -: | -: |
+| Wall (s) | 53, 59 | 55, 56 | 48*, 33, 33 | 34, 25, 28 | 25 | 22 | 20, 21, 23 |
+
+(* a run while another session built.) The best is 19.9 s; the smallest
+count within 15% of it is 20, so the default is five sixths of the cores
+(20 of 24). The ticket expected each thread to be about 3.8 times slower
+at full load; on an idle machine it isn't, and halving the threads costs
+about 60%. For `bot-wins`, 24 lines on 20 threads record in waves:
+`--lines 24` from ch04 took 71 s on 20 threads and 59 s on 24 (salt_road:
+8.8 s and 6.7 s), so it keeps every core.
+
+**`--until-sure`** is opt-in and never used in CI (its reports are
+compared and reused by hash, 0173).
+
+Engine-copied code: `persona.rs`'s marked items (engine#2131, #2148) and
+`playtest.rs` (engine#2532) changed; dated lines in 1180's and 1207's
+Context say what to carry over. No engine ticket was changed (that needs
+Nick's OK and belongs to those tickets).
+
+Friction: estimate about 450 production lines (the ticket's lever sizes),
+measured 549 added (1.2×): under 2×. PR size 1,686 changed lines.
+
+Nothing for the playtest: no rule, number or recording changed, only how
+fast the bots reach the same numbers.
