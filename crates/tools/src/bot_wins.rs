@@ -31,7 +31,9 @@ options:
   --seed <n>      the search's seed for line 1; line i gets seed + i - 1
                   (default 1)
   --out <dir>     where to write the files (default crates/bots/wins), for
-                  example a scratch folder to compare two sets of seeds";
+                  example a scratch folder to compare two sets of seeds
+  --threads <n>   threads to record on (default: every core: a line a
+                  thread, so fewer threads than lines record in waves)";
 
 /// What to record.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -41,6 +43,8 @@ struct Options {
     lines: usize,
     seed: u64,
     out: Option<String>,
+    /// Threads to record on; `None` is every core.
+    threads: Option<usize>,
 }
 
 /// Runs the command in repository `root`: 0 when every line won every
@@ -81,6 +85,7 @@ fn parse(args: &[String]) -> Result<Options, String> {
         lines: LINES,
         seed: 1,
         out: None,
+        threads: None,
     };
     let mut all = false;
     let mut args = args.iter();
@@ -103,6 +108,11 @@ fn parse(args: &[String]) -> Result<Options, String> {
                 options.seed = n.parse().map_err(|_| format!("--seed {n}: not a number"))?;
             }
             "--out" => options.out = Some(value("--out")?),
+            "--threads" => {
+                let n = value("--threads")?;
+                let threads = n.parse().ok().filter(|&t: &usize| t > 0);
+                options.threads = Some(threads.ok_or(format!("--threads {n}: not a count"))?);
+            }
             flag if flag.starts_with("--") => return Err(format!("unknown option {flag}")),
             battle if options.from.is_none() => options.from = Some(battle.to_owned()),
             extra => return Err(format!("one battle at a time, not also {extra}")),
@@ -139,7 +149,8 @@ fn record_lines(
             line_seed(options.seed, line),
         )
     };
-    let lines: Vec<Vec<(u64, Recorded)>> = pool::run(&work, pool::cores(), &line)?
+    let threads = options.threads.unwrap_or_else(pool::cores);
+    let lines: Vec<Vec<(u64, Recorded)>> = pool::run(&work, threads, &line)?
         .into_iter()
         .map(|(line, _)| line)
         .collect();

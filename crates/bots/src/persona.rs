@@ -16,16 +16,21 @@
 
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
+use std::rc::Rc;
 
 use serde::Deserialize;
 use shuyi_core::bots::playtest::bot_seed;
-use shuyi_core::prelude::{Bot, Grid, flow_field};
+use shuyi_core::prelude::{Bot, Grid};
 use shuyi_core::{Evaluate, Order, PlanSettings, TurnPlan};
 use trpg_core::{
     AiBehavior, AiWeights, BattleState, CastTarget, Command, Faction, GameMode, ItemId, Objective,
     Outcome, Phase, Pos, SideForecast, SpellId, Unit, UnitAction, UnitId, legal_commands,
-    next_command, threat_area, threat_tiles,
+    next_command, threat_area,
 };
+
+use memo::Memo;
+
+mod memo;
 
 /// Points for each thing a playout changed, added up into its score
 /// (higher is better): a cost is a negative weight. What is counted is
@@ -157,7 +162,13 @@ pub struct Tally {
 impl Tally {
     /// What changed from `start` to `end`, a later state of the same battle.
     pub fn between(start: &BattleState, end: &BattleState) -> Tally {
-        let danger = danger(end);
+        Tally::with_memo(start, end, &Memo::default())
+    }
+
+    /// [`Tally::between`], with the flow fields and threat areas `memo`
+    /// keeps (0537).
+    fn with_memo(start: &BattleState, end: &BattleState, memo: &Memo) -> Tally {
+        let danger = danger(end, memo);
         let fell = end.fallen().get(start.fallen().len()..).unwrap_or_default();
         let fell_count = |keep: &dyn Fn(&Unit) -> bool| count(fell.iter().filter(|u| keep(u)));
         let went_down = end.down().get(start.down().len()..).unwrap_or_default();
@@ -179,8 +190,8 @@ impl Tally {
             hp_lost: hp_lost(false),
             lord_hp_lost: hp_lost(true),
             enemy_fell: count(fell.iter().chain(went_down).filter(enemy)),
-            progress: progress(start, end),
-            approach: approach(start, end),
+            progress: progress(start, end, memo),
+            approach: approach(start, end, memo),
             exposed: danger.exposed,
             lord_exposed: danger.lord_exposed,
             at_risk: danger.at_risk,
@@ -231,12 +242,12 @@ fn count<T>(items: impl Iterator<Item = T>) -> i64 {
 }
 
 /// [`Tally::progress`].
-fn progress(start: &BattleState, end: &BattleState) -> i64 {
+fn progress(start: &BattleState, end: &BattleState, memo: &Memo) -> i64 {
     match start.objective() {
         Objective::Rout { .. } => enemy_hp(start) - enemy_hp(end),
         Objective::DefeatUnit { unit, .. } => hp_of(start, unit) - hp_of(end, unit),
         Objective::Seize { pos, by_lord, .. } => {
-            seize_distance(start, pos, by_lord) - seize_distance(end, pos, by_lord)
+            seize_distance(start, pos, by_lord, memo) - seize_distance(end, pos, by_lord, memo)
         }
         Objective::Escape { .. } | Objective::WayDown { .. } => {
             count(end.escaped().iter()) - count(start.escaped().iter())
@@ -246,8 +257,8 @@ fn progress(start: &BattleState, end: &BattleState) -> i64 {
 }
 
 /// [`Tally::approach`].
-fn approach(start: &BattleState, end: &BattleState) -> i64 {
-    let (Some(mut before), Some(mut after)) = (Goals::of(start), Goals::of(end)) else {
+fn approach(start: &BattleState, end: &BattleState, memo: &Memo) -> i64 {
+    let (Some(mut before), Some(mut after)) = (Goals::of(start, memo), Goals::of(end, memo)) else {
         return 0;
     };
     let player = start
@@ -270,17 +281,19 @@ fn approach(start: &BattleState, end: &BattleState) -> i64 {
 /// How far, walking, each tile is from the objective's goals (an enemy in
 /// a rout, the boss, the tile to seize, the exit area's tiles; and a village's
 /// standing houses), worked out once per movement type:
-/// the engine's flow field, as the enemy AI walks ([`next_command`]).
+/// the engine's flow field, as the enemy AI walks ([`next_command`]),
+/// kept in a [`Memo`] for the next state with the same goals.
 struct Goals<'a> {
     state: &'a BattleState,
     targets: Vec<Pos>,
-    fields: BTreeMap<u8, Grid<Option<u32>>>,
+    fields: BTreeMap<u8, Rc<Grid<Option<u32>>>>,
+    memo: &'a Memo,
 }
 
 impl<'a> Goals<'a> {
     /// The goals of `state`'s objective; `None` in a survive, or with none
     /// left.
-    fn of(state: &'a BattleState) -> Option<Goals<'a>> {
+    fn of(state: &'a BattleState, memo: &'a Memo) -> Option<Goals<'a>> {
         let goals: Vec<Pos> = match state.objective() {
             Objective::Rout { .. } => {
                 let enemies = state.units().iter().filter(|u| u.faction == Faction::Enemy);
@@ -306,6 +319,7 @@ impl<'a> Goals<'a> {
             state,
             targets: goals,
             fields: BTreeMap::new(),
+            memo,
         })
     }
 
@@ -313,18 +327,11 @@ impl<'a> Goals<'a> {
     /// onto a goal's tile is free); `None` if it can't get there.
     fn distance(&mut self, unit: &Unit, pos: Pos) -> Option<i64> {
         let movement = unit.movement_type(self.state.classes().get(&unit.class)?);
-        let (state, goals) = (self.state, &self.targets);
-        let field = self.fields.entry(movement.0).or_insert_with(|| {
-            let tiles = &state.map().tiles;
-            let cost = |tile: Pos| {
-                if goals.contains(&tile) {
-                    return Some(0);
-                }
-                let terrain = tiles.get(tile)?;
-                state.terrain().move_cost(*terrain, movement).map(u32::from)
-            };
-            flow_field(tiles.width(), tiles.height(), goals.iter().copied(), cost)
-        });
+        let (state, goals, memo) = (self.state, &self.targets, self.memo);
+        let field = self
+            .fields
+            .entry(movement.0)
+            .or_insert_with(|| memo.field(state, movement, goals));
         field.get(pos).copied().flatten().map(i64::from)
     }
 }
@@ -342,8 +349,8 @@ struct Danger {
 
 // engine-friction: engine#2131, moves (game 1180 deletes it)
 /// The danger the player's units stand in, in `state` ([`Tally::exposed`]).
-fn danger(state: &BattleState) -> Danger {
-    let threats = threats(state);
+fn danger(state: &BattleState, memo: &Memo) -> Danger {
+    let threats = threats(state, memo);
     let mut out = Danger::default();
     // A lord left alone has nobody to wait for: where only the enemies'
     // fall wins, waiting can't, so its danger doesn't hold it back. Where
@@ -399,27 +406,13 @@ type Threat<'a> = (UnitId, Box<dyn Fn(Pos) -> bool + 'a>);
 // engine-friction: engine#2131, moves (game 1180 deletes it)
 /// Each enemy of the player, and whether it can strike a tile in its next
 /// phase: the danger zone, one enemy at a time, as the player sees it (one
-/// that never moves only from its own tile).
-fn threats(state: &BattleState) -> Vec<Threat<'_>> {
-    let ranges = |u: &Unit| state.threat_ranges(u);
-    let enemies = state
-        .units()
-        .iter()
-        .filter(|u| u.faction.is_hostile_to(Faction::Player));
-    enemies
-        .filter_map(|e| {
-            // What the danger zone counts for it (ticket 0450).
-            let area = threat_tiles(
-                state.map(),
-                state.terrain(),
-                state.classes(),
-                state.units(),
-                e.id,
-                &ranges(e),
-            )
-            .ok()?;
+/// that never moves only from its own tile), as `memo` keeps them.
+fn threats<'a>(state: &BattleState, memo: &Memo) -> Vec<Threat<'a>> {
+    let areas = memo.threats(state).into_iter();
+    areas
+        .map(|(id, area)| {
             let strikes: Box<dyn Fn(Pos) -> bool> = Box::new(move |at| area.contains(at));
-            Some((e.id, strikes))
+            (id, strikes)
         })
         .collect()
 }
@@ -446,12 +439,13 @@ fn hp_of(state: &BattleState, id: UnitId) -> i64 {
 /// flies, a lord on `ch03`'s shore came "closer" to the scriptorium by
 /// walking away from the causeway, and stayed there (0849). As the crow
 /// flies only when none can walk there; 0 if there is none.
-fn seize_distance(state: &BattleState, pos: Pos, by_lord: bool) -> i64 {
+fn seize_distance(state: &BattleState, pos: Pos, by_lord: bool, memo: &Memo) -> i64 {
     let may_seize = |u: &&Unit| u.faction == Faction::Player && (u.is_lord || !by_lord);
     let mut goals = Goals {
         state,
         targets: vec![pos],
         fields: BTreeMap::new(),
+        memo,
     };
     let units = || state.units().iter().filter(may_seize);
     let walking = units().filter_map(|u| goals.distance(u, u.pos)).min();
@@ -463,27 +457,57 @@ fn seize_distance(state: &BattleState, pos: Pos, by_lord: bool) -> i64 {
 /// A persona's scoring of a playout: its [`Weights`] over the
 /// [`Tally`] from the decision's start. Personas play the Player phase,
 /// so the side is always the player's.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Scoring(pub Weights);
+///
+/// It keeps the flow fields and threat areas it works out (`persona::memo`,
+/// 0537), so one scoring is for one battle.
+#[derive(Debug, Clone)]
+pub struct Scoring {
+    weights: Weights,
+    memo: Rc<Memo>,
+}
 
-impl Evaluate<BattleState> for Scoring {
-    fn score(&self, start: &BattleState, end: &BattleState, _: Phase) -> i32 {
-        Tally::between(start, end).score(&self.0)
+impl Scoring {
+    /// Scoring by `weights`, with a memo of its own.
+    pub fn new(weights: Weights) -> Self {
+        Scoring {
+            weights,
+            memo: Rc::default(),
+        }
     }
 }
 
-/// The candidates a persona weighs, best-looking first ([`order`]).
-#[derive(Debug, Clone, Copy, PartialEq)]
+impl Evaluate<BattleState> for Scoring {
+    fn score(&self, start: &BattleState, end: &BattleState, _: Phase) -> i32 {
+        Tally::with_memo(start, end, &self.memo).score(&self.weights)
+    }
+}
+
+/// The candidates a persona weighs, best-looking first ([`order`]). Like
+/// [`Scoring`], it keeps what it works out, for one battle.
+#[derive(Debug, Clone)]
 pub struct PersonaOrder {
     /// The enemy AI's weights, for the baseline's own pick.
     pub ai: AiWeights,
     /// How many candidates the persona tries.
     pub cap: usize,
+    memo: Rc<Memo>,
+}
+
+impl PersonaOrder {
+    /// The order with `ai`'s pick, trying `cap` candidates, with a memo of
+    /// its own.
+    pub fn new(ai: AiWeights, cap: usize) -> Self {
+        PersonaOrder {
+            ai,
+            cap,
+            memo: Rc::default(),
+        }
+    }
 }
 
 impl Order<BattleState> for PersonaOrder {
     fn order(&mut self, state: &BattleState, commands: Vec<Command>) -> Vec<Command> {
-        order(state, commands, &self.ai, self.cap)
+        order_with(state, commands, &self.ai, self.cap, &self.memo)
     }
 }
 
@@ -536,6 +560,17 @@ pub fn order(
     ai: &AiWeights,
     cap: usize,
 ) -> Vec<Command> {
+    order_with(state, commands, ai, cap, &Memo::default())
+}
+
+/// [`order`], with the flow fields and threat areas `memo` keeps.
+fn order_with(
+    state: &BattleState,
+    commands: Vec<Command>,
+    ai: &AiWeights,
+    cap: usize,
+    memo: &Memo,
+) -> Vec<Command> {
     let pick = next_command(state, ai).filter(|pick| {
         !matches!(
             pick,
@@ -547,11 +582,11 @@ pub fn order(
     let mut heals = Vec::new();
     let mut escapes = Vec::new();
     let mut rest = Vec::new();
-    let mut goals = Goals::of(state);
+    let mut goals = Goals::of(state, memo);
     // Each unit's best advance yet: the unit, its distance, the command.
     let mut advances: Vec<(UnitId, i64, Command)> = Vec::new();
     // The same, among the tiles out of every enemy's reach.
-    let threats = threats(state);
+    let threats = threats(state, memo);
     let safe = |at: Pos| !threats.iter().any(|(_, strikes)| strikes(at));
     let mut holds: Vec<(UnitId, i64, Command)> = Vec::new();
     let mut waits: Vec<(UnitId, Pos, Command)> = Vec::new();
@@ -916,8 +951,17 @@ impl PersonaBot {
     /// own pick with `ai`'s weights.
     pub fn new(persona: &Persona, ai: AiWeights, seed: u64) -> Self {
         let cap = usize::try_from(persona.settings.candidates).unwrap_or(usize::MAX);
-        let order = PersonaOrder { ai, cap };
-        let scoring = Scoring(persona.weights);
+        // The order and the scoring ask for the same fields and areas.
+        let memo = Rc::new(Memo::default());
+        let order = PersonaOrder {
+            ai,
+            cap,
+            memo: Rc::clone(&memo),
+        };
+        let scoring = Scoring {
+            weights: persona.weights,
+            memo,
+        };
         PersonaBot {
             plan: TurnPlan::new(order, scoring, persona.settings, bot_seed(seed)),
             talked: Vec::new(),

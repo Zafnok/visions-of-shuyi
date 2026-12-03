@@ -152,3 +152,10 @@ pub fn sword_def(name: &str) -> WeaponDef {
 pub fn sword(name: &str) -> ItemDef {
     ItemDef::Weapon(sword_def(name))
 }
+
+/// [`crate::legal_commands`] with every learned spell tried at every tile
+/// of the map, as it listed them before ticket 0537 cut the tile casts to
+/// those in range: the oracle that the cut list is the same list.
+pub fn legal_commands_every_tile(state: &crate::BattleState) -> Vec<crate::Command> {
+    crate::legal::listed(state, true)
+}

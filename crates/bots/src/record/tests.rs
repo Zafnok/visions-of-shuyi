@@ -270,6 +270,56 @@ fn a_try_plays_one_player_phase() {
     assert_eq!((state.turn(), state.phase()), (1, Phase::Enemy));
 }
 
+/// [`try_phase`] as it was before 0537: the AI's command and the useful
+/// list worked out before every roll, read or not. The oracle of the lazy
+/// one.
+fn try_phase_eager(
+    state: &mut BattleState,
+    content: &Content,
+    rng: &mut SimRng,
+    plain: bool,
+) -> Vec<Command> {
+    let mut commands = Vec::new();
+    let turn = state.turn();
+    for _ in 0..MOST_COMMANDS {
+        if state.outcome().is_some() || state.phase() != Phase::Player || state.turn() != turn {
+            break;
+        }
+        let ai = next_command(state, &content.ai);
+        let roll = if plain { 0 } else { rng.roll_below(10) };
+        let command = choose(roll, ai, &useful(state), rng);
+        if state.apply(&command).is_ok() {
+            commands.push(command);
+        }
+    }
+    commands
+}
+
+/// The lazy try plays the same commands, to the same state, and leaves
+/// `rng` where the eager one does, phase after phase over many seeds
+/// (0537).
+#[test]
+fn a_lazy_try_plays_as_the_eager_one_did() {
+    let content = test_story();
+    for seed in 0..40 {
+        let (mut lazy, mut eager) = (first_battle(&content), first_battle(&content));
+        let (mut lazy_rng, mut eager_rng) = (SimRng::new(seed), SimRng::new(seed));
+        for phase in 0..4 {
+            let plain = phase == 0 && seed % 2 == 0;
+            let lazy_commands = try_phase(&mut lazy, &content, &mut lazy_rng, plain);
+            let eager_commands = try_phase_eager(&mut eager, &content, &mut eager_rng, plain);
+            assert_eq!(lazy_commands, eager_commands, "seed {seed}, phase {phase}");
+            assert_eq!(lazy, eager, "seed {seed}, phase {phase}");
+            assert_eq!(lazy_rng.roll_below(1 << 30), eager_rng.roll_below(1 << 30));
+            play_others(&mut lazy, &content).unwrap();
+            play_others(&mut eager, &content).unwrap();
+            if lazy.outcome().is_some() {
+                break;
+            }
+        }
+    }
+}
+
 /// The search gives up past its limits: Player phases tried, and the last
 /// turn.
 #[test]
@@ -465,7 +515,8 @@ fn actions_at_agrees_with_apply(
 /// Property over the Chapter 1 to 4 battles (ticket 0335): at the start
 /// of every Player phase of their first recorded win, for every unit and
 /// every tile it can stop on, [`BattleState::actions_at`] agrees with
-/// `apply`, and `legal_commands` lists the tile actions as before.
+/// `apply`, and `legal_commands` lists the tile actions as before, and the
+/// whole list as it was before 0537 cut the tile casts to those in range.
 /// The chapters' records replaying unchanged are the bots' record tests.
 #[test]
 fn actions_at_agrees_with_apply_on_chapters_1_to_4() {
@@ -485,6 +536,13 @@ fn actions_at_agrees_with_apply_on_chapters_1_to_4() {
             play_others(&mut state, &content).unwrap_or_else(|e| panic!("{battle}: {e}"));
             if phase_start {
                 actions_at_agrees_with_apply(&state, battle, &mut seen);
+                // The tile casts cut to those in range: the same list (0537).
+                assert_eq!(
+                    legal_commands(&state),
+                    trpg_core::testing::legal_commands_every_tile(&state),
+                    "{battle}, turn {}",
+                    state.turn()
+                );
             }
             phase_start = *command == Command::EndPhase;
             state

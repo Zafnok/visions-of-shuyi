@@ -15,6 +15,8 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
@@ -48,7 +50,11 @@ a persona plays its own\n  \
 --json <path>      also write the report as JSON\n  \
 --history <dir>    where every run is kept, to compare the next one with\n                     \
 (default target/playtest-history/)\n  \
---threads <n>      threads to play on (default: every core)\n\n\
+--threads <n>      threads to play on (default: five sixths of the cores)\n  \
+--until-sure       stop a persona once its share of successes is clearly\n                     \
+inside or outside its band (checked every 10 tries\n                     \
+from 20 on, by seed, with a 99% interval): a screen\n                     \
+for trying a variant, never CI's verdict\n\n\
 cargo xtask playtest --merge <json>...\n\n\
 Joins the --json reports of one battle's parts (other seed ranges, the\n\
 same arguments otherwise) into one report, judged as one run, and prints\n\
@@ -131,8 +137,10 @@ pub struct Options {
     pub json: Option<PathBuf>,
     /// Where runs are kept; `None` is [`DEFAULT_HISTORY`] in the repo.
     pub history: Option<PathBuf>,
-    /// Threads to play on; `None` is every core.
+    /// Threads to play on; `None` is [`default_threads`].
     pub threads: Option<usize>,
+    /// Whether a persona stops once it is sure of its band (`sure`).
+    pub until_sure: bool,
 }
 
 impl Options {
@@ -148,6 +156,7 @@ impl Options {
             json: None,
             history: None,
             threads: None,
+            until_sure: false,
         }
     }
 }
@@ -163,6 +172,10 @@ pub fn parse_args(args: &[String]) -> Result<Options, String> {
                 return Err(format!("unexpected argument: {arg}"));
             }
             battle = Some(arg);
+            continue;
+        }
+        if arg == "--until-sure" {
+            options.until_sure = true;
             continue;
         }
         let value = iter
@@ -220,6 +233,20 @@ pub struct Played {
     /// Wall time per try, in seconds (the speed line; it differs between
     /// two runs with the same arguments).
     pub seconds_per_try: f64,
+    /// Where `--until-sure` stopped it, if it did (none in a full run).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stopped: Option<Stopped>,
+}
+
+/// Where `--until-sure` stopped an entrant (ticket 0537).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Stopped {
+    /// The tries it kept, the first ones by seed.
+    pub at: u32,
+    /// The tries asked for.
+    pub of: u32,
+    /// `inside` or `outside` its band.
+    pub sure: String,
 }
 
 /// A run as kept in the history and written by `--json`.
@@ -637,18 +664,29 @@ pub fn play(
     let names: Vec<&str> = entrants.iter().map(BattleEntrant::name).collect();
     let checks = targets.checks_of(def.difficulty, def.kind, is_hold(def), &names);
 
-    let (tries, took) = play_on_threads(&stage, &entrants, options)?;
-    let report = judge(tries, &checks).map_err(|e| e.to_string())?;
-    let runs = f64::from(options.runs);
+    // The most thinking first, so the longest tries don't start last.
+    let thinking: Vec<u64> = entrants
+        .iter()
+        .map(|e| personas.get(e.name()).map_or(0, |p| thinking(p.settings)))
+        .collect();
+    let stops = options.until_sure.then_some(checks.as_slice());
+    let ran = play_on_threads(&stage, &entrants, &thinking, stops, options)?;
     let played = entrants
         .iter()
-        .zip(took)
-        .map(|(entrant, took)| Played {
+        .zip(&ran)
+        .map(|(entrant, ran)| Played {
             name: entrant.name().to_owned(),
             mode: mode_name(entrant.mode()).to_owned(),
-            seconds_per_try: took.as_secs_f64() / runs,
+            seconds_per_try: per_try(ran.took, ran.tries.1.len()),
+            stopped: ran.stopped.map(|(at, sure)| Stopped {
+                at,
+                of: options.runs,
+                sure: sure.name().to_owned(),
+            }),
         })
         .collect();
+    let tries = ran.into_iter().map(|r| r.tries).collect();
+    let report = judge(tries, &checks).map_err(|e| e.to_string())?;
     Ok(Record {
         date: String::new(),
         commit: String::new(),
@@ -665,39 +703,115 @@ pub fn play(
 /// One entrant's tries, by name.
 type NamedTries = (String, Vec<Tried>);
 
-/// A try done on a thread: its entrant's index, the try, and how long it
-/// took; or why it stopped.
-type Done = Result<(usize, Vec<Tried>, Duration), String>;
+/// The threads a run plays on by default: five sixths of the cores, at
+/// least 1. On Nick's 24-thread laptop 20 threads play `ch01 --bot all`
+/// within 15% of all 24's speed, and leave the machine some room; 12 take
+/// half as long again (ticket 0537's threads table).
+pub fn default_threads(cores: usize) -> usize {
+    (cores - cores / 6).max(1)
+}
 
-/// Every entrant's tries, played try by try on the threads (each try is
-/// timed), with the time each entrant's tries took in all.
+/// How much a persona with `settings` thinks per decision: the copies it
+/// plays a command on, at most.
+fn thinking(settings: shuyi_core::PlanSettings) -> u64 {
+    [
+        settings.width,
+        settings.candidates,
+        settings.samples,
+        settings.depth,
+    ]
+    .iter()
+    .map(|&n| u64::from(n))
+    .product()
+}
+
+/// One entrant's run: its tries by seed, the time they took, and where
+/// `--until-sure` stopped it.
+struct EntrantRun {
+    tries: NamedTries,
+    took: Duration,
+    stopped: Option<(u32, sure::Sure)>,
+}
+
+/// Seconds per try of `tries` that `took` in all; all of it for none.
+fn per_try(took: Duration, tries: usize) -> f64 {
+    let tries = u32::try_from(tries.max(1)).unwrap_or(u32::MAX);
+    took.as_secs_f64() / f64::from(tries)
+}
+
+/// The tries to play, `(entrant, try)` with the try counted from the
+/// first seed: the entrants that think most first (`thinking`, ties in
+/// their order), each one's tries in seed order. Every pair once.
+fn work_order(thinking: &[u64], runs: u32) -> Vec<(usize, u32)> {
+    let mut entrants: Vec<usize> = (0..thinking.len()).collect();
+    entrants.sort_by_key(|&e| std::cmp::Reverse(thinking[e]));
+    entrants
+        .into_iter()
+        .flat_map(|e| (0..runs).map(move |i| (e, i)))
+        .collect()
+}
+
+/// The stoppers, locked; a thread that panicked holding them left them
+/// whole (each change is one assignment).
+fn lock(stoppers: &Mutex<Vec<sure::Stopper>>) -> std::sync::MutexGuard<'_, Vec<sure::Stopper>> {
+    stoppers
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// A try done on a thread: its entrant's index, its index from the first
+/// seed, the try, and how long it took; or why it stopped.
+type Done = Result<(usize, u32, Vec<Tried>, Duration), String>;
+
+/// Every entrant's tries, played try by try on the threads, which take
+/// the next try of one shared queue ([`work_order`]) as each is free;
+/// each try is timed. With `stops` (the checks, for `--until-sure`), an
+/// entrant's tries past its stop are left out: tries already started
+/// finish and are dropped, so the stop is the same on any thread count.
 fn play_on_threads(
     stage: &BattleStage,
     entrants: &[BattleEntrant],
+    thinking: &[u64],
+    stops: Option<&[Check]>,
     options: &Options,
-) -> Result<(Vec<NamedTries>, Vec<Duration>), String> {
+) -> Result<Vec<EntrantRun>, String> {
     let cores = std::thread::available_parallelism().map_or(1, std::num::NonZero::get);
-    let threads = options.threads.unwrap_or(cores).max(1);
-    let work: Vec<(usize, u64)> = (0..entrants.len())
-        .flat_map(|e| (0..options.runs).map(move |i| (e, u64::from(i))))
-        .collect();
-    let work = &work;
+    let threads = options
+        .threads
+        .unwrap_or_else(|| default_threads(cores))
+        .max(1);
+    let work = work_order(thinking, options.runs);
+    let next = AtomicUsize::new(0);
+    let stoppers: Option<Mutex<Vec<sure::Stopper>>> = stops.map(|checks| {
+        let each = entrants.iter();
+        Mutex::new(
+            each.map(|e| sure::Stopper::new(e.name(), checks, options.runs))
+                .collect(),
+        )
+    });
+    let (work, next, stoppers) = (&work, &next, &stoppers);
     let done: Vec<Done> = std::thread::scope(|scope| {
         let workers: Vec<_> = (0..threads)
-            .map(|worker| {
+            .map(|_| {
                 scope.spawn(move || {
-                    work.iter()
-                        .skip(worker)
-                        .step_by(threads)
-                        .map(|&(e, i)| {
-                            let entrant = &entrants[e];
-                            let seed = options.seed.wrapping_add(i);
-                            let started = Instant::now();
-                            let one = play_tries(stage, entrant, seed..seed + 1, options.turn_cap)
-                                .map_err(|err| format!("{}: try {seed}: {err}", entrant.name()))?;
-                            Ok((e, one, started.elapsed()))
-                        })
-                        .collect::<Vec<Done>>()
+                    let mut done = Vec::new();
+                    while let Some(&(e, i)) = work.get(next.fetch_add(1, Ordering::Relaxed)) {
+                        if stoppers.as_ref().is_some_and(|s| !lock(s)[e].wants(i)) {
+                            continue;
+                        }
+                        let entrant = &entrants[e];
+                        let seed = options.seed.wrapping_add(u64::from(i));
+                        let started = Instant::now();
+                        let one = play_tries(stage, entrant, seed..seed + 1, options.turn_cap)
+                            .map_err(|err| format!("{}: try {seed}: {err}", entrant.name()));
+                        if let (Some(s), Ok(tried)) = (stoppers, &one) {
+                            for t in tried {
+                                lock(s)[e].add(i, t);
+                            }
+                        }
+                        done.push(one.map(|tried| (e, i, tried, started.elapsed())));
+                    }
+                    done
                 })
             })
             .collect();
@@ -707,17 +821,29 @@ fn play_on_threads(
         });
         joined.collect()
     });
-    let mut tries: Vec<NamedTries> = entrants
+    let stopped: Vec<Option<(u32, sure::Sure)>> = match stoppers {
+        Some(s) => lock(s).iter().map(sure::Stopper::stopped).collect(),
+        None => vec![None; entrants.len()],
+    };
+    let mut done = done.into_iter().collect::<Result<Vec<_>, String>>()?;
+    done.sort_by_key(|&(e, i, _, _)| (e, i));
+    let mut ran: Vec<EntrantRun> = entrants
         .iter()
-        .map(|e| (e.name().to_owned(), Vec::new()))
+        .zip(&stopped)
+        .map(|(e, &stopped)| EntrantRun {
+            tries: (e.name().to_owned(), Vec::new()),
+            took: Duration::ZERO,
+            stopped,
+        })
         .collect();
-    let mut took = vec![Duration::ZERO; entrants.len()];
-    for one in done {
-        let (e, mut played, elapsed) = one?;
-        tries[e].1.append(&mut played);
-        took[e] += elapsed;
+    for (e, i, mut tried, elapsed) in done {
+        let ran = &mut ran[e];
+        if ran.stopped.is_none_or(|(at, _)| i < at) {
+            ran.tries.1.append(&mut tried);
+            ran.took += elapsed;
+        }
     }
-    Ok((tries, took))
+    Ok(ran)
 }
 
 /// The report's text: a header, the engine's table (the checks and every
@@ -773,6 +899,13 @@ pub fn render(record: &Record, previous: Option<&Record>) -> String {
             played.seconds_per_try,
             was(&record.report, previous, &played.name),
         );
+        if let Some(stopped) = &played.stopped {
+            let _ = writeln!(
+                out,
+                "{pad}stopped at {} of {} (sure: {})",
+                stopped.at, stopped.of, stopped.sure
+            );
+        }
     }
     for played in &record.played {
         if let Some(entrant) = record
@@ -1058,6 +1191,8 @@ fn utc_stamp(secs: u64) -> String {
         minutes % 60
     )
 }
+
+mod sure;
 
 #[cfg(test)]
 mod tests;

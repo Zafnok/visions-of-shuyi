@@ -112,10 +112,19 @@ fn dispatch(mut args: impl Iterator<Item = String>) -> u8 {
 /// Runs `command` with `args` in the game's tool program, `trpg-tools`
 /// (ADR-0129), and answers its exit code: `cargo xtask playtest …` keeps
 /// working, and builds the game as it always did.
+// Not mutation-tested: it runs cargo, so a test of it would build
+// trpg-tools; `forward_args` and `build_note` are its logic, tested.
+#[mutants::skip]
 fn forward(command: &str, args: impl Iterator<Item = String>) -> u8 {
     let cargo = env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
     let release = cfg!(not(debug_assertions));
     let private_assets = cfg!(feature = "private-assets");
+    let target =
+        env::var_os("CARGO_TARGET_DIR").map_or_else(|| repo_root().join("target"), PathBuf::from);
+    let stale = || release_tools_stale(&repo_root(), &target);
+    if let Some(note) = build_note(command, release, stale) {
+        eprintln!("{note}");
+    }
     let run = Command::new(cargo)
         .args(forward_args(command, args, release, private_assets))
         .current_dir(repo_root())
@@ -132,9 +141,62 @@ fn forward(command: &str, args: impl Iterator<Item = String>) -> u8 {
     }
 }
 
+/// The forwarded commands that run the bots: always optimised, whatever
+/// profile xtask was built in. Unoptimised, a try takes 8 to 10 times as
+/// long (ticket 0537: `bot-wins --all` used 50 CPU-hours in debug).
+const OPTIMISED: &[&str] = &["playtest", "bot-wins"];
+
+/// What [`forward`] says before running `command` from an xtask built
+/// `release` or not: that it builds `trpg-tools` optimised first, for a
+/// command of [`OPTIMISED`] from a debug xtask when that build is `stale`,
+/// so nobody thinks it hangs.
+fn build_note(command: &str, release: bool, stale: impl FnOnce() -> bool) -> Option<String> {
+    (OPTIMISED.contains(&command) && !release && stale()).then(|| {
+        format!(
+            "{command}: building trpg-tools optimised (--release) first, as the bots always \
+             run: a few minutes when the sources changed"
+        )
+    })
+}
+
+/// Whether `trpg-tools`' release build in `target` is missing or older
+/// than a source file of the repository at `root`, so that the next
+/// optimised run builds it first.
+fn release_tools_stale(root: &Path, target: &Path) -> bool {
+    let binary = target.join(format!("release/trpg-tools{}", env::consts::EXE_SUFFIX));
+    let modified = |path: &Path| path.metadata().and_then(|m| m.modified()).ok();
+    let Some(built) = modified(&binary) else {
+        return true;
+    };
+    let roots = ["crates", "assets", "Cargo.lock", "shuyi-engine.rev"];
+    roots
+        .iter()
+        .any(|r| newer_than(&root.join(r), built, &modified))
+}
+
+/// Whether `path`, or a file under it (`target/` and hidden folders
+/// skipped), changed after `built`.
+fn newer_than(
+    path: &Path,
+    built: SystemTime,
+    modified: &dyn Fn(&Path) -> Option<SystemTime>,
+) -> bool {
+    if !path.is_dir() {
+        return modified(path).is_some_and(|m| m > built);
+    }
+    let Ok(entries) = std::fs::read_dir(path) else {
+        return false;
+    };
+    entries.flatten().any(|entry| {
+        let name = entry.file_name();
+        let skip = name == "target" || name.to_string_lossy().starts_with('.');
+        !skip && newer_than(&entry.path(), built, modified)
+    })
+}
+
 /// The arguments to `cargo` that run `command` with `args` in
-/// `trpg-tools`: in the profile xtask was built in, with the bought art when
-/// xtask was built with it.
+/// `trpg-tools`: in the profile xtask was built in, or optimised for
+/// [`OPTIMISED`]'s, with the bought art when xtask was built with it.
 fn forward_args(
     command: &str,
     args: impl Iterator<Item = String>,
@@ -142,7 +204,7 @@ fn forward_args(
     private_assets: bool,
 ) -> Vec<String> {
     let mut out: Vec<String> = ["run", "-q", "-p", "trpg-tools"].map(str::to_owned).into();
-    if release {
+    if release || OPTIMISED.contains(&command) {
         out.push("--release".to_owned());
     }
     if private_assets {
@@ -1329,8 +1391,8 @@ mod tests {
     fn a_moved_command_runs_in_the_game_s_tool_program() {
         let forwarded = |release, private| {
             forward_args(
-                "playtest",
-                args(&["quick", "--runs", "2"]).into_iter(),
+                "check-script",
+                args(&["ch01"]).into_iter(),
                 release,
                 private,
             )
@@ -1343,10 +1405,8 @@ mod tests {
                 "-p",
                 "trpg-tools",
                 "--",
-                "playtest",
-                "quick",
-                "--runs",
-                "2"
+                "check-script",
+                "ch01"
             ])
         );
         assert_eq!(
@@ -1360,12 +1420,74 @@ mod tests {
                 "--features",
                 "private-assets",
                 "--",
-                "playtest",
-                "quick",
-                "--runs",
-                "2",
+                "check-script",
+                "ch01",
             ])
         );
+    }
+
+    /// The bots' commands run optimised from a debug xtask too (ticket
+    /// 0537): `bot-wins` and `playtest`, `--merge` included.
+    #[test]
+    fn the_bots_commands_always_run_optimised() {
+        for (command, rest) in [
+            ("playtest", vec!["ch01", "--bot", "all"]),
+            ("playtest", vec!["--merge", "a.json", "b.json"]),
+            ("bot-wins", vec!["--all"]),
+        ] {
+            let mut want = args(&["run", "-q", "-p", "trpg-tools", "--release", "--", command]);
+            want.extend(args(&rest));
+            let got = forward_args(command, args(&rest).into_iter(), false, false);
+            assert_eq!(got, want, "{command}");
+        }
+        for command in OPTIMISED {
+            assert!(FORWARDED.contains(command), "{command}");
+        }
+    }
+
+    /// The note says the optimised build comes first only for the bots'
+    /// commands from a debug xtask, and only when that build is stale.
+    #[test]
+    fn the_build_note_is_for_a_stale_bots_build_from_a_debug_xtask() {
+        let note = build_note("playtest", false, || true);
+        assert!(note.is_some_and(|n| n.contains("--release")));
+        assert!(build_note("bot-wins", false, || true).is_some());
+        assert_eq!(build_note("bot-wins", false, || false), None);
+        assert_eq!(build_note("playtest", true, || true), None);
+        assert_eq!(build_note("check-script", false, || true), None);
+    }
+
+    /// The release build is stale when it is missing or a source is newer.
+    #[test]
+    fn a_release_build_older_than_a_source_is_stale() {
+        let dir = std::env::temp_dir().join(format!("xtask-0537-{}", std::process::id()));
+        let source = dir.join("crates/a/src");
+        std::fs::create_dir_all(&source).unwrap();
+        std::fs::write(source.join("lib.rs"), "").unwrap();
+        let file = source.join("lib.rs");
+        let modified = |path: &Path| path.metadata().and_then(|m| m.modified()).ok();
+        let at = modified(&file).unwrap();
+        let earlier = at - std::time::Duration::from_secs(60);
+        assert!(newer_than(&dir.join("crates"), earlier, &modified));
+        assert!(!newer_than(&dir.join("crates"), at, &modified));
+        // A file under `target/` or a hidden folder isn't a source.
+        for skipped in ["target", ".git"] {
+            let other = dir.join(format!("other/{skipped}"));
+            std::fs::create_dir_all(&other).unwrap();
+            std::fs::write(other.join("x.rs"), "").unwrap();
+        }
+        assert!(!newer_than(&dir.join("other"), earlier, &modified));
+        let target = dir.join("target");
+        assert!(release_tools_stale(&dir, &target), "no build yet");
+        let release = target.join("release");
+        std::fs::create_dir_all(&release).unwrap();
+        let binary = release.join(format!("trpg-tools{}", env::consts::EXE_SUFFIX));
+        std::fs::write(&binary, "").unwrap();
+        assert!(
+            !release_tools_stale(&dir, &target),
+            "built after the sources"
+        );
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     /// xtask builds without the game (ADR-0129): no crate of the game and

@@ -112,6 +112,18 @@ is off its horse, not `ClassDef::movement_type`. engine#2148 and
 engine#2131 take the movement kind as the game's input, so they cover
 it: in the move, pass the unit's kind the same way.
 
+**2026-12-03, ticket 0537:** the persona's order and scoring keep a memo
+of the flow fields to the goals and the enemies' threat areas
+(`crates/bots/src/persona/memo.rs`, keyed by everything they read, shared
+by `PersonaOrder` and `Scoring` through `PersonaBot`; `Scoring` and
+`PersonaOrder` lost `Copy` and are made by `new`). It took about 40% off
+a Hardcore try with the same scores. The engine's copies of
+`approach`/`danger`/the threat areas carry it over: engine#2131 and
+engine#2148 don't cover it, so this ticket adds it to them (through the
+`engine-change` skill, with Nick's OK) or keeps the memo on the game's
+side of the `Evaluate`/`Order` it plugs in. The memo's tests
+(`persona/memo/tests.rs`) go with it.
+
 **The hook chain** (2026-11-16, either order): if this lands after 1095, the bots' targets stay "units hostile to the player", never `Faction::Enemy` alone, because beasts are a third hostile army. If it lands after 1276, carry over the `grinder` field of `Targets` and `targets.ron` and the grinder margin.
 
 ## Nick input

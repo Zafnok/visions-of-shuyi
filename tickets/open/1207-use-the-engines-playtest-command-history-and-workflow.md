@@ -41,6 +41,17 @@ over to the engine's workflow rather than building them.
 
 **The hook chain** (2026-11-16, either order): if 1276 (the grinder bot) lands first, carry its grinder entrants and margin over from `crates/tools/src/playtest.rs`.
 
+**2026-12-03, ticket 0537:** `crates/tools/src/playtest.rs` now plays the
+tries from one shared queue, the persona that thinks most first
+(`work_order`, an `AtomicUsize` over the list), defaults `--threads` to
+five sixths of the cores (`default_threads`, from 0537's threads table)
+and has `--until-sure` (`playtest/sure.rs`: a 99% Wilson interval every
+10 tries from 20 on, the stop the same on any thread count; the report's
+`stopped at 40 of 100 (sure: outside)`, `Played::stopped` in the JSON).
+The engine's playtest runner (engine#2532) carries all three over,
+through the `engine-change` skill with Nick's OK, or this ticket keeps
+them on the game's side.
+
 **2026-11-27, ticket 1395:** `crates/tools/src/playtest.rs`'s import of the
 playtest runner moved from `shuyi_core::bots::playtest` to the engine's
 prelude, `shuyi_platform::prelude::test` (the same items). A `use` line

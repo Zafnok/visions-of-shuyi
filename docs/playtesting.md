@@ -97,8 +97,14 @@ of the 1000 gold it gave (Potions cost 300) and bring them.
 **Recording the lines.** `cargo xtask bot-wins --all` records every
 battle's 24 lines in story order, each line on a thread of its own (the
 recorder's search: `trpg_bots::record`, the best of 300 tries at each
-Player phase, judged after the enemy has answered; about a minute a
-battle, so about 15 minutes in all on 24 cores). A search that finds no
+Player phase, judged after the enemy has answered; under 2 minutes in all
+on Nick's 24-thread laptop, 110 s on 2026-12-03). `cargo xtask` always
+runs it optimised (ticket 0537: unoptimised, the same work took 8 to 10
+times as long, and one run used 50 CPU-hours); the first run after a
+change builds `trpg-tools` in release first, a few minutes, and says so.
+`--threads <n>` records on fewer threads than the cores (the default):
+fewer threads than lines record in waves, so only to keep the machine
+free. A search that finds no
 win (Chapter 4's can wander past turn 60) is tried again with its seed
 plus 1,000, then 2,000. `cargo xtask bot-wins ch03` records Chapter 3 and every battle
 after it on the way, since their armies change with it, and keeps the
@@ -200,13 +206,58 @@ test files' `assets-test/battles/`) without `.ron`. Options:
 | `--turn-cap <n>` | 60 | A try still going after this many turns is stopped (unfinished, a failure). |
 | `--json <path>` | | Also write the whole report as JSON. |
 | `--history <dir>` | `target/playtest-history/` | Where every run is kept. |
-| `--threads <n>` | every core | Threads to play on. Changes the speed only, never the numbers. |
+| `--threads <n>` | five sixths of the cores | Threads to play on. Changes the speed only, never the numbers. |
+| `--until-sure` | off | Stop each persona once its share of successes is clearly inside or outside its band (*Trying a variant cheaply*). A screen, never a verdict. |
 
-`cargo xtask playtest --help` prints the same list. Run it optimised:
-`cargo run --release -q -p xtask -- playtest ch01 --bot all`. The personas
-think a lot: on Chapter 1 a try takes one core about 45 s for Hardcore,
-9 s for Normal and 2.5 s for Casual, so 100 tries of all three take about
-5 minutes on a 24-thread machine (and about 25 on CI's 4 cores).
+`cargo xtask playtest --help` prints the same list. `cargo xtask` always
+builds and runs `trpg-tools` optimised for `playtest` and `bot-wins`
+(ticket 0537), whatever profile xtask itself was built in; the first run
+after a change builds it in release first, a few minutes, and says so.
+On Chapter 1 a try takes one core about 8 s for Hardcore, 3 s for Normal
+and 1 s for Casual with every thread busy (about 6, 2 and 0.5 alone), so
+100 tries of all three take about a minute on Nick's 24-thread laptop (60
+s on 2026-12-03; it was 5 minutes before 0537). The tries are shared out
+from one queue, Hardcore's first, so no thread is left with the longest
+ones at the end. The default threads are the fewest that play within 15%
+of every core's speed (0537's table: on Nick's machine 20 threads took
+22 s for 144 tries of `ch01 --bot all`, 24 took 20 s, 12 took 33 s and 6
+took 53 s), which leaves the machine a little room.
+
+### Trying a variant cheaply
+
+Most tuning variants are clearly off, and a full run of the three
+personas on two seed ranges to find that out is most of a tuning
+session. Screen each variant first, then give the one you keep the full
+run:
+
+```bash
+cargo xtask playtest ch03 --bot normal --runs 40 --until-sure
+```
+
+One persona (Normal, whose band the tuning usually aims at), 40 tries,
+and `--until-sure`: every 10 tries from 20 on, in seed order, it works out
+the 99% Wilson interval of the share so far and stops the persona once
+the interval is wholly inside its band or wholly outside it (an interval
+touching an edge isn't sure). The report then says `stopped at 20 of 40
+(sure: outside)` under the persona's lines, and judges the tries played as
+a full run does, with the 95% interval. Checking often with a 95%
+interval would stop wrongly too often; 99% keeps a wrong stop unlikely.
+The stop depends only on the tries before it, so it is the same at any
+`--threads`, and the tries kept are the full run's first ones.
+
+What a screen can say: a variant whose share is far from the band (0528
+missed by 25 points) is off, usually after 20 or 30 tries, in seconds. A
+variant still unsure at 40 is near the band, and only the full run tells
+which side. What it can't say: anything about the other personas, the
+other seed range, or whether Hardcore still beats Normal on turns. The
+variant you keep always gets the full `--bot all` on both seed ranges, as
+before. CI's playtest never stops early: its reports are compared and
+reused by the hash of their inputs (0173).
+
+On 0528's two runs, a screen like this would have stopped Normal at 40
+and Hardcore at 20 on seeds 1–100, and played on near the band on seeds
+101–200 (ticket 0537's replay). A 40-try Normal screen of Chapter 1 took 6
+s on 2026-12-03.
 
 The command exits with 1 when the battle is **blocked**: Casual succeeds in
 under 20% of tries, the battle is basically unwinnable. A band missed is
@@ -936,8 +987,16 @@ weapons. Layouts and the position, reinforcement and terrain knobs are ticket
     beside it, dev tooling too, not game content.
   - `crates/tools/src/playtest.rs`: the command. It loads the battle and
     the two files, plays the tries on threads with the engine's
-    `play_tries`, judges them once with `judge`, and writes the report,
-    the JSON and the history.
+    `play_tries` (one shared queue, the persona that thinks most first;
+    `--until-sure`'s stop in `playtest/sure.rs`), judges them once with
+    `judge`, and writes the report, the JSON and the history.
+  - The personas' cost (ticket 0537): a persona keeps a memo of the flow
+    fields to the objective's goals and the enemies' threat areas
+    (`persona/memo.rs`), shared by its order and its scoring, keyed by
+    everything they read, so a hit gives the score working it out again
+    would. `legal_commands` lists a spell's tile casts only at the tiles
+    in its range (most of a try's time before). A change to either is
+    checked against the old way by the property tests beside them.
 - A new bot implements the engine's `Bot<BattleState>` and gets a
   `BattleEntrant` (and a name in `Bot` in `playtest.rs`). It gets the try's
   seed for its own randomness; the same seed must give the same play.

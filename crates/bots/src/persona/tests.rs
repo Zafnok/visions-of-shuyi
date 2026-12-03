@@ -8,6 +8,33 @@ use crate::testkit::{
     weak,
 };
 
+/// A memo of its own for one call: the functions under test as they work
+/// fresh (a memo changes nothing, `memo::tests`). Leaked, so a [`Goals`]
+/// may borrow it; a test's few are nothing.
+fn fresh() -> &'static Memo {
+    Box::leak(Box::default())
+}
+
+fn danger(state: &BattleState) -> Danger {
+    super::danger(state, fresh())
+}
+
+fn threats(state: &BattleState) -> Vec<Threat<'static>> {
+    super::threats(state, fresh())
+}
+
+fn progress(start: &BattleState, end: &BattleState) -> i64 {
+    super::progress(start, end, fresh())
+}
+
+fn approach(start: &BattleState, end: &BattleState) -> i64 {
+    super::approach(start, end, fresh())
+}
+
+fn seize_distance(state: &BattleState, pos: Pos, by_lord: bool) -> i64 {
+    super::seize_distance(state, pos, by_lord, fresh())
+}
+
 fn personas() -> Personas {
     personas_from_ron(include_str!("../../personas.ron")).unwrap()
 }
@@ -926,7 +953,7 @@ fn order_offers_each_ready_unit_its_advance() {
     let mut far = stationary(enemy(9, 0));
     far.pos = Pos::new(13, 4);
     let s = start(vec![player(1, 0), player(2, 1), far]);
-    let mut goals = Goals::of(&s).unwrap();
+    let mut goals = Goals::of(&s, fresh()).unwrap();
     let legal = legal_commands(&s);
     // Each unit's nearest wait, the first in the legal order on a tie.
     let expected: Vec<Command> = [1, 2]
@@ -968,7 +995,7 @@ fn order_offers_each_ready_unit_its_advance() {
     // A unit already as near as it can get has none; a nearer wait
     // replaces a farther one, never the other way round.
     let near = start(vec![player(1, 7), stationary(enemy(9, 8))]);
-    let mut goals = Goals::of(&near).unwrap();
+    let mut goals = Goals::of(&near, fresh()).unwrap();
     let wait_at = |x| Command::Act {
         unit: UnitId(1),
         dest: tile(x),
@@ -988,7 +1015,7 @@ fn order_offers_each_ready_unit_its_advance() {
         advances,
         [] as [(trpg_core::UnitId, i64, trpg_core::Command); 0]
     );
-    let mut goals = Goals::of(&s).unwrap();
+    let mut goals = Goals::of(&s, fresh()).unwrap();
     advance(
         &s,
         &mut goals,
@@ -1054,7 +1081,7 @@ fn the_ais_pick_comes_first_even_when_it_is_no_advance() {
     let pick = next_command(&s, &content().ai).unwrap();
     let ordered = order(&s, legal_commands(&s), &content().ai, usize::MAX);
     assert_eq!(ordered[0], pick);
-    let mut goals = Goals::of(&s).unwrap();
+    let mut goals = Goals::of(&s, fresh()).unwrap();
     let Command::Act { unit, dest, .. } = &pick else {
         unreachable!()
     };
@@ -1102,7 +1129,7 @@ fn order_offers_each_ready_unit_its_hold_out_of_reach() {
     let legal = legal_commands(&s);
     let threats = threats(&s);
     let safe = |at: Pos| !threats.iter().any(|(_, strikes)| strikes(at));
-    let mut goals = Goals::of(&s).unwrap();
+    let mut goals = Goals::of(&s, fresh()).unwrap();
     let ordered = order(&s, legal.clone(), &content().ai, usize::MAX);
     let pick = next_command(&s, &content().ai).unwrap();
     // Each unit's nearest wait and nearest safe wait (its advance and its
@@ -1176,7 +1203,7 @@ fn hold_and_advance_keep_each_units_nearest_the_first_on_a_tie() {
     let mut far = stationary(enemy(9, 0));
     far.pos = Pos::new(13, 4);
     let s = start(vec![player(1, 0), player(2, 1), far]);
-    let mut goals = Goals::of(&s).unwrap();
+    let mut goals = Goals::of(&s, fresh()).unwrap();
     let wait = |unit, x| Command::Act {
         unit: UnitId(unit),
         dest: tile(x),
@@ -1282,7 +1309,7 @@ fn goals_are_measured_walking() {
     let mut open = enemy(9, 0);
     open.pos = Pos::new(5, 6);
     let s = start(vec![walker.clone(), walled, open]);
-    let mut goals = Goals::of(&s).unwrap();
+    let mut goals = Goals::of(&s, fresh()).unwrap();
     // Two steps onto plain; the step onto the enemy's tile is free.
     assert_eq!(goals.distance(&walker, walker.pos), Some(2));
     // A survive has no goals.
@@ -1291,7 +1318,7 @@ fn goals_are_measured_walking() {
         ..setup(vec![walker])
     })
     .0;
-    assert!(Goals::of(&survive).is_none());
+    assert!(Goals::of(&survive, fresh()).is_none());
     assert_eq!(approach(&survive, &survive), 0);
 }
 
@@ -1474,11 +1501,8 @@ fn a_persona_draws_from_the_bot_seed_not_the_battles_luck() {
     let by_hand = |seed: u64| {
         let persona = persona("casual");
         let cap = usize::try_from(persona.settings.candidates).unwrap_or(usize::MAX);
-        let order = PersonaOrder {
-            ai: content().ai,
-            cap,
-        };
-        let plan = TurnPlan::new(order, Scoring(persona.weights), persona.settings, seed);
+        let order = PersonaOrder::new(content().ai, cap);
+        let plan = TurnPlan::new(order, Scoring::new(persona.weights), persona.settings, seed);
         PersonaBot {
             plan,
             talked: Vec::new(),
