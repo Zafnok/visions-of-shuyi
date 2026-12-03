@@ -5,10 +5,10 @@ type: feature
 milestone: Post–Chapter 1
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: in-progress
+status: done
 blocked_by: ["1277"]
 nick_input: answer-first
-completed:
+completed: 2026-12-03
 ---
 
 # 1278 — Dark floors: sight in the dark and hints of unseen enemies
@@ -143,21 +143,21 @@ animated overlays the size of the threat arrows' skin, 1251); about
 
 ## Acceptance criteria
 
-- [ ] A unit on a tile the player can't see is not in the map scene, the
+- [x] A unit on a tile the player can't see is not in the map scene, the
       threat arrows or unit cycling, and can't be attacked
       (`CommandError`), in tests that read the scene and the state.
-- [ ] The enemy AI and the bots never target a unit their side can't see
+- [x] The enemy AI and the bots never target a unit their side can't see
       (property test over random play with `legal_commands`).
-- [ ] The hints' view holds directions and a fuzzy count, never a tile;
+- [x] The hints' view holds directions and a fuzzy count, never a tile;
       the eyes never sit on an enemy's tile (unit tests); the Options row
       switches Eyes and Red glow and is saved.
-- [ ] frame-png pictures of a dark floor with each hint in the glyph,
+- [x] frame-png pictures of a dark floor with each hint in the glyph,
       picture and Playdate looks in the PR (cropped to the panel: no
       bought art in the repository); a look test reads a dark tile's
       colours.
-- [ ] The test delve is still won by the `BaselineBot` headless.
-- [ ] What is left to judge by playing is in the Completion notes.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] The test delve is still won by the `BaselineBot` headless.
+- [x] What is left to judge by playing is in the Completion notes.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -198,14 +198,16 @@ animated overlays the size of the threat arrows' skin, 1251); about
   the unlit tiles and either the eyes or the red glow, as the new
   Options row `Unseen enemies: Eyes / Red glow` (default Eyes, saved,
   left out of a save at the default) says.
-- **The look** (`map_view/darkness.rs`): the glyph look washes an unlit
-  tile's colours towards the palette's `map_unlit` navy (less on the
-  light's edge), the picture look draws its ground again in the new
-  `dark` / `dark_edge` lights (`data/lighting.ron`), and the Playdate
-  fills it with a 25% dither under its black glyphs. Eyes are `••` in
-  `map_eyes` (the picture look: `images/dark_eyes.png`, our own 9×3
-  picture); the glow washes the light's edge towards `map_glow` (the
-  Playdate: horizontal lines).
+- **The look** (`map_view/darkness.rs`): an unlit tile is shaded by the
+  new `dark` light of `data/lighting.ron` (`dark_edge` on the light's
+  edge, for a soft edge): the glyph look shades its cells' colours, the
+  picture look draws its ground again in it, and the Playdate fills it
+  with a 25% dither under its black glyphs (`map_unlit` in its palette).
+  Eyes are `••` in the palette's gold (`text_highlight`; the picture
+  look: `images/dark_eyes.png`, our own 9×3 picture); the glow washes the
+  light's edge towards the enemy's red (the Playdate: horizontal lines).
+  The PC palettes got no colours of their own: the palette sampler's
+  layout has room for no more (`debug.rs`, `PALETTE_HEADROOM`).
 
 **Deviations.** Darkness is a set of scene layers the game's own skins
 paint (`scene::dark`), not ranges the kit paints. The kit would draw
@@ -252,7 +254,8 @@ by the same rule" and the two hints):
 - **Red glow:** the lit tiles at the light's edge on the enemies' side,
   in three strengths: faint for one far enemy, strong for many or close
   ones. It pulses slowly.
-- **The look's numbers** (all tunable): the glyph wash is 72% navy deep
-  in the dark and 50% on the light's edge; the picture look's `dark`
-  and `dark_edge` lights; glow strengths 22%, 38% and 55%. On the
-  Playdate the glow is one pattern for all three strengths.
+- **The look's numbers** (all tunable): the `dark` and `dark_edge`
+  lights (`data/lighting.ron`), for both looks; glow strengths 32%, 48%
+  and 64%. On the Playdate the glow is one pattern for all three
+  strengths. On the picture look the eyes are small (9 × 3 pixels of
+  art), and the glow over grass reads tan more than red.

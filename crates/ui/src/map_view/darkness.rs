@@ -42,7 +42,7 @@ use crate::screen::Ctx;
 pub const UNLIT: (&str, &str) = ("dark", "dark_edge");
 
 /// How strongly the red glow tints a tile: faint, plain, strong.
-pub const GLOW: [f32; 3] = [0.22, 0.38, 0.55];
+pub const GLOW: [f32; 3] = [0.32, 0.48, 0.64];
 
 /// The picture of a pair of eyes (the picture look).
 pub const EYES_PATH: &str = "images/dark_eyes.png";
