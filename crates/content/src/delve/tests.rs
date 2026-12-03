@@ -161,6 +161,7 @@ fn the_last_floor_may_be_an_authored_battle_the_party_takes_in_order() {
     state.pack = vec![trpg_core::ItemId::new("potion")];
     let battle = floor_battle(&c, &game).expect("the lair");
     assert_eq!(battle.id, "test_escape");
+    assert!(battle.map.dark, "a delve's last floor is dark too (1278)");
     assert!(!battle.preparations);
     assert_eq!(battle.default_pack, [trpg_core::ItemId::new("potion")]);
     let slots = c.battles["test_escape"].player_slots.len().min(4);
@@ -174,7 +175,7 @@ fn the_last_floor_may_be_an_authored_battle_the_party_takes_in_order() {
 }
 
 #[test]
-fn every_generated_floor_is_a_valid_battle_whose_party_can_reach_the_hole() {
+fn every_generated_floor_is_a_valid_dark_battle_whose_party_can_reach_the_hole() {
     let c = content();
     let (mut game, def) = delving(&c);
     let foot = c
@@ -187,6 +188,7 @@ fn every_generated_floor_is_a_valid_battle_whose_party_can_reach_the_hole() {
             let delve = game.delve.as_mut().expect("in a delve");
             (delve.seed, delve.floor) = (seed, floor);
             let battle = floor_battle(&c, &game).unwrap_or_else(|e| panic!("{e:?}"));
+            assert!(battle.map.dark, "every floor is dark (1278)");
             assert_eq!(battle.enemies.len(), def.enemies as usize);
             assert_eq!(battle.player_slots.len(), 4);
             let Objective::WayDown { area, count } = battle.objective else {

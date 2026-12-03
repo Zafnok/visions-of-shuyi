@@ -1697,6 +1697,9 @@ pub enum CommandError {
     /// The unit has nothing to say to this one: no
     /// [`TriggerWhen::Talk`] for the pair that hasn't fired.
     CannotTalk(UnitId),
+    /// On a dark floor, the acting side wouldn't see this unit from the
+    /// tile it acts from (ticket 1278).
+    Unseen(UnitId),
 }
 
 impl From<MoveError> for CommandError {
@@ -1843,6 +1846,7 @@ impl CommandError {
             }
             CommandError::NotAnAttack => f.write_str("the action isn't an attack"),
             CommandError::CannotTalk(id) => write!(f, "nothing to say to unit {}", id.0),
+            CommandError::Unseen(id) => write!(f, "unit {} can't be seen from there", id.0),
             other => write!(f, "{other:?}"),
         }
     }
@@ -2838,6 +2842,7 @@ impl BattleState {
         if !unit.faction.is_hostile_to(defender.faction) {
             return Err(CommandError::NotHostile(target));
         }
+        self.check_seen(unit, dest, defender)?;
         if matches!(with, Equipped::Weapon(_)) && unit.is_disarmed() {
             return Err(CommandError::Disarmed(unit.id));
         }
@@ -4293,6 +4298,7 @@ impl Tally {
 mod actions;
 mod arts;
 mod elements;
+mod sight;
 mod skills;
 mod supports;
 mod triggers;
@@ -4301,6 +4307,7 @@ mod village;
 pub use actions::ActionKind;
 use arts::{ArtStrike, ArtUse, check_arts_allowed};
 pub use arts::{AttackPreview, PlannedMove, StrikePreview};
+pub use sight::{Amount, Compass, HINT_REACH, Hint, Nearness, SIGHT_RADIUS, centre, in_sight};
 pub use skills::StatCard;
 use skills::{ActiveUse, AttackPlan, Fight, SkillStep};
 pub use triggers::{GameMode, TileRect, Trigger, TriggerWhen, Who};

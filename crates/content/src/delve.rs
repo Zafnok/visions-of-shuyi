@@ -205,7 +205,8 @@ impl Content {
     }
 }
 
-/// The battle of the floor `campaign`'s delve is on: its plan
+/// The battle of the floor `campaign`'s delve is on, dark (ticket 1278,
+/// `delves.md`, *The dark*): its plan
 /// ([`trpg_core::plan_floor`]) as an ordinary battle, the party on the
 /// group's tiles and the units left behind where they landed, the enemies
 /// that followed added as they were; or the delve's authored last battle,
@@ -234,6 +235,7 @@ pub fn floor_battle(
         }
         battle.preparations = false;
         battle.default_pack.clone_from(&state.pack);
+        battle.map.dark = true;
         return Ok(battle);
     }
     let plan = trpg_core::plan_floor(def, state.floor, state.seed, &state.carried());

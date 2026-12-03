@@ -27,6 +27,18 @@
 //!   beast's are every unit of another faction, and every other faction
 //!   targets a beast (ticket 1095), with no code of its own.
 //!
+//! - **On a dark floor** (ticket 1278, `delves.md`, *The dark*) a side
+//!   acts only on what it sees ([`BattleState::sees`]): its targets, the
+//!   flow distance below and the danger zone count only the hostile units
+//!   it sees now, and an attack is tried only at a target it would still
+//!   see from the tile it attacks from. With none in sight a unit plays
+//!   as it does with no target: an `Aggressive` enemy waits where it is.
+//!   The **player's** side (the bots) instead walks towards the dark: the
+//!   flow distance is to the open tiles it doesn't see in the direction
+//!   of its strongest hint ([`BattleState::hints`]: most enemies, then
+//!   nearest, then the first direction clockwise from north), or with no
+//!   hint to those farthest from its centre.
+//!
 //! It works in any phase. The game asks it only in the Enemy, Beast and
 //! Other phases; the soak tests also let it play the player's side.
 //!
@@ -198,8 +210,8 @@ use shuyi_core::path;
 
 use crate::art::ArtId;
 use crate::battle::{
-    AttackOutlook, BattleState, CastTarget, Command, PendingMove, Phase, TileRect, UnitAction,
-    burns,
+    AttackOutlook, BattleState, CastTarget, Command, Compass, PendingMove, Phase, TileRect,
+    UnitAction, burns,
 };
 
 use crate::combat::{CombatHp, Forecast, Side, base_damage, strike_order, striker, take};
@@ -352,12 +364,13 @@ fn move_after(state: &BattleState, pending: PendingMove) -> Command {
     Command::MoveAfter { unit, to }
 }
 
-/// The units hostile to `unit`.
+/// The units hostile to `unit` that its side sees (all of them on a lit
+/// map).
 fn hostiles_of<'a>(state: &'a BattleState, unit: &'a Unit) -> impl Iterator<Item = &'a Unit> {
     state
         .units()
         .iter()
-        .filter(|t| unit.faction.is_hostile_to(t.faction))
+        .filter(|t| unit.faction.is_hostile_to(t.faction) && state.sees(unit.faction, t.pos))
 }
 
 /// What one ready unit would do, and where that puts it in the order.
@@ -594,7 +607,7 @@ impl<'a> Planner<'a> {
             };
             for &dest in dests {
                 let distance = Pos::manhattan(dest, target.pos);
-                if distance > longest {
+                if distance > longest || !state.sees_from(unit, dest, target.pos) {
                     continue;
                 }
                 let path = reach.path_to(dest).unwrap_or_default();
@@ -932,11 +945,12 @@ impl<'a> Planner<'a> {
         let state = self.state;
         let mut dangers = self.dangers.borrow_mut();
         Rc::clone(dangers.entry(faction).or_insert_with(|| {
+            let seen = state.is_dark().then(|| state.seen_units(faction));
             let zone = ai_danger_zone(
                 state.map(),
                 state.terrain(),
                 state.classes(),
-                state.units(),
+                seen.as_deref().unwrap_or(state.units()),
                 faction,
                 |u| state.threat_ranges(u),
             );
@@ -1116,9 +1130,12 @@ fn flow_field(state: &BattleState, faction: Faction, movement_type: MovementType
     for t in state
         .units()
         .iter()
-        .filter(|t| faction.is_hostile_to(t.faction))
+        .filter(|t| faction.is_hostile_to(t.faction) && state.sees(faction, t.pos))
     {
         targets.insert(t.pos);
+    }
+    if targets.is_empty() && faction == Faction::Player && state.is_dark() {
+        targets = explore_targets(state, faction, &|p| cost(p).is_some());
     }
     // Walking onto a tile costs entering it, but the last step, onto a
     // target's tile, is free: only the tiles next to it count.
@@ -1128,6 +1145,50 @@ fn flow_field(state: &BattleState, faction: Faction, movement_type: MovementType
         }
         cost(pos)
     })
+}
+
+/// Where the player's side looks for the enemies it can't see on a dark
+/// floor (the bots: see the module docs): the `open` tiles it doesn't see
+/// in the direction of its strongest hint, else every `open` tile it
+/// doesn't see farthest from its centre.
+fn explore_targets(state: &BattleState, faction: Faction, open: &dyn Fn(Pos) -> bool) -> TileSet {
+    let tiles = &state.map().tiles;
+    let seen = state.visible_to(faction);
+    let open = |p: Pos| !seen.contains(p) && open(p);
+    let mut targets = TileSet::new(tiles.width(), tiles.height());
+    let eyes: Vec<Pos> = state
+        .units()
+        .iter()
+        .filter(|u| faction.is_allied_to(u.faction))
+        .map(|u| u.pos)
+        .collect();
+    let Some(centre) = crate::battle::centre(&eyes) else {
+        return targets;
+    };
+    let strongest = state
+        .hints(faction)
+        .into_iter()
+        .max_by_key(|h| (h.amount, h.nearness, Reverse(h.dir)));
+    let candidates = tiles.positions().filter(|&p| open(p));
+    match strongest {
+        Some(hint) => {
+            for p in candidates.filter(|p| Compass::of(p.x - centre.x, p.y - centre.y) == hint.dir)
+            {
+                targets.insert(p);
+            }
+        }
+        None => {
+            let open: Vec<Pos> = candidates.collect();
+            let far = open.iter().map(|&p| Pos::manhattan(p, centre)).max();
+            for &p in open
+                .iter()
+                .filter(|&&p| Some(Pos::manhattan(p, centre)) == far)
+            {
+                targets.insert(p);
+            }
+        }
+    }
+    targets
 }
 
 /// The expected result of a combat, played out from its forecast.

@@ -273,7 +273,8 @@ fn chapter_1_is_won_by_defeating_its_captain_and_the_rest_flee() {
     assert!(events.iter().any(|e| matches!(e, Event::Fled { .. })));
 }
 
-/// The baseline bot plays the test delve's three floors (ticket 1277):
+/// The baseline bot plays the test delve's three floors (ticket 1277), in
+/// the dark (1278: it sees and targets only what its side sees):
 /// down the holes of floors 1 and 2, a stop at the Way Out floor 3 whose
 /// `Leave` would take the haul home, then floor 3's rout, which ends the
 /// visit with the haul.
@@ -303,6 +304,7 @@ fn baseline_bot_plays_the_test_delve_down_to_its_way_out() {
         game.go_on().ok();
         let battle = trpg_content::delve::floor_battle(&content, &game).unwrap();
         let (mut s, _) = BattleState::new(game.battle_setup(&battle, &content.tables()));
+        assert!(s.is_dark(), "floor {floor}");
         while s.outcome().is_none() && s.turn() <= 40 {
             let command = if s.phase() == Phase::Player {
                 bot.choose(&s)
