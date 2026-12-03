@@ -352,6 +352,7 @@ fn a_try_measures_what_each_player_unit_did() {
             unit: UnitId(1),
             dest: tile(5),
             action: attack(3),
+            mount: None,
         })
         .unwrap();
     let exp = events.iter().find_map(|e| match e {

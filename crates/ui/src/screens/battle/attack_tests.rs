@@ -103,6 +103,7 @@ fn expected(brigand_hp: StatValue) -> (BattleState, BattleState, Vec<Event>) {
             active: None,
             art: None,
         },
+        mount: None,
     };
     let events = after.apply(&cmd).unwrap_or_else(|e| panic!("{e}"));
     (before, after, events)

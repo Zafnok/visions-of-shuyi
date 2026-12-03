@@ -51,6 +51,7 @@ fn attack() -> Command {
             active: None,
             art: None,
         },
+        mount: None,
     }
 }
 
@@ -312,6 +313,7 @@ fn switching_auto_end_on_later_doesnt_end_the_phase() {
         unit: lord.id,
         dest: lord.pos,
         action: UnitAction::Wait,
+        mount: None,
     };
     s.apply(&cmd);
     press(&mut s, &mut c, &[], 0.1);
@@ -362,6 +364,7 @@ fn a_heal_goes_straight_to_the_exp_bar() {
             target: CastTarget::Unit(UnitId(1)),
             active: None,
         },
+        mount: None,
     };
     s.apply(&heal);
     assert!(!matches!(s.mode(), Mode::Combat(_)));

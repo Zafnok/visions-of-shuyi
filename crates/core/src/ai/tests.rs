@@ -440,6 +440,7 @@ fn unit(id: u32, faction: Faction, pos: Pos) -> Unit {
         talent: None,
         carried: Vec::new(),
         raider: false,
+        mount: crate::mount::Mount::default(),
         map_label: "Un".into(),
         weapon_exp: BTreeMap::new(),
         loadout: Loadout::default(),
@@ -641,6 +642,7 @@ fn act(unit: u32, dest: Pos, action: UnitAction) -> Command {
         unit: UnitId(unit),
         dest,
         action,
+        mount: None,
     }
 }
 

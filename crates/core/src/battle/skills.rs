@@ -297,7 +297,7 @@ impl BattleState {
         let mut stats = input.stats;
         // Mov: what the unit moves with.
         stats.mov = unit.move_points();
-        without_effects.mov = unit.stats.mov;
+        without_effects.mov = unit.mount_stats().mov;
         Some(StatCard {
             stats,
             without_effects,
@@ -349,7 +349,7 @@ impl BattleState {
         let Ok(class) = self.class_of(unit) else {
             return Vec::new();
         };
-        let mt = class.movement_type;
+        let mt = unit.movement_type(class);
         let free = |p: Pos| {
             self.enterable(p, mt) && !self.units.iter().any(|u| u.id != unit.id && u.pos == p)
         };
@@ -602,7 +602,7 @@ impl BattleState {
         collision: StatValue,
     ) -> Option<SkillStep> {
         let other = self.unit(target)?;
-        let mt = self.class_of(other).ok()?.movement_type;
+        let mt = other.movement_type(self.class_of(other).ok()?);
         let mover = |id: UnitId| Some(id) == pusher || id == target;
         // The pusher has left its old tile; the pushed unit leaves `from`.
         let free = |p: Pos| {

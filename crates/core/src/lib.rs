@@ -29,6 +29,7 @@ pub mod lead;
 pub mod legal;
 pub mod magic;
 pub mod map;
+pub mod mount;
 pub mod movement;
 pub mod prep;
 pub mod progression;

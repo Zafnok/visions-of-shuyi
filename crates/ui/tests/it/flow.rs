@@ -104,6 +104,7 @@ fn seize(h: &mut Harness) {
             unit: LEAD,
             dest: FORT,
             action: UnitAction::Seize,
+            mount: None,
         },
     );
 }
@@ -272,6 +273,7 @@ fn used_rewind_charges_shrink_the_bonus_to_nothing() {
                 unit: LEAD,
                 dest: Pos::new(x, 5),
                 action: UnitAction::Wait,
+                mount: None,
             },
         );
     };
@@ -344,6 +346,7 @@ fn retry_after_a_defeat_restarts_the_battle() {
             unit: LEAD,
             dest: Pos::new(4, 5),
             action: UnitAction::Wait,
+            mount: None,
         },
     );
     h.keys("r f f");
@@ -492,6 +495,7 @@ fn restart_battle_from_the_map_menu() {
             unit: LEAD,
             dest: Pos::new(4, 5),
             action: UnitAction::Wait,
+            mount: None,
         },
     );
     h.keys("r f f");
@@ -502,6 +506,7 @@ fn restart_battle_from_the_map_menu() {
             unit: UnitId(2),
             dest: Pos::new(4, 6),
             action: UnitAction::Wait,
+            mount: None,
         },
     );
     // The map menu: Units, Objective, Guides, Options, Suspend, Restart Battle.
@@ -697,6 +702,7 @@ fn the_battles_music_plays_from_its_start_to_the_end_of_the_chapter() {
             unit: LEAD,
             dest: Pos::new(4, 5),
             action: UnitAction::Wait,
+            mount: None,
         },
     );
     h.keys("r f f");

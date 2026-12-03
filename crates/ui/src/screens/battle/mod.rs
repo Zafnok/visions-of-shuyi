@@ -2973,6 +2973,7 @@ pub(crate) mod testing {
                 active: Some(SkillId::new("vault")),
                 art: None,
             },
+            mount: None,
         };
         if let Err(e) = s.apply(&attack) {
             panic!("{e}");
@@ -3008,6 +3009,7 @@ pub(crate) mod testing {
             unit: u.id,
             dest: u.pos,
             action: UnitAction::Wait,
+            mount: None,
         };
         if let Err(e) = state.apply(&cmd) {
             panic!("{e}");

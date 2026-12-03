@@ -64,6 +64,7 @@ impl ShopVisit {
             unit: self.unit,
             dest: self.dest,
             action: UnitAction::Shop { txns },
+            mount: None,
         }
     }
 }

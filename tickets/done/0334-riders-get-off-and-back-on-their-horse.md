@@ -5,11 +5,11 @@ type: feature
 milestone: M2 Core rules
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: ["0083", "0335"]
 blocks: ["1064"]
 nick_input: none
-completed:
+completed: 2026-12-03
 ---
 
 # 0334 — Riders get off and back on their horse
@@ -83,6 +83,15 @@ frame-png` pictures in the PR and the bots; what is left to judge by
 playing goes on the Act 1 playtest's checklist (1064).
 
 ## Scope
+
+**Split before coding (2026-12-03, ADR-0101):** the whole ticket came
+to about 2,200 changed lines, past the 2,000 its *Expected size* set,
+because the `Act` field touches about 220 places that build or match an
+`Act`. As planned below, this ticket keeps the core; **1455** (the 04xx
+block is full) takes the battle screen: the menu line, the
+action with no default key, `UnitView.on_foot` and the sprite skin's
+picture on foot, and the side panel and forecast tests. Those items
+below are 1455's now.
 
 **In:**
 
@@ -200,28 +209,35 @@ action and the scene field. 1064's `blocked_by` then names both.
 
 ## Acceptance criteria
 
-- [ ] A ready Tamsin who hasn't moved can get off (`SetMount` accepted,
+- [x] A ready Tamsin who hasn't moved can get off (`SetMount` accepted,
       its event emitted); then a Hound's spear forecast against her has
       no ×2 (`effective` false), her move range is a foot unit's with
-      Mov 5, and her Spd is 7 (tests).
-- [ ] She can instead ride, then get off as part of `Act` and still
+      Mov 5, and her Spd is 7 (tests). *Her Spd on foot is her own + 2:
+      8 with today's data (0864 made her base Spd 6; 0184 has the stale
+      number); `riders::tamsin_gets_off_before_the_hounds_spear_reaches_her`
+      on the real data, `battle::tests::mount` on test numbers (5 → 7).*
+- [x] She can instead ride, then get off as part of `Act` and still
       attack in the same command (test), but not both before and after
       moving in one turn (a `CommandError`).
-- [ ] Getting back on follows the same rules; neither is accepted after
+- [x] Getting back on follows the same rules; neither is accepted after
       she has acted, nor "Mount" in a river (tests: a `CommandError` on
       each).
-- [ ] An Iron Rider on foot moves as `armored`, Mov 4, keeping `Armored`
+- [x] An Iron Rider on foot moves as `armored`, Mov 4, keeping `Armored`
       (test).
-- [ ] Enemy riders never change; a new battle starts every rider mounted
+- [x] Enemy riders never change; a new battle starts every rider mounted
       (tests).
 - [ ] The action menu shows Dismount / Mount for a mounted class only,
       before and after moving, and not once it has changed this turn
       (tests through the battle screen); the new action has no default
-      key and `check-keys` passes.
-- [ ] The map scene's unit says it is on foot (test).
-- [ ] A suspend and resume, and a rewind past the change, keep the right
-      state (tests).
-- [ ] All gates in the `run-gates` skill pass.
+      key and `check-keys` passes. *Moved to 1455 (the split); core's
+      side, `actions_at` offering them exactly when accepted, is tested
+      here.*
+- [ ] The map scene's unit says it is on foot (test). *Moved to 1455.*
+- [x] A suspend and resume, and a rewind past the change, keep the right
+      state (tests: the battle state's RON round trip, `Unit.mount`
+      included, and `BattleHistory::rewind_to` past a
+      `SetMount`; the suspend save is that state).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -236,4 +252,74 @@ action and the scene field. 1064's `blocked_by` then names both.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket.)*
+**Split before coding** (ADR-0101): the whole ticket came to about
+2,200 changed lines, because the new `Act` field touches about 220
+places that build or match an `Act`. This ticket kept the core, as the
+ticket planned; **1455** takes the menu line, the action with no default
+key, `UnitView.on_foot` and the sprite skin's picture on foot, with
+their tests (`blocks: ["1064"]`, on the roadmap after 0334).
+
+What was done (`crates/core`):
+
+- **The one place**, `crates/core/src/mount.rs`: `Unit::movement_type`,
+  `Unit::tags` (no `Mounted` on foot, `Armored` kept) and
+  `Unit::mount_stats` (Mov `ON_FOOT_MOV` −2, never below 0; Spd
+  `ON_FOOT_SPD` +2). `move_points`, `effective_stats` (and so the
+  combat input's Spd and the stat card), `combat_input`'s tags,
+  `mover_info` (movement, the danger zone, threat arrows), the AI's flow
+  and raid fields, pushes, the move after an attack, the bots' distance
+  and seize fields, and the battle screen's info page, forecast `!` and
+  step sound read it, never the class.
+- **The class's on-foot movement type**, `ClassDef::on_foot`, worked out
+  by `content` from the names: `foot` for a `mounted` class, `armored`
+  for one tagged `Armored` (Iron Rider, Juggernaut); `None` for every
+  other class, fliers included.
+- **The state**: `Unit.mount`, a `Mount { on_foot, locked }` (`locked`:
+  it changed this phase, or acted; one field rather than two bools on
+  `Unit`, which clippy's `struct_excessive_bools` refuses), saved, left
+  out of a save while mounted and free (older saves load); `locked`
+  resets at its phase's start, and `prepare_for_battle` and the
+  campaign's `rest` put it back on its horse (every battle starts
+  mounted).
+- **The commands**: `Command::SetMount { unit, on_foot }` (before moving,
+  free) and `Command::Act`'s `mount: Option<bool>` (after moving: the
+  move checked as it started, `Event::MountChanged` right after
+  `UnitMoved`, the action checked on `BattleState::with_mount`'s copy
+  and done as it then is). `#[serde(default)]`, so older play records
+  load. Errors: `NotARider`, `MountLocked`, `NoMountChange`,
+  `NoHorseHere`, and `PlayerOnly` for any other side.
+- **`actions_at`**: `ActionKind::Dismount` / `Mount`, offered exactly when
+  the change is accepted at that tile (its own tile: `SetMount`; any
+  other: the `Act`'s `mount`). No action of their own, so the bots'
+  `legal_commands` leave them out (documented there and in
+  `docs/playtesting.md`); `TILE_ENTRIES` has no row for them yet (1455).
+- The battle screen's rewind list names a `SetMount` (`battle.rewind.
+  dismounted` / `mounted`), the only screen text this needed.
+
+Deviations: the `Act` field, which the ticket suggested, is plumbed as
+`mount: None` through every existing `Act` (a script over the
+compiler's errors). Mounting needs a ready unit of the player's side:
+the ticket said "enemies never"; green units never do either, as the
+AI plays them.
+
+The winnable tests of Chapters 1 to 4 pass unchanged (the gates' test
+run): the recorded playthroughs never get off.
+
+Engine friction: estimate 300 production lines (judged by 0335's
+`actions_at` and `Command::Equip`, a free command with its checks),
+measured in the PR body. No engine assumption was worked around.
+
+### For the Act 1 playtest (1064)
+
+- **Green (ally) riders never get off**, like enemies: only the player's
+  units may (*the agent's starting rule*).
+- **No getting on in a river** (*the agent's starting rule*, 0083).
+- **Overwatch at an after-move dismount** shoots the rider as she rode
+  in (mounted, so a spear's Overwatch is ×2); the change comes after
+  the move.
+- **Mov −2 and Spd +2 for every mounted class**, Tamsin 7 → 5 Mov and
+  6 → 8 Spd with today's data (the −2 for other classes is *the agent's
+  starting value*, 0083).
+- **The bots never get off**, so the balance reports play every rider
+  mounted; a player who gets off against spears may do better.
+- Nothing in the game offers it until 1455 (the menu line and key).

@@ -20,6 +20,7 @@ fn fought() -> (BattleHistory, BattleState, BattleState) {
         unit: UnitId(2),
         dest: p(2, 2),
         action: attack(4),
+        mount: None,
     };
     s.apply(&hit).unwrap();
     h.push(hit);

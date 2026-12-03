@@ -67,6 +67,7 @@ fn wait_unit(s: &mut BattleScreen, index: usize) {
         unit: u.id,
         dest: u.pos,
         action: UnitAction::Wait,
+        mount: None,
     };
     s.apply(&cmd);
 }
@@ -154,6 +155,7 @@ fn the_danger_zone_follows_the_battle_and_stays_on_across_turns() {
             active: None,
             art: None,
         },
+        mount: None,
     });
     assert!(s.state().unit(UnitId(4)).is_none());
     let after = s.danger().cloned().unwrap();
@@ -182,6 +184,7 @@ fn a_rewind_brings_the_danger_zone_back_with_the_battle() {
             active: None,
             art: None,
         },
+        mount: None,
     });
     frame(&mut s, &mut c, &[], 30.0);
     assert_ne!(s.danger(), Some(&before));
@@ -682,6 +685,7 @@ fn auto_end_waits_for_the_combat_to_play() {
             active: None,
             art: None,
         },
+        mount: None,
     });
     press(&mut s, &mut c, &[]);
     assert!(matches!(s.mode(), Mode::Combat(_)));
@@ -849,6 +853,7 @@ fn victory_shows_after_the_combat_and_confirm_leaves() {
             active: None,
             art: None,
         },
+        mount: None,
     });
     assert_eq!(s.state().outcome(), Some(Outcome::Victory));
     // Not over the combat.

@@ -21,6 +21,16 @@ pub const CLASSES_PATH: &str = "data/classes.ron";
 /// Most weapons a class may carry.
 pub const MAX_WEAPON_SLOTS: u8 = 3;
 
+/// The movement type of the classes whose units may get off their horse
+/// (`terrain.md`, *Getting off and back on a horse*).
+pub const MOUNTED: &str = "mounted";
+
+/// The movement type of a rider on foot.
+const ON_FOOT: &str = "foot";
+
+/// The movement type of an `Armored` rider on foot.
+const ARMORED_ON_FOOT: &str = "armored";
+
 /// Highest allowed growth rate, in percent.
 pub const MAX_GROWTH: GrowthValue = 255;
 
@@ -155,6 +165,7 @@ impl Validator<'_> {
             self.err(&c.id, format!("{what}: tier must be at least 1"));
         }
         let movement_type = self.movement_type(c, &what, movement_types);
+        let on_foot = self.on_foot(c, &what, movement_types);
         if c.mov < 0 || c.mov > ceilings.mov {
             self.err(
                 &c.id,
@@ -195,6 +206,7 @@ impl Validator<'_> {
             name: c.name.clone(),
             tier: c.tier,
             movement_type,
+            on_foot,
             move_points: c.mov,
             base,
             growths: Growths(c.growths),
@@ -214,6 +226,31 @@ impl Validator<'_> {
                 .collect(),
             affinities: c.affinities.clone(),
         }
+    }
+
+    /// The movement type of `c`'s units on foot: `foot` (`armored` for an
+    /// `Armored` class) for a `mounted` class, else none.
+    fn on_foot(
+        &mut self,
+        c: &RawClass,
+        what: &str,
+        movement_types: Option<&[String]>,
+    ) -> Option<MovementTypeId> {
+        let types = movement_types.filter(|_| c.movement_type == MOUNTED)?;
+        let name = if c.tags.contains(&UnitTag::Armored) {
+            ARMORED_ON_FOOT
+        } else {
+            ON_FOOT
+        };
+        let index = types.iter().position(|m| m == name);
+        let id = index.and_then(|i| u8::try_from(i).ok()).map(MovementTypeId);
+        if id.is_none() {
+            self.err(
+                &c.id,
+                format!("{what}: a rider on foot moves as \"{name}\", not in terrain.ron"),
+            );
+        }
+        id
     }
 
     fn movement_type(
@@ -568,6 +605,34 @@ mod tests {
         assert!(errs[0].message.contains("Whip"));
         let src = file(&tree("tags: [Swimming]"));
         assert!(errors(&src)[0].contains("Swimming"));
+    }
+
+    /// A `mounted` class moves on foot as `foot`, or `armored` when it is
+    /// `Armored`; any other class has no on-foot type (0334).
+    #[test]
+    fn a_mounted_class_gets_off_as_foot_or_armored() {
+        let on_foot = |extra: &str, types: &[&str]| {
+            let src = file(&tree(extra)).replacen("\"foot\"", "\"mounted\"", 1);
+            let types: Vec<String> = types.iter().map(|&t| t.to_owned()).collect();
+            from_source("c.ron", &src, Some(&types)).map(|t| {
+                let on = |id: &str| t.get(&ClassId(id.into())).and_then(|c| c.on_foot);
+                (on("a"), on("b"))
+            })
+        };
+        assert_eq!(
+            on_foot("", TYPES).ok(),
+            Some((Some(MovementTypeId(0)), None))
+        );
+        assert_eq!(
+            on_foot("tags: [Mounted, Armored]", TYPES).ok(),
+            Some((Some(MovementTypeId(2)), None))
+        );
+        let errs = on_foot("", &["mounted", "foot2"]).err().unwrap_or_default();
+        let errs: Vec<&str> = errs.iter().map(|e| e.message.as_str()).collect();
+        assert!(
+            errs.contains(&"class \"a\": a rider on foot moves as \"foot\", not in terrain.ron"),
+            "{errs:?}"
+        );
     }
 
     #[test]
@@ -999,6 +1064,8 @@ mod tests {
             name: "Iron Rider".into(),
             tier: 2,
             movement_type: MovementTypeId(1),
+            // On foot it keeps Armored and moves as `armored` (0334).
+            on_foot: Some(MovementTypeId(2)),
             move_points: 6,
             base: Stats::from_growable([27, 10, 0, 6, 6, 11, 2], 6),
             growths: Growths([85, 50, 5, 40, 35, 50, 10]),

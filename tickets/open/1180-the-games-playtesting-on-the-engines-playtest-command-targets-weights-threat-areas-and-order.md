@@ -105,6 +105,13 @@ report (damage dealt, kills, EXP and level for each playable unit, and a
 per-unit table). If 0527 is done, carry those measures over in the move;
 if not, nothing to do (0527 builds them on whichever runner is there).
 
+**A rider on foot** (2026-12-03, ticket 0334): the bots' walk fields
+(`Persona::distance`, `seize_field`) now take a unit's movement type
+from `Unit::movement_type(class)`, the class's on-foot one while a rider
+is off its horse, not `ClassDef::movement_type`. engine#2148 and
+engine#2131 take the movement kind as the game's input, so they cover
+it: in the move, pass the unit's kind the same way.
+
 **The hook chain** (2026-11-16, either order): if this lands after 1095, the bots' targets stay "units hostile to the player", never `Faction::Enemy` alone, because beasts are a third hostile army. If it lands after 1276, carry over the `grinder` field of `Targets` and `targets.ron` and the grinder margin.
 
 ## Nick input

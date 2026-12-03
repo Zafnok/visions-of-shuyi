@@ -99,6 +99,7 @@ fn win(h: &mut Harness) {
         unit: LEAD,
         dest: FORT,
         action: UnitAction::Seize,
+        mount: None,
     };
     let battle = h.battle_mut().unwrap_or_else(|| panic!("no battle"));
     battle.send(&seize);
@@ -213,6 +214,7 @@ fn win_a_story_battle_then_the_acts_final_one() {
         unit: LEAD,
         dest: FORT,
         action: UnitAction::Seize,
+        mount: None,
     };
     let battle = h.battle_mut().unwrap_or_else(|| panic!("no battle"));
     battle.send(&seize);

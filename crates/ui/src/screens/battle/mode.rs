@@ -1235,6 +1235,7 @@ fn step_action_menu(
                 unit: sel.unit,
                 dest: sel.dest(),
                 action,
+                mount: None,
             };
             apply(cmd)
         }
@@ -2150,6 +2151,7 @@ mod tests {
                 unit: UnitId(1),
                 dest: p(5, 5),
                 action: UnitAction::Wait,
+                mount: None,
             })
         );
     }
@@ -2196,6 +2198,7 @@ mod tests {
                 unit: UnitId(1),
                 dest: p(5, 5),
                 action: UnitAction::Seize,
+                mount: None,
             })
         );
         // Elsewhere, or by a non-lord where the lord must seize: no Seize.
@@ -2444,6 +2447,7 @@ mod tests {
                     active: None,
                     art: None,
                 },
+                mount: None,
             })
         );
     }
@@ -2512,6 +2516,7 @@ mod tests {
                     active: None,
                     art: Some(trpg_core::ArtId::new("guard_break")),
                 },
+                mount: None,
             })
         );
         // Cancel: the arts menu as it was, the cursor on the lord; Cancel
@@ -2643,6 +2648,7 @@ mod tests {
                 active: None,
                 art: None,
             },
+            mount: None,
         };
         let events = after.apply(&cmd).unwrap();
         let playback = Playback::new(

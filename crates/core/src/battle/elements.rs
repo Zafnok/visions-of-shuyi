@@ -413,8 +413,7 @@ impl BattleState {
         };
         let Some(mt) = self
             .unit(id)
-            .and_then(|u| self.class_of(u).ok())
-            .map(|c| c.movement_type)
+            .and_then(|u| Some(u.movement_type(self.class_of(u).ok()?)))
         else {
             return;
         };

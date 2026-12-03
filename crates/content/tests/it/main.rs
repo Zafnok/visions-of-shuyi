@@ -12,6 +12,7 @@ mod layer_files;
 mod private_assets;
 mod private_content;
 mod promotion;
+mod riders;
 mod skills;
 mod supports;
 mod test_files;

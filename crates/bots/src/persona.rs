@@ -312,7 +312,7 @@ impl<'a> Goals<'a> {
     /// How far `unit` would walk from `pos` to the nearest goal (stepping
     /// onto a goal's tile is free); `None` if it can't get there.
     fn distance(&mut self, unit: &Unit, pos: Pos) -> Option<i64> {
-        let movement = self.state.classes().get(&unit.class)?.movement_type;
+        let movement = unit.movement_type(self.state.classes().get(&unit.class)?);
         let (state, goals) = (self.state, &self.targets);
         let field = self.fields.entry(movement.0).or_insert_with(|| {
             let tiles = &state.map().tiles;
@@ -557,9 +557,11 @@ pub fn order(
     let mut waits: Vec<(UnitId, Pos, Command)> = Vec::new();
     for command in commands {
         match &command {
-            Command::Equip { .. } | Command::Talk { .. } => {}
+            Command::Equip { .. } | Command::Talk { .. } | Command::SetMount { .. } => {}
             Command::EndPhase => end_phase = true,
-            Command::Act { unit, dest, action } => {
+            Command::Act {
+                unit, dest, action, ..
+            } => {
                 if let Ok(preview) = state.preview_attack(*unit, *dest, action) {
                     let forecast = preview.forecast;
                     let taken = forecast.defender.as_ref().map_or(0, expected_damage);

@@ -142,6 +142,7 @@ pub(super) fn unit(id: u32, faction: Faction, x: i32, y: i32) -> Unit {
         talent: None,
         carried: Vec::new(),
         raider: false,
+        mount: trpg_core::mount::Mount::default(),
     }
     .with_loadout(&loadout, &classes(), &items())
     .unwrap_or_else(|e| panic!("{e}"))
@@ -342,6 +343,7 @@ fn attack(unit: u32, x: i32, y: i32, target: u32) -> Command {
             active: None,
             art: None,
         },
+        mount: None,
     }
 }
 
@@ -378,6 +380,7 @@ pub(super) fn script() -> Vec<Command> {
                 pack_index: 0,
                 target: UnitId(2),
             },
+            mount: None,
         },
         Command::Talk {
             unit: UnitId(1),
@@ -388,12 +391,14 @@ pub(super) fn script() -> Vec<Command> {
             unit: UnitId(1),
             dest: Pos::new(1, 1),
             action: UnitAction::Wait,
+            mount: None,
         },
         Command::EndPhase,
         Command::Act {
             unit: UnitId(3),
             dest: Pos::new(3, 0),
             action: UnitAction::Wait,
+            mount: None,
         },
         cast(4, 3, 2, 2),
         Command::EndPhase,
@@ -413,6 +418,7 @@ pub(super) fn script() -> Vec<Command> {
                 active: Some(SkillId::new("guard_strike")),
                 art: None,
             },
+            mount: None,
         },
         Command::EndPhase,
         Command::EndPhase,
@@ -429,6 +435,7 @@ fn tile_cast(unit: u32, x: i32, y: i32, spell: &str, tx: i32, ty: i32) -> Comman
             target: CastTarget::Tile(Pos::new(tx, ty)),
             active: None,
         },
+        mount: None,
     }
 }
 
@@ -441,6 +448,7 @@ fn cast(unit: u32, x: i32, y: i32, target: u32) -> Command {
             target: CastTarget::Unit(UnitId(target)),
             active: None,
         },
+        mount: None,
     }
 }
 
