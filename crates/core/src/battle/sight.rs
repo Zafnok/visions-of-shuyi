@@ -97,17 +97,18 @@ impl Compass {
     /// for no step.
     pub fn of(dx: i32, dy: i32) -> Compass {
         let (ax, ay) = (dx.unsigned_abs(), dy.unsigned_abs());
-        if ax > 2 * ay {
-            return if dx > 0 { Compass::E } else { Compass::W };
-        }
-        if ay > 2 * ax || ax == 0 {
-            return if dy > 0 { Compass::S } else { Compass::N };
-        }
-        match (dx > 0, dy > 0) {
-            (true, false) => Compass::NE,
-            (true, true) => Compass::SE,
-            (false, true) => Compass::SW,
-            (false, false) => Compass::NW,
+        // A part less than half the other counts as none.
+        let sx = if ay > 2 * ax { 0 } else { dx.signum() };
+        let sy = if ax > 2 * ay { 0 } else { dy.signum() };
+        match (sx, sy) {
+            (1, -1) => Compass::NE,
+            (1, 0) => Compass::E,
+            (1, 1) => Compass::SE,
+            (0, 1) => Compass::S,
+            (-1, 1) => Compass::SW,
+            (-1, 0) => Compass::W,
+            (-1, -1) => Compass::NW,
+            _ => Compass::N,
         }
     }
 

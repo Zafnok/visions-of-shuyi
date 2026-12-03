@@ -145,17 +145,17 @@ fn the_picture_look_draws_the_ground_again_in_the_dark_light() {
 
 #[test]
 fn each_pair_of_eyes_keeps_its_own_beat() {
-    // Pinned (worked out by hand from the tile's hash): how many tenths of
-    // a second of the first 20 the eyes are shut, and when they first
-    // change.
+    // Pinned (worked out by hand from the tile's hash), to the
+    // millisecond: how many of the first 20 seconds' milliseconds the
+    // eyes are shut, whether they start shut, and when they first change.
     let beat = |pos| {
-        let ticks: Vec<bool> = (0..200u64).map(|i| eyes_open(pos, i * 100)).collect();
+        let ticks: Vec<bool> = (0..20_000u64).map(|t| eyes_open(pos, t)).collect();
         let shut = ticks.iter().filter(|o| !**o).count();
         let first_change = ticks.iter().position(|&o| o != ticks[0]);
         (shut, ticks[0], first_change)
     };
-    assert_eq!(beat(p(2, 1)), (76, false, Some(16)));
-    assert_eq!(beat(p(5, 7)), (78, true, Some(17)));
+    assert_eq!(beat(p(2, 1)), (7533, false, Some(1747)));
+    assert_eq!(beat(p(5, 7)), (7449, false, Some(1017)));
 }
 
 #[test]
@@ -299,4 +299,17 @@ fn the_picture_look_draws_a_ranges_lines_again_over_the_dark() {
     assert!(lines > 0);
     ranged.tint([p(1, 1)], dark::UNLIT);
     assert!(rects(&ranged) > lines);
+}
+
+#[test]
+fn the_units_are_painted_on_a_dark_floor_as_on_a_lit_one() {
+    let c = ctx();
+    let skin = MapSkin::glyph();
+    let mut lit = plains(&c);
+    lit.push_unit(crate::map_view::sprite::tests::brigand(p(0, 0)));
+    let mut dark = dark_plains(&c);
+    dark.push_unit(crate::map_view::sprite::tests::brigand(p(0, 0)));
+    let [a, b] = [painted(&c, &skin, &lit), painted(&c, &skin, &dark)];
+    assert_eq!(cells(&b, 0, 0)[0].glyph, 'B');
+    assert_eq!(cells(&b, 0, 0), cells(&a, 0, 0));
 }

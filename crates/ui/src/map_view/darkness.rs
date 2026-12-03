@@ -104,8 +104,11 @@ pub fn eyes_open(pos: Pos, clock_ms: u64) -> bool {
     let h = tile_hash(pos);
     let blink = 1800 + h % 1600;
     let away = 5000 + (h >> 16) % 3000;
-    let shut = (clock_ms % blink + h % blink) % blink < 200;
-    let gone = (clock_ms % away + (h >> 8) % away) % away < away / 3;
+    // Where in each beat the pair starts: less than a beat, so the time
+    // never runs past `u64` (and each part of the sum shows).
+    let (blink_from, away_from) = ((h >> 32) % 1000, (h >> 40) % 2000);
+    let shut = (clock_ms + blink_from) % blink < 200;
+    let gone = (clock_ms + away_from) % away < away / 3;
     !shut && !gone
 }
 

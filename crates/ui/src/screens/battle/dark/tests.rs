@@ -269,3 +269,17 @@ fn an_enemy_acting_in_the_dark_isnt_shown_one_in_sight_is() {
     s.apply_ai(&wait(seen, p(4, 5)));
     assert!(matches!(s.mode, Mode::AiAction(_)), "{:?}", s.mode);
 }
+
+#[test]
+fn the_eyes_go_where_the_turns_hash_puts_them() {
+    // Pinned: the dark Quick Battle's hints (a few enemies far to the
+    // north-east, a few near to the east) put five pairs here on turn 1.
+    let c = ctx();
+    let state = dark_quick(&c);
+    let sight = player_sight(&state, None);
+    let hints = state.hints(Faction::Player);
+    assert_eq!(
+        eyes(&state, &sight, &hints),
+        [p(6, 0), p(9, 1), p(8, 0), p(8, 5), p(10, 6)]
+    );
+}
