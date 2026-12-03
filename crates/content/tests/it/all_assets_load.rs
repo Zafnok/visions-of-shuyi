@@ -20,6 +20,8 @@ fn every_moving_look_names_its_stills() {
     let mut looks = trpg_content::tileset::moving_rows(content.tilesets.values());
     looks.extend(trpg_content::effect::moving_rows(&content.effects));
     assert!(looks.iter().any(|(name, _)| name.starts_with("effect ")));
+    // And each burst a strike throws on the combat stage (1333).
+    assert!(looks.iter().any(|(name, _)| name.starts_with("burst ")));
     let report = trpg_content::motion::check(looks);
     assert_eq!(report.problems, Vec::<String>::new());
     for todo in &report.todo {

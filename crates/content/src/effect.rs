@@ -28,6 +28,10 @@ use crate::motion::Motion;
 use crate::ron_loader::parse_ron;
 use crate::tileset::ImageRect;
 
+pub mod bursts;
+
+pub use bursts::Bursts;
+
 /// Directory of the effect files inside the asset bundle.
 pub const EFFECTS_DIR: &str = "effects";
 
@@ -38,6 +42,8 @@ pub struct Effects {
     pub effects: BTreeMap<String, Effect>,
     /// The effect each battle file names, by battle id.
     pub battles: BTreeMap<String, String>,
+    /// What each strike throws on the combat stage (ticket 1333).
+    pub bursts: Bursts,
 }
 
 /// One effect: a loop of drawn frames that tiles over the map.
@@ -138,6 +144,7 @@ pub fn load(
     let effects = bundle::load_each(EFFECTS_DIR, "ron", |file| {
         from_source(file.path, file.text, images)
     })?;
+    let bursts = bursts::load(images);
     let mut errors = Vec::new();
     for (battle, id) in battles {
         if !effects.contains_key(id) {
@@ -149,12 +156,17 @@ pub fn load(
             ));
         }
     }
+    let bursts = bursts.unwrap_or_else(|e| {
+        errors.extend(e);
+        Bursts::default()
+    });
     if !errors.is_empty() {
         return Err(errors);
     }
     Ok(Effects {
         effects,
         battles: battles.clone(),
+        bursts,
     })
 }
 
@@ -211,12 +223,16 @@ pub fn from_source(
     })
 }
 
-/// Every effect of `effects`, named as a message shows it, with its
-/// [`Motion`]: what the stills check reads (ADR-0131).
+/// Every effect of `effects` and every sheet of its bursts, named as a
+/// message shows it, with its [`Motion`]: what the stills check reads
+/// (ADR-0131).
 pub fn moving_rows(effects: &Effects) -> Vec<(String, &Motion)> {
     let rows = effects.effects.iter();
-    rows.map(|(id, effect)| (format!("effect \"{id}\""), &effect.motion))
-        .collect()
+    let mut rows: Vec<_> = rows
+        .map(|(id, effect)| (format!("effect \"{id}\""), &effect.motion))
+        .collect();
+    rows.extend(bursts::moving_rows(&effects.bursts));
+    rows
 }
 
 #[cfg(test)]

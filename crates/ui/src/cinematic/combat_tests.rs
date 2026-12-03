@@ -40,7 +40,11 @@ fn playback(ctx: &Ctx) -> Playback {
     let words = ctx.words();
     let before = &fight.before;
     let played = Playback::new(words, &fight.events, before, fight.after.fallen(), TIMINGS);
-    played.unwrap()
+    // What each side strikes with, as a battle gives it (for the bursts).
+    let attacks = event_sounds::combat_attacks(&fight.events, before, &fight.after);
+    played
+        .unwrap()
+        .with_sounds(&attacks, event_sounds::heals(&fight.events))
 }
 
 #[test]

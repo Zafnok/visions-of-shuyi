@@ -149,6 +149,7 @@ mod tests {
                 "electric_lemon_lonesome_forest",
                 "electric_lemon_classic_dungeons",
                 "bytewright_weather_overlays",
+                "bytewright_pixel_vfx",
                 "edermunizz_castle_and_village",
                 "armm1998_tilefantasy_castle",
                 "minifantasy_raided_village",

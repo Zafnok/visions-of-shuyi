@@ -147,23 +147,32 @@ pub fn offset_px(pose: &Pose, reach: i32) -> (i32, i32) {
     (px(toward), px(pose.fade * SINK_PX))
 }
 
-/// Fighter `i`'s picture as a sprite, if it has one: feet on the ground
-/// line, turned toward its opponent, moved by its pose.
-pub fn fighter_sprite(view: &StageView, i: usize, white: Rgb) -> Option<Sprite> {
+/// Where fighter `i`'s picture is, if it has one: feet on the ground
+/// line, moved by its pose.
+pub fn fighter_dest(view: &StageView, i: usize) -> Option<PxRect> {
     let fighter = view.fighters.get(i)?;
-    let picture = fighter.picture.as_ref()?;
+    let (w, h) = size_px(fighter.picture.as_ref()?);
     let on_left = view.left == i;
-    let (w, h) = size_px(picture);
     let (toward, down) = offset_px(&fighter.pose, reach_px(view, i));
     let scene = scene_px();
     let middle = MIDDLES[usize::from(!on_left)];
     let dx = if on_left { toward } else { -toward };
-    let dest = PxRect::new(
+    Some(PxRect::new(
         scene.x + middle - w / 2 + dx,
         scene.y + FEET_Y - h + down,
         w,
         h,
-    );
+    ))
+}
+
+/// Fighter `i`'s picture as a sprite, if it has one: at
+/// [`fighter_dest`], turned toward its opponent.
+pub fn fighter_sprite(view: &StageView, i: usize, white: Rgb) -> Option<Sprite> {
+    let fighter = view.fighters.get(i)?;
+    let picture = fighter.picture.as_ref()?;
+    let on_left = view.left == i;
+    let dest = fighter_dest(view, i)?;
+    let scene = scene_px();
     let src = PxRect::new(0, 0, int(picture.size.width), int(picture.size.height));
     let mut sprite = Sprite::new(picture.image, src, dest, Layer::Under);
     sprite.clip = dest.intersect(&scene)?;
@@ -279,6 +288,7 @@ pub fn paint(ctx: &Ctx, view: &StageView, buf: &mut GlyphBuffer) {
             buf.add_sprite(sprite);
         }
     }
+    bursts::paint(ctx, view, buf, bg);
     if let Some(backdrop) = view.backdrop.filter(|_| view.veil) {
         for sprite in backdrop_sprites(backdrop) {
             let mut veil = sprite.painted(Paint::Solid(white));
@@ -304,6 +314,8 @@ pub fn paint(ctx: &Ctx, view: &StageView, buf: &mut GlyphBuffer) {
     plate(ctx, buf, 0, &view.fighters[view.left]);
     plate(ctx, buf, 1, &view.fighters[1 - view.left]);
 }
+
+pub mod bursts;
 
 #[cfg(test)]
 mod tests;

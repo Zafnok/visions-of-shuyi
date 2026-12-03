@@ -128,6 +128,22 @@ pub fn veil(since: f32, blow: Blow) -> bool {
     blow == Blow::Critical && (0.0..VEIL_S).contains(&since)
 }
 
+/// How far into its sheet a burst is `since` seconds after its blow
+/// landed, in whole ms: it starts at the impact (ticket 1333). `None`
+/// before it, or for a bad time.
+pub fn burst_ms(since: f32) -> Option<u64> {
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // a few seconds
+    (since >= 0.0).then_some((since * 1000.0) as u64)
+}
+
+/// How far (0 to 1) an arrow that flies for `flight` seconds is from the
+/// bow to its target, `to_impact` seconds before its blow lands: it lands
+/// as the blow does. `None` before it leaves or once it has landed.
+pub fn in_flight(to_impact: f32, flight: f32) -> Option<f32> {
+    let part = 1.0 - to_impact / flight.max(f32::EPSILON);
+    (0.0..1.0).contains(&part).then_some(part)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -244,6 +260,19 @@ mod tests {
         for t in [0.0, 0.05, 0.5] {
             assert_eq!(struck(t, Blow::Heal), Pose::default());
         }
+    }
+
+    #[test]
+    fn a_burst_starts_at_the_impact_and_an_arrow_lands_with_it() {
+        assert_eq!(burst_ms(-0.01), None);
+        assert_eq!(burst_ms(f32::NAN), None);
+        assert_eq!([burst_ms(0.0), burst_ms(0.25)], [Some(0), Some(250)]);
+        // An arrow flying 0.2 s: gone before and at the impact.
+        assert_eq!(in_flight(0.25, 0.2), None);
+        assert!(close(in_flight(0.2, 0.2).unwrap(), 0.0));
+        assert!(close(in_flight(0.05, 0.2).unwrap(), 0.75));
+        assert_eq!(in_flight(0.0, 0.2), None);
+        assert_eq!(in_flight(f32::NAN, 0.2), None);
     }
 
     #[test]
