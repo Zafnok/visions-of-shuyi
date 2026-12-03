@@ -29,7 +29,7 @@ fn the_layers_come_off_the_scene_and_a_lit_scene_has_none() {
     let c = ctx();
     let mut scene = dark_plains(&c);
     let night = Night::take(&mut scene).unwrap();
-    assert!(scene.ranges.is_empty());
+    assert_eq!(scene.ranges, []);
     assert_eq!(night.unlit, [p(2, 0), p(2, 1)].into_iter().collect());
     assert_eq!(night.eyes, [p(2, 1)]);
     assert_eq!(night.glow, [vec![], vec![], vec![p(0, 1)]]);

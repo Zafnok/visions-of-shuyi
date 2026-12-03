@@ -1170,22 +1170,19 @@ fn explore_targets(state: &BattleState, faction: Faction, open: &dyn Fn(Pos) -> 
         .into_iter()
         .max_by_key(|h| (h.amount, h.nearness, Reverse(h.dir)));
     let candidates = tiles.positions().filter(|&p| open(p));
-    match strongest {
-        Some(hint) => {
-            for p in candidates.filter(|p| Compass::of(p.x - centre.x, p.y - centre.y) == hint.dir)
-            {
-                targets.insert(p);
-            }
+    if let Some(hint) = strongest {
+        let toward = |p: &Pos| Compass::of(p.x - centre.x, p.y - centre.y) == hint.dir;
+        for p in candidates.filter(toward) {
+            targets.insert(p);
         }
-        None => {
-            let open: Vec<Pos> = candidates.collect();
-            let far = open.iter().map(|&p| Pos::manhattan(p, centre)).max();
-            for &p in open
-                .iter()
-                .filter(|&&p| Some(Pos::manhattan(p, centre)) == far)
-            {
-                targets.insert(p);
-            }
+    } else {
+        let open: Vec<Pos> = candidates.collect();
+        let far = open.iter().map(|&p| Pos::manhattan(p, centre)).max();
+        for &p in open
+            .iter()
+            .filter(|&&p| Some(Pos::manhattan(p, centre)) == far)
+        {
+            targets.insert(p);
         }
     }
     targets

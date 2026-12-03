@@ -110,7 +110,8 @@ pub fn eyes_open(pos: Pos, clock_ms: u64) -> bool {
 /// How strongly the glow pulses at `clock_ms`: from 0.8 to 1 and back
 /// every 2.4 seconds.
 pub fn pulse(clock_ms: u64) -> f32 {
-    let t = (clock_ms % 2400) as f32 / 1200.0;
+    // Under 2400: exact in an `f32`.
+    let t = f32::from(u16::try_from(clock_ms % 2400).unwrap_or(0)) / 1200.0;
     let tri = if t < 1.0 { t } else { 2.0 - t };
     0.8 + 0.2 * tri
 }

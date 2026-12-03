@@ -151,8 +151,8 @@ fn each_hint_shows_one_pair_more_than_its_amount_and_the_glow_its_strength() {
     assert_eq!(level(hint(Amount::Few, Nearness::Near)), Some(1));
     assert_eq!(level(hint(Amount::Many, Nearness::Close)), Some(2));
     // The glow lies on lit tiles at the edge of the light.
-    for t in glow(&state, &sight, &[hint(Amount::One, Nearness::Far)])[0].iter() {
-        assert!(sight.contains(*t));
+    for &t in &glow(&state, &sight, &[hint(Amount::One, Nearness::Far)])[0] {
+        assert!(sight.contains(t));
     }
 }
 
