@@ -42,6 +42,12 @@ turn 1 of that battle doesn't have:
   `export_profile`): not in a battle at all. A picture today must name a
   battle.
 
+2026-12-03 (1457): a picture's rows will name a *region* of the staged
+screen (`show:`, a rectangle of cells) instead of a centre cell, so both
+Vix's box and Guides keep the topic's important part in frame. If 1457
+is done first, write these rows' regions in its format; if not, 1457
+adds them.
+
 ## Nick input
 
 None: what each loop acts out is in `docs/design/tutorial.md`'s table
