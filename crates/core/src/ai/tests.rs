@@ -1,6 +1,7 @@
 //! Tests of the AI. Scenarios are drawn in ASCII: terrain `.` plain, `f`
 //! forest (cost 2, Def 1, Avoid 20: terrain bonus 3), `#` wall and `~`
-//! water (both impassable); units stand on plain, `L` a player lord, `P` a
+//! water (both impassable), `d` a cost-1 tile with only Def 2 and `v` one
+//! with only Avoid 10 (ticket 0528's good ground); units stand on plain, `L` a player lord, `P` a
 //! player unit, `E` an enemy, `A` an ally, `N` a neutral unit, `B` a beast
 //! (1095), numbered 1, 2… in reading order.
 //!
@@ -60,6 +61,8 @@ fn terrain() -> TerrainTable {
             rules("Forest", Some(2), 1, 20),
             rules("Wall", None, 0, 0),
             rules("Water", None, 0, 10),
+            rules("Bulwark", Some(1), 2, 0),
+            rules("Brush", Some(1), 0, 10),
         ],
     }
 }
@@ -489,6 +492,8 @@ fn scene(rows: &[&str]) -> (BattleMap, Vec<Unit>) {
                 'f' => TerrainId(1),
                 '#' => TerrainId(2),
                 '~' => TerrainId(3),
+                'd' => TerrainId(4),
+                'v' => TerrainId(5),
                 _ => TerrainId(0),
             });
         }
@@ -993,8 +998,67 @@ fn aggressive_units_charge_the_nearest_target() {
 
 #[test]
 fn guard_holds_when_nothing_is_in_reach() {
+    // On a plain, 9 tiles' walk from the tile next to its target: more
+    // than twice its Mov 4, so it waits for someone to come closer.
+    let state = enemy_phase(&["P.........E"], |u| u[1].ai = AiBehavior::Guard);
+    assert_eq!(next(&state), wait(2, p(10, 0)));
+}
+
+#[test]
+fn guard_on_open_ground_closes_in_within_two_moves() {
+    // 8 tiles' walk (twice its Mov 4): it walks at the target as an
+    // Aggressive unit does.
     let state = enemy_phase(&["P........E"], |u| u[1].ai = AiBehavior::Guard);
+    assert_eq!(next(&state), wait(2, p(5, 0)));
+    // With Mov 3 the same walk is more than two of its moves.
+    let slower = enemy_phase(&["P........E"], |u| {
+        u[1].ai = AiBehavior::Guard;
+        u[1].stats.mov = 3;
+    });
+    assert_eq!(next(&slower), wait(2, p(9, 0)));
+}
+
+#[test]
+fn guard_on_good_ground_holds_it() {
+    // The same target, but the guard stands on a forest (Def 1, Avoid 20),
+    // as one that walked onto it on its way would: it holds it.
+    let state = enemy_phase(&["P........fE"], |u| {
+        u[1].ai = AiBehavior::Guard;
+        u[1].pos = p(9, 0);
+    });
     assert_eq!(next(&state), wait(2, p(9, 0)));
+    // Def alone, or Avoid alone, is good ground too.
+    for ground in ["P........dE", "P........vE"] {
+        let state = enemy_phase(&[ground], |u| {
+            u[1].ai = AiBehavior::Guard;
+            u[1].pos = p(9, 0);
+        });
+        assert_eq!(next(&state), wait(2, p(9, 0)), "{ground}");
+    }
+    // It still attacks what it can reach this turn.
+    let state = enemy_phase(&["P....fE"], |u| {
+        u[1].ai = AiBehavior::Guard;
+        u[1].pos = p(5, 0);
+    });
+    assert_eq!(next(&state), attack(2, p(1, 0), 1, 0));
+}
+
+#[test]
+fn a_guard_boss_holds_on_open_ground() {
+    let state = enemy_phase(&["P........E"], |u| {
+        u[1].ai = AiBehavior::Guard;
+        boss(&mut u[1]);
+    });
+    assert_eq!(next(&state), wait(2, p(9, 0)));
+}
+
+#[test]
+fn hold_units_hold_on_open_ground() {
+    let state = enemy_phase(&["P........E"], |u| u[1].ai = AiBehavior::Hold);
+    assert_eq!(next(&state), wait(2, p(9, 0)));
+    // And attack what they can reach this turn, as a Guard does.
+    let state = enemy_phase(&["P....E"], |u| u[1].ai = AiBehavior::Hold);
+    assert_eq!(next(&state), attack(2, p(1, 0), 1, 0));
 }
 
 #[test]
@@ -2210,7 +2274,7 @@ prop_compose! {
         x in 0..9i32,
         y in 0..7i32,
         faction in prop::sample::select(vec![Faction::Player, Faction::Enemy, Faction::Ally, Faction::Neutral]),
-        ai in prop::sample::select(vec![AiBehavior::Aggressive, AiBehavior::Guard, AiBehavior::Stationary, AiBehavior::Healer]),
+        ai in prop::sample::select(vec![AiBehavior::Aggressive, AiBehavior::Guard, AiBehavior::Hold, AiBehavior::Stationary, AiBehavior::Healer]),
         hp in 1..=20,
         mov in 0..6,
         gear in 0..8usize,

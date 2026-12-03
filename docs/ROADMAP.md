@@ -490,7 +490,8 @@ recruit joins outside battle.
   re-record the bots' winning playthroughs; since **0531** they may run
   side by side (whichever lands second re-records with the first in;
   rule dropped by the feedback-latency retro, 2026-11-24): **0528** and
-  **0610** now (no decision waits), **0876**, and 0333 · 0870 · 0867 ·
+  **0610** now (no decision waits), **0876** and **0538** (Act 1's two
+  side quests back in their bands, found by 0528), and 0333 · 0870 · 0867 ·
   0868 as Nick's decisions arrive, 0332 after 0079. **0532** (band reports show
   a 95% interval) may go any time.
 - **J. A human writer** (Nick, 2026-11-08: the dialogue reads robotic

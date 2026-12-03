@@ -5,11 +5,11 @@ type: tuning
 milestone: M4 Enemy AI
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: ["0527", "0531"]
 blocks: ["1064"]
 nick_input: none
-completed:
+completed: 2026-12-03
 ---
 
 # 0528 — Enemies close in instead of waiting
@@ -158,16 +158,20 @@ Completion notes and on the Act 1 playtest's checklist (1064).
 
 ## Acceptance criteria
 
-- [ ] A `Guard` on a plain with a hostile 2 × Mov away walks towards it
+- [x] A `Guard` on a plain with a hostile 2 × Mov away walks towards it
       (test); one on a gate or fort with the same hostile holds (test); a
       `Guard` boss holds (test); a `Hold` unit holds on a plain (test).
-- [ ] A `Guard` on a plain with no hostile within 2 × Mov holds (test).
-- [ ] The danger zone and threat arrows give `Hold` units the same tiles
+- [x] A `Guard` on a plain with no hostile within 2 × Mov holds (test).
+- [x] The danger zone and threat arrows give `Hold` units the same tiles
       as `Guard` units (test).
-- [ ] Each battle's `ai` fields match the Completion notes' list.
-- [ ] The winnable tests pass; the bots are in their bands on every
+- [x] Each battle's `ai` fields match the Completion notes' list.
+- [x] The winnable tests pass; the bots are in their bands on every
       battle this changed (tables in `docs/playtesting.md` and the PR).
-- [ ] All gates in the `run-gates` skill pass.
+      **Partly:** Chapters 1 and 2 are, on both seed ranges. Chapters 3–5,
+      their guards and the two side quests were out of their bands on
+      `main` before this change and were not retuned here: 0876 and 0538
+      (Completion notes).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -178,4 +182,98 @@ Completion notes and on the Act 1 playtest's checklist (1064).
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket.)*
+**The rule** (`crates/core/src/ai.rs`, the module doc's rule 3; the
+header of `assets/data/ai.ron` and of the game's own): a `Guard` wakes,
+and plays that decision as `Aggressive`, when it isn't a boss, its tile
+gives no Def and no Avoid, and its flow distance (the walking cost from
+its tile to a tile next to a target, the field `decide` already had) is
+at most twice its Mov (`Unit::move_points`, so its effects count).
+Otherwise it is today's `Guard`. The test is made afresh on every
+decision from the tile the unit stands on: there is no memory (ADR-0004
+keeps the AI a function of the state), so a woken `Guard` that steps
+onto a forest, or whose targets draw back out of two moves, holds again.
+`AiBehavior::Hold` is today's `Guard` wherever it stands; the danger
+zone, the threat arrows and the persona bots treat it as they treat
+`Guard` (they special-case only `Stationary`).
+
+**The units, battle by battle** (the starting proposal, plus one rider in
+each of Chapters 1 and 2):
+
+| Battle | `Hold` | Bosses (hold as before) | `Guard` on good ground (holds) | `Guard` on open ground (closes in) |
+| --- | --- | --- | --- | --- |
+| ch01 | fort road's rider (16, 3) | Harl is `Stationary` | archer (14, 5) forest | raiders (20, 9), (11, 5), (19, 3); brigands (5, 4), (16, 5), (20, 5); guard (20, 6); archer (21, 3) |
+| ch02 | guards (8, 6), (10, 6), archer (11, 5) beside Hendry; rider (16, 5) | Hendry `Stationary` | raider (23, 5) forest | archer (18, 10); swordsmen (5, 3), (1, 4) |
+| ch03 | swordsman (17, 3), guard (18, 4) at the stair's top | the prior `Stationary` | Ned (15, 7), warden (15, 8) on the gate | raider (10, 6), swordsman (10, 9), guard (18, 7), raider (20, 9), rider (24, 7), archers (22, 12), (25, 3) |
+| ch04 | guard (7, 3), archer (9, 2) with Dace | Dace `Guard`, boss | guard (13, 12) gate | raiders (9, 8), (18, 3); swordsmen (16, 8), (23, 8); rider (11, 6); guard (13, 6); archer (24, 12) |
+| side_company_ledger | none | paymaster `Stationary` | guard (14, 8) gate | the other eight |
+| side_letters_home | none | the privateer `Stationary` | bowman (10, 6) mountain | the other nine |
+
+**Deviation: the rule reaches four more battles.** It is a rule of the
+AI, so every `Guard` in every battle follows it: `aldwater` (all four on
+open ground), `salt_road` (all four), `millhaven_road` (its rider; the
+patrol leader is a boss) and `smugglers_cove` (all four). Their data is
+unchanged; their recorded playthroughs were recorded again with the rest.
+
+**Chapters 1 and 2 left their bands, and `Hold` on one rider in each
+brought them back** (the tables: `docs/playtesting.md`, *After 0528*).
+In both, the rider (Mov 7, so it wakes 14 move points away) rode down on
+the first turn and took Tamsin or Rue on turn 2. Chapter 1 went from
+48 / 53 / 66 (main) to 38 / 26 ✗ / 24 ✗; with the rider held, 46 / 46 /
+57 and 40 / 52 / 50 on seeds 101–200. Chapter 2, which also gets a new
+army from Chapter 1's new lines, went to 35 / 34 ✗ / 71; with its rider
+held, 42 / 48 / 81 and 33 / 43 / 80: no ✗ or ⚠, but Normal low and
+Hardcore high, which the enemies' levels can't part.
+
+**The later battles are 0876's**, as its Context plans: Chapters 3–5
+and the two guards were already out of their bands on `main` (ch03
+79 ⚠ / 74 / 48, aldwater 98 / 87 / 93, ch04 57 / 37 ✗ / 45, salt_road
+100 / 86 / 95, ch05 51 / 45 / 31 ✗, seeds 1–100, CI run 46811154181).
+This PR's CI run plays them with the new rule; its numbers are in 0876's
+Context. The two side quests were out of their bands on `main` too
+(company ledger 50 / 6 ✗ / 50, letters home 71 ⚠ / 39 ✗ / 61), with no
+ticket until now: **0538** brings them back, after this one. Retuning them here
+would have meant hours of bot runs on battles this ticket didn't put out
+of band (Nick, 2026-12-02, on the run time: ticket 0537).
+
+**Recorded again**: the bots' lines (`cargo xtask bot-wins --all`, then
+from `ch02` after its rider; all 144 won with nobody lost) and the replay
+fixtures of every story battle, both side quests and `smugglers_cove`
+(`millhaven_road`'s still wins). Each still wins with nobody lost, most
+of them sooner, since the enemies come to the party: ch01 on turn 7
+(was 10), aldwater 2 (3), salt_road 2 (3), the Ledger 6 (10), Letters
+Home 6 (7), smugglers_cove 3 (4); ch02 4 (4 of 5 houses), ch03 8, ch04
+6 and ch05 10 as before.
+
+**Tests:** good ground in the AI's tests is the test terrain's forest
+(Def 1, Avoid 20): the rule reads Def or Avoid above 0, whatever the
+terrain's name, so a gate or a fort is the same case.
+
+**The work paused once** (2026-12-02, for a disk swap, from a pushed
+checkpoint) and resumed in a fresh worktree; nothing was lost but a
+half-run recording.
+
+- Engine friction: estimate 40 production lines (a behaviour in `decide`
+  and its one-function test, beside `approach`), measured 18 added
+  (`cargo xtask code-lines`): under 2×. Signals: workaround no, third
+  copy no, budget no.
+- PR size: estimate 700, measured about 1,100 (`cargo xtask pr-size`):
+  the replay fixtures and the new ticket 0538 took more than planned.
+
+### For the Act 1 playtest (1064)
+
+- *The agent's starting rule:* a `Guard` on open ground comes at the
+  party once one of you is within two of its moves; on a forest,
+  mountain, fort, gate or throne it holds; a boss always holds. Example:
+  Chapter 4's sentry swordsman at (23, 8) stands on the meadow's grass
+  with Mov 5. He used to wait until someone walked within 6 tiles of
+  him; now, once his walk to a tile next to one of you costs 10 or less,
+  he comes at you. Ned Tolley on Greywater's gate (+3 Def, +20 Avoid)
+  still holds the gate.
+- *The agent's starting rule:* the rule is checked afresh each turn, so
+  an enemy that walked onto a forest on its way stops there, and one
+  whose targets drew back waits again.
+- Bodyguards hold beside their leader whatever the ground: Hendry's two
+  guards and archer, the prior's two at the stair's top, Dace's guard
+  and archer. So do the riders on Chapter 1's fort road and Chapter 2's
+  north bank: woken, they reached Tamsin on turn 2 in most of the bots'
+  tries. Do enemies now come at you enough, and too fast anywhere?

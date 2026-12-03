@@ -593,6 +593,41 @@ ch03 68 ⚠ / 70 / 42 ✗, aldwater 100 / 50 ✗ / 80, ch04 50 / 32 ✗ / 31 ✗
 salt_road 100 / 94 / 96 ⚠, ch05 51 / 15 ✗ / 11 ✗ (seeds 1–100). Ticket
 0876 brings them back.
 
+After 0528 (2026-12-02): a `Guard` on open ground comes at the party
+once one of them is within two of its moves (`trpg_core::ai`), and the
+bodyguards are `Hold`. Chapter 1 with nothing else changed fell to
+38 / 26 ✗ / 24 ✗ (seeds 1–100): the fort road's rider (Mov 7) woke on
+the first turn and took Tamsin on turn 2 in most tries. With that rider
+on `Hold` (tried and not kept, Normal on seeds 1–100: the footbridge's
+brigand 26; the road bridge's three 23; every bridge's 29; the rider and
+the road bridge's three 51, but 39 on seeds 101–200):
+
+```
+ch01         seeds 1–100            seeds 101–200
+casual       46/100  band 30–55% ✓  40/100 ✓
+normal       46/100  band 50–75% ~  52/100 ✓
+hardcore     57/100  band 50–75% ✓  50/100 ✓
+```
+
+Chapter 2, with the army those new lines leave (`bot-wins --all`, the
+Lead and Hollis Marr lv 3, Tamsin lv 4), fell to 35 / 34 ✗ / 71 and
+27 ~ / 42 ~ / 64. Its rider woke the same way. With it on `Hold`
+(holding the bridge road's archer or the two north-west swordsmen too
+changed nothing: 39 to 45 / 48 to 49 / 80 to 81):
+
+```
+ch02         seeds 1–100            seeds 101–200
+casual       42/100  band 30–55% ✓  33/100 ✓
+normal       48/100  band 50–75% ~  43/100 ~
+hardcore     81/100  band 50–75% ~  80/100 ~
+```
+
+No ✗ or ⚠ on either range, but Normal sits low and Hardcore high (it
+was 79 ⚠ over seeds 1–400 before, 0531); the enemies' levels move both
+together, so the autobalance can't part them. The later battles are
+0876's, measured by the pull request's CI run (its numbers are in
+0876's Context).
+
 ## Units that fall behind
 
 The battle's numbers can't show one unit falling behind: Nick's Act 1

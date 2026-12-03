@@ -841,6 +841,37 @@ fn the_danger_zone_counts_a_unit_that_never_moves_only_from_its_tile() {
 }
 
 #[test]
+fn hold_units_threaten_what_guard_units_do() {
+    use crate::ai::AiBehavior;
+    let mut s = scene(&["@......e", "........", "...F...."], "foot", 5);
+    let seen = |s: &Scene| {
+        let zone = danger_zone(
+            &s.map,
+            &s.terrain,
+            &s.classes,
+            &s.units,
+            Faction::Player,
+            |_| vec![(1, 2)],
+        )
+        .unwrap();
+        let arrows: Vec<Vec<u32>> = s
+            .map
+            .tiles
+            .positions()
+            .map(|at| s.threats(at, &[(1, 2)]))
+            .collect();
+        (s.draw(&zone), arrows)
+    };
+    s.units[1].ai = AiBehavior::Guard;
+    let guard = seen(&s);
+    s.units[1].ai = AiBehavior::Hold;
+    assert_eq!(seen(&s), guard);
+    // A unit that never moves threatens less.
+    s.units[1].ai = AiBehavior::Stationary;
+    assert_ne!(seen(&s), guard);
+}
+
+#[test]
 fn threats_report_bad_units() {
     let mut s = scene(&["@.e"], "foot", 1);
     let ask = |s: &Scene, id| {
