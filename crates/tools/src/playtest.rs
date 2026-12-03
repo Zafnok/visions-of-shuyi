@@ -677,7 +677,7 @@ pub fn play(
         .map(|(entrant, ran)| Played {
             name: entrant.name().to_owned(),
             mode: mode_name(entrant.mode()).to_owned(),
-            seconds_per_try: ran.took.as_secs_f64() / f64::from(ran.count().max(1)),
+            seconds_per_try: per_try(ran.took, ran.tries.1.len()),
             stopped: ran.stopped.map(|(at, sure)| Stopped {
                 at,
                 of: options.runs,
@@ -733,10 +733,10 @@ struct EntrantRun {
     stopped: Option<(u32, sure::Sure)>,
 }
 
-impl EntrantRun {
-    fn count(&self) -> u32 {
-        u32::try_from(self.tries.1.len()).unwrap_or(u32::MAX)
-    }
+/// Seconds per try of `tries` that `took` in all; all of it for none.
+fn per_try(took: Duration, tries: usize) -> f64 {
+    let tries = u32::try_from(tries.max(1)).unwrap_or(u32::MAX);
+    took.as_secs_f64() / f64::from(tries)
 }
 
 /// The tries to play, `(entrant, try)` with the try counted from the

@@ -112,15 +112,18 @@ fn dispatch(mut args: impl Iterator<Item = String>) -> u8 {
 /// Runs `command` with `args` in the game's tool program, `trpg-tools`
 /// (ADR-0129), and answers its exit code: `cargo xtask playtest …` keeps
 /// working, and builds the game as it always did.
+// Not mutation-tested: it runs cargo, so a test of it would build
+// trpg-tools; `forward_args` and `build_note` are its logic, tested.
+#[mutants::skip]
 fn forward(command: &str, args: impl Iterator<Item = String>) -> u8 {
     let cargo = env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
     let release = cfg!(not(debug_assertions));
     let private_assets = cfg!(feature = "private-assets");
-    if OPTIMISED.contains(&command) && !release && release_tools_stale(&repo_root()) {
-        eprintln!(
-            "{command}: building trpg-tools optimised (--release) first, as the bots always \
-             run: a few minutes when the sources changed"
-        );
+    let target =
+        env::var_os("CARGO_TARGET_DIR").map_or_else(|| repo_root().join("target"), PathBuf::from);
+    let stale = || release_tools_stale(&repo_root(), &target);
+    if let Some(note) = build_note(command, release, stale) {
+        eprintln!("{note}");
     }
     let run = Command::new(cargo)
         .args(forward_args(command, args, release, private_assets))
@@ -143,10 +146,23 @@ fn forward(command: &str, args: impl Iterator<Item = String>) -> u8 {
 /// long (ticket 0537: `bot-wins --all` used 50 CPU-hours in debug).
 const OPTIMISED: &[&str] = &["playtest", "bot-wins"];
 
-/// Whether `trpg-tools`' release build in `root` is missing or older than
-/// a source file, so that the next optimised run builds it first.
-fn release_tools_stale(root: &Path) -> bool {
-    let target = env::var_os("CARGO_TARGET_DIR").map_or_else(|| root.join("target"), PathBuf::from);
+/// What [`forward`] says before running `command` from an xtask built
+/// `release` or not: that it builds `trpg-tools` optimised first, for a
+/// command of [`OPTIMISED`] from a debug xtask when that build is `stale`,
+/// so nobody thinks it hangs.
+fn build_note(command: &str, release: bool, stale: impl FnOnce() -> bool) -> Option<String> {
+    (OPTIMISED.contains(&command) && !release && stale()).then(|| {
+        format!(
+            "{command}: building trpg-tools optimised (--release) first, as the bots always \
+             run: a few minutes when the sources changed"
+        )
+    })
+}
+
+/// Whether `trpg-tools`' release build in `target` is missing or older
+/// than a source file of the repository at `root`, so that the next
+/// optimised run builds it first.
+fn release_tools_stale(root: &Path, target: &Path) -> bool {
     let binary = target.join(format!("release/trpg-tools{}", env::consts::EXE_SUFFIX));
     let modified = |path: &Path| path.metadata().and_then(|m| m.modified()).ok();
     let Some(built) = modified(&binary) else {
@@ -1429,6 +1445,18 @@ mod tests {
         }
     }
 
+    /// The note says the optimised build comes first only for the bots'
+    /// commands from a debug xtask, and only when that build is stale.
+    #[test]
+    fn the_build_note_is_for_a_stale_bots_build_from_a_debug_xtask() {
+        let note = build_note("playtest", false, || true);
+        assert!(note.is_some_and(|n| n.contains("--release")));
+        assert!(build_note("bot-wins", false, || true).is_some());
+        assert_eq!(build_note("bot-wins", false, || false), None);
+        assert_eq!(build_note("playtest", true, || true), None);
+        assert_eq!(build_note("check-script", false, || true), None);
+    }
+
     /// The release build is stale when it is missing or a source is newer.
     #[test]
     fn a_release_build_older_than_a_source_is_stale() {
@@ -1449,7 +1477,16 @@ mod tests {
             std::fs::write(other.join("x.rs"), "").unwrap();
         }
         assert!(!newer_than(&dir.join("other"), earlier, &modified));
-        assert!(release_tools_stale(&dir));
+        let target = dir.join("target");
+        assert!(release_tools_stale(&dir, &target), "no build yet");
+        let release = target.join("release");
+        std::fs::create_dir_all(&release).unwrap();
+        let binary = release.join(format!("trpg-tools{}", env::consts::EXE_SUFFIX));
+        std::fs::write(&binary, "").unwrap();
+        assert!(
+            !release_tools_stale(&dir, &target),
+            "built after the sources"
+        );
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

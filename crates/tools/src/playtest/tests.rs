@@ -993,6 +993,14 @@ fn a_playtest_run_reports_each_player_unit() {
 
 // ---- The queue and --until-sure (0537) -----------------------------------------
 
+/// The speed line is the time per try kept.
+#[test]
+fn the_time_per_try_is_the_time_over_the_tries() {
+    let took = Duration::from_millis(6_000);
+    assert!((per_try(took, 3) - 2.0).abs() < 1e-9);
+    assert!((per_try(took, 0) - 6.0).abs() < 1e-9);
+}
+
 /// The threads default to five sixths of the cores, at least one.
 #[test]
 fn the_default_threads_are_five_sixths_of_the_cores() {
