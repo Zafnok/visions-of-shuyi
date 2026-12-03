@@ -525,6 +525,9 @@ mod tests {
         let reds: Vec<u8> = out.as_chunks::<4>().0.iter().map(|p| p[0]).collect();
         assert_eq!(reds, [2, 1, 1, 2, 5, 4, 4, 5]);
         assert!(symmetric(3, 2, &pixels, 3).is_err());
+        // 4 wide from column 1: three columns and their three mirrored.
+        let wide: Vec<u8> = (0..4u8).flat_map(|i| [i, 0, 0, 255]).collect();
+        assert_eq!(symmetric(4, 1, &wide, 1).map(|(w, _)| w), Ok(6));
         let cut = Cut {
             x: 1,
             y: 1,
@@ -556,6 +559,13 @@ mod tests {
                 x: 0,
                 y: 0,
                 w: 0,
+                h: 1,
+            },
+            // A step past the right edge, though 1 × 3 is 3.
+            Cut {
+                x: 1,
+                y: 0,
+                w: 3,
                 h: 1,
             },
         ] {

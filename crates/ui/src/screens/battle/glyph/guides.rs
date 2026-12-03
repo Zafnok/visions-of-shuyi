@@ -195,5 +195,15 @@ mod tests {
         paint_list(&framed_ctx(), &view, &mut buf);
         assert_framed(&buf, "ui/panel.png", AREA);
         assert_plated(&buf, Rect::new(AREA.x + 3, AREA.y, 6, 1));
+        // Ticket 1382: the cursor on the focused topic, the second.
+        let two = GuidesView {
+            topics: vec!["t0".into(), "t1".into()],
+            focus: 1,
+            ..view
+        };
+        let mut buf = GlyphBuffer::with_spec(ConsoleSpec::PC, blank);
+        paint_list(&framed_ctx(), &two, &mut buf);
+        let row = Rect::new(LIST_X - 1, TOP_ROW + 1, LIST_W + 2, 1);
+        crate::frames::tests::assert_cursor_on(&buf, row);
     }
 }

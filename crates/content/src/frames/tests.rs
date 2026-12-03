@@ -213,6 +213,24 @@ fn the_cursor_and_the_gauge_load_with_their_pictures() {
         "left: 6, top: 9, right: 6, bottom: 9",
     );
     assert!(errors(&bar).iter().any(|e| e.contains("cursor: borders")));
+    // Each sum is checked, not its product or its difference: 40 and 38
+    // fill the bar's 78 columns, 1 and 17 its 18 rows.
+    let borders = [
+        "left: 40, top: 4, right: 38, bottom: 4",
+        "left: 6, top: 1, right: 6, bottom: 17",
+    ];
+    for b in borders {
+        let bar = GOOD.replace("left: 6, top: 4, right: 6, bottom: 4", b);
+        assert!(
+            errors(&bar).iter().any(|e| e.contains("cursor: borders")),
+            "{b}"
+        );
+    }
+    let slot = GOOD.replace(
+        "slot: (left: 16, top: 11, right: 16",
+        "slot: (left: 71, top: 11, right: 71",
+    );
+    assert!(errors(&slot).iter().any(|e| e.contains("gauge: slot")));
     // Without a fill's picture, or the hand's, there is no gauge, or no
     // cursor.
     let some = images_but(true, &["ui/gauge_red.png", "ui/hand.png"]);

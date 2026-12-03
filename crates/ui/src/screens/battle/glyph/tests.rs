@@ -964,6 +964,15 @@ fn the_picture_look_has_the_cursor_on_the_unit_menu_and_the_hp_gauge() {
         })
         .count();
     assert_eq!(bar_cells, 0, "no HP bar of cells under the gauge");
+    // The weapon's icon, then its name two cells on.
+    let sword = sprites_of(&buf, "ui/icons/sword.png");
+    assert_eq!(sword.len(), 1, "{sword:?}");
+    let name_y = sword[0].dest.y / ch;
+    let at = |x: i32| buf.get(x, name_y).map_or(' ', |c| c.glyph);
+    assert_eq!(
+        (at(TEXT_X), at(TEXT_X + 1), at(TEXT_X + 2)),
+        (' ', ' ', 'I')
+    );
     // The glyph look keeps the bar of cells and no picture.
     let buf = render(&s, &ctx());
     assert!(

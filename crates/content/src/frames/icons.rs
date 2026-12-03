@@ -163,6 +163,7 @@ mod tests {
         ];
         let images = images(&all);
         let icons = from_source("ui/icons.ron", GOOD, &images).unwrap();
+        assert!(!icons.is_empty(), "a build with the pictures has icons");
         let kinds = WEAPON_KINDS.map(IconKind::Weapon).into_iter().chain([
             IconKind::Armor,
             IconKind::Accessory,

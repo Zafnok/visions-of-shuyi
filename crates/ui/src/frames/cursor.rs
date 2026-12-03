@@ -127,6 +127,7 @@ mod tests {
         assert_eq!(at(0.0), 0);
         assert_eq!(at(-1.0), 0);
         assert_eq!(at(f64::NAN), 0);
+        assert_eq!(at(f64::INFINITY), 0);
     }
 
     #[test]
