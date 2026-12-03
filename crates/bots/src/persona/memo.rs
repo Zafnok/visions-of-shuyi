@@ -37,7 +37,7 @@ struct Field {
     movement: MovementTypeId,
     goals: Vec<Pos>,
     tiles: Grid<trpg_core::TerrainId>,
-    field: Rc<Grid<Option<u32>>>,
+    distances: Rc<Grid<Option<u32>>>,
 }
 
 /// One arrangement of the units on one map, with the threat areas worked
@@ -85,7 +85,7 @@ impl Memo {
         let tiles = &state.map().tiles;
         let same = |f: &&Field| f.movement == movement && f.goals == goals && f.tiles == *tiles;
         if let Some(found) = self.fields.borrow().iter().find(same) {
-            return Rc::clone(&found.field);
+            return Rc::clone(&found.distances);
         }
         let field = Rc::new(work_out_field(state, movement, goals));
         let mut fields = self.fields.borrow_mut();
@@ -96,7 +96,7 @@ impl Memo {
             movement,
             goals: goals.to_vec(),
             tiles: tiles.clone(),
-            field: Rc::clone(&field),
+            distances: Rc::clone(&field),
         });
         field
     }

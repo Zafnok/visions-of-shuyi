@@ -94,7 +94,7 @@ fn a_clear_miss_stops_and_a_share_in_the_band_plays_on() {
         Some((20, Sure::Outside))
     );
     // 9 in 10 against 50–100: wholly inside at the first check.
-    let nine_in_ten = |i: u32| i % 10 != 0;
+    let nine_in_ten = |i: u32| !i.is_multiple_of(10);
     assert_eq!(
         stop((50, 100), &nine_in_ten, &order),
         Some((20, Sure::Inside))
@@ -117,7 +117,7 @@ fn the_stop_is_the_same_whatever_order_the_tries_come_in() {
     let in_order: Vec<u32> = (0..100).collect();
     let reversed: Vec<u32> = (0..100).rev().collect();
     let shuffled: Vec<u32> = (0..100).map(|i| (i * 37) % 100).collect();
-    let wins = |i: u32| i % 3 == 0 || i > 60;
+    let wins = |i: u32| i.is_multiple_of(3) || i > 60;
     let want = stop((70, 90), &wins, &in_order);
     assert!(want.is_some());
     assert_eq!(stop((70, 90), &wins, &reversed), want);
