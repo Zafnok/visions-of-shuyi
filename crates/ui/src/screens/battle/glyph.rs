@@ -734,6 +734,7 @@ pub const fn banner_color(kind: BannerKind) -> UiColor {
         BannerKind::Phase { phase, .. } => match phase {
             Phase::Player => UiColor::Player,
             Phase::Enemy => UiColor::Enemy,
+            Phase::Beast => UiColor::Beast,
             Phase::Other => UiColor::Ally,
         },
         BannerKind::Outcome(Outcome::Victory) => UiColor::TextHighlight,

@@ -72,6 +72,13 @@ What it builds on:
   special weapon's passive to each of its strikes.
 - **Element states on tiles** (1091: `BattleState::react`,
   `Event::TileStateChanged`), for a trait that leaves a state (step 6).
+- **Delve hauls** (1277, 2026-12-02: `trpg_core::delve::Haul`): a
+  delve's finds wait in its haul and come home only through a Way Out
+  (`Campaign::leave_delve`, `go_home`). Materials join the haul too, paid
+  out through `Campaign::gain_material` on the way home, and delve floors
+  drop a little of the **generic material** each (0087, *tunable*): add
+  a `materials` field to `Haul` (left out of the save while empty) and a
+  per-floor amount to `DelveDef` / `delves/*.ron`.
 
 ## Nick input
 

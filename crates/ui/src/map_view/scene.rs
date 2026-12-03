@@ -256,6 +256,7 @@ fn unit_text(u: &UnitView) -> String {
         Faction::Enemy => "enemy",
         Faction::Ally => "ally",
         Faction::Neutral => "neutral",
+        Faction::Beast => "beast",
     };
     let mut text = format!("#{} {} {faction} {}", u.id.0, u.label, u.class.0);
     if let Some(c) = &u.character {

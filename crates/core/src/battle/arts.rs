@@ -155,12 +155,13 @@ pub(super) fn check_arts_allowed(unit: &Unit) -> Result<(), CommandError> {
 }
 
 /// The debuff `art`'s first hit puts on `target`, until the end of its side's
-/// next phase; `None` if the art has none.
-fn first_hit_effect(art: &ArtUse, target: &Unit) -> Option<TimedEffect> {
+/// next phase, in a battle with a beast or not (`beasts`); `None` if the art
+/// has none.
+fn first_hit_effect(art: &ArtUse, target: &Unit, beasts: bool) -> Option<TimedEffect> {
     Some(TimedEffect {
         source: EffectSource::Art(art.art.clone()),
         mods: art.effect.first_hit_mods()?,
-        until: TimedEffect::debuff_until(Phase::of(target.faction)),
+        until: TimedEffect::debuff_until(Phase::of(target.faction), beasts),
     })
 }
 
@@ -590,7 +591,9 @@ impl BattleState {
         fight: &Fight,
         forecast: &mut Forecast,
     ) -> Result<(), CommandError> {
-        let Some(effect) = fight.art.and_then(|art| first_hit_effect(art, defender)) else {
+        let beasts = self.has_beasts();
+        let first_hit = |art| first_hit_effect(art, defender, beasts);
+        let Some(effect) = fight.art.and_then(first_hit) else {
             return Ok(());
         };
         let mut debuffed = defender.clone();
@@ -608,10 +611,11 @@ impl BattleState {
     /// until the end of its side's next phase. The combat has already used
     /// it from the first hit on ([`Self::plan_first_hit`]).
     pub(super) fn debuff(&mut self, target: UnitId, art: &ArtUse, events: &mut Vec<Event>) {
+        let beasts = self.has_beasts();
         let Some(unit) = self.unit_mut(target).filter(|u| u.hp > 0) else {
             return;
         };
-        let Some(effect) = first_hit_effect(art, unit) else {
+        let Some(effect) = first_hit_effect(art, unit, beasts) else {
             return;
         };
         let (source, until) = (effect.source.clone(), effect.until);

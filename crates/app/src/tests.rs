@@ -13,7 +13,7 @@ use trpg_content::{LineId, Variant};
 use trpg_ui::start::Startup;
 use trpg_ui::{Ctx, ShuyiCtx};
 
-use super::{APP, STORAGE_NAME, WINDOW, config};
+use super::{APP, STORAGE_NAME, WINDOW, config, pack_error};
 
 /// Runs a future that never waits on anything external.
 fn block_on<F: Future>(future: F) -> F::Output {
@@ -190,4 +190,49 @@ fn the_folders_on_disk_load_the_content_the_build_embeds() {
     let read = bundle::reading(disk, trpg_content::load_embedded);
     let read = read.unwrap_or_else(|e| panic!("{e}"));
     assert!(read == embedded, "the content read from disk differs");
+}
+
+/// The pack's error a player sees (ticket 0929): its first line names the
+/// file and says to keep it beside the program, never the developer's
+/// "bake it again" with "the game's export".
+#[test]
+fn a_missing_pack_tells_the_player_to_keep_it_beside_the_program() {
+    let e = shuyi_app::PackFileError::Missing {
+        file: "trpg-app.pack".to_owned(),
+        looked: vec!["C:/Games/Visions of Shuyi".to_owned()],
+    };
+    let text = pack_error(&e);
+    let first = text.lines().next().expect("a first line");
+    assert!(first.contains("trpg-app.pack"), "{first}");
+    assert!(first.contains("same folder as the program"), "{first}");
+    assert!(first.contains("download the game again"), "{first}");
+    assert!(
+        !first.contains("bake") && !first.contains("export"),
+        "{first}"
+    );
+    assert_eq!(text.lines().nth(1), Some(e.to_string().as_str()));
+}
+
+#[test]
+fn a_refused_or_unreadable_pack_says_to_download_the_game_again() {
+    let unreadable = shuyi_app::PackFileError::Unreadable {
+        file: "trpg-app.pack".to_owned(),
+        error: "Access is denied.".to_owned(),
+    };
+    let refused = shuyi_app::PackFileError::Refused {
+        file: "trpg-app.pack".to_owned(),
+        error: shuyi::assets::pack::PackError::NotAPack,
+    };
+    for e in [unreadable, refused] {
+        let text = pack_error(&e);
+        let mut lines = text.lines();
+        let first = lines.next().expect("a first line");
+        assert!(first.contains("trpg-app.pack"), "{first}");
+        assert!(first.contains("Download the game again"), "{first}");
+        assert!(!first.contains("bake"), "{first}");
+        assert!(
+            lines.any(|line| line == e.to_string()),
+            "the engine's text follows: {text}"
+        );
+    }
 }

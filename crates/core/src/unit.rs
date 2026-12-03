@@ -29,19 +29,29 @@ pub enum Faction {
     Enemy,
     /// Friendly, AI-controlled (green) units.
     Ally,
-    /// Hostile to nobody.
+    /// Hostile to nobody (but a [`Beast`](Faction::Beast), as every
+    /// faction is).
     Neutral,
+    /// A legendary beast (`beasts.md`, *A third army*): its own army, in
+    /// its own Beast Phase, hostile to every other faction and they to it.
+    Beast,
 }
 
 impl Faction {
     /// Whether units of `self` and `other` fight each other. Player and Ally
-    /// are friends; Enemy is hostile to both; Neutral is hostile to nobody.
+    /// are friends; Enemy is hostile to both; Neutral is hostile to nobody
+    /// but a beast; a Beast is hostile to every faction but its own, and
+    /// every other faction to it (ticket 0087: in a three-way lair fight
+    /// the rival column and the beast fight each other).
     pub fn is_hostile_to(self, other: Faction) -> bool {
-        use Faction::{Ally, Enemy, Player};
-        matches!(
-            (self, other),
-            (Enemy, Player | Ally) | (Player | Ally, Enemy)
-        )
+        use Faction::{Ally, Beast, Enemy, Player};
+        self != other
+            && (self == Beast
+                || other == Beast
+                || matches!(
+                    (self, other),
+                    (Enemy, Player | Ally) | (Player | Ally, Enemy)
+                ))
     }
 
     /// Whether units of `self` and `other` are on the same side: the same
@@ -488,14 +498,15 @@ mod tests {
 
     #[test]
     fn hostility_truth_table() {
-        use Faction::{Ally, Enemy, Neutral, Player};
-        let all = [Player, Enemy, Ally, Neutral];
+        use Faction::{Ally, Beast, Enemy, Neutral, Player};
+        let all = [Player, Enemy, Ally, Neutral, Beast];
         let hostile = [
-            // Player, Enemy, Ally, Neutral
-            [false, true, false, false],  // Player
-            [true, false, true, false],   // Enemy
-            [false, true, false, false],  // Ally
-            [false, false, false, false], // Neutral
+            // Player, Enemy, Ally, Neutral, Beast
+            [false, true, false, false, true],  // Player
+            [true, false, true, false, true],   // Enemy
+            [false, true, false, false, true],  // Ally
+            [false, false, false, false, true], // Neutral
+            [true, true, true, true, false],    // Beast
         ];
         for (i, &a) in all.iter().enumerate() {
             for (j, &b) in all.iter().enumerate() {
@@ -506,14 +517,15 @@ mod tests {
 
     #[test]
     fn alliance_truth_table() {
-        use Faction::{Ally, Enemy, Neutral, Player};
-        let all = [Player, Enemy, Ally, Neutral];
+        use Faction::{Ally, Beast, Enemy, Neutral, Player};
+        let all = [Player, Enemy, Ally, Neutral, Beast];
         let allied = [
-            // Player, Enemy, Ally, Neutral
-            [true, false, true, false],  // Player
-            [false, true, false, false], // Enemy
-            [true, false, true, false],  // Ally
-            [false, false, false, true], // Neutral
+            // Player, Enemy, Ally, Neutral, Beast
+            [true, false, true, false, false],  // Player
+            [false, true, false, false, false], // Enemy
+            [true, false, true, false, false],  // Ally
+            [false, false, false, true, false], // Neutral
+            [false, false, false, false, true], // Beast
         ];
         for (i, &a) in all.iter().enumerate() {
             for (j, &b) in all.iter().enumerate() {

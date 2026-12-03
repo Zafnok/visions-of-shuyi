@@ -73,6 +73,7 @@ impl Banner {
             BannerKind::Phase { phase, .. } => match phase {
                 Phase::Player => "battle.banner.player_phase",
                 Phase::Enemy => "battle.banner.enemy_phase",
+                Phase::Beast => "battle.banner.beast_phase",
                 Phase::Other => "battle.banner.other_phase",
             },
             BannerKind::Outcome(Outcome::Victory) => "battle.banner.victory",
@@ -144,9 +145,11 @@ mod tests {
 
     #[test]
     fn titles_and_turns() {
-        let titles =
-            [Phase::Player, Phase::Enemy, Phase::Other].map(|p| phase(p, 1).title(Words::ENGLISH));
-        assert_eq!(titles, ["PLAYER PHASE", "ENEMY PHASE", "OTHER PHASE"]);
+        let titles = Phase::ALL.map(|p| phase(p, 1).title(Words::ENGLISH));
+        assert_eq!(
+            titles,
+            ["PLAYER PHASE", "ENEMY PHASE", "BEAST PHASE", "OTHER PHASE"]
+        );
         assert_eq!(
             phase(Phase::Player, 3).subtitle(Words::ENGLISH, None),
             "Turn 3"

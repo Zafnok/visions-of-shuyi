@@ -66,6 +66,7 @@ ui_colors! {
     Enemy => "enemy",
     Ally => "ally",
     Neutral => "neutral",
+    Beast => "beast",
     PlayerOutline => "player_outline",
     MoveRange => "move_range",
     AttackRange => "attack_range",

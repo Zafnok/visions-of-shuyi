@@ -126,14 +126,16 @@ fn recorded(id: &str, seed: u64) -> Try {
     let mut setup = campaign.battle_setup(def, &content.tables());
     setup.seed = seed;
     let (mut state, _) = BattleState::new(setup);
-    let (mut player, mut enemy, mut other) = (
+    let (mut player, mut enemy, mut beast, mut other) = (
+        BaselineBot::new(content.ai),
         BaselineBot::new(content.ai),
         BaselineBot::new(content.ai),
         BaselineBot::new(content.ai),
     );
-    let mut bots: [(Phase, &mut dyn Bot<BattleState>); 3] = [
+    let mut bots: [(Phase, &mut dyn Bot<BattleState>); 4] = [
         (Phase::Player, &mut player),
         (Phase::Enemy, &mut enemy),
+        (Phase::Beast, &mut beast),
         (Phase::Other, &mut other),
     ];
     let mut record = Vec::new();
@@ -145,8 +147,9 @@ fn recorded(id: &str, seed: u64) -> Try {
 }
 
 /// Ticket 0319's test battles (an escape, a boss who retreats, a boss who
-/// can't be killed), 0513's (a green unit with Potions of its own) and
-/// 0313's (a village to save, with raiders): the
+/// can't be killed), 0513's (a green unit with Potions of its own),
+/// 0313's (a village to save, with raiders) and 1095's (a beast, whose
+/// phase comes and which fights the brigands): the
 /// bots finish them, each rule happens in some try,
 /// and every try's commands replay to the same events and the same end.
 #[test]
@@ -162,6 +165,7 @@ fn the_act_1_rule_battles_finish_and_replay_identically() {
                 "test_green" => {
                     matches!(e, Event::ItemUsed { unit, .. } if *unit == trpg_core::UnitId(4))
                 }
+                "test_beast" => beast_fought_a_brigand(e),
                 _ => matches!(e, Event::UnitFell { unit } if *unit == trpg_core::UnitId(5)),
             })
         })
@@ -172,6 +176,7 @@ fn the_act_1_rule_battles_finish_and_replay_identically() {
         "test_hold",
         "test_green",
         "test_village",
+        "test_beast",
     ] {
         let tries: Vec<_> = (1..=5).map(|seed| recorded(id, seed)).collect();
         for (seed, (record, end)) in (1..).zip(&tries) {
@@ -266,4 +271,85 @@ fn chapter_1_is_won_by_defeating_its_captain_and_the_rest_flee() {
     assert_eq!(state.fled().len(), enemies - 1);
     assert!(state.units().iter().all(|u| u.faction != Faction::Enemy));
     assert!(events.iter().any(|e| matches!(e, Event::Fled { .. })));
+}
+
+/// The baseline bot plays the test delve's three floors (ticket 1277):
+/// down the holes of floors 1 and 2, a stop at the Way Out floor 3 whose
+/// `Leave` would take the haul home, then floor 3's rout, which ends the
+/// visit with the haul.
+#[test]
+fn baseline_bot_plays_the_test_delve_down_to_its_way_out() {
+    use shuyi_core::prelude::Bot;
+    use trpg_core::{Campaign, CharacterId, Command, DelveEvent, Outcome, Phase, Stock};
+    let content = trpg_content::load_embedded().unwrap();
+    let def = content.delve("test_delve").unwrap().clone();
+    let ids: Vec<CharacterId> = ["lead", "test_knight", "test_archer", "test_mage"]
+        .into_iter()
+        .map(|id| CharacterId(id.into()))
+        .collect();
+    let lead = LeadProfile::new("Bot", LeadGender::Male);
+    let roster = trpg_content::roster_units(&content, &ids);
+    let mut game = Campaign::new_game(GameMode::Classic, lead, "", roster, 0, Stock::default());
+    game.start_delve(&def, "mine", &ids, 1).unwrap();
+    let mut bot = BaselineBot::new(content.ai);
+    let mut home = false;
+    for floor in 1..=def.floors {
+        assert_eq!(game.delve.as_ref().map(|d| d.floor), Some(floor));
+        if def.is_way_out(floor) {
+            let mut leaving = game.clone();
+            let left = leaving.leave_delve(&content.items).unwrap();
+            assert!(matches!(left[..], [DelveEvent::Home(_)]));
+        }
+        game.go_on().ok();
+        let battle = trpg_content::delve::floor_battle(&content, &game).unwrap();
+        let (mut s, _) = BattleState::new(game.battle_setup(&battle, &content.tables()));
+        while s.outcome().is_none() && s.turn() <= 40 {
+            let command = if s.phase() == Phase::Player {
+                bot.choose(&s)
+            } else {
+                trpg_core::next_command(&s, &content.ai).unwrap_or(Command::EndPhase)
+            };
+            s.apply(&command).unwrap();
+        }
+        assert_eq!(s.outcome(), Some(Outcome::Victory), "floor {floor}");
+        let events = game
+            .finish_floor(&def, &s, s.rewind_charges(), &content.items)
+            .unwrap();
+        home = matches!(events.last(), Some(DelveEvent::Home(_)));
+    }
+    assert!(home && game.delve.is_none());
+}
+
+/// In `test_beast`, a fight between the beast (unit 7) and a brigand
+/// (units 4 to 6), either way round.
+fn beast_fought_a_brigand(e: &trpg_core::Event) -> bool {
+    let trpg_core::Event::CombatResolved {
+        attacker, defender, ..
+    } = e
+    else {
+        return false;
+    };
+    let brigand = |u: &trpg_core::UnitId| (4..=6).contains(&u.0);
+    (attacker.0 == 7 && brigand(defender)) || (defender.0 == 7 && brigand(attacker))
+}
+
+/// `test_beast`'s turns run Player, Enemy, Beast, Other: the Beast phase
+/// starts, between the Enemy phase and the next turn.
+#[test]
+fn the_beast_phase_comes_after_the_enemy_phase() {
+    use trpg_core::{Event, Phase};
+    let (record, _) = recorded("test_beast", 1);
+    let phases: Vec<(u32, Phase)> = record
+        .iter()
+        .flat_map(|(_, events)| events)
+        .filter_map(|e| match e {
+            Event::PhaseStarted { turn, phase } => Some((*turn, *phase)),
+            _ => None,
+        })
+        .take(3)
+        .collect();
+    assert_eq!(
+        phases,
+        [(1, Phase::Enemy), (1, Phase::Beast), (2, Phase::Player)]
+    );
 }

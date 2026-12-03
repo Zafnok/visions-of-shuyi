@@ -23,11 +23,12 @@
     "key_bg": "#f0e6cc",
     "key_edge": "#8a7454",
 
-    // Factions: player, enemy, ally, neutral
+    // Factions: player, enemy, ally, neutral, beast
     "player": "#1a4a9a",
     "enemy": "#b01e10",
     "ally": "#2a7a3a",
     "neutral": "#9a7a10",
+    "beast": "#6a2a90",
     // The outline of the player's sprite units on the bought tiles
     // (ticket 0447): a deeper blue than `player`, which is lost on grass.
     // The tiles are the same in every theme, so this is too.

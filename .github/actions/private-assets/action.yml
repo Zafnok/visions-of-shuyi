@@ -221,7 +221,11 @@ runs:
       run: |
         set -euo pipefail
         # Not embedded (ADR-0046): the game and the packaging read voice/.
-        if [ -d assets-private/voice ]; then
-          rm -rf voice
-          cp -r assets-private/voice voice
+        # A run that asked for the art with its voices ships them: without
+        # the folder the package would pass, silent (ticket 0929).
+        if [ ! -d assets-private/voice ]; then
+          echo "::error::assets-private/voice is missing: a build with the bought art ships the voice clips (ADR-0046)"
+          exit 1
         fi
+        rm -rf voice
+        cp -r assets-private/voice voice

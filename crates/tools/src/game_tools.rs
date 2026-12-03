@@ -8,7 +8,8 @@
 //! `autobalance` (ticket 0509) is [`balance`]'s.
 //!
 //! The session (ticket 1181) is the game started as `frame-png` starts it,
-//! its scene the battle's map and its picture `frame-png`'s. A session
+//! its scene [`scene`]'s (a battle's map, or the world map, a town's shop
+//! or Camp, 1202) and its picture `frame-png`'s. A session
 //! record (`run --session`, ticket 1210) plays from the game's real start
 //! instead, the one its debug build recorded from.
 //!
@@ -24,8 +25,8 @@ use shuyi_assets::target::GraphicsTier;
 use shuyi_cli::frame_png::one_bit_picture;
 use shuyi_cli::prelude::{
     AutobalanceInput, AutobalancePlan, GameArg, GameBake, GameLang, GameOption, GameTools,
-    Headless, Image, OneBitSkin, Painter, PlaytestInput, PlaytestPlan, Record, ReplayRun, Scene,
-    Script, Session, Shot,
+    Headless, Image, OneBitSkin, Painter, PlaytestInput, PlaytestPlan, Record, ReplayRun, Script,
+    Session, Shot,
 };
 use shuyi_platform::prelude::ContentError;
 use shuyi_platform::prelude::test::{SessionRecord, Stamps, Tries};
@@ -34,14 +35,13 @@ use shuyi_platform::{Frame, Show};
 use trpg_content::bundle::{Bundle, Layer};
 use trpg_content::font::ATLAS_1BIT_PATH;
 use trpg_content::palette::PaletteDef;
-use trpg_core::{BattleState, LeadGender};
+use trpg_core::LeadGender;
 use trpg_ui::harness::{self, Core, Harness};
 use trpg_ui::input::fit::{Controls, GameControls};
 use trpg_ui::input::{Device, LEFT_HANDED, Layout, PadKind, RIGHT_HANDED};
 use trpg_ui::onebit::{self, FRAME_BYTES};
 use trpg_ui::platform::playdate_facts;
 use trpg_ui::screen::{Ctx, Shuyi, ShuyiCtx};
-use trpg_ui::screens::BattleScreen;
 use trpg_ui::start::Startup;
 use trpg_ui::{Cell, ConsoleSizes, ConsoleSpec, FileDrops, GlyphBuffer, Palette, Rect, UiColor};
 
@@ -414,8 +414,9 @@ fn frame(start: &Start, script: &Script, scale: Option<u32>) -> Result<Shot, Str
 }
 
 /// The session (`cargo shuyi run`, `scene`, the MCP server's; ticket
-/// 1181) of `h`: its scene the battle's map and its picture `frame`'s, as
-/// `start` paints it.
+/// 1181) of `h`: its scene [`scene::scene`]'s (a battle's map, the world
+/// map, a town's shop or Camp) and its picture `frame`'s, as `start`
+/// paints it.
 fn session(h: Core, start: Start) -> Headless<Shuyi> {
     session_reading(h, start, None)
 }
@@ -423,7 +424,7 @@ fn session(h: Core, start: Start) -> Headless<Shuyi> {
 /// [`session`], its pictures painted from `bundle`'s files when given.
 fn session_reading(h: Core, start: Start, bundle: Option<&'static Bundle>) -> Headless<Shuyi> {
     Headless::new(h)
-        .with_scene(scene)
+        .with_scene(scene::scene)
         .with_picture(move |h, scale| match bundle {
             Some(bundle) => trpg_content::bundle::reading(bundle, || picture(&start, h, scale)),
             None => picture(&start, h, scale),
@@ -460,34 +461,6 @@ fn edited_bundle(
     // First of its group: `Bundle::new` keeps each group's order.
     layers.insert(0, layer);
     Ok(Box::leak(Box::new(Bundle::new(layers))))
-}
-
-/// The battle on `h`'s screen: its map scene as text, its state as data
-/// ([`battle_data`]).
-fn scene(h: &Core) -> Result<Scene, String> {
-    let battle = h.screen::<BattleScreen>().ok_or_else(|| {
-        format!(
-            "no battle on screen (the top screen is `{}`)",
-            h.top_screen()
-        )
-    })?;
-    let mut scene = Scene::new(h.top_screen(), "grid map", harness::map_text(h));
-    scene.data = battle_data(battle.state());
-    Ok(scene)
-}
-
-/// `state` as JSON: all of it but its map, which is the scene's text (JSON
-/// can't key the map's features by tile).
-fn battle_data(state: &BattleState) -> serde_json::Value {
-    serde_json::json!({
-        "turn": state.turn(),
-        "phase": state.phase(),
-        "units": state.units(),
-        "fallen": state.fallen(),
-        "down": state.down(),
-        "escaped": state.escaped(),
-        "outcome": state.outcome(),
-    })
 }
 
 /// The `.dlg` files of `folder`, as the preview reads them: a layer named
@@ -675,6 +648,7 @@ fn shown(errors: &[trpg_content::ContentError]) -> String {
 pub mod balance;
 mod one_bit;
 mod plays;
+mod scene;
 
 #[cfg(test)]
 mod tests;

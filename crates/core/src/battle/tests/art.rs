@@ -594,6 +594,36 @@ fn close_shot_lets_a_bow_shoot_an_adjacent_enemy() {
     assert_eq!(left(&s, 1), 18);
 }
 
+/// With a beast in the battle (1095), on the map or still to come, the
+/// Beast phase follows the Enemy phase: an enemy's debuff ends as it starts.
+#[test]
+fn with_a_beast_an_enemys_debuff_ends_as_the_beast_phase_starts() {
+    let archer_and_enemy = || {
+        vec![
+            artist(1, p(0, 0), "longbow"),
+            unit(3, Faction::Enemy, p(2, 0)),
+        ]
+    };
+    let mut units = archer_and_enemy();
+    units.push(unit(5, Faction::Beast, p(4, 4)));
+    let mut s = battle(units);
+    let events = act(&mut s, 1, p(0, 0), art_attack(3, "pinning_shot"));
+    assert!(events.contains(&art_applied(3, "pinning_shot", Phase::Beast)));
+    assert_eq!(end(&mut s), [started(1, Phase::Enemy)]);
+    let expired = Event::EffectExpired {
+        unit: UnitId(3),
+        source: EffectSource::Art(aid("pinning_shot")),
+    };
+    assert_eq!(end(&mut s), [expired, started(1, Phase::Beast)]);
+    // A beast arriving on turn 3 counts already.
+    let mut s = start(BattleSetup {
+        reinforcements: vec![reinforcement(3, unit(5, Faction::Beast, p(4, 4)))],
+        ..art_setup(archer_and_enemy())
+    });
+    let events = act(&mut s, 1, p(0, 0), art_attack(3, "pinning_shot"));
+    assert!(events.contains(&art_applied(3, "pinning_shot", Phase::Beast)));
+}
+
 #[test]
 fn pinning_shot_lowers_mov_until_the_end_of_the_targets_next_phase() {
     let mut s = battle(vec![

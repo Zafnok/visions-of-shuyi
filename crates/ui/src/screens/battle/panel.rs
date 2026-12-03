@@ -20,6 +20,7 @@ pub fn faction_name(words: Words<'_>, faction: Faction) -> &str {
         Faction::Enemy => "battle.faction.enemy",
         Faction::Ally => "battle.faction.ally",
         Faction::Neutral => "battle.faction.neutral",
+        Faction::Beast => "battle.faction.beast",
     })
 }
 

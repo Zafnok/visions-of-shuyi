@@ -5,10 +5,10 @@ type: infra
 milestone: M8 Release
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-02
 ---
 
 # 0929 — A package with the bought art never ships without its voices, and a broken install says what to do
@@ -87,16 +87,16 @@ None. The README's new lines and the start error's sentences only say which file
 
 ## Acceptance criteria
 
-- [ ] `assets-src/package/README.txt`'s Windows and Linux paragraphs each name `trpg-app.pack` and the `voice` folder.
-- [ ] Unit test `a_missing_pack_tells_the_player_to_keep_it_beside_the_program` (in `crates/app/src/tests.rs`) builds a `PackFileError::Missing` for `trpg-app.pack`. It checks that `pack_error`'s first line names `trpg-app.pack` and holds neither "bake" nor "export".
-- [ ] Unit test `a_refused_or_unreadable_pack_says_to_download_the_game_again` checks the first line of both other variants says to download the game again, and that the engine's text follows on a later line.
-- [ ] A recorded local run, both outputs pasted in the Completion notes:
+- [x] `assets-src/package/README.txt`'s Windows and Linux paragraphs each name `trpg-app.pack` and the `voice` folder.
+- [x] Unit test `a_missing_pack_tells_the_player_to_keep_it_beside_the_program` (in `crates/app/src/tests.rs`) builds a `PackFileError::Missing` for `trpg-app.pack`. It checks that `pack_error`'s first line names `trpg-app.pack` and holds neither "bake" nor "export".
+- [x] Unit test `a_refused_or_unreadable_pack_says_to_download_the_game_again` checks the first line of both other variants says to download the game again, and that the engine's text follows on a later line.
+- [x] A recorded local run, both outputs pasted in the Completion notes:
   - `cargo shuyi export windows --release` with `voice/` moved aside, then `bash scripts/check-release-package.sh windows dist/export/windows private-assets` exits non-zero with the voice message;
   - with `voice/` back and the package exported again, the script passes.
-- [ ] A by-hand Demo run on the branch (*Push the demo* unticked) is green on web and Windows, and its *Check the reports* log shows the voice check ran (run linked in the Completion notes).
-- [ ] On the branch, a throwaway commit makes the action look for a misnamed folder. A Demo run with it fails at *Put the voice clips beside the game* with the `::error::` line (run linked). The commit is reverted before merge.
-- [ ] Without the art, `bash scripts/check-release-package.sh windows dist/export/windows` (no third argument) and the PR's Demo job still pass with no `voice/`.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] A by-hand Demo run on the branch (*Push the demo* unticked) is green on web and Windows, and its *Check the reports* log shows the voice check ran (run linked in the Completion notes).
+- [x] On the branch, a throwaway commit makes the action look for a misnamed folder. A Demo run with it fails at *Put the voice clips beside the game* with the `::error::` line (run linked). The commit is reverted before merge.
+- [x] Without the art, `bash scripts/check-release-package.sh windows dist/export/windows` (no third argument) and the PR's Demo job still pass with no `voice/`.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -106,4 +106,54 @@ None. The README's new lines and the start error's sentences only say which file
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done, deviations, follow-up tickets created, the agent's starting rules for the README and error wording, notes for Nick.)*
+What was done:
+
+- `.github/actions/private-assets/action.yml`, *Put the voice clips beside the game*: a run with `art: true` and `voice: true` whose checkout has no `assets-private/voice` fails with `::error::assets-private/voice is missing: ...`. The step's `if:` is unchanged (0177 hasn't landed), so `voice: false` still skips it.
+- `scripts/check-release-package.sh`: with `private-assets` and no `voice/` in the repository, it fails before the file lists are compared. Without the argument, nothing changes.
+- `.github/workflows/demo.yml`, *Check the reports*: when the run built with the art (`steps.private.outputs.features` non-empty), the package's folder must hold `voice/en/cast.ron`, or the step fails with an `::error::`. 0775 hasn't landed, so there is no `edition` key to test yet. When it lands, the check must apply to `edition == 'demo'` only.
+- `assets-src/package/README.txt`: the Windows and Linux paragraphs name `trpg-app.pack` (the game won't start without it), the music folder and the voice folder.
+- `crates/app/src/main.rs`: `pack_error` turns the engine's `PackFileError` into a player's sentence, with the engine's text as a second line. The two unit tests are in `crates/app/src/tests.rs`.
+- `docs/releasing.md`, *What a release holds*: `voice` is optional only without the art; names the three checks; says what the start error and the README say now.
+
+Deviation: step 4 says to grep `voice/en/cast.ron` in `export-report.json`. The report doesn't list it on either target. On Windows it lists `export.beside`'s folders, not their files (`"file": "visions-of-shuyi-0.3.0-windows/voice"`). On the web, `voice/` comes with the web build, outside `export.beside`, so the report doesn't name it at all. The first push grepped the report for the `voice` folder, and the branch's by-hand run failed on web. The check now looks for `voice/en/cast.ron` in the package's folder, which the export keeps beside the zip on both targets.
+
+Size: estimate about 60 production lines (25 of them Rust); measured +16 Rust lines (`cargo xtask code-lines`) and about 30 lines of shell and YAML. Under 2×.
+
+Recorded local runs (`cargo shuyi export windows --release`, then the check):
+
+With `voice/` moved aside:
+
+```
+check: windows visions-of-shuyi-0.3.0-windows.zip
+check: no voice/ beside the repository: a build with the bought art ships the voice clips (ADR-0046)
+check exit 1
+```
+
+With `voice/` back and the package exported again:
+
+```
+check: windows visions-of-shuyi-0.3.0-windows.zip
+check: 184 files, as expected
+check: no text of assets/ in the program
+check: imports api-ms-win-core-synch-l1-2-0.dll ... USER32.dll
+check: windows OK
+check exit 0
+```
+
+Without the art (`--without private-assets`, no `voice/`, no third argument): `check: 60 files, as expected` ... `check: windows OK`, exit 0.
+
+Runs on the branch:
+
+- By-hand Demo run, *Push the demo* off, with the art: green on web and Windows, and each *Check the reports* log prints `voice/ is in the package`: https://github.com/ibasho-corp/visions-of-shuyi/actions/runs/46960139833
+- Throwaway red run: the action looked for `assets-private/voice-misnamed-0929`. Both targets failed at *Put the voice clips beside the game* with `##[error]assets-private/voice is missing: a build with the bought art ships the voice clips (ADR-0046)`: https://github.com/ibasho-corp/visions-of-shuyi/actions/runs/46956578829. The commit was pushed to a temporary branch, `claude/0929-red-check`, made from this one, and never to the PR's branch. That branch is deleted, so there is nothing to revert.
+- The PR's own Demo job (web, without the art, no `voice/`) passed.
+
+The agent's starting rules (Nick can veto; none are game design):
+
+- The README's Windows and Linux line: "Keep these next to it, in the same folder: trpg-app.pack (the game's files: the game won't start without it), the music folder and, when there is one, the voice folder (the characters' voices)." It drops the old "the game's music is loaded from there".
+- The start error for a missing pack: "The game's files (trpg-app.pack) aren't in the program's folder. Keep trpg-app.pack in the same folder as the program, or download the game again."
+- For a damaged pack, or one from another version: "The game's files (trpg-app.pack) are damaged or from another version. Download the game again."
+- The engine's own message follows on the next line, as a detail for a bug report.
+- The text is a constant in the program, in English only: the text tables are inside the pack it can't read.
+
+Nothing for the playtest: no gameplay changes. A player only sees the error when the pack is missing or broken.

@@ -5,10 +5,10 @@ type: feature
 milestone: Post–Chapter 1
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: ["0088"]
 nick_input: answer-first
-completed:
+completed: 2026-12-02
 ---
 
 # 1277 — Dungeon delves: a world-map node, generated floors, the Way Down and the Way Out
@@ -241,30 +241,30 @@ a follow-up with `write-ticket` before going on (ADR-0101).
 
 ## Acceptance criteria
 
-- [ ] `plan_floor` gives the same plan for the same delve, floor and seed
+- [x] `plan_floor` gives the same plan for the same delve, floor and seed
       (unit test), and every floor it makes passes content validation,
       with every party tile able to reach the hole (property test).
-- [ ] A floor is won when every standing unit is through the hole or
+- [x] A floor is won when every standing unit is through the hole or
       every enemy is dead; at the end of the count the units and enemies
       still on it start the next floor about as far from the party as
       they were from the hole, alive; no enemy follows a floor won by
       walking in (unit tests in `crates/core/src/delve/tests.rs`).
-- [ ] HP carries to the next floor; a Way Out floor's stop restores it,
+- [x] HP carries to the next floor; a Way Out floor's stop restores it,
       refills the rewinds and brings back Casual units (unit tests).
-- [ ] Leaving from a Way Out floor puts the haul into the stock and gold;
+- [x] Leaving from a Way Out floor puts the haul into the stock and gold;
       a retry from it restores the delve as it was there, nothing kept
       (unit tests).
-- [ ] A visit can start at a Way Out floor reached before (unit test).
-- [ ] A save made with a delve in progress loads to the same delve and
+- [x] A visit can start at a Way Out floor reached before (unit test).
+- [x] A save made with a delve in progress loads to the same delve and
       floor, and the same seed gives the same next floor (determinism
       test); a save without `delve` still loads.
-- [ ] A headless test plays the test delve's three floors with the
+- [x] A headless test plays the test delve's three floors with the
       `BaselineBot` on the player side and leaves by the Way Out.
-- [ ] `start_delve` refuses a party outside the size range or without
+- [x] `start_delve` refuses a party outside the size range or without
       the lord (unit test).
-- [ ] The ADR exists and the ADR index lists it.
-- [ ] What is left to judge by playing is in the Completion notes.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] The ADR exists and the ADR index lists it.
+- [x] What is left to judge by playing is in the Completion notes.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -279,5 +279,89 @@ a follow-up with `write-ticket` before going on (ADR-0101).
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done, deviations,
-follow-up tickets created, notes for Nick.)*
+Done 2026-12-02: the rules half of the delves.
+
+- **Core** (`crates/core/src/delve.rs`, `delve/floor.rs`): `DelveDef`,
+  `DelveState` (party, carried units and followers, haul, pack, rewinds,
+  Casual units waiting, the stop, the retry point) and the commands
+  `start_delve`, `go_on`, `finish_floor`, `set_delve_pack`,
+  `swap_units`, `retry_delve` and `leave_delve`, each returning
+  `DelveEvent`s. `Campaign` gains `delve` and `delves_reached`, left out
+  of a save while empty (no `SAVE_VERSION` change). `battle_setup` gives
+  a floor the delve's rewinds. `plan_floor` carves the rooms (a BSP
+  stand-in for parked engine#2119, marked `engine-friction`) and places
+  the party, hole, enemies, chests and what a cave-in carried.
+- **The floor's objective**: `Objective::WayDown { area, count }`, with
+  `Objective::exit_area` shared by the escape check, the AI's exit flow,
+  the bots' tallies and the map scene's `EXIT` tint; `Event::CaveIn` and
+  `BattleState::caved_in`.
+- **World map**: `NodeKind::Delve { delve }` (not a battle);
+  `WorldCommand::Enter` gives `WorldEvent::DelveAhead`.
+- **Content** (`crates/content/src/delve.rs`): `delves/*.ron` loaded,
+  checked, and attached to the world maps that place them
+  (`WorldMapDef::delves`, `Content::delve`); `floor_battle` builds a
+  floor through the battle file's own `build` path (`build_on`,
+  `battle::floor`). Music defaults to `dungeon_tense`.
+- **Test data**: `assets-test/delves/test_delve.ron` (3 floors, Way Out
+  on 3) on `test_world` as the hidden place `mine` (opens on the
+  `test_delve` flag, so no world-map picture changes).
+- **ADR-0139**: floors generated while the game runs, in `core`, from a
+  saved seed.
+
+Deviations:
+
+- The entrance is a stop too, like a Way Out floor without the rest:
+  the pack is set and units swapped there, and a retry from before the
+  first Way Out goes back to it. `rest_at_way_out` isn't its own
+  command: arriving at a Way Out floor rests the party inside
+  `finish_floor` (and `start_delve` when a visit starts there), since
+  `delves.md` makes it a stop on arrival. `leave_delve` takes the item
+  table instead of the delve.
+- Carried HP lives on the roster's units during a delve (the battle
+  copies it as any battle does), not in a separate map in `DelveState`.
+- Materials: 1099 isn't done, so a line in its Context says its
+  materials and 0087's generic material join the haul.
+- The screens' parts touched only to keep them compiling (1281 replaces
+  them): a delve's place shows as an empty place, and a floor's
+  objective line reads as an escape's with the count as the turn limit.
+- PR size: about 2,800 changed lines, past the 2,000 at which the
+  ticket said to split off the retry point, rewinds per stretch and
+  coming back. They were already built and tested together with the
+  rest (the retry point is the state the Way Out stop saves), so the
+  PR ships whole, under 3,000.
+- Engine friction: estimate 950 production lines, measured 1,175
+  (1.2×): under 2×.
+
+### For the Act 1 playtest (1064)
+
+*Claude's starting rules*, where `delves.md` is silent:
+
+- **The entrance is a stop**: before floor 1 the party can set its pack
+  and swap units, or leave with nothing.
+- **A Way Out floor's rest doesn't regroup**: units left behind by the
+  cave-in above, and the enemies that followed, still land away from the
+  group in the Way Out floor's battle; the rest restores their HP.
+- **The bonus for unused rewinds** (7% of a level each) goes to every
+  party member on arriving at a Way Out floor, Casual units coming back
+  included; none when a visit starts at a Way Out floor.
+- **Chests on a floor**: their gold goes into the haul; an item goes
+  into the haul only if it is still in the pack or the convoy when the
+  floor ends (a potion found and drunk on the same floor is gone).
+- **The pack** chosen at a stop is carried from floor to floor; what is
+  left goes back to the convoy on the way home.
+- **On a floor the player's side run by the AI or the bots** heads for
+  the hole and never attacks, as on an escape map.
+- **Distance for a cave-in** is counted in straight grid steps
+  (Manhattan) from the hole, and to the nearest of the group's tiles on
+  the next floor.
+- **Floors**: rooms split from the 14 × 10 floor down to parts of 4 × 3,
+  each part one room, joined by L-shaped corridors; doors are closed
+  (the `door` terrain is impassable), set in a room's top wall where
+  only that room is open beside it, for looks only; the hole is at least three fifths of the longest walk from
+  the group; enemies start at least 4 steps away; every floor's enemies
+  are the delve's one level.
+- **An authored last floor** (a lair, 1279/1280): the party takes its
+  slots in order, units left behind join the group, and no enemy follows
+  into it.
+- The test delve has 1 enemy a floor so the baseline bot gets through it;
+  the real delves' numbers are for the bots to tune (`delves.md`).

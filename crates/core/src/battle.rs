@@ -9,12 +9,26 @@
 //! turn limits) and `docs/design/death-and-difficulty.md` (falling units,
 //! loss conditions).
 //!
-//! - **Phases.** Each turn runs `Player → Enemy → Other` ([`Phase`]; `Other`
-//!   is the `Ally` and `Neutral` factions), then `turn += 1`. The battle
-//!   starts at turn 1, Player phase. [`Command::EndPhase`] moves to the next
-//!   phase that has living units or reinforcements arriving; a phase without
-//!   either is skipped (no event). The turn still advances after the Other
-//!   phase's slot, whether or not it ran.
+//! - **Phases.** Each turn runs `Player → Enemy → Beast → Other`
+//!   ([`Phase::ALL`]; `Beast` is the [`Faction::Beast`] of a legendary
+//!   beast, ticket 0087; `Other` is the `Ally` and `Neutral` factions),
+//!   then `turn += 1`. The battle starts at turn 1, Player phase.
+//!   [`Command::EndPhase`] moves to the next phase that has living units or
+//!   reinforcements arriving; a phase without either is skipped (no event),
+//!   so a battle with no beast never has a Beast phase. The turn still
+//!   advances after the last phase's slot (Other), whether or not it ran.
+//! - **Beasts** (`docs/design/beasts.md`, *A third army*): a beast is
+//!   hostile to every other faction, Neutral included, and every other
+//!   faction to it ([`Faction::is_hostile_to`]), so the AI's enemies and
+//!   the beast fight each other as they fight the player. *Claude's
+//!   starting rules* (ticket 1095), for example a lair with the player's
+//!   army, a rival column of brigands and a frost wyrm:
+//!   - the wyrm gains no EXP, and may use arts like an enemy boss;
+//!   - a **rout** counts only the brigands: killing them all wins, the
+//!     wyrm still standing. A beast fight is won by defeating the wyrm
+//!     ([`Objective::DefeatUnit`]);
+//!   - when such a fight is won with fleeing leftovers, the brigands flee
+//!     and the wyrm never does (it has no retreat).
 //! - **Phase start**, in this order: every unit of the phase becomes ready
 //!   (`acted = false`); the phase's reinforcements that are due arrive,
 //!   already done ([`Event::UnitsArrived`]); then [`Event::PhaseStarted`]
@@ -368,8 +382,8 @@
 //!   [`Event::BattleEnded`], the pool is shared: each player unit on the map
 //!   below the level cap (fallen units and reinforcements still to come
 //!   don't count) gets `pool / their number` EXP, scaled by the EXP pace
-//!   at its own level, in unit order; the remainder is lost. On a defeat the pool is lost. Enemies and neutrals
-//!   never gain.
+//!   at its own level, in unit order; the remainder is lost. On a defeat the pool is lost. Enemies, neutrals
+//!   and beasts never gain.
 //!
 //!   **RNG order:** level ups roll on the battle's [`SimRng`] right where
 //!   their [`Event::LeveledUp`] is, after the combat's strikes (and Line
@@ -429,6 +443,15 @@
 //!   limit (Nick).
 //! - **Survive `N`** wins, and a `turn_limit` of `N` loses, when turn `N`'s
 //!   last phase ends: the moment `turn` would become `N + 1`.
+//! - **The hole down** ([`Objective::WayDown`], a delve's floor, ticket
+//!   1277; `delves.md`, *The hole down and the count*): its hole is an
+//!   exit area, walked into as an escape map's ([`UnitAction::Escape`]).
+//!   The floor is won the moment every player unit still standing has
+//!   walked in, or every enemy is dead. When turn `count`'s last phase
+//!   ends the hole caves in and the floor ends all the same, as a victory
+//!   with units still on it ([`Event::CaveIn`], just before
+//!   [`Event::BattleEnded`]; [`BattleState::caved_in`]): the delve
+//!   ([`crate::delve`]) carries them down. It is lost as any battle is.
 //! - **Reinforcements** ([`Reinforcement`]) for turn `N` arrive at the start
 //!   of their faction's phase on turn `N`, never acting on arrival. One whose
 //!   tile is occupied waits and tries again at the same point next turn;
@@ -578,31 +601,37 @@ pub enum Phase {
     Player,
     /// The `Enemy` faction; AI.
     Enemy,
+    /// The `Beast` faction (a legendary beast, ticket 0087); AI.
+    Beast,
     /// The `Ally` and `Neutral` factions ("green" units); AI.
     Other,
 }
 
 impl Phase {
-    /// Every phase, in turn order.
-    pub const ALL: [Phase; 3] = [Phase::Player, Phase::Enemy, Phase::Other];
+    /// Every phase, in turn order. The turn ends after the last one.
+    pub const ALL: [Phase; 4] = [Phase::Player, Phase::Enemy, Phase::Beast, Phase::Other];
 
     /// The phase in which units of `faction` act.
     pub fn of(faction: Faction) -> Phase {
         match faction {
             Faction::Player => Phase::Player,
             Faction::Enemy => Phase::Enemy,
+            Faction::Beast => Phase::Beast,
             Faction::Ally | Faction::Neutral => Phase::Other,
         }
     }
 
-    /// The phase after this one (`Other` → `Player`, which starts a new turn).
+    /// The phase after this one in [`Phase::ALL`]; the last one's is the
+    /// first, which starts a new turn.
     #[must_use]
     pub fn next(self) -> Phase {
-        match self {
-            Phase::Player => Phase::Enemy,
-            Phase::Enemy => Phase::Other,
-            Phase::Other => Phase::Player,
-        }
+        let at = Phase::ALL.iter().position(|&p| p == self).unwrap_or(0);
+        Phase::ALL[(at + 1) % Phase::ALL.len()]
+    }
+
+    /// Whether the turn ends with this phase: the last of [`Phase::ALL`].
+    pub fn ends_turn(self) -> bool {
+        Phase::ALL.last() == Some(&self)
     }
 }
 
@@ -623,7 +652,8 @@ pub enum Outcome {
 /// [`Escape`]: Objective::Escape
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Objective {
-    /// Defeat every enemy on the map.
+    /// Defeat every enemy on the map (the `Enemy` faction only: a beast
+    /// still standing doesn't stop it, see the module docs).
     Rout {
         /// Last turn to do it in.
         turn_limit: Option<Turn>,
@@ -658,6 +688,15 @@ pub enum Objective {
         /// The exit area.
         area: TileRect,
     },
+    /// A delve floor: every player unit still standing through the hole
+    /// down ([`UnitAction::Escape`]), or every enemy dead; the hole caves in
+    /// when turn `count` ends (see the module docs).
+    WayDown {
+        /// The hole.
+        area: TileRect,
+        /// The turn whose end caves the hole in.
+        count: Turn,
+    },
 }
 
 /// What the enemies still on the map do when a [`Objective::DefeatUnit`]
@@ -679,7 +718,18 @@ impl Objective {
             Objective::Rout { turn_limit }
             | Objective::DefeatUnit { turn_limit, .. }
             | Objective::Seize { turn_limit, .. } => turn_limit,
-            Objective::Survive { .. } | Objective::Escape { .. } => None,
+            Objective::Survive { .. } | Objective::Escape { .. } | Objective::WayDown { .. } => {
+                None
+            }
+        }
+    }
+
+    /// The area player units leave the map through: an escape map's exit or
+    /// a delve floor's hole down.
+    pub fn exit_area(&self) -> Option<TileRect> {
+        match *self {
+            Objective::Escape { area } | Objective::WayDown { area, .. } => Some(area),
+            _ => None,
         }
     }
 }
@@ -790,7 +840,7 @@ pub enum UnitAction {
     /// Seize the objective tile (only on it, see [`Objective::Seize`]).
     Seize,
     /// Leave the map through the exit area (only in it, see
-    /// [`Objective::Escape`]).
+    /// [`Objective::exit_area`]).
     Escape,
     /// Buy, sell and repair at the shop on `dest`, in order (at least one).
     Shop {
@@ -1431,6 +1481,9 @@ pub enum Event {
         /// The units, in unit order.
         units: Vec<UnitId>,
     },
+    /// A delve floor's hole caved in ([`Objective::WayDown`]): the floor
+    /// ends with units still on it. Just before [`Event::BattleEnded`].
+    CaveIn,
     /// The battle is over.
     BattleEnded {
         /// How it ended.
@@ -2287,6 +2340,16 @@ impl BattleState {
     /// The party's stock (bought and found equipment lands here).
     pub fn stock(&self) -> &Stock {
         &self.stock
+    }
+
+    /// Whether this delve floor ended with its hole caving in
+    /// ([`Objective::WayDown`]): won with player units and enemies still
+    /// on the map.
+    pub fn caved_in(&self) -> bool {
+        matches!(self.objective, Objective::WayDown { .. })
+            && self.outcome == Some(Outcome::Victory)
+            && self.units.iter().any(|u| u.faction == Faction::Player)
+            && self.units.iter().any(|u| u.faction == Faction::Enemy)
     }
 
     /// Whether the chest at `pos` has been opened.
@@ -3186,12 +3249,8 @@ impl BattleState {
 
     /// Whether `unit` may escape from `dest`.
     fn check_escape(&self, unit: &Unit, dest: Pos) -> Result<(), CommandError> {
-        match self.objective {
-            Objective::Escape { area }
-                if area.contains(dest) && unit.faction == Faction::Player =>
-            {
-                Ok(())
-            }
+        match self.objective.exit_area() {
+            Some(area) if area.contains(dest) && unit.faction == Faction::Player => Ok(()),
             _ => Err(CommandError::CannotEscape),
         }
     }
@@ -3833,7 +3892,7 @@ impl BattleState {
             self.support_adjacent(events);
         }
         for _ in Phase::ALL {
-            if self.phase == Phase::Other {
+            if self.phase.ends_turn() {
                 if let Some(outcome) = self.end_of_turn() {
                     self.finish(outcome, events);
                     return;
@@ -3898,6 +3957,15 @@ impl BattleState {
         arrived
     }
 
+    /// Whether the battle has a beast, on the map or still to come: else its
+    /// Beast phase's slot is always skipped
+    /// ([`TimedEffect::debuff_until`](crate::skill::TimedEffect::debuff_until)).
+    fn has_beasts(&self) -> bool {
+        let to_come = self.pending.iter().map(|r| &r.unit);
+        let mut all = self.units.iter().chain(to_come);
+        all.any(|u| u.faction == Faction::Beast)
+    }
+
     /// The outcome decided by the units alone: defeat first, then the
     /// objective. Turn-based results are [`Self::end_of_turn`]'s.
     fn judge(&self) -> Option<Outcome> {
@@ -3914,6 +3982,7 @@ impl BattleState {
             Objective::Rout { .. } => !side_left(Faction::Enemy),
             Objective::DefeatUnit { unit, .. } => self.is_defeated(unit),
             Objective::Escape { .. } => !players_left,
+            Objective::WayDown { .. } => !players_left || !side_left(Faction::Enemy),
             Objective::Seize { .. } | Objective::Survive { .. } => false,
         };
         won.then_some(Outcome::Victory)
@@ -3922,7 +3991,9 @@ impl BattleState {
     /// The outcome decided as the current turn's last phase ends.
     fn end_of_turn(&self) -> Option<Outcome> {
         match self.objective {
-            Objective::Survive { turns } => (self.turn == turns).then_some(Outcome::Victory),
+            Objective::Survive { turns } | Objective::WayDown { count: turns, .. } => {
+                (self.turn == turns).then_some(Outcome::Victory)
+            }
             other => (other.turn_limit() == Some(self.turn)).then_some(Outcome::Defeat),
         }
     }
@@ -3934,11 +4005,15 @@ impl BattleState {
             self.reward_village(events);
         }
         self.outcome = Some(outcome);
+        if self.caved_in() {
+            events.push(Event::CaveIn);
+        }
         events.push(Event::BattleEnded { outcome });
     }
 
     /// On a won [`Objective::DefeatUnit`] whose leftovers flee: the enemies
-    /// still on the map leave it, into [`Self::fled`].
+    /// still on the map leave it, into [`Self::fled`]. A beast never flees
+    /// (no retreat, ticket 0087): it stays.
     fn flee(&mut self, events: &mut Vec<Event>) {
         let Objective::DefeatUnit {
             leftovers: Leftovers::Flee,
@@ -3975,7 +4050,7 @@ impl BattleState {
                 unit.fill_new_uses(classes, &self.tables.spells, skills);
             }
             Faction::Ally => self.exp_pool = self.exp_pool.saturating_add(exp),
-            Faction::Enemy | Faction::Neutral => {}
+            Faction::Enemy | Faction::Neutral | Faction::Beast => {}
         }
     }
 

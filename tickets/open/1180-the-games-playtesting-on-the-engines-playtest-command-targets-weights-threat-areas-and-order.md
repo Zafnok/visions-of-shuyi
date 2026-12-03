@@ -58,6 +58,9 @@ things here:
   `crates/core/src/ai.rs`, where stepping onto a target's tile is free)
   is `GoalDistance`'s rule. The escape exit and `raid_flow` charge
   terrain on the goal tile, so they stay on `path::flow_field`.
+  (2026-12-02, 1277: the escape branch of `flow_field` now reads
+  `Objective::exit_area`, so a delve floor's hole down is walked to as an
+  exit; the hostile-target flow engine#2131 copies is unchanged.)
 
 **Blocked again by engine#2148** (2026-11-24, the session that started
 this ticket). The game's `order` gained steps after engine#2132 built

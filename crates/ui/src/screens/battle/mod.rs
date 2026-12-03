@@ -1923,7 +1923,7 @@ impl BattleScreen {
         // An escape map's exit or a Seize map's point, always, under
         // everything else.
         match self.state.objective() {
-            Objective::Escape { area } => {
+            Objective::Escape { area } | Objective::WayDown { area, .. } => {
                 let tiles = self.state.map().tiles.positions();
                 scene.tint(tiles.filter(|&p| area.contains(p)), range::EXIT);
             }

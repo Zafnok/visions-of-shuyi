@@ -91,6 +91,34 @@ code now: the game depends on the engine's crates by a git revision.
   game crate it can't see. `check-engine-boundary` (1102) retired with the
   move.
 
+### The session's scenes
+
+`cargo shuyi scene` and the MCP server's `scene` read the top screen of
+the stack that has a scene, skipping screens above it that have none
+(Options over the map reads the map), and change nothing: no frame runs
+and no random number is drawn (`crates/tools/src/game_tools/scene.rs`,
+tickets 1181 and 1202). `screen` is always the top screen. A town's shop
+and Camp are found before the world map below them, whose copy of the
+campaign is stale while they are open. With none of them on the stack the
+answer is an error naming the top screen.
+
+Places, shops, units and events go by their ids, with the shown name
+beside them (`name`); nothing comes from cells, glyphs or colours. Every
+kind but `grid map` adds `stack`, the screens' names, bottom first.
+
+| `kind` | Screen | `data` |
+| ------ | ------ | ------ |
+| `grid map` | `battle` (1181) | `turn`, `phase`, `units`, `fallen`, `down`, `escaped`, `outcome`; `text` is the map scene |
+| `world map` | `world_map` | `map`; `at` (the campaign's place) and `army` (where it is drawn, mid-walk too); `cursor`; `walking`; `chapter`; `gold`; `places` (the shown ones in the map's order: `id`, `name`, `kind` `story_battle`/`side_quest`/`fixed_skirmish`/`town`/`capital`/`delve`/`empty`, `open`, `cleared`); `roads` (open ones, `[from, to]`); `random_groups` (the saved groups by place: `battle`, `level`, `size`, `seed`, `reward`); `open` (below) |
+| `town shop` | `town_shop` | `town` (the place's id), `shop` (its kind, `Vendor`), `shop_index` (its place in the town's list), `name`, `tab` (`buy`/`sell`/`repair`), `deals` (`item`, `name`, `count`, `gold`, `enabled`), `focus`, `selling` (`count`, `max` of a sale asked about), `asking_special`, `gold`, `stock` |
+| `camp` | `camp` | `section` (`supports`/`events`/`leave`), `focus` (`sections` or `list`), `row` (the focused row while in the list), `list` (its title), `rows` (each `unit`, `talk` with `unit`, `partner`, `rank`, `new`, or `event`, by id, with its `name`), `sections` |
+
+The world map's `open` is `null`, or the list open over it: `list` is
+`menu`, `find` or `town`, with its `title`, `rows` (the shown text) and
+`focus`. A town of several shops lists them over the map before any shop
+screen opens: `town` is the town's id and `shops` its shops' kinds, in the
+list's order; choosing one opens the `town shop` scene.
+
 ## Changing the engine from the game
 
 A game ticket that needs the engine changed follows the

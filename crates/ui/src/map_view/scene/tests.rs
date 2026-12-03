@@ -325,7 +325,11 @@ fn to_text_names_every_side() {
     let c = ctx();
     let looks = TerrainLooks(&c.game.content.terrain.display);
     let mut s = MapScene::new(p(0, -1), (2, 1));
-    let factions = [(Faction::Ally, "ally"), (Faction::Neutral, "neutral")];
+    let factions = [
+        (Faction::Ally, "ally"),
+        (Faction::Neutral, "neutral"),
+        (Faction::Beast, "beast"),
+    ];
     for (faction, name) in factions {
         let mut u = brigand(7, p(0, -1));
         u.faction = faction;

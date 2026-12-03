@@ -1,8 +1,8 @@
 //! Tests of the AI. Scenarios are drawn in ASCII: terrain `.` plain, `f`
 //! forest (cost 2, Def 1, Avoid 20: terrain bonus 3), `#` wall and `~`
 //! water (both impassable); units stand on plain, `L` a player lord, `P` a
-//! player unit, `E` an enemy, `A` an ally, `N` a neutral unit, numbered 1,
-//! 2… in reading order.
+//! player unit, `E` an enemy, `A` an ally, `N` a neutral unit, `B` a beast
+//! (1095), numbered 1, 2… in reading order.
 //!
 //! Test units have 20 HP, Mov 4 and 0 in every other stat, and carry a
 //! `sword` (might 5, hit 100, range 1), so combat is exact: every strike
@@ -476,6 +476,7 @@ fn scene(rows: &[&str]) -> (BattleMap, Vec<Unit>) {
                 'E' => Some(Faction::Enemy),
                 'A' => Some(Faction::Ally),
                 'N' => Some(Faction::Neutral),
+                'B' => Some(Faction::Beast),
                 _ => None,
             };
             if let Some(faction) = faction {
@@ -2915,4 +2916,66 @@ fn utility_adds_up_each_effect_in_points() {
     };
     let utility = planner.utility(boss, p(1, 0), target, &odds, &outlook);
     assert_eq!(utility, points(2 * 6 + 3 * 5));
+}
+
+// --- The beast, a third army (1095) ---------------------------------------
+
+/// The target of an attack command.
+fn target_of(command: &Command) -> Option<UnitId> {
+    match command {
+        Command::Act {
+            action: UnitAction::Attack { target, .. },
+            ..
+        } => Some(*target),
+        _ => None,
+    }
+}
+
+#[test]
+fn an_enemy_attacks_the_beast_and_the_beast_attacks_the_enemy() {
+    // The player is far off: the enemy's only target is the beast, and in
+    // the Beast phase the beast's only target is the enemy.
+    let mut state = scene_units(&["P.........BE"]);
+    assert_eq!(state.phase(), Phase::Enemy);
+    let command = next(&state);
+    assert_eq!(
+        (actor(&command), target_of(&command)),
+        (Some(UnitId(3)), Some(UnitId(2)))
+    );
+    play_phase(&mut state);
+    assert_eq!(state.phase(), Phase::Beast);
+    let command = next(&state);
+    assert_eq!(
+        (actor(&command), target_of(&command)),
+        (Some(UnitId(2)), Some(UnitId(3)))
+    );
+}
+
+#[test]
+fn the_beast_attacks_a_player_unit() {
+    // The enemy is too far to reach anyone in its phase.
+    let mut state = scene_units(&["PB.............E"]);
+    play_phase(&mut state);
+    assert_eq!(state.phase(), Phase::Beast);
+    let command = next(&state);
+    assert_eq!(
+        (actor(&command), target_of(&command)),
+        (Some(UnitId(2)), Some(UnitId(1)))
+    );
+}
+
+#[test]
+fn a_neutral_unit_attacks_only_a_beast() {
+    // Other phase: the neutral unit next to the player and the beast
+    // attacks the beast.
+    let mut state = scene_units(&["PNB..........E"]);
+    play_phase(&mut state);
+    // The beast's phase: it attacks someone; then the Other phase.
+    play_phase(&mut state);
+    assert_eq!(state.phase(), Phase::Other);
+    let command = next(&state);
+    assert_eq!(
+        (actor(&command), target_of(&command)),
+        (Some(UnitId(2)), Some(UnitId(3)))
+    );
 }

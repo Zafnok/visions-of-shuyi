@@ -13,7 +13,9 @@ use trpg_core::{GameMode, SaveFile};
 use trpg_ui::harness::Harness;
 use trpg_ui::input::RIGHT_HANDED;
 use trpg_ui::save::{self, Slot, slot_key};
-use trpg_ui::screens::{DemoEndScreen, DialogueScreen, SavePromptScreen, TitleScreen};
+use trpg_ui::screens::{
+    DemoEndScreen, DialogueScreen, OptionsScreen, SavePromptScreen, TitleScreen,
+};
 use trpg_ui::{Ctx, ShuyiCtx};
 
 use crate::ch01_winnable::{chapter_1_fought, lead};
@@ -172,6 +174,37 @@ fn no_to_export_save_offers_nothing() {
         return;
     }
     assert_eq!(play_the_demo(false), [] as [(String, String); 0]);
+}
+
+/// Ticket 0926: the demo's Options leave out `Open towns on arrival`, as
+/// it has no world map.
+#[test]
+fn the_demos_options_leave_out_open_towns_on_arrival() {
+    if bundle::skip_without_the_game() {
+        return;
+    }
+    bundle::reading(demo(), || {
+        let mut h = launch();
+        let ctx = h.game().ctx();
+        let options = ctx.text("title.options").to_owned();
+        let at = title_menu(&h).iter().position(|l| *l == options);
+        let at = at.unwrap_or_else(|| panic!("no Options: {:?}", title_menu(&h)));
+        h.keys(&format!("{}f", "Down ".repeat(at)));
+        let screen = h.game().screen::<OptionsScreen>();
+        let ctx = h.game().ctx();
+        let view = screen
+            .unwrap_or_else(|| panic!("{}", h.snapshot()))
+            .view(ctx);
+        let labels: Vec<&str> = view.rows.iter().map(|r| ctx.text(r.key)).collect();
+        assert!(
+            labels.contains(&ctx.text("options.row.text_speed")),
+            "{labels:?}"
+        );
+        let towns = ctx.text("options.row.towns");
+        assert_eq!(towns, "Open towns on arrival");
+        assert!(!labels.contains(&towns), "{labels:?}");
+        assert_snapshot!("demo_options", h.snapshot());
+    });
 }
 
 /// Acceptance: the battle's suspend save the demo makes loads in the demo.

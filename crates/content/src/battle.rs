@@ -204,7 +204,8 @@ struct RawEnemy {
     defeat: Defeat,
     #[serde(default)]
     name: Option<String>,
-    /// `Enemy` (the default) or `Ally`, a green unit.
+    /// `Enemy` (the default), `Ally` (a green unit) or `Beast` (a
+    /// legendary beast, its own army: 1095).
     #[serde(default = "enemy_faction")]
     faction: Faction,
     /// A green unit's own consumables (0513), by item id.
@@ -259,6 +260,10 @@ enum RawObjective {
     },
     Escape {
         area: TileRect,
+    },
+    WayDown {
+        area: TileRect,
+        count: Turn,
     },
 }
 
@@ -416,11 +421,22 @@ fn build(
             raw.id
         ));
     }
-    let Some(mut map) = refs.maps.get(&raw.map).map(|m| m.map.clone()) else {
+    let Some(map) = refs.maps.get(&raw.map).map(|m| m.map.clone()) else {
         v.err(format!("no map \"{}\"", raw.map));
         return Err(v.errors);
     };
     v.no_decoration(&raw.map, &map);
+    build_on(v, raw, map)
+}
+
+/// Builds `raw` on `map` with checker `v` (see [`build`]).
+fn build_on(
+    mut v: Checker<'_, '_>,
+    raw: RawBattle,
+    mut map: BattleMap,
+) -> Result<BattleDef, Vec<ContentError>> {
+    let refs = v.refs;
+    let file = v.file;
     v.states(&raw.states, &mut map);
     let slot_ids = slot_ids(&raw.player_slots, raw.enemies.len());
     let early = raw.player_slots.iter().filter(|s| !s.after_enemies).count();
@@ -810,7 +826,7 @@ impl<'a, 'r> Checker<'a, 'r> {
                 leftovers,
             } => {
                 let target = everyone.iter().find(|u| {
-                    u.faction == Faction::Enemy
+                    matches!(u.faction, Faction::Enemy | Faction::Beast)
                         && u.character.as_ref().is_some_and(|c| &c.0 == unit)
                 });
                 let Some(target) = target else {
@@ -854,6 +870,15 @@ impl<'a, 'r> Checker<'a, 'r> {
                     self.err(format!("objective: the exit {message}"));
                 }
                 Objective::Escape { area }
+            }
+            RawObjective::WayDown { area, count } => {
+                if let Some(message) = off_map(&area, map) {
+                    self.err(format!("objective: the hole {message}"));
+                }
+                if count == 0 {
+                    self.err("objective: a count of 0 turns".to_owned());
+                }
+                Objective::WayDown { area, count }
             }
         })
         .inspect(|o| {
@@ -1055,11 +1080,18 @@ impl<'a, 'r> Checker<'a, 'r> {
         items.iter().map(|i| ItemId::new(i)).collect()
     }
 
-    /// Enemy entry `e`'s faction: `Enemy` or `Ally`, and an `Ally` is
-    /// neither a boss nor anything but `Falls` at 0 HP.
+    /// Enemy entry `e`'s faction: `Enemy`, `Ally` or `Beast`. An `Ally` is
+    /// neither a boss nor anything but `Falls` at 0 HP; a `Beast` falls at
+    /// 0 HP too (it has no retreat, `beasts.md`). Neither carries items
+    /// but a green unit ([`Self::carried`]).
     fn faction(&mut self, what: &str, e: &RawEnemy) -> Faction {
         match e.faction {
             Faction::Enemy => {}
+            Faction::Beast => {
+                if e.defeat != Defeat::Falls {
+                    self.err(format!("{what}: a beast falls at 0 HP; no `defeat`"));
+                }
+            }
             Faction::Ally => {
                 if e.boss {
                     self.err(format!("{what}: a green unit can't be a boss"));
@@ -1068,7 +1100,9 @@ impl<'a, 'r> Checker<'a, 'r> {
                     self.err(format!("{what}: only enemies have a `defeat`"));
                 }
             }
-            other => self.err(format!("{what}: faction {other:?}; use Enemy or Ally")),
+            other => self.err(format!(
+                "{what}: faction {other:?}; use Enemy, Ally or Beast"
+            )),
         }
         e.faction
     }
@@ -1155,6 +1189,100 @@ pub fn random_skirmish(
         None => {}
     }
     build(&file, &group.battle, raw, refs)
+}
+
+/// A delve floor's parts (ticket 1277), built into a battle at run time.
+pub(crate) struct FloorParts {
+    /// The battle's id.
+    pub id: String,
+    /// Its map.
+    pub map: BattleMap,
+    /// The party's characters and tiles.
+    pub players: Vec<(CharacterId, Pos)>,
+    /// The enemies' templates, levels and tiles.
+    pub enemies: Vec<(String, Level, Pos)>,
+    /// How it is won.
+    pub objective: Objective,
+    /// The pack the party carries.
+    pub pack: Vec<ItemId>,
+    /// Its music cue.
+    pub music: String,
+    /// Its seed.
+    pub seed: u64,
+}
+
+/// Builds a delve floor from `parts` with every check a battle file gets
+/// (ADR-0104, ADR-0139): its objective must be [`Objective::WayDown`] or
+/// a rout.
+pub(crate) fn floor(
+    parts: FloorParts,
+    refs: &BattleRefs<'_>,
+) -> Result<BattleDef, Vec<ContentError>> {
+    let file = format!("{}/{}", crate::delve::DELVES_DIR, parts.id);
+    let v = Checker::new(&file, refs);
+    let objective = match parts.objective {
+        Objective::WayDown { area, count } => RawObjective::WayDown { area, count },
+        _ => RawObjective::Rout { turn_limit: None },
+    };
+    let at = |p: Pos| (p.x, p.y);
+    let raw = RawBattle {
+        id: parts.id,
+        map: String::new(),
+        player_slots: parts
+            .players
+            .into_iter()
+            .map(|(c, p)| RawSlot {
+                character: c.0,
+                pos: at(p),
+                after_enemies: false,
+                items: Vec::new(),
+            })
+            .collect(),
+        enemies: parts
+            .enemies
+            .into_iter()
+            .map(|(template, level, p)| RawEnemy {
+                id: None,
+                template: Some(template),
+                character: None,
+                level: Some(level),
+                pos: at(p),
+                ai: AiBehavior::default(),
+                loadout: None,
+                boss: false,
+                noncombatant: false,
+                defeat: Defeat::Falls,
+                name: None,
+                faction: Faction::Enemy,
+                items: Vec::new(),
+                raider: false,
+            })
+            .collect(),
+        reinforcements: Vec::new(),
+        preparations: false,
+        pack_cap: None,
+        default_pack: parts.pack.into_iter().map(|i| i.0).collect(),
+        solo_stock: Vec::new(),
+        solo_gold: 0,
+        solo_bench: Vec::new(),
+        bots_army: None,
+        clear_gold: 0,
+        clear_items: Vec::new(),
+        objective,
+        triggers: Vec::new(),
+        battle_notes: Vec::new(),
+        states: Vec::new(),
+        place_name: None,
+        village: None,
+        difficulty: Difficulty::Normal,
+        kind: BattleKind::RandomSkirmish,
+        music: BattleMusic::Cue(parts.music),
+        seed: parts.seed,
+        light: None,
+        ambience: None,
+        effect: None,
+    };
+    build_on(v, raw, parts.map)
 }
 
 /// Whether a file is safe to use as a random pool template: only generic

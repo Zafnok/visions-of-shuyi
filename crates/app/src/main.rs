@@ -72,17 +72,41 @@ fn config() -> AppConfig {
 /// its files: the pack beside the program, laid in the bundle before
 /// anything reads a file (ADR-0120). A pack that is missing, of another
 /// version or broken is the start's error, which the game shows in place
-/// of its title, saying to bake it again.
+/// of its title, in a player's words (`pack_error`).
 fn startup() -> Result<args::Startup, String> {
     #[cfg(not(target_arch = "wasm32"))]
     read_from_disk();
     #[cfg(feature = "packed")]
     {
         let pack = shuyi_app::pack_beside_program(env!("CARGO_PKG_NAME"), bundle::PACK_STAMP)
-            .map_err(|e| e.to_string())?;
+            .map_err(|e| pack_error(&e))?;
         bundle::use_pack(pack.into_layer(bundle::DISPLAY_ROOT));
     }
     args::startup()
+}
+
+/// What a player is told when the pack can't be read (ticket 0929): which
+/// file, and to keep it next to the program or download the game again,
+/// then the engine's own message as a detail line. A constant of the
+/// program, not a line of the UI text: the text tables are in the pack.
+#[cfg(any(feature = "packed", test))]
+fn pack_error(e: &shuyi_app::PackFileError) -> String {
+    use shuyi_app::PackFileError;
+    let first = match e {
+        PackFileError::Missing { file, .. } => format!(
+            // check-text: not a data name (the start's error, before the text tables)
+            "The game's files ({file}) aren't in the program's folder. Keep {file} in the \
+             same folder as the program, or download the game again."
+        ),
+        PackFileError::Unreadable { file, .. } | PackFileError::Refused { file, .. } => format!(
+            // check-text: not a data name (the start's error, before the text tables)
+            "The game's files ({file}) are damaged or from another version. Download the \
+             game again."
+        ),
+        // check-text: not a data name (the start's error, before the text tables)
+        _ => "The game's files can't be read. Download the game again.".to_owned(),
+    };
+    format!("{first}\n{e}")
 }
 
 /// Under `cargo shuyi run --watch`, in a build with debug tools (ticket

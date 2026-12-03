@@ -17,6 +17,7 @@ that ships has none of them.**
 | `chapters/quick.ron`, `battles/quick.ron` | The debug Quick Battle (title screen, where the debug tools are on) |
 | `battles/test_escape.ron`, `battles/test_retreat.ron`, `battles/test_hold.ron`, `chapters/test_hold.ron` | One of Act 1's battle rules each (ticket 0319): an escape map, a boss who retreats, a boss who can't be killed in a hold whose closing scene (`dialogue/test_act1.dlg`) kills the knight with `@dies`. The bots play them (`cargo xtask playtest <id>`) |
 | `battles/test_green.ron` | A green villager with two Potions of its own (ticket 0513): it drinks one when wounded. The bots play it (`cargo xtask playtest test_green`) |
+| `battles/test_beast.ron` | A beast, the third army (ticket 1095): the test army, three brigands and a frost elemental of the `Beast` faction that fights both, in its own Beast Phase after the Enemy phase. The bots play it (`cargo xtask playtest test_beast`) |
 | `battles/test_village.ron`, `maps/test_village.map` | Save the village (ticket 0313): five houses, save at least three, two raiders who burn them. The bots play it (`cargo xtask playtest test_village`) |
 | `battles/test_elements.ron` | Element states on tiles (ticket 1091): oil and a puddle on `test_small` from the start, a brigand in a forest for the mage's Fire. The bots play it (`cargo xtask playtest test_elements`) |
 | `maps/test_small.map` | The map of both battles |

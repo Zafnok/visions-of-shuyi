@@ -448,6 +448,7 @@ const fn phase_ended(phase: Phase) -> &'static str {
     match phase {
         Phase::Player => "battle.rewind.phase_ended.player",
         Phase::Enemy => "battle.rewind.phase_ended.enemy",
+        Phase::Beast => "battle.rewind.phase_ended.beast",
         // Ally and neutral units (FE calls it the ally phase).
         Phase::Other => "battle.rewind.phase_ended.other",
     }

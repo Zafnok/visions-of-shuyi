@@ -253,9 +253,10 @@ pub fn sampler(ctx: &Ctx) -> GlyphSamplerScreen {
 }
 
 /// Palette size the layout must still fit, so adding colours doesn't clip the
-/// demo panels again (tickets 0209, 0210).
+/// demo panels again (tickets 0209, 0210): the most it fits, 13 rows of
+/// swatches (65 colours; 1095).
 #[cfg(test)]
-const PALETTE_HEADROOM: usize = 60;
+const PALETTE_HEADROOM: usize = 65;
 
 /// A buffer the size of the PC console (its layout is the PC's): the top
 /// half shows every glyph in `glyphs` in a grid; the bottom half shows
@@ -391,9 +392,9 @@ mod tests {
         let glyphs = atlas_glyphs();
         assert!(p.iter().count() <= PALETTE_HEADROOM);
         assert!(panels_top_for(PALETTE_HEADROOM, &glyphs) <= i32::from(ConsoleSpec::PC.rows) - 4);
-        // A spare row for today's palette (56 colours since the exit area's,
-        // 0319: its swatches fill a twelfth row, as the headroom's do).
-        assert!(panels_top(&p, &glyphs) <= i32::from(ConsoleSpec::PC.rows) - 5);
+        // Room for a few more colours (61 since the beast's, 1095: its
+        // swatches start a thirteenth row, the last that fits).
+        assert!(p.iter().count() + 4 <= PALETTE_HEADROOM);
     }
 
     #[test]

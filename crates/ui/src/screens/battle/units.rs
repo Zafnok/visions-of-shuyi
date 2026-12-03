@@ -14,6 +14,7 @@ pub const fn faction_color(faction: Faction) -> UiColor {
         Faction::Enemy => UiColor::Enemy,
         Faction::Ally => UiColor::Ally,
         Faction::Neutral => UiColor::Neutral,
+        Faction::Beast => UiColor::Beast,
     }
 }
 
@@ -86,6 +87,7 @@ mod tests {
         assert_eq!(faction_color(Faction::Enemy), UiColor::Enemy);
         assert_eq!(faction_color(Faction::Ally), UiColor::Ally);
         assert_eq!(faction_color(Faction::Neutral), UiColor::Neutral);
+        assert_eq!(faction_color(Faction::Beast), UiColor::Beast);
     }
 
     #[test]

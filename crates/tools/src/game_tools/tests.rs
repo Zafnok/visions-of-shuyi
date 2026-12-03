@@ -12,6 +12,8 @@ use shuyi_cli::frame_png::{self, Options};
 use shuyi_cli::lang_status::{self, Part};
 use shuyi_cli::prelude::{Project, decode_png};
 use shuyi_platform::prelude::text::{CellWidths, FontAtlasDef};
+use trpg_core::{Loot, RandomSkirmish};
+use trpg_ui::screens::{CampScreen, TownScreen, WorldMapScreen};
 
 use super::*;
 use crate::repo_root;
@@ -1297,6 +1299,260 @@ fn the_session_reads_the_battles_scene_and_paints_its_frame() {
     let shot = frame(&Start::of(&[]).unwrap(), &script, Some(1)).unwrap();
     assert_eq!((picture.width, picture.height), (800, 512));
     assert_eq!(picture, shot.image);
+}
+
+/// Keys pressed in `session`, one frame each.
+fn press(session: &mut dyn Session, keys: &str) {
+    session.play(&Script::new(vec![frame_png::Step::Keys(keys.into())]));
+}
+
+/// The debug menu's "Test world map" (1007): its chapter's title card,
+/// then the map, the army in Millbrook (a town with an Armory and a
+/// Vendor) with 2 000 gold.
+const TO_THE_TEST_WORLD_MAP: &str = "F2 Up Up Up Up Up f f";
+
+/// Ticket 1202: the session reads the world map, a town's list of its
+/// shops while the map is still on top, the shop chosen, a deal made in
+/// it, and Camp over the map, each the top screen's own data and never
+/// the map's stale copy below it. Reading changes nothing.
+#[test]
+fn the_session_reads_the_world_map_a_towns_shops_and_camp() {
+    let mut session = Trpg.session(&[]).unwrap();
+    press(&mut *session, TO_THE_TEST_WORLD_MAP);
+    let map = session.scene().unwrap();
+    assert_eq!(
+        (map.screen.as_str(), map.kind.as_str()),
+        ("world_map", "world map"),
+        "{}",
+        map.data
+    );
+    assert_eq!(map.data["map"], "test_world");
+    assert_eq!(
+        (&map.data["army"], &map.data["cursor"]),
+        (&"home".into(), &"home".into())
+    );
+    assert_eq!(map.data["open"], serde_json::Value::Null);
+    assert_eq!(map.data["gold"], 2000);
+    let places = map.data["places"].as_array().unwrap();
+    let home = places.iter().find(|p| p["id"] == "home").unwrap();
+    assert_eq!(home["kind"], "town");
+    assert_eq!(home["name"], "Millbrook");
+    // Shown places only: the hidden chapel isn't one before Stone Mill.
+    assert!(places.iter().all(|p| p["id"] != "chapel"), "{places:?}");
+    let roads = map.data["roads"].as_array().unwrap();
+    assert!(roads.contains(&serde_json::json!(["home", "cross"])));
+    assert!(map.text.contains("army home"), "{}", map.text);
+    // Reading again changes nothing, and runs no frame.
+    let frames = session.frame_count();
+    assert_eq!(session.scene().unwrap(), map);
+    assert_eq!(session.frame_count(), frames);
+
+    // Confirm on Millbrook: its two shops listed over the map, the map
+    // still on top, then the cursor on the Vendor.
+    press(&mut *session, "f Down");
+    let chooser = session.scene().unwrap();
+    assert_eq!(chooser.kind, "world map");
+    assert_eq!(chooser.screen, "world_map");
+    let open = &chooser.data["open"];
+    assert_eq!(open["list"], "town");
+    assert_eq!(open["town"], "home");
+    assert_eq!(open["shops"], serde_json::json!(["Armoury", "Vendor"]));
+    assert_eq!(open["focus"], 1);
+    assert_eq!(open["title"], "Millbrook");
+    let stack = chooser.data["stack"].as_array().unwrap();
+    assert!(!stack.contains(&TownScreen::NAME.into()), "{stack:?}");
+
+    // The Vendor: the shop's own scene; a potion bought shows at once.
+    press(&mut *session, "f");
+    let shop = session.scene().unwrap();
+    assert_eq!(
+        (shop.screen.as_str(), shop.kind.as_str()),
+        ("town_shop", "town shop")
+    );
+    let data = &shop.data;
+    assert_eq!(
+        (&data["town"], &data["shop"]),
+        (&"home".into(), &"Vendor".into())
+    );
+    assert_eq!(
+        (&data["shop_index"], &data["tab"]),
+        (&1.into(), &"buy".into())
+    );
+    assert_eq!(data["deals"][0]["item"], "potion");
+    assert_eq!((&data["focus"], &data["gold"]), (&0.into(), &2000.into()));
+    press(&mut *session, "f");
+    let bought = session.scene().unwrap().data;
+    assert_eq!(bought["gold"], 1700);
+    assert_ne!(bought["stock"], data["stock"], "the potion in the stock");
+    // Back on the map: its campaign has the shop's now.
+    press(&mut *session, "d");
+    let back = session.scene().unwrap();
+    assert_eq!(
+        (back.kind.as_str(), &back.data["gold"]),
+        ("world map", &1700.into())
+    );
+    assert_eq!(back.data["open"], serde_json::Value::Null);
+
+    // The menu, then Camp over the map: Camp's scene, not the map's.
+    press(&mut *session, "d");
+    let menu = &session.scene().unwrap().data["open"];
+    assert_eq!((&menu["list"], &menu["focus"]), (&"menu".into(), &0.into()));
+    assert_eq!(menu["rows"].as_array().map(Vec::len), Some(3));
+    press(&mut *session, "Down f");
+    let camp = session.scene().unwrap();
+    assert_eq!((camp.screen.as_str(), camp.kind.as_str()), ("camp", "camp"));
+    assert_eq!(
+        camp.data["stack"].as_array().unwrap().last(),
+        Some(&"camp".into())
+    );
+    assert_eq!(camp.data["section"], "supports");
+    assert_eq!(camp.data["focus"], "sections");
+    press(&mut *session, "Down");
+    assert_eq!(session.scene().unwrap().data["section"], "events");
+}
+
+/// The 1008 test of saved groups' random group (`trpg-content`'s
+/// `skirmish` tests): the meadow's battle at Stone Mill, won.
+fn random_group() -> RandomSkirmish {
+    RandomSkirmish {
+        battle: "test_random_meadow".into(),
+        level: 4,
+        size: 4,
+        seed: 42,
+        reward: Some(Loot::Gold(100)),
+    }
+}
+
+/// Ticket 1452: a delve's place reads as `delve`. The test world map's
+/// Old Mine (`mine`) shows once its flag is set, here in a save made at
+/// Millbrook and loaded again.
+#[test]
+fn the_scene_names_a_delve_place() {
+    let mut h = harness(&Start::of(&[]).unwrap()).unwrap();
+    h.keys(TO_THE_TEST_WORLD_MAP);
+    h.keys("d f f");
+    assert_eq!(h.top_screen(), "world_map");
+    let key = trpg_ui::save::slot_key(1);
+    let storage = &mut h.ctx_mut().storage;
+    let mut save = trpg_ui::save::read(storage, &key).unwrap().unwrap();
+    save.campaign.flags.insert("test_delve".into(), true);
+    trpg_ui::save::write(storage, &key, &save).unwrap();
+
+    let mut h = trpg_ui::harness::Harness::with_storage(h.into_storage());
+    h.keys("Down f f");
+    assert_eq!(h.top_screen(), "world_map");
+    let scene = super::scene::scene(&h).unwrap();
+    let places = scene.data["places"].as_array().unwrap();
+    let mine = places.iter().find(|p| p["id"] == "mine");
+    assert_eq!(
+        mine.map(|p| &p["kind"]),
+        Some(&"delve".into()),
+        "{places:?}"
+    );
+}
+
+/// The campaign as the world map on `h` has it.
+fn map_campaign(h: &Core) -> trpg_core::Campaign {
+    let map = h.screen::<WorldMapScreen>().unwrap();
+    map.campaign().clone()
+}
+
+/// Ticket 1202: the world map's scene says what its campaign holds:
+/// before a save, and after it loads again with a random group saved in
+/// it; Camp's scene says what Camp's view shows. Reading leaves the
+/// campaign (its random numbers too) and the frame as they were.
+#[test]
+fn the_world_maps_scene_agrees_with_its_campaign_across_a_reload() {
+    let mut h = harness(&Start::of(&[]).unwrap()).unwrap();
+    h.keys(TO_THE_TEST_WORLD_MAP);
+    // Travel to the crossroads (the next place but one in the map's
+    // order), then save there, in the first slot.
+    h.keys("s s f").wait(2.0);
+    let before = map_campaign(&h);
+    let snapshot = h.snapshot();
+    let scene = super::scene::scene(&h).unwrap();
+    assert_eq!(super::scene::scene(&h).unwrap(), scene);
+    assert_eq!(map_campaign(&h), before);
+    assert_eq!(h.snapshot(), snapshot);
+    let world = before.world.clone().unwrap();
+    assert_eq!(world.at, "cross");
+    assert_eq!(
+        (&scene.data["army"], &scene.data["at"]),
+        (&"cross".into(), &"cross".into())
+    );
+    assert_eq!(scene.data["gold"], before.gold);
+    h.keys("d f f");
+    assert_eq!(h.top_screen(), "world_map");
+
+    // A random group of 1008 put in the save, at Stone Mill won.
+    let key = trpg_ui::save::slot_key(1);
+    let storage = &mut h.ctx_mut().storage;
+    let mut save = trpg_ui::save::read(storage, &key).unwrap().unwrap();
+    // As the map had it (the save adds the playtime).
+    let saved = (
+        &save.campaign.world,
+        save.campaign.gold,
+        &save.campaign.stock,
+    );
+    assert_eq!(saved, (&before.world, before.gold, &before.stock));
+    let world = save.campaign.world.as_mut().unwrap();
+    world.cleared.insert("ford".into());
+    world.skirmishes.insert("ford".into(), random_group());
+    trpg_ui::save::write(storage, &key, &save).unwrap();
+
+    // Load it: Load Game, the slot.
+    let mut h = trpg_ui::harness::Harness::with_storage(h.into_storage());
+    h.keys("Down f f");
+    assert_eq!(h.top_screen(), "world_map");
+    let loaded = map_campaign(&h);
+    assert_eq!(loaded.world, save.campaign.world);
+    let scene = super::scene::scene(&h).unwrap();
+    let group = &scene.data["random_groups"]["ford"];
+    assert_eq!(group, &serde_json::to_value(random_group()).unwrap());
+    assert_eq!((&group["level"], &group["seed"]), (&4.into(), &42.into()));
+    let places = scene.data["places"].as_array().unwrap();
+    let ford = places.iter().find(|p| p["id"] == "ford").unwrap();
+    assert_eq!(
+        (&ford["cleared"], &ford["open"]),
+        (&true.into(), &true.into())
+    );
+    assert_eq!(scene.data["army"], "cross");
+    assert_eq!(scene.data["gold"], loaded.gold);
+    for _ in 0..3 {
+        assert_eq!(super::scene::scene(&h).unwrap(), scene);
+    }
+    assert_eq!(map_campaign(&h), loaded);
+
+    // Camp, from the map's menu: its rows and focus as its view has them.
+    h.keys("d Down f Down");
+    let camp_screen = h.screen::<CampScreen>().unwrap();
+    let view = camp_screen.view(h.game().ctx());
+    let camp = super::scene::scene(&h).unwrap();
+    assert_eq!(camp.kind, "camp");
+    assert_eq!(camp.data["section"], "events");
+    assert_eq!(camp.data["focus"], "sections");
+    assert_eq!(camp.data["list"], view.list_title);
+    let rows = view.list.map_or(0, |l| l.items.len());
+    assert_eq!(camp.data["rows"].as_array().map(Vec::len), Some(rows));
+    assert_eq!(camp_screen.rows().len(), rows);
+}
+
+/// Ticket 1202: a screen with no scene names itself, over the map too,
+/// unless a screen below it has one (Options over the map: the map's).
+#[test]
+fn a_screen_with_no_scene_says_so() {
+    let mut h = harness(&Start::of(&[]).unwrap()).unwrap();
+    let error = super::scene::scene(&h).unwrap_err();
+    assert!(error.contains("the top screen is `title`"), "{error}");
+    h.keys("F2");
+    let error = super::scene::scene(&h).unwrap_err();
+    assert!(error.contains("`debug_menu`"), "{error}");
+    h.keys("Up Up Up Up Up f f d Down Down f");
+    let scene = super::scene::scene(&h).unwrap();
+    assert_eq!(
+        (scene.screen.as_str(), scene.kind.as_str()),
+        ("options", "world map")
+    );
 }
 
 /// Ticket 1210: `run --session` plays a kept record from the game's real

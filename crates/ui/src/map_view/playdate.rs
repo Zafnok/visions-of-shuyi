@@ -124,6 +124,9 @@ pub struct Inks {
     pub player: (Rgb, Rgb),
     /// An enemy's tile, and its letters.
     pub enemy: (Rgb, Rgb),
+    /// A beast's tile, and its letters, an enemy's (1095): a look of its
+    /// own, apart from an enemy's on one bit.
+    pub beast: (Rgb, Rgb),
     /// A unit that has acted: its tile, its letters and its outline.
     pub acted: (Rgb, Rgb, Rgb),
     /// An ally's or a neutral unit's letters, on the terrain's tile.
@@ -149,6 +152,10 @@ impl Inks {
             ),
             enemy: (
                 ink("map_enemy_tile", UiColor::Enemy),
+                ink("map_enemy_letters", UiColor::Black),
+            ),
+            beast: (
+                ink("map_beast_tile", UiColor::Beast),
                 ink("map_enemy_letters", UiColor::Black),
             ),
             acted: (
