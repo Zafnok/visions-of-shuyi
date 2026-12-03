@@ -22,9 +22,10 @@ const GENERICS: [(&str, u32, &[&str]); 7] = [
     ("guard", 1, &["iron_spear"]),
 ];
 
-const BEHAVIOURS: [AiBehavior; 4] = [
+const BEHAVIOURS: [AiBehavior; 5] = [
     AiBehavior::Aggressive,
     AiBehavior::Guard,
+    AiBehavior::Hold,
     AiBehavior::Stationary,
     AiBehavior::Healer,
 ];

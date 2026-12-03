@@ -32,6 +32,18 @@
 //
 // Enemies carry no consumables and never drink potions (Nick,
 // docs/design/weapons-and-items.md); only healer units heal.
+//
+// Who waits and who comes (ticket 0528, the agent's starting rule after
+// Nick's Act 1 playtest; set per unit by the battle's `ai`): a Guard on
+// good ground (a tile with Def or Avoid: forest, mountain, fort, gate,
+// throne) holds it and attacks only what it can reach this turn. A Guard on
+// open ground does the same until a target is within two of its moves (the
+// walk to a tile next to the target costs at most twice its Mov), then
+// comes at it. A boss holds wherever it stands, and so does a Hold unit (a
+// bodyguard). For example, a sentry with Mov 5 on a meadow's grass, who
+// would wait until someone came within 6 tiles of him, comes at the party
+// once his walk to a tile next to one of them costs 10 or less; a Guard on
+// a gate (+3 Def, +20 Avoid) still holds the gate.
 (
     damage: 10,
     kill: 300,

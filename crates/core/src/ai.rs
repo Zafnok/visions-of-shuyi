@@ -50,7 +50,19 @@
 //!    `(y, x)`) and waits; with no target it can walk to, it waits where
 //!    it is.
 //! 3. [`Guard`](AiBehavior::Guard): attacks if it can (a target in its
-//!    threat area this turn), else holds its tile (below).
+//!    threat area this turn), else holds its tile (below), unless it
+//!    **wakes** (ticket 0528; *the agent's starting rule*, after Nick's
+//!    Act 1 playtest): it stands on **open ground** (its tile gives no Def
+//!    and no Avoid), it isn't a boss, and its flow distance (below) is at
+//!    most twice its Mov. A woken `Guard` plays as `Aggressive`. The test is
+//!    made afresh on every decision, from the tile it stands on, so one
+//!    that walked onto a forest, or whose targets drew back, holds again.
+//!    For example, a sentry with Mov 5 on a meadow's grass, who today
+//!    would wait until someone came within 6 tiles of him, comes at the
+//!    party once his walk to a tile next to one of them costs 10 or less;
+//!    a `Guard` on a gate (+3 Def, +20 Avoid) still holds the gate.
+//!    [`Hold`](AiBehavior::Hold): attacks if it can, else holds its tile,
+//!    wherever it stands (a bodyguard).
 //!    [`Stationary`](AiBehavior::Stationary): the same, from its own tile.
 //!
 //! 4. **Escaping** (an [`Objective::Escape`] battle): a **player** unit
@@ -196,7 +208,7 @@ use crate::skill::{ActiveEffect, SkillCost, SkillId, SkillKind};
 use crate::spell::{SpellId, SpellKind};
 use crate::stats::{StatKind, StatValue};
 use crate::terrain::MovementTypeId;
-use crate::unit::{Faction, Unit, UnitId};
+use crate::unit::{Faction, Role, Unit, UnitId};
 
 /// A score, or an expected number of HP, in units of 1 / [`CERTAIN`]. Wide
 /// enough for any weights and HP: `u32` × `u32` × [`CERTAIN`], a few times.
@@ -221,8 +233,13 @@ pub enum AiBehavior {
     /// Attacks the best target in reach, else charges the nearest.
     #[default]
     Aggressive,
-    /// Attacks only a target in its threat area this turn, else holds.
+    /// Attacks only a target in its threat area this turn, else holds;
+    /// on open ground it comes at a target within two of its moves (see the
+    /// module docs).
     Guard,
+    /// Attacks only a target in its threat area this turn, else holds,
+    /// wherever it stands: a bodyguard, whose place is next to someone.
+    Hold,
     /// Never moves: attacks only from its own tile (bosses on forts).
     Stationary,
     /// Heals the most injured ally in reach, else keeps out of danger near
@@ -527,7 +544,11 @@ impl<'a> Planner<'a> {
             rank: Rank::Attack(score),
             command,
         });
-        Some(match unit.ai {
+        let behavior = match unit.ai {
+            AiBehavior::Guard if wakes(state, unit, distance) => AiBehavior::Aggressive,
+            behavior => behavior,
+        };
+        Some(match behavior {
             AiBehavior::Healer => match self.heal(unit, &dests) {
                 Some(command) => other(command),
                 None => {
@@ -537,7 +558,7 @@ impl<'a> Planner<'a> {
             AiBehavior::Aggressive => attack.unwrap_or_else(|| {
                 other(wait_at(approach(&reach, &dests, &flow).unwrap_or(unit.pos)))
             }),
-            AiBehavior::Guard | AiBehavior::Stationary => attack
+            AiBehavior::Guard | AiBehavior::Hold | AiBehavior::Stationary => attack
                 .unwrap_or_else(|| other(self.stand(unit).unwrap_or_else(|| wait_at(unit.pos)))),
         })
     }
@@ -1012,6 +1033,20 @@ fn terrain_tenths(state: &BattleState, pos: Pos) -> i32 {
         .get(pos)
         .and_then(|&t| state.terrain().get(t))
         .map_or(0, |r| i32::from(r.defense) * 10 + i32::from(r.avoid))
+}
+
+/// Whether a `Guard` `unit` at flow distance `distance` plays as
+/// `Aggressive` (see the module docs): it isn't a boss, its tile gives no
+/// Def and no Avoid, and `distance` is at most twice its Mov.
+fn wakes(state: &BattleState, unit: &Unit, distance: u32) -> bool {
+    let good_ground = state
+        .map()
+        .tiles
+        .get(unit.pos)
+        .and_then(|&t| state.terrain().get(t))
+        .is_some_and(|r| r.defense > 0 || r.avoid > 0);
+    let mov = u32::try_from(unit.move_points()).unwrap_or(0);
+    unit.role != Role::Boss && !good_ground && distance <= mov.saturating_mul(2)
 }
 
 /// The tile of `dests` an attack-less `Aggressive` unit moves to, if any
