@@ -38,6 +38,15 @@ its tile. If 0528 is done, that test is part of the plan made once per
 phase and must be worked out again when a unit moves; if not, nothing
 to do (0528 adds it to whichever planner is there).
 
+**The bots' cost on a PC (0537), either order:** measured on
+2026-12-02, `next_command` is under 1% of a persona's try (the real
+enemy phases 0.05%, the persona order's pick 0.7%) and about 6% of a
+`bot-wins` line, so this ticket's plan saves the PC's balance runs
+little: 0537's levers are elsewhere (scoring, `legal_commands`, debug
+builds). Neither waits for the other. Its equality tests are a model for
+this one's: if 0537 is done, its recorded ch01 states are more inputs
+for the property test here.
+
 ## Nick input
 
 **Setup** (a measurement, not a check): Nick sideloads the before and
