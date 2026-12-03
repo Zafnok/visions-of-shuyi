@@ -161,7 +161,7 @@ pub struct Art {
 
 /// How a chapter's lines stand in the voice folder.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct Voiced {
+pub struct LineCounts {
     pub voiced: usize,
     pub stale: usize,
     pub missing: usize,
@@ -207,7 +207,7 @@ pub fn merge(cell: Cell, number: u32, column: &str, deferred: &[Deferral]) -> Ce
 pub struct Inputs<'a> {
     pub art: Option<&'a Art>,
     /// Each chapter's lines, by number; `None` without a voice checkout.
-    pub voice: Option<&'a BTreeMap<u32, Voiced>>,
+    pub voice: Option<&'a BTreeMap<u32, LineCounts>>,
     /// The support pairs.
     pub pairs: &'a [(String, String)],
     /// How many seals the items table defines.
@@ -373,13 +373,13 @@ pub fn list(chapters: &[Chapter], inputs: &Inputs<'_>) -> String {
             "support pairs",
             pairs.map(|(a, b)| format!("{a}+{b}")).collect(),
         );
-        if let Some(v) = inputs.voice.and_then(|v| v.get(&chapter.number)) {
-            if v.stale + v.missing > 0 {
-                lines.push(format!(
-                    "  voice: {} voiced, {} stale, {} missing",
-                    v.voiced, v.stale, v.missing
-                ));
-            }
+        if let Some(v) = inputs.voice.and_then(|v| v.get(&chapter.number))
+            && v.stale + v.missing > 0
+        {
+            lines.push(format!(
+                "  voice: {} voiced, {} stale, {} missing",
+                v.voiced, v.stale, v.missing
+            ));
         }
         if !lines.is_empty() {
             let _ = writeln!(out, "Ch{}\n{}", chapter.number, lines.join("\n"));
@@ -601,7 +601,7 @@ fn add_battle(chapter: &mut Chapter, content: &Content, battle: &BattleDef) {
     });
     let shops = battle.map.features.values().filter_map(|f| match f {
         TileFeature::Shop(shop) => Some(&shop.stock),
-        _ => None,
+        TileFeature::Chest(_) => None,
     });
     let given: Vec<_> = chests
         .chain(&battle.clear_items)
@@ -645,9 +645,6 @@ fn army(
 /// The bought art's ids in `game` (`assets-private/game/`), or `None`
 /// when it isn't checked out.
 pub fn art(game: &Path) -> Result<Option<Art>, String> {
-    if !game.is_dir() {
-        return Ok(None);
-    }
     #[derive(Deserialize)]
     struct Tileset {
         units: Units,
@@ -663,6 +660,9 @@ pub fn art(game: &Path) -> Result<Option<Art>, String> {
     struct Backdrops {
         #[serde(default)]
         terrain: BTreeMap<String, ron::Value>,
+    }
+    if !game.is_dir() {
+        return Ok(None);
     }
     let read = |path: PathBuf| {
         fs::read_to_string(&path).map_err(|e| format!("reading {}: {e}", path.display()))
@@ -699,7 +699,7 @@ pub fn voiced(
     root: &Path,
     content: &Content,
     chapters: &[Chapter],
-) -> Result<Option<BTreeMap<u32, Voiced>>, String> {
+) -> Result<Option<BTreeMap<u32, LineCounts>>, String> {
     let dir = root.join(VOICE);
     if !dir.is_dir() {
         return Ok(None);
@@ -713,7 +713,7 @@ pub fn voiced(
     let states = voice::line_states(&voice::plan(&folder, &scripts, &tools)?);
     let mut out = BTreeMap::new();
     for chapter in chapters {
-        let mut counts = Voiced::default();
+        let mut counts = LineCounts::default();
         let mine = states
             .iter()
             .filter(|(scene, _)| chapter.scenes.contains(scene));

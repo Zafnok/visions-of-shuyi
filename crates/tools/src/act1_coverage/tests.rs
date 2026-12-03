@@ -50,7 +50,7 @@ fn says(cells: &[Cell]) -> Vec<String> {
 fn each_column_counts_the_chapter() {
     let voice = BTreeMap::from([(
         2,
-        Voiced {
+        LineCounts {
             voiced: 3,
             stale: 1,
             missing: 1,
@@ -157,7 +157,7 @@ fn a_deferral_covers_a_cell_that_is_not_ok() {
 #[test]
 fn the_deferrals_file_names_only_columns_of_the_table() {
     let shipped = deferrals(DEFERRED).unwrap();
-    assert!(!shipped.is_empty());
+    assert_eq!(shipped.len(), 2);
     assert!(deferrals(r#"[(chapters: (1, 1), column: "hats", by: "0001")]"#).is_err());
     assert!(deferrals("not ron").is_err());
 }
