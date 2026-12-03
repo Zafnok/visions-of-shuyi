@@ -5,11 +5,11 @@ type: infra
 milestone: M7 Chapter 1 & game flow
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: []
 blocks: ["1064"]
 nick_input: none
-completed:
+completed: 2026-12-03
 ---
 
 # 0877 — One command shows what each Act 1 chapter still lacks
@@ -151,17 +151,17 @@ of tests.
 
 ## Acceptance criteria
 
-- [ ] `cargo xtask act1-coverage` prints the table for Ch1-Ch8, with the
+- [x] `cargo xtask act1-coverage` prints the table for Ch1-Ch8, with the
       Systems with no data section.
-- [ ] On today's content it reports Ch2-Ch8 voice as `deferred (0766)`
+- [x] On today's content it reports Ch2-Ch8 voice as `deferred (0766)`
       or `missing`, the 3 classes as missing battle and map art, no seal
       in any chapter, and supports and camp as empty.
-- [ ] A cell covered by `deferred.ron` prints `deferred (<id>)`; one not
+- [x] A cell covered by `deferred.ron` prints `deferred (<id>)`; one not
       covered prints `missing`.
-- [ ] Without `assets-private/game/` or `voice/` the command still runs
+- [x] Without `assets-private/game/` or `voice/` the command still runs
       and says which columns it skipped.
-- [ ] The default output names no character, line or private file.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] The default output names no character, line or private file.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -173,5 +173,84 @@ of tests.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done, deviations,
-follow-up tickets created, notes for Nick.)*
+`cargo xtask act1-coverage [--list]` prints the Ch1-Ch8 table, a
+*skipped* line when the art or voices aren't checked out, and *Systems
+with no data*. It always exits 0 (2 only for a wrong argument).
+
+Output on the content at `3233c47` with the art and voices checked out:
+
+```
+chapter  battle   map      script  faces    battle art  map art  voice            backdrop  music    seals    supports
+Ch1      ok       ok       ok      ok       ok          ok       ok               missing   ok       missing  deferred (0766)
+Ch2      ok       ok       ok      9/11     16/19       16/19    deferred (0766)  ok        ok       missing  deferred (0766)
+Ch3      ok       ok       ok      ok       18/21       18/21    deferred (0766)  ok        ok       missing  deferred (0766)
+Ch4      ok       ok       ok      8/11     64/77       64/77    deferred (0766)  ok        ok       missing  deferred (0766)
+Ch5      ok       ok       ok      8/13     40/53       40/53    deferred (0766)  ok        ok       missing  deferred (0766)
+Ch6      missing  missing  ok      7/10     14/20       14/20    deferred (0766)  ok        ok       missing  deferred (0766)
+Ch7      missing  missing  ok      missing  missing     missing  deferred (0766)  missing   missing  missing  deferred (0766)
+Ch8      missing  missing  ok      missing  missing     missing  deferred (0766)  missing   missing  missing  deferred (0766)
+
+Systems with no data:
+  warning: supports: data/supports.ron pairs is empty
+  warning: camp: data/camp.ron events is empty
+```
+
+Deviations:
+
+- **Where it lives.** 0188 was done first, so the command is in the
+  game's tool program, `crates/tools/src/act1_coverage.rs` (with
+  `act1_coverage/tests.rs` and `act1_coverage/deferred.ron`), and xtask
+  forwards it by name, like `lines`.
+- **The voice folder** is `assets-private/voice/en`, where `voice status`
+  reads it (the ticket said `voice/`). `voice.rs` gained `plan` (now
+  called by `status` too) and `line_states`.
+- **The art is read from its files** in `assets-private/game/` (portrait
+  and battler stems, the tileset's `units`, `battlebacks.ron`'s terrain
+  keys), not from the embedded content, so the report sees it in a build
+  without the `private-assets` feature.
+- **The test files are hidden** (`bundle::story_only`): a debug build
+  embeds them, and their test supports and camp events would hide the
+  empty tables.
+- **World-map places by chapter** (the agent's rule for a report, no
+  rule of play): a story battle's place is its chapter's; another place
+  opens in the latest chapter its conditions wait for (a cleared story
+  battle: the chapter after it; a cleared place: that place's; a
+  `Chapter` list: its first); otherwise the map's first chapter. So
+  Ch6's row holds the side quest that opens after Ch5's battle.
+- **Backdrop:** a map in the default tiles look counts as having its own
+  (the default backdrop is the outdoor one); another look needs a key in
+  `battlebacks.ron`. Ch1's indoor map is the one battle map without.
+- **Seals:** there is no drop system, so seals are searched in the
+  Preparations shop by the chapter's number, the towns of its places
+  (with their later stock), its battles' chests and map shops, and their
+  clear rewards. A chapter file has no reward of its own.
+- **Supports:** the army is `trpg_bots::roster_by` the next chapter (the
+  whole story past the last), plus whoever the chapter's place scenes
+  recruit.
+- **Systems with no data** also checks cinematics, openings and world
+  maps (none empty today).
+- **Scripts Ch6-8 are `ok`**: `dialogue/ch06.dlg`-`ch08.dlg` exist.
+
+Deferrals (`deferred.ron`), each from a recorded decision: voice Ch2-8
+and supports Ch1-8 by 0766 (the dialogue pause, Nick 2026-11-08; 0757
+and 1073 list 0766 in `blocked_by`). Nothing else is deferred: whether
+art, seals or backdrops are wanted for the playtest is 0184's.
+
+Acceptance: the table and the systems section print; Ch2-8 voice is
+`deferred (0766)`; the three classes show in `--list` (Swordsman and
+Brawler by class, the Shadowblade units under their characters' names
+with the class beside); no seal in any chapter; supports and camp are
+warned empty. Without `assets-private/game/` or the voice folder the
+faces, art and backdrop columns say `no art checkout` and voice `no
+voice checkout`, with a *skipped* line (tested). A test checks that the
+default output names no character id.
+
+0182 isn't done: a dated line in its Context says to name this command
+in its output.
+
+Friction: 2.1× (estimate 350, measured 736), accepted because the
+ticket's reference reads one table and this eleven, with the world-map
+placement, the art read from its files and the test-file hiding the
+estimate left out; row in `docs/engine/friction.md`. No engine signal.
+
+Nothing for the playtest: a developer report, no rule of play.
