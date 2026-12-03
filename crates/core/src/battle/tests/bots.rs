@@ -276,6 +276,21 @@ proptest! {
         prop_assert_eq!(unique.len(), legal.len(), "a command is listed twice");
         prop_assert_eq!(listed, brute_force(&s));
     }
+
+    /// Cutting the tile casts to those in range (0537) leaves the list
+    /// the same, in the same order.
+    #[test]
+    fn the_tile_casts_in_range_are_every_one_listed(
+        setup in arb_setup(),
+        choices in prop::collection::vec(any::<u16>(), 0..40),
+    ) {
+        let s = random_play(setup, &choices, |s, legal| {
+            let every_tile = crate::testing::legal_commands_every_tile(s);
+            prop_assert_eq!(legal, every_tile.as_slice());
+            Ok(())
+        })?;
+        prop_assert_eq!(legal_commands(&s), crate::testing::legal_commands_every_tile(&s));
+    }
 }
 
 /// The acts in `cmds` of unit `id` with `action`, as `(dest, action)`.

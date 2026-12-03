@@ -30,5 +30,7 @@ serde.workspace = true
 # The game's tables and battle files, for tests on real battles, and the
 # test files' (ADR-0057).
 trpg-content = { path = "../content", features = ["test-fixtures"] }
+# Its fixtures and the old list of legal commands, the oracle of 0537's.
+trpg-core = { path = "../core", features = ["testing"] }
 # The random battles every persona must play without a refused command.
 proptest.workspace = true
