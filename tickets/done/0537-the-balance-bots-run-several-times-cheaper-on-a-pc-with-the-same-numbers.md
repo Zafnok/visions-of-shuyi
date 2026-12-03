@@ -462,7 +462,13 @@ Context say what to carry over. No engine ticket was changed (that needs
 Nick's OK and belongs to those tickets).
 
 Friction: estimate about 450 production lines (the ticket's lever sizes),
-measured 549 added (1.2×): under 2×. PR size 1,686 changed lines.
+measured 566 added (1.3×): under 2×. PR size 1,940 changed lines (the
+ticket planned 450–700 plus docs; the property tests and the stop's edge
+tests are most of the rest). `forward` in xtask is `#[mutants::skip]`: it
+runs cargo; its logic (`forward_args`, `build_note`) is tested. The
+memo's Chapter 1 test takes 16 s in debug and is in nextest's slow list.
+`main` was merged once (its 1382 landing moved the private-assets pin,
+which failed the local `assets-pin --check`).
 
 Nothing for the playtest: no rule, number or recording changed, only how
 fast the bots reach the same numbers.
