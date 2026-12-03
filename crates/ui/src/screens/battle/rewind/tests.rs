@@ -117,6 +117,27 @@ fn crank_notches_step_back_and_towards_the_present() {
 }
 
 #[test]
+fn getting_off_and_back_on_are_named() {
+    let before = skirmish(&ctx(), 20);
+    let set = |on_foot| Replayed {
+        before: before.clone(),
+        command: Command::SetMount {
+            unit: UnitId(1),
+            on_foot,
+        },
+        events: vec![],
+    };
+    assert_eq!(
+        describe(&set(true), Words::ENGLISH),
+        "Turn 1 · Test Lord got off the horse"
+    );
+    assert_eq!(
+        describe(&set(false), Words::ENGLISH),
+        "Turn 1 · Test Lord got back on the horse"
+    );
+}
+
+#[test]
 fn using_an_item_names_the_target_unless_it_is_the_user() {
     let before = skirmish(&ctx(), 20);
     let used = |target| Replayed {
@@ -128,6 +149,7 @@ fn using_an_item_names_the_target_unless_it_is_the_user() {
                 pack_index: 0,
                 target: UnitId(target),
             },
+            mount: None,
         },
         events: vec![],
     };
@@ -156,6 +178,7 @@ fn an_item_is_named_from_the_pack_or_the_green_units_own() {
             unit: UnitId(unit),
             dest: Pos::new(0, 0),
             action,
+            mount: None,
         },
         events: vec![],
     };
@@ -189,6 +212,7 @@ fn an_art_used_as_an_action_is_named() {
                 art: trpg_core::ArtId::new(art),
                 slot: 0,
             },
+            mount: None,
         },
         events: vec![],
     };

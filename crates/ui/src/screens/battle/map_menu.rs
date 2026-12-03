@@ -529,6 +529,7 @@ mod tests {
                 active: None,
                 art: None,
             },
+            mount: None,
         })
         .unwrap();
         assert!(s.unit(UnitId(4)).is_none());

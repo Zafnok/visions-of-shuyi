@@ -95,6 +95,7 @@ fn unit(id: u32, class: &str, faction: Faction, pos: Pos, mov: StatValue) -> Uni
         talent: None,
         carried: Vec::new(),
         raider: false,
+        mount: crate::mount::Mount::default(),
     }
 }
 

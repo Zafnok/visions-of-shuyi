@@ -187,7 +187,7 @@ fn kind_effect(
     let WeaponTrait::Effective(tag, mult) = state.items().trait_of(kind) else {
         return None;
     };
-    let tags = state.classes().get(&target.class)?.tags;
+    let tags = target.tags(state.classes().get(&target.class)?);
     tags.has(tag).then_some(KindEffect { kind, tag, mult })
 }
 

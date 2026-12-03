@@ -418,7 +418,7 @@ proptest! {
             .collect();
         for target in targets {
             let action = art_attack(target.0, art);
-            let cmd = Command::Act { unit: UnitId(1), dest: p(4, 2), action };
+            let cmd = Command::Act { unit: UnitId(1), dest: p(4, 2), action, mount: None };
             if s.check(&cmd).is_err() {
                 continue;
             }

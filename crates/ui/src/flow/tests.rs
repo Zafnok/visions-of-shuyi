@@ -267,6 +267,7 @@ fn a_level_up_from_the_rewind_bonus_shows_the_level_up_screen() {
         unit: UnitId(1),
         dest: Pos::new(5, 5),
         action: UnitAction::Seize,
+        mount: None,
     };
     let battle = h.battle_mut();
     battle.unwrap_or_else(|| panic!("no battle")).send(&seize);
@@ -332,7 +333,12 @@ fn victory_line_after_the_knight_fell(mode: GameMode) -> (Option<String>, bool) 
     let act = |h: &mut Harness, unit, dest, action| {
         let battle = h.battle_mut();
         let battle = battle.unwrap_or_else(|| panic!("no battle"));
-        battle.send(&Command::Act { unit, dest, action });
+        battle.send(&Command::Act {
+            unit,
+            dest,
+            action,
+            mount: None,
+        });
     };
     // The knight strikes the brigand and falls to its counter.
     let attack = UnitAction::Attack {
@@ -446,6 +452,7 @@ fn lost_flow(c: &mut Ctx, charges: u8) -> ScreenStack {
         unit: lord.id,
         dest: lord.pos,
         action: UnitAction::Wait,
+        mount: None,
     });
     battle.send(&Command::EndPhase);
     let mut flow = FlowScreen::new_game(c);
@@ -776,6 +783,7 @@ fn a_story_win_spawns_a_group_which_returns_to_the_map_after_victory() {
                     unit,
                     dest,
                     action: UnitAction::Wait,
+                    ..
                 } = cmd
                 else {
                     return None;
@@ -858,6 +866,7 @@ fn story_won_with_training() -> (Ctx, FlowScreen, trpg_core::WorldMap) {
             unit: UnitId(1),
             dest: Pos::new(5, 5),
             action: UnitAction::Seize,
+            mount: None,
         })
         .expect("story win");
     flow.won(&mut c, &state, 3);

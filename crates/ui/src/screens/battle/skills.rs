@@ -317,6 +317,7 @@ pub(super) fn use_command(sel: &Selection, skill: &SkillId, target: Option<UnitI
             skill: skill.clone(),
             target,
         },
+        mount: None,
     }
 }
 

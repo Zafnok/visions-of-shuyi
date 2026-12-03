@@ -260,7 +260,7 @@ fn mover_info<'a>(
         return Err(MoveError::OffMap(id));
     }
     let budget = u32::try_from(unit.move_points()).unwrap_or(0);
-    Ok((unit, class.movement_type, budget))
+    Ok((unit, unit.movement_type(class), budget))
 }
 
 /// Whether a unit hostile to `faction` stands on `pos`.

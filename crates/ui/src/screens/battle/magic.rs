@@ -83,7 +83,14 @@ pub fn cast_targets(
 ) -> Vec<CastTarget> {
     let legal = |target: CastTarget| {
         let action = cast(&spell.id, target);
-        state.check(&Command::Act { unit, dest, action }).is_ok()
+        state
+            .check(&Command::Act {
+                unit,
+                dest,
+                action,
+                mount: None,
+            })
+            .is_ok()
     };
     let near = |pos: Pos| spell.in_range(Pos::manhattan(dest, pos));
     let units = state
@@ -211,6 +218,7 @@ pub fn can_heal(state: &BattleState, unit: UnitId, from: Pos, target: UnitId) ->
             unit,
             dest: from,
             action,
+            mount: None,
         };
         state.check(&command).is_ok()
     })
@@ -514,6 +522,7 @@ impl CastTargeting {
                 unit: self.sel.unit,
                 dest: self.sel.dest(),
                 action: cast(self.spell(), self.target()),
+                mount: None,
             },
         }
     }

@@ -472,6 +472,7 @@ fn a_heal_of_nothing_shows_no_popup_and_popups_last_their_time() {
             pack_index: 0,
             target: UnitId(2),
         },
+        mount: None,
     };
     s.apply(&use_on_full);
     assert_eq!(s.popups(), []);
@@ -484,6 +485,7 @@ fn a_heal_of_nothing_shows_no_popup_and_popups_last_their_time() {
             pack_index: 0,
             target: UnitId(2),
         },
+        mount: None,
     });
     assert_eq!(s.popups().len(), 1);
     assert_eq!(s.popups()[0].amount, 5, "capped at what was missing");
@@ -506,6 +508,7 @@ fn the_popup_is_drawn_on_the_row_above_the_healed_unit() {
             pack_index: 0,
             target: UnitId(2),
         },
+        mount: None,
     });
     let (x, y) = super::testing::tile_cell(&s, &c, p(4, 5)).expect("in view");
     let buf = render(&s, &c);

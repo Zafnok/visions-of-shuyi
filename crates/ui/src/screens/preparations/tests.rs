@@ -1328,6 +1328,7 @@ fn a_potion_bought_on_preparations_is_in_the_battle_and_its_price_off_the_gold()
         unit: lord.id,
         dest: lord.pos,
         action: trpg_core::UnitAction::Wait,
+        mount: None,
     };
     h.battle_mut().expect("the battle").send(&wait);
     let state = h.battle().expect("the battle").state().clone();

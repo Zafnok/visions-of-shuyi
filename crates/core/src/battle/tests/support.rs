@@ -594,6 +594,7 @@ fn rewinding_undoes_support_points_and_a_replay_gives_them_again() {
         unit: UnitId(1),
         dest: p(0, 0),
         action: cast_heal(2),
+        mount: None,
     };
     let mut seen = Vec::new();
     for cmd in [heal, Command::EndPhase] {

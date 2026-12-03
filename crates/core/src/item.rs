@@ -732,8 +732,8 @@ impl Unit {
         self.can_wield(def, class).then_some((copy, def))
     }
 
-    /// Permanent stats plus armour and accessory bonuses, each stat raised
-    /// no higher than `classes.hard_ceilings` (see the module docs).
+    /// Permanent stats (on foot, a rider's: [`Unit::mount_stats`]) plus
+    /// armour and accessory bonuses, each stat raised no higher than `classes.hard_ceilings` (see the module docs).
     pub fn effective_stats(&self, classes: &ClassTable, items: &ItemTable) -> Stats {
         let bonuses = [
             self.loadout
@@ -747,9 +747,10 @@ impl Unit {
                 .and_then(|a| items.accessory(a))
                 .map(|a| a.bonus),
         ];
-        let mut stats = self.stats;
+        let own = self.mount_stats();
+        let mut stats = own;
         for kind in StatKind::ALL {
-            let base = self.stats.get(kind);
+            let base = own.get(kind);
             let bonus: StatValue = bonuses.iter().flatten().map(|b| b.get(kind)).sum();
             let ceiling = base.max(classes.hard_ceilings.get(kind));
             stats.set(kind, base.saturating_add(bonus).min(ceiling).max(0));
@@ -831,7 +832,7 @@ impl Unit {
         };
         CombatantInput {
             stats: self.effective_stats(classes, items),
-            tags: class.tags,
+            tags: self.tags(class),
             affinities: class.affinities.clone(),
             weapon,
             weapon_rank,
@@ -950,8 +951,8 @@ impl Unit {
 
     /// Readies the unit for a new battle: every learned spell and every
     /// usable non-attack active ([`SkillUses`]) at full uses, and the
-    /// [default equip](Unit::default_equip) if nothing is equipped.
-    /// Called for every unit (reinforcements too) by
+    /// [default equip](Unit::default_equip) if nothing is equipped, on its
+    /// horse. Called for every unit (reinforcements too) by
     /// [`BattleState::new`](crate::battle::BattleState::new).
     pub fn prepare_for_battle(
         &mut self,
@@ -961,6 +962,8 @@ impl Unit {
         skills: &SkillTable,
     ) {
         self.spells = SpellState::full(&self.learned, spells);
+        // Every battle starts mounted (`terrain.md`).
+        self.mount = crate::mount::Mount::default();
         self.skill_uses = SkillUses::full(&self.usable_skills(classes, skills));
         if self.loadout.equipped.is_none()
             && let Some(class) = classes.get(&self.class)

@@ -104,6 +104,7 @@ fn a_command_drops_the_kept_list() {
         unit: UnitId(3),
         dest: p(2, 4),
         action: UnitAction::Wait,
+        mount: None,
     });
     assert_eq!(s.history().len(), 1);
     assert_eq!(shown(&s, &c), Some((p(3, 5), vec![p(7, 4)])));
@@ -126,6 +127,7 @@ fn a_rewind_drops_the_kept_list() {
         unit: UnitId(3),
         dest: p(8, 4),
         action: UnitAction::Wait,
+        mount: None,
     });
     plant(&s, LORD, p(6, 2), &[p(0, 0)]);
     for action in [Action::Rewind, Action::Confirm, Action::Confirm] {

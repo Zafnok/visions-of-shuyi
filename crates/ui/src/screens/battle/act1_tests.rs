@@ -48,6 +48,7 @@ fn the_escape_objective_counts_who_is_out() {
         unit: UnitId(1),
         dest: Pos::new(3, 5),
         action: UnitAction::Escape,
+        mount: None,
     };
     s.apply(&out).unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(text(&s), "Get everyone to the exit (1/4 out)");

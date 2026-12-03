@@ -234,6 +234,7 @@ fn a_real_combat_sounds_each_strike_by_its_outcome() {
             active: None,
             art: None,
         },
+        mount: None,
     };
     let events = after.apply(&cmd).unwrap_or_else(|e| panic!("{e}"));
     let brigand = state.unit(UnitId(4)).unwrap();
@@ -302,6 +303,7 @@ fn a_unit_healed_plays_heal_and_healing_nothing_plays_nothing() {
             pack_index: 0,
             target: UnitId(2),
         },
+        mount: None,
     };
     let mut screen = BattleScreen::new(pair(Pos::new(3, 5), Pos::new(4, 5), 5));
     screen.apply(&use_potion);
@@ -376,6 +378,7 @@ fn moves_without_a_walk_step_by_movement_type() {
             unit: UnitId(1),
             dest: Pos::new(5, 6),
             action: UnitAction::Wait,
+            mount: None,
         });
         let mut h = Harness::with_screen(Box::new(screen));
         let heard = listen(&mut h, 1.0);
@@ -499,6 +502,7 @@ fn a_unit_that_moved_then_fell_still_steps() {
             active: None,
             art: None,
         },
+        mount: None,
     };
     state.apply(&cmd).unwrap_or_else(|e| panic!("{e}"));
     assert!(state.unit(UnitId(4)).is_none(), "fallen");

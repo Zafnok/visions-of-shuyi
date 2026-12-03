@@ -466,6 +466,7 @@ impl Targeting {
             unit: self.sel.unit,
             dest: self.sel.dest(),
             action: self.technique.action(self.target(), &self.with),
+            mount: None,
         }
     }
 }
@@ -585,6 +586,7 @@ mod tests {
                 unit: UnitId(1),
                 dest: p(7, 2),
                 action: attack(UnitId(6), 1),
+                mount: None,
             }
         );
         // Three targets around (7, 3): the raider left, brigand 4 right,

@@ -33,14 +33,23 @@ pub enum ActionKind {
     /// [`Command::Talk`](super::Command::Talk): someone next to the tile
     /// with a talk not yet held ([`BattleState::talk_targets`]).
     Talk,
+    /// A rider gets off its horse: by [`Command::SetMount`] on its own
+    /// tile (before moving), by an `Act`'s `mount` anywhere else (after
+    /// moving). Offered exactly when that is accepted.
+    ///
+    /// [`Command::SetMount`]: super::Command::SetMount
+    Dismount,
+    /// A rider on foot gets back on, as [`ActionKind::Dismount`].
+    Mount,
     /// [`UnitAction::Wait`]: always.
     Wait,
 }
 
 impl ActionKind {
     /// The action of a kind that needs nothing more; `None` for `Shop`
-    /// (which takes its transactions) and `Talk` (a command of its own,
-    /// with a target).
+    /// (which takes its transactions), `Talk` (a command of its own, with
+    /// a target), `Dismount` and `Mount` (a command of its own or a part
+    /// of an `Act`, not an action).
     pub fn action(self) -> Option<UnitAction> {
         match self {
             ActionKind::Seize => Some(UnitAction::Seize),
@@ -48,7 +57,7 @@ impl ActionKind {
             ActionKind::Open => Some(UnitAction::Open),
             ActionKind::Evacuate => Some(UnitAction::Evacuate),
             ActionKind::Wait => Some(UnitAction::Wait),
-            ActionKind::Shop | ActionKind::Talk => None,
+            ActionKind::Shop | ActionKind::Talk | ActionKind::Dismount | ActionKind::Mount => None,
         }
     }
 }
@@ -57,7 +66,7 @@ impl BattleState {
     /// What unit `id` may do after moving to `dest`, of the
     /// [`ActionKind`]s, in their order: each by the check `apply` runs for
     /// it. Nothing for a unit not on the map. Doesn't check that the unit
-    /// can reach `dest` or still act.
+    /// can reach `dest` or (but for `Dismount` and `Mount`) still act.
     pub fn actions_at(&self, id: UnitId, dest: Pos) -> Vec<ActionKind> {
         let Some(unit) = self.unit(id) else {
             return Vec::new();
@@ -69,6 +78,8 @@ impl BattleState {
             ActionKind::Open => self.plan_open(unit, dest).is_ok(),
             ActionKind::Evacuate => self.plan_evacuate(unit, dest).is_ok(),
             ActionKind::Talk => !self.talk_targets(id, dest).is_empty(),
+            ActionKind::Dismount => self.can_change_mount(id, dest, true),
+            ActionKind::Mount => self.can_change_mount(id, dest, false),
             ActionKind::Wait => true,
         };
         [
@@ -78,6 +89,8 @@ impl BattleState {
             ActionKind::Open,
             ActionKind::Evacuate,
             ActionKind::Talk,
+            ActionKind::Dismount,
+            ActionKind::Mount,
             ActionKind::Wait,
         ]
         .into_iter()
