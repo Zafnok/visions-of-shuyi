@@ -717,3 +717,53 @@ fn a_wide_item_name_keeps_the_pack_columns_in_line() {
         .collect();
     assert_eq!(counts, ["Elixir ".len(); 2], "{lines:?}");
 }
+
+/// Ticket 1382: in the picture look the Item list shows each item's icon
+/// before its name and the Equip list each weapon's; the view names them,
+/// whatever the look.
+#[test]
+fn the_picture_look_lists_items_and_weapons_with_their_icons() {
+    use crate::frames::icons::IconKind;
+    use crate::frames::tests::{framed_ctx, sprites_of};
+    let mut c = framed_ctx();
+    let pack = ["potion", "elixir"];
+    let mut s = {
+        let st = hurt_pair(&c, 3, 12, &pack);
+        lord_menu(&mut c, st)
+    };
+    step(&mut s, &mut c, &ITEM);
+    let view = s.view(&c);
+    let menu = view.menu.as_ref().unwrap();
+    assert_eq!(menu.icons, [Some(IconKind::Consumable); 2]);
+    let buf = render(&s, &c);
+    let drawn = sprites_of(&buf, "ui/icons/consumable.png");
+    assert_eq!(drawn.len(), 2, "{drawn:?}");
+    // The Equip list: the lord's weapons, each with its kind's icon.
+    let mut s = {
+        let st = hurt_pair(&c, 3, 12, &pack);
+        lord_menu(&mut c, st)
+    };
+    step(&mut s, &mut c, &EQUIP);
+    let view = s.view(&c);
+    let icons = &view.menu.as_ref().unwrap().icons;
+    assert!(!icons.is_empty(), "the lord has weapons");
+    assert!(
+        icons.iter().all(|k| matches!(k, Some(IconKind::Weapon(_)))),
+        "{icons:?}"
+    );
+    let buf = render(&s, &c);
+    let drawn = buf
+        .sprites()
+        .iter()
+        .filter(|s| s.image.path().starts_with("ui/icons/"))
+        .count();
+    // The list's, and the side panel's weapon before its name.
+    assert_eq!(drawn, icons.len() + 1);
+    // The glyph look: the same view, no icon drawn.
+    let buf = render(&s, &ctx());
+    assert!(
+        buf.sprites()
+            .iter()
+            .all(|s| !s.image.path().starts_with("ui/icons/"))
+    );
+}

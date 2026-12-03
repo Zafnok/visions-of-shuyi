@@ -411,10 +411,11 @@ fn the_games_credits_show_title_author_license_and_link() {
     assert!(texts(&s).contains(&"Sound effects"));
     assert!(texts(&s).contains(&"Fonts"));
     assert!(!texts(&s).contains(&"Software"), "hidden for now");
-    // No bought art in a gate: the free campfire (ticket 0922) and the
-    // dialogue portraits' CC0 frame (1381) are the Art section's works.
+    // No bought art in a gate: the free campfire (ticket 0922), the
+    // dialogue portraits' CC0 frame (1381) and the menus' CC0 hand (1382)
+    // are the Art section's works.
     let art = c.game.content.credits.in_group(CreditGroup::Art).count();
-    assert_eq!(art, 2);
+    assert_eq!(art, 3);
     assert!(texts(&s).contains(&"Art"));
 }
 

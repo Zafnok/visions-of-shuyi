@@ -385,9 +385,13 @@ fn paint_bar(
     shaded: bool,
 ) {
     let c = |u| ctx.palette.get(u);
+    let bg = frames::bg(ctx, frames::PANEL);
+    let cells = Rect::new(x, y, HP_BAR_CELLS, 1);
+    if frames::gauge::hp_change(ctx, buf, cells, (hp, after, max), (shaded, bg)) {
+        return;
+    }
     let (kept, color) = lit_fill(after, max, HP_BAR_CELLS);
     let (now, now_color) = lit_fill(hp.max(after), max, HP_BAR_CELLS);
-    let bg = frames::bg(ctx, frames::PANEL);
     let lost = if shaded {
         Cell::new('▒', c(UiColor::HpLow), bg)
     } else {

@@ -98,6 +98,7 @@ use self::progress::{PROGRESS_TIMINGS, Progress};
 use self::rewind::{MapFrame, RewindEffect, RewindScreen};
 use self::shop::{ShopScreen, ShopVisit};
 use self::threat::ThreatDisplay;
+use self::view::IconKind;
 use self::view::{
     BannerView, BattleMenuView, BattleView, DialogView, ForecastView, InfoView, MapInfoView,
     MenuHeader, MenuPlace, MessageKind, MessageView, NotesView, ObjectiveView, PanelPreviewView,
@@ -106,6 +107,7 @@ use self::view::{
 use self::walk::Gait;
 use super::dialogue::DialogueScreen;
 use crate::audio::{MenuSound, SoundId};
+use crate::frames;
 use crate::glyph_buffer::GlyphBuffer;
 use crate::input::Action;
 use crate::map_view::sprite::drift::Drift;
@@ -2163,10 +2165,17 @@ impl BattleScreen {
                 Some(Line::Item(_)) => Some(MenuHeader {
                     name: items::pack_header(&self.state, words),
                     uses: None,
+                    icon: None,
                 }),
                 _ => None,
             },
             _ => None,
+        };
+        let icons = match &self.mode {
+            Mode::List { sel, menu } => (0..menu.items().len())
+                .map(|i| self.line_icon(sel.unit, menu.value(i)))
+                .collect(),
+            _ => Vec::new(),
         };
         Some(BattleMenuView {
             menu,
@@ -2174,7 +2183,25 @@ impl BattleScreen {
             header,
             clear_of: self.reach_shown().to_vec(),
             map_menu: matches!(self.mode, Mode::MapMenu { .. }),
+            icons,
         })
+    }
+
+    /// The icon a line of `unit`'s list shows (ticket 1382): an item's, or
+    /// the weapon's it equips; none for arts, spells and skills.
+    fn line_icon(&self, unit: UnitId, line: Option<&Line>) -> Option<IconKind> {
+        let items = self.state.items();
+        match line? {
+            Line::Item(group) => frames::icons::of_item(items, &group.item),
+            Line::Equip(choice) => match &choice.what {
+                Equipped::Weapon(slot) => {
+                    let copy = self.state.unit(unit)?.loadout.weapon(*slot)?;
+                    frames::icons::of_item(items, &copy.def)
+                }
+                Equipped::Spell(_) => None,
+            },
+            Line::Art(_) | Line::Spell(_) | Line::Skill(_) => None,
+        }
     }
 
     /// The focused area skill's reach in the Skill list (0482), which the

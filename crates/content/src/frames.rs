@@ -5,6 +5,10 @@
 //! with and how far it reaches past its window; and the plates a title
 //! sits on. Format: `assets/ui/README.md`.
 //!
+//! Ticket 1382 adds the menus' cursor (the focused row's bar and the
+//! hand), the HP gauge and the icons before a weapon's or an item's name
+//! ([`icons`], `assets/ui/icons.ron`).
+//!
 //! The pictures are bought art (ADR-0040): a build without them has no
 //! frames here, and its windows keep their glyph lines.
 use crate::prelude::*;
@@ -66,6 +70,35 @@ pub struct UiFrames {
     pub frames: BTreeMap<String, Frame>,
     /// The plates, by name.
     pub plates: BTreeMap<String, Plate>,
+    /// The menus' cursor, if this build has its pictures.
+    pub cursor: Option<Cursor>,
+    /// The HP gauge, if this build has its pictures.
+    pub gauge: Option<Gauge>,
+    /// The icons before weapons' and items' names whose pictures this
+    /// build has.
+    pub icons: icons::ItemIcons,
+}
+
+/// The menus' cursor (ticket 1382): a bar behind the focused row and a
+/// hand pointing at it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Cursor {
+    /// The bar, stretched behind the row.
+    pub bar: NineSlice,
+    /// The hand, whole.
+    pub hand: Picture,
+}
+
+/// The HP gauge (ticket 1382): a picture with a cap at each end, stretched
+/// between them, and a slot inside it that a fill fills to the HP left.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Gauge {
+    /// The picture: its left and right borders are the caps.
+    pub slice: NineSlice,
+    /// The slot: picture pixels from each side of the picture to it.
+    pub slot: Borders,
+    /// The fills above half the HP, down to a quarter, and below.
+    pub fills: [Picture; 3],
 }
 
 impl UiFrames {
@@ -85,6 +118,44 @@ impl UiFrames {
 struct FramesFile {
     frames: BTreeMap<String, FrameEntry>,
     plates: BTreeMap<String, PlateEntry>,
+    cursor: CursorEntry,
+    gauge: GaugeEntry,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CursorEntry {
+    bar: String,
+    borders: BordersEntry,
+    hand: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FillsEntry {
+    high: String,
+    mid: String,
+    low: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct GaugeEntry {
+    picture: String,
+    caps: CapsEntry,
+    slot: BordersEntry,
+    fills: FillsEntry,
+}
+
+impl BordersEntry {
+    const fn borders(&self) -> Borders {
+        Borders {
+            left: self.left,
+            top: self.top,
+            right: self.right,
+            bottom: self.bottom,
+        }
+    }
 }
 
 #[derive(Deserialize)]
@@ -126,12 +197,27 @@ struct PlateEntry {
     text_top: u16,
 }
 
-/// Loads the embedded frames file, checking it against `images`.
+/// Loads the embedded frames file and icons file, checking them against
+/// `images`.
 pub fn load(images: &ImageTable) -> Result<UiFrames, Vec<ContentError>> {
-    let file = bundle::display_path(FRAMES_PATH);
-    let source = bundle::file(FRAMES_PATH)
-        .ok_or_else(|| vec![ContentError::new(&file, "file not found in asset bundle")])?;
-    from_source(&file, &source, images)
+    let embedded = |path: &str| {
+        let file = bundle::display_path(path);
+        bundle::file(path)
+            .map(|source| (file.clone(), source))
+            .ok_or_else(|| vec![ContentError::new(&file, "file not found in asset bundle")])
+    };
+    let (file, source) = embedded(FRAMES_PATH)?;
+    let frames = from_source(&file, &source, images);
+    let (file, source) = embedded(icons::ICONS_PATH)?;
+    let icons = icons::from_source(&file, &source, images);
+    match (frames, icons) {
+        (Ok(frames), Ok(icons)) => Ok(UiFrames { icons, ..frames }),
+        (frames, icons) => Err([frames.err(), icons.err()]
+            .into_iter()
+            .flatten()
+            .flatten()
+            .collect()),
+    }
 }
 
 /// The picture at `ui/<relative>` in `images`, whole, or `None` if this
@@ -236,12 +322,71 @@ pub fn from_source(
         };
         out.plates.insert(name.clone(), plate);
     }
+    out.cursor = cursor(&raw.cursor, images, &mut error);
+    out.gauge = gauge(&raw.gauge, images, &mut error);
     if errors.is_empty() {
         Ok(out)
     } else {
         Err(errors)
     }
 }
+
+/// The cursor of `c`, if `images` has its pictures; its borders must
+/// leave a middle (an `error` otherwise).
+fn cursor(c: &CursorEntry, images: &ImageTable, error: &mut dyn FnMut(String)) -> Option<Cursor> {
+    let bar = c.borders.borders();
+    let (pic, (w, h)) = picture(&c.bar, images)?;
+    if bar.left + bar.right >= w || bar.top + bar.bottom >= h {
+        error(format!(
+            "cursor: borders {}, {}, {}, {} leave no middle in {} ({w}×{h} px)",
+            bar.left, bar.top, bar.right, bar.bottom, c.bar
+        ));
+        return None;
+    }
+    let (hand, _) = picture(&c.hand, images)?;
+    Some(Cursor {
+        bar: NineSlice::new(pic, bar),
+        hand,
+    })
+}
+
+/// The gauge of `g`, if `images` has all its pictures; its caps and slot
+/// must leave room (an `error` otherwise).
+fn gauge(g: &GaugeEntry, images: &ImageTable, error: &mut dyn FnMut(String)) -> Option<Gauge> {
+    let (pic, (w, h)) = picture(&g.picture, images)?;
+    let slot = g.slot.borders();
+    let caps = Borders {
+        left: g.caps.left,
+        top: 0,
+        right: g.caps.right,
+        bottom: 0,
+    };
+    if caps.left + caps.right >= w {
+        error(format!(
+            "gauge: caps {} and {} leave no middle in {} ({w} px wide)",
+            caps.left, caps.right, g.picture
+        ));
+        return None;
+    }
+    if slot.left + slot.right >= w || slot.top + slot.bottom >= h {
+        error(format!(
+            "gauge: slot {}, {}, {}, {} leaves no room in {} ({w}×{h} px)",
+            slot.left, slot.top, slot.right, slot.bottom, g.picture
+        ));
+        return None;
+    }
+    let fills = [&g.fills.high, &g.fills.mid, &g.fills.low].map(|f| picture(f, images));
+    let [Some(high), Some(mid), Some(low)] = fills else {
+        return None;
+    };
+    Some(Gauge {
+        slice: NineSlice::new(pic, caps),
+        slot,
+        fills: [high.0, mid.0, low.0],
+    })
+}
+
+pub mod icons;
 
 #[cfg(test)]
 mod tests;

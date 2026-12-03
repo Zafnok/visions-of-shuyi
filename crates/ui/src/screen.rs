@@ -198,6 +198,11 @@ pub struct Shuyi {
     /// new player's settings say (the first launch's layout picker draws
     /// before any skin of the game's); off on the Playdate.
     pub windows_framed: core::cell::Cell<bool>,
+    /// Where the picture look's menu cursor was last drawn (its row's
+    /// top-left console pixel) and the loop clock when it got there, so
+    /// the hand nudges from rest each time the focus moves
+    /// ([`frames::cursor`](crate::frames::cursor), ticket 1382).
+    pub cursor_at: core::cell::Cell<((i32, i32), f64)>,
 }
 
 impl Shuyi {
@@ -222,6 +227,7 @@ impl Shuyi {
             key_caps: true,
             ambience: crate::ambience::AmbiencePlayer::default(),
             windows_framed: core::cell::Cell::new(true),
+            cursor_at: core::cell::Cell::new(((i32::MIN, i32::MIN), 0.0)),
         }
     }
 

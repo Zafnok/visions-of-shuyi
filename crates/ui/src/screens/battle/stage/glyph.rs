@@ -13,6 +13,7 @@ use super::motion::Pose;
 use super::view::{FighterView, StageView};
 use crate::color::{Rgb, UiColor};
 use crate::console::{ConsoleSizes, ConsoleSpec};
+use crate::frames;
 use crate::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, Layer, Paint, PxRect, Rect, Sprite};
 use crate::map_view::grid::px_rect;
 use crate::portrait::dim_opacity;
@@ -224,7 +225,9 @@ fn plate(ctx: &Ctx, buf: &mut GlyphBuffer, slot: i32, fighter: &FighterView) {
     let hp = format!("{} {:>2}", stat_name(words, StatKind::Hp), fighter.hp);
     buf.print(x, y + 1, &hp, c(UiColor::Text), bg);
     let bar = Rect::new(x + 6, y + 1, BAR_CELLS, 1);
-    paint_hp_bar(buf, &ctx.palette, bar, (fighter.hp, fighter.max), bg);
+    if !frames::gauge::hp_gauge(ctx, buf, bar, (fighter.hp, fighter.max), bg) {
+        paint_hp_bar(buf, &ctx.palette, bar, (fighter.hp, fighter.max), bg);
+    }
     buf.print(
         x + 7 + BAR_CELLS,
         y + 1,

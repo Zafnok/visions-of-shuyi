@@ -120,22 +120,28 @@ fn paint_columns(ctx: &Ctx, columns: &SlotColumnsView, buf: &mut GlyphBuffer) {
 fn paint_slot(ctx: &Ctx, slot: &SlotView, buf: &mut GlyphBuffer, y: i32) {
     let color = |u| ctx.palette.get(u);
     let panel = frames::bg(ctx, frames::PANEL);
-    let (bg, text, dim, bad) = if slot.focused {
-        let bar = color(UiColor::PanelBorderFocus);
-        buf.fill_rect(
-            Rect::new(PANEL.x + 1, y, PANEL.w - 2, 1),
-            Cell::new(' ', panel, bar),
-        );
-        // On the focus bar every colour is the bar's text colour.
-        (bar, panel, panel, panel)
-    } else {
-        (
-            panel,
-            color(UiColor::Text),
-            color(UiColor::TextDim),
-            color(UiColor::HpLow),
-        )
-    };
+    let row = Rect::new(PANEL.x + 1, y, PANEL.w - 2, 1);
+    let white = frames::cursor::TEXT;
+    let (bg, text, dim, bad) =
+        if slot.focused && frames::cursor::focus_row(ctx, buf, row, (white, panel)) {
+            // The picture look's cursor (1382): white text on its bar.
+            (panel, white, white, color(UiColor::HpLow))
+        } else if slot.focused {
+            let bar = color(UiColor::PanelBorderFocus);
+            buf.fill_rect(
+                Rect::new(PANEL.x + 1, y, PANEL.w - 2, 1),
+                Cell::new(' ', panel, bar),
+            );
+            // On the focus bar every colour is the bar's text colour.
+            (bar, panel, panel, panel)
+        } else {
+            (
+                panel,
+                color(UiColor::Text),
+                color(UiColor::TextDim),
+                color(UiColor::HpLow),
+            )
+        };
     buf.print(SLOT_X, y, &format!("{:02}", slot.number), text, bg);
     match &slot.entry {
         SlotEntryView::Saved {

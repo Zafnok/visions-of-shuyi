@@ -64,4 +64,6 @@ pub struct ShopLineView {
     pub detail: String,
     /// Whether it can be chosen; dimmed if not.
     pub enabled: bool,
+    /// The item's icon (ticket 1382).
+    pub icon: Option<crate::frames::icons::IconKind>,
 }

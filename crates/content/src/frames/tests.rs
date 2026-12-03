@@ -1,5 +1,6 @@
 use shuyi_assets::image::ImageInfo;
 
+use super::icons::IconKind;
 use super::*;
 
 const GOOD: &str = r##"(
@@ -14,10 +15,22 @@ const GOOD: &str = r##"(
     plates: {
         "title": (picture: "plate.png", caps: (left: 16, right: 16), pad: 6, text_top: 8),
     },
+    cursor: (bar: "focus.png", borders: (left: 6, top: 4, right: 6, bottom: 4), hand: "hand.png"),
+    gauge: (
+        picture: "gauge.png",
+        caps: (left: 35, right: 35),
+        slot: (left: 16, top: 11, right: 16, bottom: 11),
+        fills: (high: "gauge_green.png", mid: "gauge_gold.png", low: "gauge_red.png"),
+    ),
 )"##;
 
 /// The bought pictures' sizes, or none of them (a public build).
 fn images(bought: bool) -> ImageTable {
+    images_but(bought, &[])
+}
+
+/// [`images`] without the pictures `missing`.
+fn images_but(bought: bool, missing: &[&str]) -> ImageTable {
     let panel = ImageInfo::new(96, 96);
     let all = [
         ("ui/panel.png", panel),
@@ -27,9 +40,17 @@ fn images(bought: bool) -> ImageTable {
         ("ui/dialogue.png", panel),
         ("ui/portrait.png", ImageInfo::new(144, 144)),
         ("ui/plate.png", ImageInfo::new(33, 32)),
+        ("ui/focus.png", ImageInfo::new(78, 18)),
+        ("ui/hand.png", ImageInfo::new(28, 20)),
+        ("ui/gauge.png", ImageInfo::new(142, 26)),
+        ("ui/gauge_green.png", ImageInfo::new(1, 4)),
+        ("ui/gauge_gold.png", ImageInfo::new(1, 4)),
+        ("ui/gauge_red.png", ImageInfo::new(1, 4)),
+        ("ui/icons/sword.png", ImageInfo::new(16, 16)),
     ];
     let wanted = if bought { &all[..] } else { &[] };
-    ImageTable::new(wanted.iter().copied().collect())
+    let kept = wanted.iter().filter(|(name, _)| !missing.contains(name));
+    ImageTable::new(kept.copied().collect())
 }
 
 fn errors(source: &str) -> Vec<String> {
@@ -139,4 +160,62 @@ fn the_embedded_file_loads() {
     assert_eq!(bought.frames.len(), FRAME_NAMES.len());
     assert_eq!(bought.plates.len(), PLATE_NAMES.len());
     assert_eq!(load(&images(false)).unwrap(), UiFrames::default());
+    // The icons come with them, those whose pictures the build has.
+    let sword = IconKind::Weapon(trpg_core::weapon::WeaponKind::Sword);
+    assert!(bought.icons.get(sword).is_some());
+    assert_eq!(bought.icons.get(IconKind::Seal), None);
+}
+
+#[test]
+fn the_cursor_and_the_gauge_load_with_their_pictures() {
+    let ui = from_source("ui/frames.ron", GOOD, &images(true)).unwrap();
+    let cursor = ui.cursor.unwrap();
+    assert_eq!(
+        cursor.bar.borders,
+        Borders {
+            left: 6,
+            top: 4,
+            right: 6,
+            bottom: 4
+        }
+    );
+    assert_eq!((cursor.hand.rect.w, cursor.hand.rect.h), (28, 20));
+    let gauge = ui.gauge.unwrap();
+    assert_eq!(
+        gauge.slice.borders,
+        Borders {
+            left: 35,
+            top: 0,
+            right: 35,
+            bottom: 0
+        }
+    );
+    assert_eq!(
+        gauge.slot,
+        Borders {
+            left: 16,
+            top: 11,
+            right: 16,
+            bottom: 11
+        }
+    );
+    assert_eq!(gauge.fills.map(|f| (f.rect.w, f.rect.h)), [(1, 4); 3]);
+    // A slot or caps that leave no room are errors.
+    let caps = GOOD.replace("left: 35, right: 35", "left: 71, right: 71");
+    assert!(errors(&caps).iter().any(|e| e.contains("gauge: caps")));
+    let slot = GOOD.replace(
+        "top: 11, right: 16, bottom: 11",
+        "top: 13, right: 16, bottom: 13",
+    );
+    assert!(errors(&slot).iter().any(|e| e.contains("gauge: slot")));
+    let bar = GOOD.replace(
+        "left: 6, top: 4, right: 6, bottom: 4",
+        "left: 6, top: 9, right: 6, bottom: 9",
+    );
+    assert!(errors(&bar).iter().any(|e| e.contains("cursor: borders")));
+    // Without a fill's picture, or the hand's, there is no gauge, or no
+    // cursor.
+    let some = images_but(true, &["ui/gauge_red.png", "ui/hand.png"]);
+    let ui = from_source("ui/frames.ron", GOOD, &some).unwrap();
+    assert_eq!((ui.cursor, ui.gauge), (None, None));
 }

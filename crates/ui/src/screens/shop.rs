@@ -615,6 +615,7 @@ impl ShopPicker {
             name = format!("{name} ×{}", row.count);
         }
         let def = items.get(&row.item);
+        let icon = def.map(crate::frames::icons::IconKind::of);
         // A specialty store's refusal: no price, and why in place of what
         // the item is.
         let refused = self.tab() == Tab::Sell && def.is_some_and(|d| !kind.takes(d));
@@ -624,6 +625,7 @@ impl ShopPicker {
                 gold: String::new(),
                 detail: words.text(key).to_owned(),
                 enabled: false,
+                icon,
             };
         }
         let stats = def.map_or_default(|def| stat_line(words, def));
@@ -643,6 +645,7 @@ impl ShopPicker {
             gold: gold_text(row.gold),
             detail,
             enabled: row.enabled,
+            icon,
         }
     }
 

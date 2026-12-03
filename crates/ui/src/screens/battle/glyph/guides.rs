@@ -81,6 +81,10 @@ pub fn paint_list(ctx: &Ctx, view: &GuidesView, buf: &mut GlyphBuffer) {
             Cell::new(' ', fg, row_bg),
         );
         buf.print(LIST_X, y, title, fg, row_bg);
+        if i == view.focus {
+            let row = Rect::new(LIST_X - 1, y, LIST_W + 2, 1);
+            frames::cursor::focus_row(ctx, buf, row, (frames::cursor::TEXT, bg));
+        }
     }
     buf.print(
         TEXT_X,

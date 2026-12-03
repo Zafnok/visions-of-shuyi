@@ -14,7 +14,9 @@
 // copies the top-right corner, that many pixels square, to the other
 // three corners, flipped; `public: true` writes it to assets/ui/ in this
 // repository instead, for a free work whose licence lets anyone have it
-// (ticket 1381).
+// (ticket 1381). Ticket 1382: `clear` makes every pixel of a colour
+// clear; `symmetric` keeps the columns from that one rightwards and
+// mirrors them to the left; `cut` keeps one rectangle (x, y, w, h).
 (
     pictures: [
         // Barely Games' 2D Pixel Quest Vol.3: the side panel and the
@@ -63,6 +65,103 @@
             out: "plate.png",
             from: "library/barely-games/ui/post-baroque/Titles/UI_TitleB1.png",
             plate: Some((left: 16, column: 60, right: 16)),
+        ),
+        // Ticket 1382. The menus' focused row: Pixel Quest's dark red
+        // title bar, cut in nine slices (6, 4, 6, 4) behind the row...
+        (
+            out: "focus.png",
+            from: "library/barely-games/ui/pixel-quest-vol3/Panels/Titles/F-UI_Title C.png",
+        ),
+        // ...and the hand pointing at it: andreyin's CC0 "Hand cursor",
+        // its grey ground made clear and cut to the glove (27 × 20 drawn
+        // pixels, with a clear column before it to make 28, an even width
+        // at half a console pixel). CC0, so public: assets/ui/.
+        (
+            out: "hand.png",
+            from: "library/opengameart/cursors/andreyin_hand_cursor0000.png",
+            clear: Some("#c0c0c0"),
+            cut: Some((x: 1, y: 8, w: 28, h: 20)),
+            public: true,
+        ),
+        // The HP gauge: Pixel Quest's F-UI_DynamicBar_A1, its right half
+        // (from column 70) mirrored to the left so both caps match...
+        (
+            out: "gauge.png",
+            from: "library/barely-games/ui/pixel-quest-vol3/Dynamic Bars/F-UI_DynamicBar_A1.png",
+            symmetric: Some(70),
+        ),
+        // ...and its fills by the HP left, each one column of the strip
+        // (every column of a strip is the same), stretched to the HP.
+        (
+            out: "gauge_green.png",
+            from: "library/barely-games/ui/pixel-quest-vol3/Dynamic Bars/F-UI_GreenBar.png",
+            cut: Some((x: 0, y: 0, w: 1, h: 4)),
+        ),
+        (
+            out: "gauge_gold.png",
+            from: "library/barely-games/ui/pixel-quest-vol3/Dynamic Bars/F-UI_GoldBar.png",
+            cut: Some((x: 0, y: 0, w: 1, h: 4)),
+        ),
+        (
+            out: "gauge_red.png",
+            from: "library/barely-games/ui/pixel-quest-vol3/Dynamic Bars/F-UI_RedBar.png",
+            cut: Some((x: 0, y: 0, w: 1, h: 4)),
+        ),
+        // The icons before a weapon's or an item's name (assets/ui/icons.ron):
+        // ELV Games' Rogue Adventure item icons, one 16-pixel icon each:
+        // ...a plain steel sword (1, 0 on the sheet's 16-pixel grid)...
+        (
+            out: "icons/sword.png",
+            from: "library/elv-games/icons/rogue-adventure-items/RA_Item_Icons01.png",
+            cut: Some((x: 16, y: 0, w: 16, h: 16)),
+        ),
+        // ...a plain spear (0, 20 on the sheet's 16-pixel grid)...
+        (
+            out: "icons/spear.png",
+            from: "library/elv-games/icons/rogue-adventure-items/RA_Item_Icons01.png",
+            cut: Some((x: 0, y: 320, w: 16, h: 16)),
+        ),
+        // ...a steel axe (4, 12 on the sheet's 16-pixel grid)...
+        (
+            out: "icons/axe.png",
+            from: "library/elv-games/icons/rogue-adventure-items/RA_Item_Icons01.png",
+            cut: Some((x: 64, y: 192, w: 16, h: 16)),
+        ),
+        // ...a wooden bow (0, 16 on the sheet's 16-pixel grid)...
+        (
+            out: "icons/bow.png",
+            from: "library/elv-games/icons/rogue-adventure-items/RA_Item_Icons01.png",
+            cut: Some((x: 0, y: 256, w: 16, h: 16)),
+        ),
+        // ...a leather glove (13, 32 on the sheet's 16-pixel grid)...
+        (
+            out: "icons/gauntlet.png",
+            from: "library/elv-games/icons/rogue-adventure-items/RA_Item_Icons01.png",
+            cut: Some((x: 208, y: 512, w: 16, h: 16)),
+        ),
+        // ...a steel breastplate (15, 25 on the sheet's 16-pixel grid)...
+        (
+            out: "icons/armor.png",
+            from: "library/elv-games/icons/rogue-adventure-items/RA_Item_Icons01.png",
+            cut: Some((x: 240, y: 400, w: 16, h: 16)),
+        ),
+        // ...a silver ring (9, 40 on the sheet's 16-pixel grid)...
+        (
+            out: "icons/accessory.png",
+            from: "library/elv-games/icons/rogue-adventure-items/RA_Item_Icons01.png",
+            cut: Some((x: 144, y: 640, w: 16, h: 16)),
+        ),
+        // ...a red potion (3, 44 on the sheet's 16-pixel grid)...
+        (
+            out: "icons/consumable.png",
+            from: "library/elv-games/icons/rogue-adventure-items/RA_Item_Icons01.png",
+            cut: Some((x: 48, y: 704, w: 16, h: 16)),
+        ),
+        // ...a blue gem (4, 47 on the sheet's 16-pixel grid)...
+        (
+            out: "icons/seal.png",
+            from: "library/elv-games/icons/rogue-adventure-items/RA_Item_Icons01.png",
+            cut: Some((x: 64, y: 752, w: 16, h: 16)),
         ),
     ],
 )
