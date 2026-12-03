@@ -1,5 +1,5 @@
 ---
-id: "1457"
+id: "1459"
 title: "Guide pictures frame what the topic is about, in every box"
 type: bug
 milestone: M3 Battle UI
@@ -12,7 +12,7 @@ nick_input: none
 completed:
 ---
 
-# 1457 — Guide pictures frame what the topic is about, in every box
+# 1459 — Guide pictures frame what the topic is about, in every box
 
 ## Context
 
@@ -99,7 +99,7 @@ scale he likes, the box's size) goes on 1064's checklist.
   (`docs/design/tutorial.md`'s table).
 - The box's text, face or layout beyond the picture's size (1321's rules
   stand; dialogue writing is paused).
-- Window frames cut off or overlapping (1458).
+- Window frames cut off or overlapping (1460).
 - The Playdate: no pictures below the `Full` tier (`picture::shown`).
 
 ## Implementation steps

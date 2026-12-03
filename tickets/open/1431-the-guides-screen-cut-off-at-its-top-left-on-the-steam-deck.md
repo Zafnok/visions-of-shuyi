@@ -37,9 +37,9 @@ window coordinates rather than the frame's at a window bigger than the frame
 (an engine placement problem, which then goes to the engine with the
 `engine-change` skill).
 
-2026-12-03: 1457 replaces the picture's centre cell with a region and
+2026-12-03: 1459 replaces the picture's centre cell with a region and
 fits it to each box (Nick: important parts cut off in the pictures), and
-1458 keeps every window's frame on screen and apart. Either order: if one
+1460 keeps every window's frame on screen and apart. Either order: if one
 of them lands first, reproduce this on its result and say here whether
 the cut is still there.
 

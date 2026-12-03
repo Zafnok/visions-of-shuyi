@@ -165,8 +165,8 @@ their data (after 1332) → **1344**
 passing calls asked again (Nick: not "for now"); **1317** every
 ticket says what the lesser targets get (after 1314) · **1321** Vix's
 tips show a small moving picture (after **0469**, widened to the tip
-box). **1457** the pictures keep each topic's important part in frame and
-scale to fit, and **1458** window frames stay on screen and apart (Nick,
+box). **1459** the pictures keep each topic's important part in frame and
+scale to fit, and **1460** window frames stay on screen and apart (Nick,
 2026-12-03). Not yet on the critical path: **0099** deep water and who swims →
 **0336**; **0097** breakable barricades and one-way doors → **0337**,
 **0338** (their decisions say which battles use them).
@@ -543,7 +543,7 @@ recruit joins outside battle.
   particles and touches chapter by chapter; **1322** → **1324–1331** →
   **1335–1342** (after 1332) sound beds chapter by chapter → **1344** passing calls
   asked again · **0469** → **1321**
-  pictures in Vix's tips · **1457** guide pictures framed · **1458**
+  pictures in Vix's tips · **1459** guide pictures framed · **1460**
   window frames on screen and apart. After their decisions say which battles:
   **0099** → **0336** deep water; **0097** → **0337** barricades ·
   **0338** one-way doors.

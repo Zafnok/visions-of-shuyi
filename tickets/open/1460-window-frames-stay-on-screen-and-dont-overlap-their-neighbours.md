@@ -1,5 +1,5 @@
 ---
-id: "1458"
+id: "1460"
 title: "Window frames stay on screen and don't overlap their neighbours"
 type: bug
 milestone: M3 Battle UI
@@ -12,7 +12,7 @@ nick_input: none
 completed:
 ---
 
-# 1458 — Window frames stay on screen and don't overlap their neighbours
+# 1460 — Window frames stay on screen and don't overlap their neighbours
 
 ## Context
 
@@ -90,7 +90,7 @@ playing goes on 1064's checklist.
 **Out (do not do):**
 - Which frame a window wears, or the pictures themselves (1379's
   decision).
-- The guide pictures' crop inside Vix's box and Guides (1457), and the
+- The guide pictures' crop inside Vix's box and Guides (1459), and the
   Guides screen cut on the Deck (1431).
 - The menu hand's size (1454) and the engine's screens' cursor (1453).
 - The glyph look.
