@@ -139,6 +139,7 @@ fn braced(mut state: BattleState, times: usize) -> BattleState {
             skill: SkillId::new("brace"),
             target: None,
         },
+        mount: None,
     };
     for _ in 0..times {
         state.apply(&brace).unwrap();
@@ -575,6 +576,7 @@ fn shove_picks_an_adjacent_enemy_and_pushes_it() {
             skill: SkillId::new("shove"),
             target: Some(UnitId(4)),
         },
+        mount: None,
     };
     expected.apply(&cmd).unwrap();
     assert_eq!(s.state(), &expected);

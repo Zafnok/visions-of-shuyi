@@ -129,6 +129,7 @@ impl BattleScreen {
     ///
     /// [`Guide::take_in_mode`]: super::guide::Guide::take_in_mode
     pub(super) fn take_in_tips(&mut self, ctx: &mut Ctx) {
+        self.note_low_hp();
         self.guide.take_in_mode(&self.mode);
         let mut fired = self.triggers_now();
         fired.extend(self.fired_with(ctx, |w, s, c| match w {
@@ -156,12 +157,24 @@ impl BattleScreen {
     /// finished this turn: the triggers the state shows now go to the
     /// lessons alone, which take them in.
     pub(super) fn take_in_lessons(&mut self, ctx: &Ctx) {
+        self.note_low_hp();
         for trigger in self.triggers_now() {
             self.guide.fire_lesson(trigger);
         }
         let battle = self.battle_id.as_deref();
         self.guide
             .absorb_lessons(ctx, battle, &self.state, &self.mode);
+    }
+
+    /// Notes the first unit of the player's found at half its HP or less
+    /// (1311), for [`low_hp`]: checked at each frame's start and end, so
+    /// a hit seen in no other frame (the rewind screen opened next, a
+    /// heal) still counts.
+    fn note_low_hp(&mut self) {
+        if self.low_hp_unit.is_none() {
+            let low = self.state.units().iter().find(|u| is_low(u));
+            self.low_hp_unit = low.map(|u| u.id);
+        }
     }
 
     /// The tip and lesson triggers the battle's current state shows: its
@@ -225,10 +238,18 @@ fn enemy_phase(s: &BattleScreen) -> bool {
     s.state.phase() == Phase::Enemy
 }
 
-/// A unit of the player's is alive at half its HP or less.
+/// A unit of the player's has been at half its HP or less this battle
+/// and still stands, with the battle on (1311): the tip waits for its
+/// moment however the unit has fared since (healed, rewound past the hit),
+/// so its moment never passes unseen.
 fn low_hp(s: &BattleScreen) -> bool {
-    let low = |u: &Unit| u.faction == Faction::Player && u.hp > 0 && u.hp * 2 <= u.stats.hp;
-    s.state.units().iter().any(low)
+    let standing = |id| s.state.unit(id).is_some_and(|u| u.hp > 0);
+    s.state.outcome().is_none() && s.low_hp_unit.is_some_and(standing)
+}
+
+/// Whether `u` is the player's, alive at half its HP or less.
+fn is_low(u: &Unit) -> bool {
+    u.faction == Faction::Player && u.hp > 0 && u.hp * 2 <= u.stats.hp
 }
 
 /// A unit is selected.

@@ -164,6 +164,7 @@ fn brute_force(s: &BattleState) -> BTreeSet<String> {
         unit: u.id,
         dest: u.pos,
         action: UnitAction::Wait,
+        mount: None,
     };
     for u in s.units().iter().filter(|u| s.check(&wait_here(u)).is_ok()) {
         let reach = reachable(s.map(), s.terrain(), s.classes(), s.units(), u.id).unwrap();
@@ -176,6 +177,7 @@ fn brute_force(s: &BattleState) -> BTreeSet<String> {
                         unit: u.id,
                         dest,
                         action: action.clone(),
+                        mount: None,
                     };
                     accepted.insert(format!("{cmd:?}"));
                 }
@@ -259,14 +261,14 @@ proptest! {
         // The one visit of two transactions listed: two of the shop's
         // first item, wherever a unit may buy one.
         for cmd in &legal {
-            if let Command::Act { unit, dest, action: UnitAction::Shop { txns } } = cmd
+            if let Command::Act { unit, dest, action: UnitAction::Shop { txns }, .. } = cmd
                 && let [ShopTxn::Buy { item }] = txns.as_slice()
                 && s.map().shop(*dest).and_then(|shop| shop.stock.first()) == Some(item)
             {
                 let two = Command::Act {
                     unit: *unit,
                     dest: *dest,
-                    action: UnitAction::Shop { txns: vec![txns[0].clone(); 2] },
+                    action: UnitAction::Shop { txns: vec![txns[0].clone(); 2] }, mount: None,
                 };
                 prop_assert_eq!(legal.contains(&two), s.check(&two).is_ok(), "{:?}", two);
             }
@@ -282,7 +284,9 @@ proptest! {
 fn acts_of(cmds: &[Command], id: u32) -> Vec<(Pos, &UnitAction)> {
     cmds.iter()
         .filter_map(|c| match c {
-            Command::Act { unit, dest, action } if *unit == UnitId(id) => Some((*dest, action)),
+            Command::Act {
+                unit, dest, action, ..
+            } if *unit == UnitId(id) => Some((*dest, action)),
             _ => None,
         })
         .collect()
@@ -370,6 +374,7 @@ fn attack_3() -> Command {
         unit: UnitId(1),
         dest: p(0, 0),
         action: attack(3),
+        mount: None,
     }
 }
 
@@ -430,6 +435,7 @@ fn check_agrees_with_apply_and_changes_nothing() {
         unit: UnitId(1),
         dest: p(7, 4),
         action: UnitAction::Wait,
+        mount: None,
     };
     assert_eq!(s.check(&far), Err(CommandError::CannotStop(p(7, 4))));
     assert_eq!(s, before);

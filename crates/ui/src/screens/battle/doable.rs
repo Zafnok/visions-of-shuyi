@@ -162,6 +162,7 @@ mod tests {
             unit,
             dest: at,
             action: trpg_core::UnitAction::Wait,
+            mount: None,
         };
         state.apply(&cmd).unwrap_or_else(|e| panic!("{e:?}"));
     }

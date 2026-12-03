@@ -221,7 +221,7 @@ fn seize_field(state: &BattleState) -> Option<Grid<Option<u32>>> {
         return None;
     };
     let lord = state.units().iter().find(|u| u.is_lord)?;
-    let movement = state.classes().get(&lord.class)?.movement_type;
+    let movement = lord.movement_type(state.classes().get(&lord.class)?);
     let tiles = &state.map().tiles;
     let cost = |tile: Pos| {
         if tile == pos {

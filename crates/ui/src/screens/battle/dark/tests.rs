@@ -256,6 +256,7 @@ fn an_enemy_acting_in_the_dark_isnt_shown_one_in_sight_is() {
         unit,
         dest: at,
         action: trpg_core::UnitAction::Wait,
+        mount: None,
     };
     s.apply_ai(&wait(hidden, p(7, 4)));
     assert!(!matches!(s.mode, Mode::AiAction(_)), "{:?}", s.mode);

@@ -59,11 +59,23 @@ fn send(h: &mut Harness, command: &Command) {
 /// is won as that turn's last phase ends, as [`play`] plays it). Ends
 /// with the battle won.
 pub fn play_in_game(h: &mut Harness, commands: &[Command]) {
+    play_in_game_with(h, commands, |_| {});
+}
+
+/// [`play_in_game`], with `between` run after each command of the
+/// player's and after each run of the others' phases.
+pub fn play_in_game_with(
+    h: &mut Harness,
+    commands: &[Command],
+    mut between: impl FnMut(&mut Harness),
+) {
     let ai = h.game().ctx().game.content.ai;
     for command in commands {
         play_others_in_game(h, &ai);
+        between(h);
         assert_eq!(battle(h).outcome(), None);
         send(h, command);
+        between(h);
     }
     play_others_in_game(h, &ai);
     assert_eq!(battle(h).outcome(), Some(Outcome::Victory));

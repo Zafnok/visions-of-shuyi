@@ -184,6 +184,7 @@ impl Scripted {
             unit: UnitId(id),
             dest: tile(x),
             action,
+            mount: None,
         });
     }
 

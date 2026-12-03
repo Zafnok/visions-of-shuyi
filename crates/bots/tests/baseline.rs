@@ -260,6 +260,7 @@ fn chapter_1_is_won_by_defeating_its_captain_and_the_rest_flee() {
                 unit,
                 dest: pos,
                 action,
+                mount: None,
             })
             .ok()?;
         Some((state, events))

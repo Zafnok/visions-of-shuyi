@@ -962,6 +962,7 @@ pub(crate) fn unit(id: u32, faction: Faction, pos: Pos) -> Unit {
         talent: None,
         carried: Vec::new(),
         raider: false,
+        mount: crate::mount::Mount::default(),
     };
     carrying(u, &[weapon(1, 1, 3)])
 }
@@ -1037,6 +1038,7 @@ fn act(s: &mut BattleState, id: u32, dest: Pos, action: UnitAction) -> Vec<Event
         unit: UnitId(id),
         dest,
         action,
+        mount: None,
     };
     assert_eq!(s.check(&cmd), Ok(()), "{cmd:?}");
     s.apply(&cmd).unwrap()
@@ -1090,6 +1092,7 @@ fn refused_act(s: &mut BattleState, id: u32, dest: Pos, action: UnitAction, err:
         unit: UnitId(id),
         dest,
         action,
+        mount: None,
     };
     refused(s, &cmd, err);
 }
@@ -2838,6 +2841,7 @@ fn state_round_trips_through_ron_and_needs_its_tables_back() {
         unit: UnitId(2),
         dest: p(1, 2),
         action: attack(4),
+        mount: None,
     };
     assert_eq!(loaded.apply(&cmd), s.apply(&cmd));
 }
@@ -2848,6 +2852,7 @@ fn commands_and_events_round_trip_through_ron() {
         unit: UnitId(2),
         dest: p(1, 2),
         action: attack(4),
+        mount: None,
     };
     let text = ron::to_string(&cmd).unwrap();
     assert_eq!(ron::from_str::<Command>(&text).unwrap(), cmd);
@@ -2869,6 +2874,7 @@ fn the_turn_rules_are_the_battles_own_methods() {
         unit: UnitId(3),
         dest: p(2, 0),
         action: UnitAction::Wait,
+        mount: None,
     };
     for cmd in [&legal[0], &enemy_acts] {
         assert_eq!(TurnRules::check(&s, cmd), s.check(cmd), "{cmd:?}");
@@ -2934,6 +2940,7 @@ fn attacks_in_place(s: &BattleState) -> Vec<Command> {
                         unit: u.id,
                         dest: u.pos,
                         action,
+                        mount: None,
                     });
                 }
             }
@@ -3580,6 +3587,7 @@ mod art;
 mod beast;
 mod bots;
 mod elements;
+mod mount;
 mod progression;
 mod reactions;
 mod rule_arts;

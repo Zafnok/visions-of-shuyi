@@ -12,6 +12,7 @@ use crate::ai::AiBehavior;
 use crate::class::{ClassDef, ClassId, ClassLevel, ClassPoints, ClassTable};
 use crate::geom::Pos;
 use crate::item::{ItemId, Loadout, LoadoutDef, LoadoutError};
+use crate::mount::Mount;
 use crate::skill::{SkillId, SkillUses, TimedEffect};
 use crate::spell::{SpellId, SpellState};
 use crate::stats::{StatKind, StatValue, Stats};
@@ -246,6 +247,12 @@ pub struct Unit {
     /// load (ADR-0039).
     #[serde(default, skip_serializing_if = "core::ops::Not::not")]
     pub raider: bool,
+    /// A rider's horse (`terrain.md`, *Getting off and back on a horse*;
+    /// [`crate::mount`]): whether it is on foot, and whether it may still
+    /// change this phase. Every battle starts mounted. Left out of a save
+    /// while mounted and free, so older saves still load (ADR-0039).
+    #[serde(default, skip_serializing_if = "Mount::is_default")]
+    pub mount: Mount,
 }
 
 /// Letters in a map label.
@@ -410,6 +417,7 @@ impl Unit {
             talent: None,
             carried: Vec::new(),
             raider: false,
+            mount: Mount::default(),
         }
     }
 }
@@ -581,6 +589,7 @@ mod tests {
             talent: Some(StatKind::Spd),
             carried: Vec::new(),
             raider: false,
+            mount: Mount::default(),
         };
         assert_eq!(unit, Ok(expected));
     }
@@ -709,6 +718,7 @@ mod tests {
             talent: None,
             carried: Vec::new(),
             raider: false,
+            mount: Mount::default(),
         };
         assert_eq!(unit, Ok(expected));
     }

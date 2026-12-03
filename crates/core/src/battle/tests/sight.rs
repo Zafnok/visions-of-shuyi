@@ -153,6 +153,7 @@ fn an_enemy_that_sees_nobody_waits_where_it_is() {
         unit: UnitId(3),
         dest: p(7, 2),
         action: UnitAction::Wait,
+        mount: None,
     };
     let mut s = dark(units.clone());
     end(&mut s);
@@ -212,7 +213,10 @@ proptest! {
                 prop_assert!(legal.contains(cmd), "{:?} not in {:?}", cmd, legal);
             }
             for cmd in legal.iter().chain(&ai) {
-                let Command::Act { unit, dest, action } = cmd else {
+                let Command::Act {
+                    unit, dest, action, ..
+                } = cmd
+                else {
                     continue;
                 };
                 let target = match action {

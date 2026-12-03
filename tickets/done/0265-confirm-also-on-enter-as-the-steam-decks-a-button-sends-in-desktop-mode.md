@@ -5,10 +5,10 @@ type: bug
 milestone: M1 Engine
 model: sonnet-5 / gpt-6.1-terra
 effort: low
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-03
 ---
 
 # 0265 — Confirm also on Enter, which the Steam Deck's A button sends in Desktop Mode
@@ -77,11 +77,11 @@ checklist (1064).
 
 ## Acceptance criteria
 
-- [ ] In both layouts, Enter is Confirm's second chord, and help text still
+- [x] In both layouts, Enter is Confirm's second chord, and help text still
       names F (right-handed) and J (left-handed).
-- [ ] A test presses Enter in each layout and sees Confirm.
-- [ ] `docs/design/controls.md` lists Enter for Confirm, with the reason.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] A test presses Enter in each layout and sees Confirm.
+- [x] `docs/design/controls.md` lists Enter for Confirm, with the reason.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -91,5 +91,24 @@ checklist (1064).
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done, deviations,
-follow-up tickets created, notes for Nick.)*
+- `assets/data/keymap.ron`: Confirm is `["f", "Enter"]` (right-handed) and
+  `["j", "Enter"]` (left-handed); help text still names F or J.
+- `docs/design/controls.md`: the Bindings table lists `Enter` for Confirm,
+  with a note on why (the Deck's Desktop layout, a keyboard player's habit).
+- Tests: the keymap's layout tests check Enter is Confirm and Confirm's
+  chords are the letter then Enter (18 chords per layout now); a played
+  test, `enter_confirms_in_each_layout`, presses Enter on the title in each
+  layout and opens the game.
+- Deviations: four UI tests used Enter as a spare key for Confirm end turn
+  (`split_keys`, `controller`, `key_bindings_screen`); they use `Insert`
+  now. The saved-keys repair test's "clash" case gave Info only `f`, which
+  now leaves Confirm with Enter and is kept, as the engine's repair says;
+  it gives Info `f` and `Enter` so Confirm is still left with none.
+- Snapshots: the Key bindings screen shows Enter in Confirm's second slot,
+  and the layout picker's preview (its snapshot and legend unit test)
+  lists `f/Enter` and `j/Enter` for select.
+
+### For the Act 1 playtest (1064)
+
+- On the Steam Deck in Desktop Mode, A (Enter) confirms. Nothing else to
+  judge: the letter keys and the pad are unchanged.

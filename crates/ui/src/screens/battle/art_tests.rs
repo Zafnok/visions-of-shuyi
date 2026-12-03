@@ -712,6 +712,7 @@ fn a_pin_shows_on_the_info_screen_with_when_it_ends() {
         unit: UnitId(3),
         dest: p(8, 4),
         action: art.action(UnitId(4), &Equipped::Weapon(0)),
+        mount: None,
     };
     pinned.apply(&cmd).unwrap();
     let brigand = pinned.unit(UnitId(4)).unwrap();
@@ -783,6 +784,7 @@ fn a_boss_or_green_units_art_names_the_playback_and_the_players_doesnt() {
             unit: UnitId(1),
             dest: p(7, 2),
             action: Technique::Attack.action(UnitId(4), &Equipped::Weapon(0)),
+            mount: None,
         })
         .unwrap();
     let pb = Playback::new(
@@ -815,6 +817,7 @@ fn arrow_rain_plays_a_bout_per_unit_struck() {
             dest: p(8, 4),
             action: Technique::Art(ArtId::new("arrow_rain"))
                 .action(UnitId(4), &Equipped::Weapon(0)),
+            mount: None,
         })
         .unwrap();
     let pb = Playback::new(

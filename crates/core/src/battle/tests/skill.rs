@@ -1069,6 +1069,7 @@ fn rewinding_past_a_use_gives_it_back() {
         unit: UnitId(1),
         dest: p(0, 0),
         action: use_skill("brace", None),
+        mount: None,
     };
     for left in [2, 1] {
         s.apply(&brace).unwrap();

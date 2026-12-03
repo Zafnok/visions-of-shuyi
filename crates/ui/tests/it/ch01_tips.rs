@@ -12,10 +12,11 @@
 use crate::support::{battle, skip_scenes};
 use trpg_content::TipTrigger;
 use trpg_content::bundle::skip_without_the_game;
-use trpg_core::{Pos, TutorialLevel};
+use trpg_core::{Faction, Phase, Pos, TutorialLevel, Unit};
 use trpg_ui::harness::Harness;
 use trpg_ui::input::RIGHT_HANDED;
 use trpg_ui::screens::battle::mode::Mode;
+use trpg_ui::tips::TipsSeen;
 
 // Chapter 1's party where it starts (`assets-private/content/battles/ch01.ron`).
 const LEAD: Pos = Pos::new(4, 12);
@@ -278,4 +279,37 @@ fn leaving_options_never_closes_a_tip_unread() {
     h.keys("f").wait(0.3);
     assert_ne!(battle(&h).shown_tip(), Some(TipTrigger::FirstTerrain));
     assert!(matches!(battle(&h).mode(), Mode::Idle { .. }));
+}
+
+/// Ticket 1311: Chapter 1 played to its win by the recorded playthrough,
+/// with the tips on and each tip closed as it comes up: a unit of the
+/// player's drops to half its HP or less, and the low-HP tip is shown,
+/// so the profile has seen it.
+#[test]
+fn the_recorded_playthrough_shows_the_low_hp_tip() {
+    if skip_without_the_game() {
+        return;
+    }
+    let mut h = Harness::with_layout(RIGHT_HANDED).with_shipped_story();
+    h.with_tips();
+    h.keys("f f f Up f");
+    skip_scenes(&mut h);
+    // The objective's banner, then `PLAYER PHASE`.
+    h.keys("f f");
+    skip_scenes(&mut h);
+    let mut low = false;
+    let commands = crate::ch01_winnable::winning_commands();
+    crate::playthrough::play_in_game_with(&mut h, &commands, |h| {
+        let state = crate::support::state(h);
+        let hurt = |u: &Unit| u.faction == Faction::Player && u.hp > 0 && u.hp * 2 <= u.stats.hp;
+        low |= state.units().iter().any(hurt);
+        // Only in the player's phase: the screen plays no AI of its own.
+        if state.phase() == Phase::Player {
+            h.wait(3.0);
+            close_tips(h);
+        }
+    });
+    assert!(low, "nobody dropped to half HP: the check checks nothing");
+    let seen = TipsSeen::load(&h.game().ctx().storage);
+    assert!(seen.contains("low_hp"));
 }

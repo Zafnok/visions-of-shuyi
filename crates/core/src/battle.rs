@@ -40,9 +40,9 @@
 //! - **Auto-end is not here.** Ending the player phase when every unit has
 //!   acted is a player setting handled by the battle screen, which issues
 //!   `EndPhase` itself; AI phases end when the AI issues `EndPhase`.
-//! - **Acting.** [`Command::Act`] commits a move and one action together, so
-//!   the UI can let the player cancel a move freely before choosing the
-//!   action. The unit must be on the map, belong to the current phase, not
+//! - **Acting.** [`Command::Act`] commits a move and one action together
+//!   (and a rider's change of mount between them, below), so the UI can let
+//!   the player cancel a move freely before choosing the action. The unit must be on the map, belong to the current phase, not
 //!   have acted, and `dest` must be a tile it can stop on
 //!   ([`reachable`]). After the action it is done. No
 //!   Canto: a unit never moves after its action (but see *Extending* below).
@@ -394,6 +394,30 @@
 //!   the unit can wield, or any learned attack spell (even one with no uses
 //!   left: it just can't counter), by a ready unit of the current phase. It
 //!   doesn't end the action. No trading: loadouts are fixed for the battle.
+//! - **Getting off and back on a horse** (`terrain.md`, ticket 0083; what
+//!   being on foot changes is [`crate::mount`]'s): a player unit of a class
+//!   with an [on-foot](ClassDef::on_foot) movement type (every `mounted`
+//!   one) gets off ([`Unit::mount`]) or back on, free, like equipping
+//!   ([`Event::MountChanged`]):
+//!   - **before moving**, by [`Command::SetMount`] (a ready unit), and its
+//!     move then uses its new Mov and costs; or
+//!   - **after moving**, by an `Act`'s `mount`: the move is checked as the
+//!     unit started, the change comes right after its [`Event::UnitMoved`]
+//!     (if it still stands), and the action is checked and done as it is
+//!     then (Overwatch shots at its move came at it as it started);
+//!   - **once a phase**, and **never once it has acted**: any `Act` locks
+//!     it until its next phase ([`Mount::locked`](crate::mount::Mount::locked)), even if Unbroken
+//!     Stride makes it ready again ([`CommandError::MountLocked`]);
+//!   - **getting on** only where a horse can go: not in a river
+//!     ([`CommandError::NoHorseHere`], *the agent's starting rule*);
+//!   - **no other side**: enemies never get off, nor does any side the AI
+//!     plays ([`CommandError::PlayerOnly`], *the agent's starting rule*
+//!     for green units), and the AI and the playtest bots never ask.
+//!
+//!   Every battle starts mounted ([`Unit::prepare_for_battle`]); being on
+//!   foot doesn't carry over. [`BattleState::actions_at`] offers
+//!   [`ActionKind::Dismount`] and [`ActionKind::Mount`] exactly when this
+//!   is accepted.
 //! - **Falling.** A unit at 0 HP falls ([`Event::UnitFell`]): it leaves the
 //!   map, can't act, can't be targeted and doesn't block tiles. It moves to
 //!   [`BattleState::fallen`]. Classic vs Casual only matters when the
@@ -543,7 +567,8 @@
 //!
 //! `BattleState` is serde-serialisable (RON via `content`/`app`, ADR-0019):
 //! the map (with its current terrain, blocked tiles and element states), burning tiles, units (with their
-//! learned skills, timed effects, role, EXP and class records), fallen, down
+//! learned skills, timed effects, role, EXP and class records, and whether
+//! a rider is on foot and may still change), fallen, down
 //! and escaped units,
 //! the EXP pool,
 //! pending reinforcements, objective, turn, triggers and which have fired,
@@ -960,6 +985,12 @@ pub enum Command {
         dest: Pos,
         /// What it does there.
         action: UnitAction,
+        /// A rider getting off (`Some(true)`) or back on (`Some(false)`)
+        /// at `dest`, after the move and before the action (see the module
+        /// docs, *Getting off and back on a horse*); `None` for any other
+        /// act. Missing in older play records, which never change.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        mount: Option<bool>,
     },
     /// Equip a weapon of `unit`'s loadout or one of its attack spells.
     /// Free: doesn't end the action.
@@ -987,6 +1018,15 @@ pub enum Command {
         dest: Pos,
         /// Who it talks to.
         target: UnitId,
+    },
+    /// A rider gets off its horse (`on_foot`) or back on, before moving.
+    /// Free: doesn't end the action (see the module docs, *Getting off and
+    /// back on a horse*).
+    SetMount {
+        /// The unit.
+        unit: UnitId,
+        /// Off (`true`) or on (`false`).
+        on_foot: bool,
     },
     /// End the current phase.
     EndPhase,
@@ -1024,6 +1064,15 @@ pub enum Event {
         unit: UnitId,
         /// Every tile of the move.
         path: Vec<Pos>,
+    },
+    /// A rider got off its horse (`on_foot`) or back on
+    /// ([`Command::SetMount`], or an `Act`'s `mount` right after its
+    /// [`Event::UnitMoved`]).
+    MountChanged {
+        /// The unit.
+        unit: UnitId,
+        /// Off (`true`) or on (`false`).
+        on_foot: bool,
     },
     /// A unit equipped a weapon or an attack spell.
     Equipped {
@@ -1697,6 +1746,14 @@ pub enum CommandError {
     /// The unit has nothing to say to this one: no
     /// [`TriggerWhen::Talk`] for the pair that hasn't fired.
     CannotTalk(UnitId),
+    /// The unit's class can't get off a horse: only a `mounted` one can.
+    NotARider(UnitId),
+    /// The unit already got off or on this phase, or has acted.
+    MountLocked(UnitId),
+    /// The unit is already on foot (getting off) or mounted (getting on).
+    NoMountChange(UnitId),
+    /// A horse can't go on this tile (a river): no getting on there.
+    NoHorseHere(Pos),
     /// On a dark floor, the acting side wouldn't see this unit from the
     /// tile it acts from (ticket 1278).
     Unseen(UnitId),
@@ -1846,6 +1903,16 @@ impl CommandError {
             }
             CommandError::NotAnAttack => f.write_str("the action isn't an attack"),
             CommandError::CannotTalk(id) => write!(f, "nothing to say to unit {}", id.0),
+            CommandError::NotARider(id) => write!(f, "unit {} has no horse", id.0),
+            CommandError::MountLocked(id) => {
+                write!(f, "unit {} can't get off or on again this turn", id.0)
+            }
+            CommandError::NoMountChange(id) => {
+                write!(f, "unit {} is already so", id.0)
+            }
+            CommandError::NoHorseHere(p) => {
+                write!(f, "a horse can't stand at ({}, {})", p.x, p.y)
+            }
             CommandError::Unseen(id) => write!(f, "unit {} can't be seen from there", id.0),
             other => write!(f, "{other:?}"),
         }
@@ -1939,10 +2006,16 @@ enum Planned {
         unit: UnitId,
         equipped: Equipped,
     },
-    /// An `Act`: the move's path (ending at its `dest`) and the action.
+    SetMount {
+        unit: UnitId,
+        on_foot: bool,
+    },
+    /// An `Act`: the move's path (ending at its `dest`), a change of mount
+    /// there and the action.
     Act {
         unit: UnitId,
         path: Vec<Pos>,
+        mount: Option<bool>,
         step: Box<Step>,
     },
 }
@@ -2459,7 +2532,13 @@ impl BattleState {
             Planned::EndPhase => self.end_phase(&mut events),
             Planned::Talk(trigger) => self.talk(trigger, &mut events),
             Planned::Equip { unit, equipped } => self.equip(unit, equipped, &mut events),
-            Planned::Act { unit, path, step } => self.act(unit, path, *step, &mut events),
+            Planned::SetMount { unit, on_foot } => self.set_mount(unit, on_foot, &mut events),
+            Planned::Act {
+                unit,
+                path,
+                mount,
+                step,
+            } => self.act(unit, (path, mount), *step, &mut events),
         }
         Ok(self.fire_triggers(events))
     }
@@ -2486,7 +2565,7 @@ impl BattleState {
     /// cast) would restore, without doing it; `None` if [`Self::apply`]
     /// would refuse the `Act` or it isn't a heal.
     pub fn preview_heal(&self, unit: UnitId, dest: Pos, action: &UnitAction) -> Option<StatValue> {
-        match self.plan(unit, dest, action).ok()?.1 {
+        match self.plan(unit, dest, action, None).ok()?.1 {
             Step::Heal { amount, .. } => Some(amount),
             _ => None,
         }
@@ -2612,11 +2691,24 @@ impl BattleState {
                     equipped: equipped.clone(),
                 }
             }
-            Command::Act { unit, dest, action } => {
-                let (path, step) = self.plan(*unit, *dest, action)?;
+            Command::SetMount { unit, on_foot } => {
+                self.plan_set_mount(*unit, *on_foot)?;
+                Planned::SetMount {
+                    unit: *unit,
+                    on_foot: *on_foot,
+                }
+            }
+            Command::Act {
+                unit,
+                dest,
+                action,
+                mount,
+            } => {
+                let (path, step) = self.plan(*unit, *dest, action, *mount)?;
                 Planned::Act {
                     unit: *unit,
                     path,
+                    mount: *mount,
                     step: Box::new(step),
                 }
             }
@@ -2635,15 +2727,24 @@ impl BattleState {
         }
     }
 
-    /// Validates an `Act`: the move's path and the action to carry out.
+    /// Validates an `Act`: the move's path, as the unit stands, and the
+    /// action to carry out, after the change of `mount` (if any) at `dest`.
     fn plan(
         &self,
         id: UnitId,
         dest: Pos,
         action: &UnitAction,
+        mount: Option<bool>,
     ) -> Result<(Vec<Pos>, Step), CommandError> {
         let planned = self.plan_move(id, dest)?;
-        let step = self.plan_step_after(&planned, action)?;
+        let step = match mount {
+            None => self.plan_step_after(&planned, action)?,
+            Some(on_foot) => {
+                self.check_mount(self.check_ready(id)?, on_foot, dest)?;
+                self.with_mount(id, on_foot)
+                    .plan_step_after(&planned, action)?
+            }
+        };
         Ok((planned.path, step))
     }
 
@@ -3306,10 +3407,18 @@ impl BattleState {
         false
     }
 
-    /// Carries out a validated `Act`: `path` ends at the unit's `dest`.
-    fn act(&mut self, id: UnitId, path: Vec<Pos>, step: Step, events: &mut Vec<Event>) {
+    /// Carries out a validated `Act`: `path` ends at the unit's `dest`,
+    /// where it changes `mount` (if any) before its action. Once it has
+    /// acted, it can't get off or on until its next phase.
+    fn act(
+        &mut self,
+        id: UnitId,
+        (path, mount): (Vec<Pos>, Option<bool>),
+        step: Step,
+        events: &mut Vec<Event>,
+    ) {
         let dest = path.last().copied();
-        if !self.walk(id, path, events) {
+        if !self.walk_to_act(id, path, mount, events) {
             return;
         }
         let mut seized = false;
@@ -3925,6 +4034,7 @@ impl BattleState {
             .filter(|u| Phase::of(u.faction) == phase)
         {
             u.acted = false;
+            u.mount.locked = false;
         }
         let arrived = self.arrive();
         if !self.units.iter().any(|u| Phase::of(u.faction) == phase) {
@@ -4298,6 +4408,7 @@ impl Tally {
 mod actions;
 mod arts;
 mod elements;
+mod mount;
 mod sight;
 mod skills;
 mod supports;

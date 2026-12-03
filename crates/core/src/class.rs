@@ -107,6 +107,12 @@ pub struct ClassDef {
     pub tier: Tier,
     /// How terrain costs are looked up.
     pub movement_type: MovementTypeId,
+    /// How terrain costs are looked up for a unit of this class that got
+    /// off its horse (`terrain.md`, *Getting off and back on a horse*):
+    /// `Some` only for a class whose movement type is `mounted`, the only
+    /// classes that may get off; `armored` for one tagged `Armored`, else
+    /// `foot`. Worked out by `content` from the names.
+    pub on_foot: Option<MovementTypeId>,
     /// Mov of a unit in this class.
     pub move_points: StatValue,
     /// Stats of a level-1 generic unit; also used for the promotion bonus.

@@ -496,6 +496,7 @@ fn overwatch_is_a_legal_command_for_the_bots() {
         unit: UnitId(1),
         dest: p(0, 0),
         action: use_art("overwatch"),
+        mount: None,
     };
     let legal = legal_commands(&s);
     assert!(legal.contains(&watch));
@@ -567,6 +568,7 @@ fn overwatch_is_refused_in_an_attack_and_other_arts_as_an_action() {
             unit: UnitId(1),
             dest: p(0, 0),
             action,
+            mount: None,
         })
     };
     let not_usable = |art: &str| {
@@ -595,6 +597,7 @@ fn overwatch_is_refused_in_an_attack_and_other_arts_as_an_action() {
             unit: UnitId(1),
             dest: p(0, 0),
             action: use_art("overwatch"),
+            mount: None,
         }),
         Err(CommandError::CannotPayArt { .. })
     ));

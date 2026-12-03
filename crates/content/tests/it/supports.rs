@@ -104,6 +104,7 @@ fn act(unit: u32, dest: Pos, action: UnitAction) -> Command {
         unit: UnitId(unit),
         dest,
         action,
+        mount: None,
     }
 }
 

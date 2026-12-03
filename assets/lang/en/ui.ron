@@ -923,6 +923,8 @@
     "battle.rewind.moved_after": "{who} moved after attacking",
     "battle.rewind.stayed_after": "{who} stayed after attacking",
     "battle.rewind.talked": "{who} talked to {target}",
+    "battle.rewind.dismounted": "{who} got off the horse",
+    "battle.rewind.mounted": "{who} got back on the horse",
     "battle.rewind.phase_ended.player": "Player phase ended",
     "battle.rewind.phase_ended.enemy": "Enemy phase ended",
     "battle.rewind.phase_ended.beast": "Beast phase ended",

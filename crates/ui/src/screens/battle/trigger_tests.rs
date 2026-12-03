@@ -297,6 +297,7 @@ fn talking_plays_the_scene_and_keeps_the_units_turn() {
         unit: UnitId(1),
         dest: Pos::new(3, 5),
         action: trpg_core::UnitAction::Wait,
+        mount: None,
     });
     assert!(s.state().unit(UnitId(1)).unwrap().acted);
     assert_eq!(s.history().len(), 2);
@@ -476,6 +477,7 @@ fn a_scene_waits_for_the_exp_bar() {
             target: trpg_core::CastTarget::Unit(UnitId(1)),
             active: None,
         },
+        mount: None,
     });
     assert!(s.progress().is_some());
     assert_eq!(s.queued_scene(), None, "after the EXP bar");
@@ -567,6 +569,7 @@ fn a_scene_plays_for_those_on_the_map_when_it_fired() {
             active: None,
             art: None,
         },
+        mount: None,
     });
     assert!(s.state().unit(UnitId(7)).is_none(), "the rogue fell");
     assert_eq!(

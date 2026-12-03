@@ -314,6 +314,43 @@ Options), Nick picked **"Pause and mute"**.
 
 - None.
 
+## A big screen
+
+Decided: 2026-11-29
+Source: ticket 0935 (Nick on the Steam Deck); built by ticket 1320
+
+### Nick's words
+
+Playing on a Steam Deck in Game Mode, the intro's dialogue drawn small in
+wide borders: "It should be fullscreen to steam deck size."
+
+### Rules
+
+- The game's picture is 800 × 512. On a bigger screen or window it grows
+  to the **largest size that fits**, kept in shape, with bars only on the
+  sides that are left over. It may grow by a fraction (× 1.5625), not
+  only by whole steps (× 1, × 2), and stays sharp.
+- When whole steps already fill nine tenths of the screen, it uses whole
+  steps, which look crispest: a 1920 × 1080 screen shows it at × 2.
+
+| Screen | Picture |
+| ------ | ------- |
+| Steam Deck, 1280 × 800 | × 1.5625: 1250 × 800, thin bars at the sides |
+| 1280 × 720 | × 1.41: 1125 × 720 |
+| 1920 × 1080 | × 2: 1600 × 1024 |
+| 2560 × 1440 | × 2.81: 2250 × 1440 |
+| An 800 × 512 window | × 1 |
+
+- Why: whole steps only, the Deck's 1280 × 800 fits × 1, a third of the
+  screen. The fraction softens edges by at most one screen pixel.
+- The same for every player: **no Options row** yet (a player's own
+  pick of whole steps is engine ticket 3240's setting).
+- Not on the Playdate, which shows its own screen 1:1.
+
+### Open sub-questions
+
+- Whether the fraction looks right on the Deck: the Act 1 playtest (1064).
+
 ## Saves outside the game
 
 Decided: 2026-11-11

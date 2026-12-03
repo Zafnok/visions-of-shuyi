@@ -887,15 +887,15 @@ impl Unit {
         self.effects.iter().any(|e| e.mods.disarmed)
     }
 
-    /// The unit's Mov with its timed effects (a Pinning Shot's Mov −3),
-    /// never below 0: its move points; 0 while it is
+    /// The unit's Mov ([`Unit::mount_stats`]: on foot, a rider's) with its
+    /// timed effects (a Pinning Shot's Mov −3), never below 0: its move points; 0 while it is
     /// [rooted](TimedMods::rooted). Movement ranges and the danger zone
     /// read this.
     pub fn move_points(&self) -> StatValue {
         if self.effects.iter().any(|e| e.mods.rooted) {
             return 0;
         }
-        effect_bonuses(&self.effects).apply(self.stats).mov
+        effect_bonuses(&self.effects).apply(self.mount_stats()).mov
     }
 
     /// Removes the effects that end at the start of `phase`, returning

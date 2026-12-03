@@ -481,6 +481,7 @@ fn water_wets_open_ground_but_not_a_wall() {
             target: CastTarget::Tile(p(3, 2)),
             active: None,
         },
+        mount: None,
     };
     refused(&mut s, &wall, CommandError::WrongTerrain(p(3, 2)));
     assert_eq!(
@@ -927,6 +928,7 @@ fn a_tile_cast_needs_a_reaction_or_the_spells_terrain() {
             target: CastTarget::Tile(T),
             active: None,
         },
+        mount: None,
     };
     // Fire on plain: no row for it, and not the spell's forest.
     refused(&mut s, &fire, CommandError::WrongTerrain(T));
@@ -1082,6 +1084,7 @@ fn random_casts(choices: &[(u8, u8, u8)]) -> (Vec<Event>, BattleState) {
                     target: CastTarget::Tile(pos),
                     active: None,
                 },
+                mount: None,
             },
             _ => Command::EndPhase,
         };
