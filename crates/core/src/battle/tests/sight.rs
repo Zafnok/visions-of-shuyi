@@ -325,6 +325,10 @@ fn the_players_side_explores_the_dark_tiles_of_its_hints_way() {
         assert_eq!(Compass::of(t.x - 7, t.y - 2), Compass::W, "{t:?}");
         assert!(!seen.contains(t), "{t:?}");
     }
+    // The whole west, above the lord's row and below it.
+    for corner in [p(0, 0), p(0, 4)] {
+        assert!(targets.contains(corner), "{corner:?}");
+    }
     // No hint (the brigand out of reach on a bigger map is the same as
     // none): the open dark tiles farthest from the party.
     let alone = dark(vec![lord(1, p(7, 2))]);
