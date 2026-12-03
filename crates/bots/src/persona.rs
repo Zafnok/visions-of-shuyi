@@ -458,7 +458,7 @@ fn seize_distance(state: &BattleState, pos: Pos, by_lord: bool, memo: &Memo) -> 
 /// [`Tally`] from the decision's start. Personas play the Player phase,
 /// so the side is always the player's.
 ///
-/// It keeps the flow fields and threat areas it works out ([`Memo`],
+/// It keeps the flow fields and threat areas it works out (`persona::memo`,
 /// 0537), so one scoring is for one battle.
 #[derive(Debug, Clone)]
 pub struct Scoring {
