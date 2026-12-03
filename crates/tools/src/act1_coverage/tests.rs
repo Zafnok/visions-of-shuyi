@@ -344,3 +344,236 @@ fn the_command_takes_only_list() {
     assert_eq!(command(root, &["--bogus".to_owned()]), 2);
     assert_eq!(command(root, &["--help".to_owned()]), 0);
 }
+
+// ---- Each piece on its own ----
+
+#[test]
+fn a_count_is_ok_when_all_are_there() {
+    assert_eq!(Cell::count(2, 2), Cell::Ok);
+    assert_eq!(Cell::count(1, 2), Cell::Part(1, 2));
+    assert_eq!(Cell::count(0, 2), Cell::Missing);
+    assert_eq!(Cell::count(0, 0), Cell::Missing);
+}
+
+#[test]
+fn the_lead_s_picture_is_either_lead_s() {
+    let lead = Placed {
+        character: Some(LEAD_ID.to_owned()),
+        class: "nobody".to_owned(),
+    };
+    assert_eq!(
+        lead.ids(),
+        [PORTRAIT_MALE, PORTRAIT_FEMALE, LEAD_ID, "nobody"]
+    );
+    let other = Placed {
+        character: Some("sergeant".to_owned()),
+        class: "lancer".to_owned(),
+    };
+    assert_eq!(other.ids(), ["sergeant", "lancer"]);
+    assert_eq!(other.name(), "sergeant (lancer)");
+}
+
+#[test]
+fn only_the_empty_tables_are_warned() {
+    let none = empty_tables(&[("camp", "data/camp.ron events", 2)]);
+    assert_eq!(none, "Systems with no data:\n  (none)\n");
+    let some = empty_tables(&[
+        ("camp", "data/camp.ron events", 0),
+        ("openings", "openings/", 3),
+    ]);
+    assert_eq!(
+        some,
+        "Systems with no data:\n  warning: camp: data/camp.ron events is empty\n"
+    );
+}
+
+#[test]
+fn the_list_shows_a_chapter_s_voice_only_when_lines_lack_it() {
+    let shown = |voiced, stale, missing| {
+        let voice = BTreeMap::from([(
+            2,
+            LineCounts {
+                voiced,
+                stale,
+                missing,
+            },
+        )]);
+        let inputs = Inputs {
+            art: None,
+            voice: Some(&voice),
+            pairs: &[],
+            seals: 0,
+        };
+        let mut chapter = chapter();
+        chapter.music.clear();
+        list(&[chapter], &inputs)
+    };
+    assert_eq!(shown(3, 0, 0), "");
+    assert_eq!(
+        shown(3, 0, 1),
+        "Ch2\n  voice: 3 voiced, 0 stale, 1 missing\n"
+    );
+    assert_eq!(
+        shown(3, 2, 0),
+        "Ch2\n  voice: 3 voiced, 2 stale, 0 missing\n"
+    );
+}
+
+#[test]
+fn each_chapter_counts_the_lines_of_its_own_scenes() {
+    use voice::LineState::{Missing, Stale, Voiced};
+    let mut two = chapter();
+    two.scenes = ["a".to_owned()].into();
+    let three = Chapter {
+        number: 3,
+        scenes: ["b".to_owned()].into(),
+        ..Chapter::default()
+    };
+    let states = [
+        ("a", Voiced),
+        ("a", Voiced),
+        ("a", Stale),
+        ("a", Missing),
+        ("a", Missing),
+        ("a", Missing),
+        ("b", Stale),
+        ("c", Voiced),
+    ]
+    .map(|(s, state)| (s.to_owned(), state));
+    let counts = count_lines(&states, &[two, three]);
+    let counts: Vec<_> = counts
+        .into_iter()
+        .map(|(n, c)| (n, c.voiced, c.stale, c.missing))
+        .collect();
+    assert_eq!(counts, [(2, 2, 1, 3), (3, 0, 1, 0)]);
+}
+
+#[test]
+fn a_battle_gives_its_chests_its_map_shops_and_its_rewards() {
+    let item = |id: &str| trpg_core::ItemId(id.to_owned());
+    let features = [
+        TileFeature::Chest(Loot::Item(item("chest"))),
+        TileFeature::Chest(Loot::Gold(5)),
+        TileFeature::Shop(trpg_core::Shop {
+            kind: trpg_core::ShopKind::Armoury,
+            stock: vec![item("sword"), item("axe")],
+        }),
+    ];
+    let clear = [item("reward")];
+    let given: Vec<&str> = given(features.iter(), &clear)
+        .into_iter()
+        .map(|i| i.0.as_str())
+        .collect();
+    assert_eq!(given, ["chest", "sword", "axe", "reward"]);
+}
+
+fn chapter_def(id: &str, number: u32, map: Option<&str>) -> ChapterDef {
+    let map = map.map_or("None".to_owned(), |m| format!("Some(\"{m}\")"));
+    let source = format!(
+        "(id: \"{id}\", title: \"\", number: Some({number}), battle: \"b\", world_map: {map})"
+    );
+    ron::from_str(&source).unwrap()
+}
+
+#[test]
+fn the_next_chapter_is_the_one_numbered_after() {
+    let defs = [
+        chapter_def("ch01", 1, None),
+        chapter_def("ch02", 2, None),
+        chapter_def("ch03", 3, None),
+    ];
+    let story: Vec<&ChapterDef> = defs.iter().collect();
+    assert_eq!(next_chapter(&story, 1).map(|c| c.id.as_str()), Some("ch02"));
+    assert_eq!(next_chapter(&story, 2).map(|c| c.id.as_str()), Some("ch03"));
+    assert_eq!(next_chapter(&story, 3), None);
+}
+
+#[test]
+fn a_map_s_first_chapter_is_its_lowest_numbered() {
+    let defs = [
+        chapter_def("ch01", 1, None),
+        chapter_def("ch05", 5, Some("act1")),
+        chapter_def("ch04", 4, Some("act1")),
+        chapter_def("ch09", 9, Some("act2")),
+    ];
+    assert_eq!(first_on_map(&defs, "act1"), 4);
+    assert_eq!(first_on_map(&defs, "act2"), 9);
+    assert_eq!(first_on_map(&defs, "act3"), 1);
+}
+
+#[test]
+fn a_side_quest_and_a_fixed_skirmish_have_battles_and_a_town_none() {
+    let quest = |battle: &str| SideQuest {
+        battle: battle.to_owned(),
+        ..SideQuest::default()
+    };
+    let battle = |kind: &NodeKind| node_battle(kind).map(|q| q.battle.clone());
+    assert_eq!(
+        battle(&NodeKind::SideQuest(quest("side"))),
+        Some("side".to_owned())
+    );
+    let fixed = NodeKind::FixedSkirmish {
+        battle: quest("fixed"),
+        guards_path: false,
+    };
+    assert_eq!(battle(&fixed), Some("fixed".to_owned()));
+    assert_eq!(battle(&NodeKind::Empty), None);
+}
+
+#[test]
+fn a_chapter_without_a_file_is_numbered_by_its_id() {
+    let content = load().unwrap();
+    assert_eq!(number_of(&content, "ch97"), Some(97));
+    assert_eq!(number_of(&content, "act1"), None);
+    for def in content.chapters.values().filter(|c| c.number.is_some()) {
+        assert_eq!(number_of(&content, &def.id), def.number);
+    }
+}
+
+#[test]
+fn only_seals_count_as_seals() {
+    let content = load().unwrap();
+    let ids: Vec<&trpg_core::ItemId> = content.items.items.keys().collect();
+    let seal = ids.iter().find(|i| content.items.seal(i).is_some());
+    let other = ids.iter().find(|i| content.items.seal(i).is_none());
+    let (seal, other) = (seal.expect("a seal"), other.expect("an item"));
+    let found = seals(&content, [*seal, *other]);
+    assert_eq!(found, [seal.0.clone()].into());
+}
+
+/// A fresh folder under the system's temp folder.
+fn temp(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("act1-coverage-{name}-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+#[test]
+fn the_art_s_ids_are_its_ron_files_stems() {
+    let dir = temp("stems");
+    for file in ["a.ron", "b.png", "c.ron"] {
+        fs::write(dir.join(file), "").unwrap();
+    }
+    assert_eq!(stems(&dir).unwrap(), ["a", "c"].map(str::to_owned).into());
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_voice_folder_is_read_when_it_is_there() {
+    let root = temp("voice");
+    fs::create_dir_all(root.join("assets/dialogue")).unwrap();
+    let voice = root.join(VOICE);
+    fs::create_dir_all(&voice).unwrap();
+    fs::write(voice.join("cast.ron"), "(voices: {})").unwrap();
+    let content = load().unwrap();
+    let chapters = [chapter()];
+    let read = voiced(&root, &content, &chapters).unwrap();
+    assert_eq!(read.map(|v| v.len()), Some(1));
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn the_list_flag_prints_the_list() {
+    assert_eq!(command(Path::new("."), &["--list".to_owned()]), 0);
+}

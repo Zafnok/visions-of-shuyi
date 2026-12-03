@@ -318,6 +318,12 @@ pub fn empty_systems(content: &Content) -> String {
         ("openings", "openings/", content.openings.len()),
         ("world maps", "worldmaps/", content.worldmaps.len()),
     ];
+    empty_tables(&tables)
+}
+
+/// The section for `tables`: each a system, its table and how many
+/// entries it has.
+pub fn empty_tables(tables: &[(&str, &str, usize)]) -> String {
     let mut out = "Systems with no data:\n".to_owned();
     let empty: Vec<_> = tables.iter().filter(|(_, _, n)| *n == 0).collect();
     if empty.is_empty() {
@@ -504,13 +510,7 @@ fn node_battle(kind: &NodeKind) -> Option<&trpg_core::worldmap::SideQuest> {
 pub fn chapters(content: &Content, script: &dyn Fn(u32) -> bool) -> Vec<Chapter> {
     let number = |c: &str| number_of(content, c);
     let map = content.worldmaps.get(WORLD_MAP).map(|m| &m.map);
-    let first = content
-        .chapters
-        .values()
-        .filter(|c| c.world_map.as_deref() == Some(WORLD_MAP))
-        .filter_map(|c| c.number)
-        .min()
-        .unwrap_or(1);
+    let first = first_on_map(content.chapters.values(), WORLD_MAP);
     let at = map.map_or_else(BTreeMap::new, |m| node_chapters(m, &number, first));
     let by_number: BTreeMap<u32, &ChapterDef> = content
         .chapters
@@ -595,22 +595,29 @@ fn add_battle(chapter: &mut Chapter, content: &Content, battle: &BattleDef) {
         BattleMusic::Pool(pool) => audio.pools.contains_key(pool),
     };
     chapter.music.push((battle.id.clone(), music));
-    let chests = battle.map.features.values().filter_map(|f| match f {
-        TileFeature::Chest(Loot::Item(item)) => Some(item),
-        _ => None,
-    });
-    let shops = battle.map.features.values().filter_map(|f| match f {
-        TileFeature::Shop(shop) => Some(&shop.stock),
-        TileFeature::Chest(_) => None,
-    });
-    let given: Vec<_> = chests
-        .chain(&battle.clear_items)
-        .chain(shops.flatten())
-        .collect();
+    let given = given(battle.map.features.values(), &battle.clear_items);
     chapter.seals.extend(seals(content, given));
     chapter
         .scenes
         .extend(battle.triggers.iter().map(|t| t.scene.clone()));
+}
+
+/// The items a battle gives: its chests', its map shops' and its clear
+/// rewards.
+pub fn given<'a>(
+    features: impl Iterator<Item = &'a TileFeature>,
+    clear: &'a [trpg_core::ItemId],
+) -> Vec<&'a trpg_core::ItemId> {
+    let mut out = Vec::new();
+    for feature in features {
+        match feature {
+            TileFeature::Chest(Loot::Item(item)) => out.push(item),
+            TileFeature::Shop(shop) => out.extend(&shop.stock),
+            TileFeature::Chest(_) => {}
+        }
+    }
+    out.extend(clear);
+    out
 }
 
 /// The seals among `items`.
@@ -624,6 +631,19 @@ fn seals<'a>(
     seals.map(|i| i.0.clone()).collect()
 }
 
+/// The story's chapter after chapter `n`, if it has one.
+pub fn next_chapter<'a>(story: &[&'a ChapterDef], n: u32) -> Option<&'a ChapterDef> {
+    story.iter().copied().find(|c| c.number == Some(n + 1))
+}
+
+/// The first chapter played on world map `map`, by number (1 if none).
+pub fn first_on_map<'a>(chapters: impl IntoIterator<Item = &'a ChapterDef>, map: &str) -> u32 {
+    let on_map = chapters
+        .into_iter()
+        .filter(|c| c.world_map.as_deref() == Some(map));
+    on_map.filter_map(|c| c.number).min().unwrap_or(1)
+}
+
 /// Who is in the army by the end of chapter `n`: the story's roster when
 /// the next chapter begins (the whole story's when there is none), and
 /// whoever `scenes` (its world-map places' too) recruit.
@@ -633,8 +653,7 @@ fn army(
     n: u32,
     scenes: &BTreeSet<String>,
 ) -> BTreeSet<String> {
-    let next = story.iter().find(|c| c.number == Some(n + 1));
-    let roster = trpg_bots::roster_by(content, next.map_or("", |c| c.id.as_str()));
+    let roster = trpg_bots::roster_by(content, next_chapter(story, n).map_or("", |c| &c.id));
     let joins = scenes
         .iter()
         .filter_map(|s| content.dialogue.get(s))
@@ -684,7 +703,7 @@ pub fn art(game: &Path) -> Result<Option<Art>, String> {
 }
 
 /// The stems of the `.ron` files in `dir`.
-fn stems(dir: &Path) -> Result<BTreeSet<String>, String> {
+pub fn stems(dir: &Path) -> Result<BTreeSet<String>, String> {
     let entries = fs::read_dir(dir).map_err(|e| format!("reading {}: {e}", dir.display()))?;
     Ok(entries
         .filter_map(Result::ok)
@@ -711,6 +730,14 @@ pub fn voiced(
     };
     let tools = voice::Tools::lab(Path::new(""), Path::new(""), "en");
     let states = voice::line_states(&voice::plan(&folder, &scripts, &tools)?);
+    Ok(Some(count_lines(&states, chapters)))
+}
+
+/// Each chapter's lines among `states` (a scene id and how it stands).
+pub fn count_lines(
+    states: &[(String, voice::LineState)],
+    chapters: &[Chapter],
+) -> BTreeMap<u32, LineCounts> {
     let mut out = BTreeMap::new();
     for chapter in chapters {
         let mut counts = LineCounts::default();
@@ -726,7 +753,7 @@ pub fn voiced(
         }
         out.insert(chapter.number, counts);
     }
-    Ok(Some(out))
+    out
 }
 
 /// The report.
