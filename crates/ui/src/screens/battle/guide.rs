@@ -201,8 +201,20 @@ impl Guide {
     /// (`due_tip`), unless an open lesson is on screen, or the next lesson
     /// after one just done: tips wait for it (0456).
     pub(super) fn shown_tip(&self, m: Moment) -> Option<TipTrigger> {
-        let lesson_up = self.lesson_first() && self.lesson_moment(m);
-        self.due_tip(m).filter(|_| !lesson_up)
+        if self.lesson_first() && self.lesson_moment(m) {
+            return self.jumping_tip(m);
+        }
+        self.due_tip(m)
+    }
+
+    /// The tip that goes before the next lesson (1311), if one is due:
+    /// the low-HP tip, which teaches Rewind, at a gap between two lessons,
+    /// never over one open.
+    fn jumping_tip(&self, m: Moment) -> Option<TipTrigger> {
+        if self.lessons.is_open() {
+            return None;
+        }
+        self.due_tips(m).find(|&t| t == TipTrigger::FirstLowHp)
     }
 
     /// The first queued tip whose moment has come, if any. Tips wait out a
@@ -212,13 +224,17 @@ impl Guide {
     /// others in a player phase without a banner. Only a tip still queued
     /// is in its moment ([`take_in_mode`](Self::take_in_mode), 1292).
     fn due_tip(&self, m: Moment) -> Option<TipTrigger> {
-        if m.over == Over::Busy || m.paged || self.tips.covered() {
-            return None;
-        }
+        self.due_tips(m).next()
+    }
+
+    /// The queued tips whose moment has come, first to show first
+    /// ([`due_tip`](Self::due_tip)).
+    fn due_tips(&self, m: Moment) -> impl Iterator<Item = TipTrigger> + '_ {
+        let open = m.over != Over::Busy && !m.paged && !self.tips.covered();
         let clear = m.phase == Phase::Player && m.over == Over::Nothing;
         self.tips
             .queued()
-            .find(|&t| t == TipTrigger::FirstEnemyPhase || clear)
+            .filter(move |&t| open && (t == TipTrigger::FirstEnemyPhase || clear))
     }
 
     /// At the frame's start: the queued tips' moment passes if the kind of
@@ -420,7 +436,8 @@ impl Guide {
     /// so it comes after the tip of the same moment.
     pub(super) fn shown_lesson(&self, m: Moment) -> Option<&str> {
         let id = self.lessons.current()?;
-        let clear = self.lesson_first() || self.due_tip(m).is_none();
+        let first = self.lesson_first() && self.jumping_tip(m).is_none();
+        let clear = first || self.due_tip(m).is_none();
         (self.lesson_moment(m) && clear).then_some(id)
     }
 

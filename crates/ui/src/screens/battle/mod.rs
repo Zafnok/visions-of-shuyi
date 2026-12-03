@@ -311,6 +311,10 @@ pub struct BattleScreen {
     /// Trigger rows of this battle's after the registry's
     /// ([`add_trigger_row`](Self::add_trigger_row), 1310).
     extra_rows: Vec<triggers::Row>,
+    /// The first unit of the player's seen at half its HP or less
+    /// (1311): the low-HP tip's trigger holds from then on, healed or
+    /// rewound, while that unit stands.
+    low_hp_unit: Option<UnitId>,
     /// The id of the battle (its file's), which the game flow gives
     /// ([`in_battle`](Self::in_battle)): a lesson may start only in some
     /// battles. `None` for a battle made any other way.
@@ -411,6 +415,7 @@ impl BattleScreen {
             queue: VecDeque::new(),
             guide: Guide::default(),
             extra_rows: Vec::new(),
+            low_hp_unit: None,
             battle_id: None,
             ambience: None,
             effects: Effects::default(),

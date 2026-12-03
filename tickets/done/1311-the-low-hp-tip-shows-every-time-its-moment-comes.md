@@ -5,11 +5,11 @@ type: bug
 milestone: M3 Battle UI
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: []
 blocks: ["1064"]
 nick_input: none
-completed:
+completed: 2026-12-03
 ---
 
 # 1311 — The low-HP tip shows whenever its moment comes
@@ -84,11 +84,11 @@ paused); new tips; the lesson order.
 
 ## Acceptance criteria
 
-- [ ] Each case in step 1 has a test that failed before the fix and
+- [x] Each case in step 1 has a test that failed before the fix and
       passes after.
-- [ ] `a_badly_hurt_unit_shows_the_low_hp_tip` and the other tip tests
+- [x] `a_badly_hurt_unit_shows_the_low_hp_tip` and the other tip tests
       still pass.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -101,3 +101,63 @@ The Playdate uses the same guide; nothing extra.
 
 ## Completion notes
 
+Why it went missing: a queued tip is dropped when the battle's mode
+changes or a screen covers it (1292), and `low_hp` fired again only while
+the unit was still at half HP. Each of these lost it for good: the
+enemy's AI starting to act after the hit (Idle to an AI action) with the
+unit healed by then; a rewind past the hit (the rewind screen covers the
+battle, and the unit is whole again); a lesson holding the tip while the
+player selects a unit and heals. And Chapter 1's lessons run straight
+into one another (the next opens in the frame the last is done), so a
+tip held by them waited for the last one.
+
+The fix:
+
+- `triggers.rs`: the battle notes the first unit of the player's seen at
+  half its HP or less (`low_hp_unit`, checked at each frame's start and
+  end). The `low_hp` row now holds from then on while that unit stands
+  and the battle is on, healed or rewound or not, so the tip is queued
+  again every frame until it shows. Once seen, `TipsSeen` keeps it from
+  queuing again.
+- `guide.rs`: at a gap between two lessons (one just done, the next not
+  open yet) the low-HP tip goes before the next lesson. It never shows
+  over an open lesson, and the lesson order is unchanged.
+
+Tests (`tip_tests.rs`), each failing before the fix:
+`a_unit_hurt_in_the_enemy_phase_and_healed_shows_the_low_hp_tip`,
+`a_unit_hurt_under_a_lesson_shows_the_low_hp_tip_before_the_next`,
+`a_unit_hurt_under_a_lesson_and_healed_as_the_mode_changes_shows_the_tip`,
+`a_unit_hurt_then_rewound_past_the_hit_shows_the_low_hp_tip`; and the
+rule's exception, `the_low_hp_tip_waits_for_no_unit_dead_since`.
+
+Deviations:
+
+- "Hurt while a lesson is next": the next lesson opens in the same frame
+  the last one is done, so there is no frame in which a lesson is only
+  "next". The test hurts the unit under the open lesson, then the tip
+  shows in the gap before the next one.
+- "Hurt during a mode change" is tested as the unit healed in the frame
+  the mode changes, while a lesson holds the tip; the enemy-phase case is
+  the same mode change (Idle to an AI action).
+- "Hurt, then rewound": a hurt unit's tip is due at once and takes the
+  Rewind key, so the realistic way to rewind past the hit first is with
+  a lesson holding the tip. The test does that.
+- Step 4: the bots' `playtest` plays the rules alone, without the battle
+  screen, so it never writes `TipsSeen`. Chapter 1's recorded winning
+  playthrough (`ch01_winning.ron`) is played through the real game
+  instead, with the tips on, in a new test
+  (`ch01_tips::the_recorded_playthrough_shows_the_low_hp_tip`): a unit
+  drops to half HP, and `low_hp` is written to `TipsSeen`.
+  `playthrough::play_in_game_with` runs a check between its commands.
+
+### For the Act 1 playtest (1064)
+
+- *The agent's starting rule:* once a unit of the player's has been at
+  half HP or less, the low-HP tip shows at the next moment a tip may show
+  even if the unit was healed or the hit was rewound, unless that unit
+  has died or the battle has ended (ticket's rule; rewound decided as in
+  the ticket).
+- *The agent's starting rule:* the low-HP tip goes before the next
+  Chapter 1 lesson when a unit is hurt during the lessons, shown in the
+  gap as one lesson ends. Check it doesn't feel like it cuts into the
+  lessons.
