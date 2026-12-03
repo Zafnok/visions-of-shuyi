@@ -33,6 +33,13 @@ water puts out":
 1091 builds the tile states (burning, charged) and 1278 the dark and
 sight. This ticket joins them.
 
+**2026-12-03, 1278:** sight is `BattleState::visible_to_with` in
+`crates/core/src/battle/sight.rs` (each unit's circle, the side's
+units together); lit tiles join it there, and the AI, the bots, the
+refused attacks (`CommandError::Unseen`) and the screen's dark
+(`screens/battle/dark.rs`) all follow. 1456 asks the tactics kit for a
+per-tile light: if it lands first, the lit tiles' look uses it.
+
 ## Nick input
 
 None: the rules are decided (0085). A brazier's picture comes from the

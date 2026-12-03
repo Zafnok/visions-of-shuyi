@@ -45,15 +45,18 @@ fn the_glyph_look_washes_an_unlit_tile_towards_navy_and_draws_open_eyes() {
     // At a moment the eyes on (2, 1) are open.
     scene.clock_ms = (0..20_000).find(|&t| eyes_open(p(2, 1), t)).unwrap();
     let dark = painted(&c, &skin, &scene);
-    let navy = c.palette.lookup("map_unlit").unwrap();
-    // The unlit tile beside a lit one: on the light's edge.
+    // The unlit tile beside a lit one: on the light's edge, its colours
+    // shaded by the `dark_edge` light, darker and bluer.
+    let edge = c.game.content.lighting.get(UNLIT.1).unwrap();
+    let shade = |c: Rgb| Rgb::from(edge.apply([c.r, c.g, c.b]));
     let [before, after] = [cells(&lit, 2, 0)[0], cells(&dark, 2, 0)[0]];
-    assert_eq!(after.bg, before.bg.lerp(navy, UNLIT.1));
-    assert_eq!(after.fg, before.fg.lerp(navy, UNLIT.1));
+    assert_eq!(after.bg, shade(before.bg));
+    assert_eq!(after.fg, shade(before.fg));
+    assert!(after.fg.r < before.fg.r && after.fg.b > after.fg.r / 2);
     // A lit tile is as it was.
     assert_eq!(cells(&dark, 0, 0), cells(&lit, 0, 0));
     // The eyes: a pair of eye glyphs in their colour.
-    let eyes = c.palette.lookup("map_eyes").unwrap();
+    let eyes = c.palette.get(UiColor::TextHighlight);
     for cell in cells(&dark, 2, 1) {
         assert_eq!((cell.glyph, cell.fg), (EYE, eyes));
     }
@@ -91,7 +94,11 @@ fn the_playdate_fills_an_unlit_tile_with_its_dither() {
     let mut scene = plains(&c);
     scene.tint([p(1, 0)], dark::UNLIT);
     let dark = painted(&c, &MapSkin::playdate(), &scene);
-    let unlit = c.palette.lookup("map_unlit").unwrap();
+    // The Playdate palette's dither; the PC's has none, and falls back.
+    let unlit = c
+        .palette
+        .lookup("map_unlit")
+        .unwrap_or_else(|| c.palette.get(UiColor::Black));
     let filled = |buf: &GlyphBuffer| {
         (0..32)
             .flat_map(|y| (0..100).map(move |x| (x, y)))

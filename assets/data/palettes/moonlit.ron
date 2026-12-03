@@ -47,12 +47,6 @@
     // apart from the other ranges, from the unit effect's purple and
     // from the throne's and gate's grounds.
     "seize_point": "#187878",
-    // A dark dungeon floor (1278; *Claude's starting look*, from 0088's
-    // pictures): the wash over the tiles the party doesn't see, the eyes
-    // of the enemies hidden there, and the red glow on the light's edge.
-    "map_unlit": "#060914",
-    "map_eyes": "#f0d468",
-    "map_glow": "#d23c28",
 
     // Units under a timed effect: background, then the bonus and penalty arrows
     "effect": "#34285a",

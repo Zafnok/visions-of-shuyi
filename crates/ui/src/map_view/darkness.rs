@@ -4,20 +4,23 @@
 //! then painted over the ground by [`InTheDark`], round the skin's own
 //! painter of units. Animated from the scene's clock alone.
 //!
-//! - **The dark:** a tile the player doesn't see is washed towards the
-//!   palette's `map_unlit` (a dark navy), less on the edge of the light (an
-//!   unlit tile beside a lit one), so the light has a soft edge. The glyph
-//!   look blends its cells' colours; the picture look draws the ground's
-//!   pictures again over it in the `dark` and `dark_edge` lights of
-//!   `data/lighting.ron`; the Playdate fills the tile with `map_unlit`'s
-//!   dither (`playdate@onebit.ron`), its glyphs still black on it.
-//! - **Eyes:** a pair of `•` in `map_eyes` on the tile (the picture look:
-//!   `images/dark_eyes.png`), each pair blinking on its own beat and
-//!   away for part of a longer one ([`eyes_open`]), so they can't be
-//!   counted.
-//! - **Red glow:** the tile's ground washed towards `map_glow`, faint,
-//!   plain or strong ([`GLOW`]), pulsing slowly; on the Playdate,
-//!   `map_glow`'s lines.
+//! - **The dark:** a tile the player doesn't see is shaded by the `dark`
+//!   light of `data/lighting.ron` (a dark navy), or `dark_edge` on the edge
+//!   of the light (an unlit tile beside a lit one), so the light has a soft
+//!   edge. The glyph look shades its cells' colours by it; the picture look
+//!   draws the ground's pictures again over it in it; the Playdate fills
+//!   the tile with its palette's `map_unlit` dither
+//!   (`playdate@onebit.ron`), its glyphs still black on it.
+//! - **Eyes:** a pair of `•` on the tile in the palette's
+//!   `text_highlight` gold (the Playdate's own `map_eyes`; the picture look:
+//!   `images/dark_eyes.png`), each pair blinking on its own beat and away
+//!   for part of a longer one ([`eyes_open`]), so they can't be counted.
+//! - **Red glow:** the tile's ground washed towards the enemy's red, faint,
+//!   plain or strong ([`GLOW`]), pulsing slowly; on the Playdate, its
+//!   palette's `map_glow` lines.
+//!
+//! The PC's palettes have no colours of their own for it: the palette
+//! sampler has room for no more (`debug.rs`, `PALETTE_HEADROOM`).
 //!
 //! *Claude's starting look* (tunable): 0088's pictures are the reference,
 //! "a dark navy wash with soft edges round each unit's light".
@@ -35,9 +38,8 @@ use crate::color::{Rgb, UiColor};
 use crate::glyph_buffer::{Cell, GlyphBuffer, Item, Paint, Rect, Sprite};
 use crate::screen::Ctx;
 
-/// How far a deep unlit tile's colours go towards `map_unlit` on the
-/// glyph looks, and one on the light's edge.
-pub const UNLIT: (f32, f32) = (0.72, 0.5);
+/// The lights of a deep unlit tile and of one on the light's edge.
+pub const UNLIT: (&str, &str) = ("dark", "dark_edge");
 
 /// How strongly the red glow tints a tile: faint, plain, strong.
 pub const GLOW: [f32; 3] = [0.22, 0.38, 0.55];
@@ -81,9 +83,9 @@ impl Night {
         Some(night)
     }
 
-    /// How dark unlit tile `pos` of `scene` is: deep, or on the light's
+    /// The light of unlit tile `pos` of `scene`: deep, or on the light's
     /// edge (a lit tile of the view beside it, corners too).
-    fn depth(&self, scene: &MapScene, pos: Pos) -> f32 {
+    fn depth(&self, scene: &MapScene, pos: Pos) -> &'static str {
         let lit = (-1..=1)
             .flat_map(|dy| (-1..=1).map(move |dx| Pos::new(pos.x + dx, pos.y + dy)))
             .any(|n| {
@@ -161,17 +163,19 @@ impl InTheDark<'_> {
     /// The dark and the glow in cells (the glyph looks).
     fn paint_cells(&self, scene: &MapScene, grid: &Grid, buf: &mut GlyphBuffer, fill: bool) {
         let unlit = self.ink("map_unlit", UiColor::Black);
+        let lights = &self.ctx.game.content.lighting;
         for &pos in &self.night.unlit {
             let Some((x, y)) = cell_of(grid, pos) else {
                 continue;
             };
-            let k = self.night.depth(scene, pos);
+            let light = lights.get(self.night.depth(scene, pos));
+            let shade = |c: Rgb| light.map_or(c, |l| l.apply([c.r, c.g, c.b]).into());
             for x in x..x + TILE_W_CELLS {
                 if let Some(&cell) = buf.get(x, y) {
                     let (fg, bg) = if fill {
                         (cell.fg, unlit)
                     } else {
-                        (cell.fg.lerp(unlit, k), cell.bg.lerp(unlit, k))
+                        (shade(cell.fg), shade(cell.bg))
                     };
                     buf.set(x, y, Cell { fg, bg, ..cell });
                 }
@@ -197,6 +201,7 @@ impl InTheDark<'_> {
         }
     }
 
+    // engine-friction: 1456
     /// The dark and the glow over the ground's pictures: each picture the
     /// ground painted on an unlit tile drawn again over it in the dark's
     /// light (the light's edge in `dark_edge`'s), and a wash of it in
@@ -205,7 +210,7 @@ impl InTheDark<'_> {
     fn paint_pictures(&self, scene: &MapScene, grid: &Grid, buf: &mut GlyphBuffer, from: usize) {
         let lights = &self.ctx.game.content.lighting;
         let shade = |name: &str| lights.get(name).map(Paint::Shaded);
-        let (Some(deep), Some(edge)) = (shade("dark"), shade("dark_edge")) else {
+        let (Some(deep), Some(edge)) = (shade(UNLIT.0), shade(UNLIT.1)) else {
             return;
         };
         let ground: Vec<Item> = buf.items()[from.min(buf.items().len())..].to_vec();
