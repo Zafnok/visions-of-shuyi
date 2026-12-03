@@ -322,6 +322,19 @@ playtest bots' engine tickets (engine#2125–2128, Lane C; re-gated
 per-request fade to silence for **1087**'s 3 s fade-outs (**1080**'s
 fade-ins are at the pin, engine 2341).
 
+**What each chapter still lacks** (ticket 0877): `cargo xtask
+act1-coverage` prints a table of Ch1–Ch8 by battle, map, script, faces,
+battle and map art, voice, backdrop, music, seals and supports, each
+cell `ok`, `n/m`, `missing` or `deferred (<ticket>)`, and warns of every
+shipped system whose data table is empty (supports, camp). Every piece
+passes its own gate, so this is the one place the gaps after Chapter 1
+show; it reads the content, and the bought art and voices when they are
+checked out. It is a report and never fails. A gap a decision defers is
+listed in `crates/tools/src/act1_coverage/deferred.ron`; `--list` names
+the ids behind each count, for a session to work from (the default
+output names none, so it can go on a public page). 1064's checklist
+shows its output.
+
 **Phase 1: Nick's design queue**, in this order (each unblocks the
 tickets in brackets):
 

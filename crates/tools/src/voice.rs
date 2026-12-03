@@ -30,7 +30,9 @@ use trpg_content::lesson::{self, LESSONS_PATH, LessonTable};
 use trpg_content::voice::{self, MANIFEST_FILE, MadeBy, SOURCE_LANG, VoiceClip};
 
 use files::{CAST_FILE, Cast, Reader, SAY_FILE, SENT_FILE, Say, Sent, SentMap};
-use plan::{Inputs, Plan, Wanted};
+pub use plan::Plan;
+use plan::{Inputs, Wanted};
+use shuyi_assets::voice::plan::Why;
 pub use synth::Tools;
 use synth::{Level, Request};
 
@@ -249,10 +251,54 @@ fn plan_of(scripts: &Scripts<'_>, loaded: &Loaded, tools: &Tools) -> Plan {
     })
 }
 
+/// The plan for `scripts` in `folder`: what `status` reports, and what
+/// `act1-coverage` counts each chapter's lines by (ticket 0877).
+pub fn plan(folder: &Folder, scripts: &Scripts<'_>, tools: &Tools) -> Result<Plan, String> {
+    let loaded = load(folder, scripts)?;
+    Ok(plan_of(scripts, &loaded, tools))
+}
+
+/// How a line stands in the voice folder.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum LineState {
+    /// Every clip it needs is there and current.
+    Voiced,
+    /// A clip of it is there but must be made or recorded again.
+    Stale,
+    /// A clip of it is missing, or its speaker has no voice.
+    Missing,
+}
+
+/// Each line of `plan`, as its scene id and how it stands (the worst of
+/// its clips), in line id order.
+pub fn line_states(plan: &Plan) -> Vec<(String, LineState)> {
+    let mut lines: BTreeMap<String, (String, LineState)> = BTreeMap::new();
+    let mut mark = |line: &trpg_content::dialogue::LineId, state: LineState| {
+        let entry = lines
+            .entry(line.to_string())
+            .or_insert_with(|| (line.scene_id().to_owned(), state));
+        entry.1 = entry.1.max(state);
+    };
+    for w in &plan.wanted {
+        mark(&w.line, LineState::Voiced);
+    }
+    for (i, why) in plan.make.iter().chain(&plan.record) {
+        let state = if *why == Why::Missing {
+            LineState::Missing
+        } else {
+            LineState::Stale
+        };
+        mark(&plan.wanted[*i].line, state);
+    }
+    for uncast in &plan.uncast {
+        mark(&uncast.line, LineState::Missing);
+    }
+    lines.into_values().collect()
+}
+
 /// `status`'s report.
 pub fn status(folder: &Folder, scripts: &Scripts<'_>, tools: &Tools) -> Result<String, String> {
-    let loaded = load(folder, scripts)?;
-    let plan = plan_of(scripts, &loaded, tools);
+    let plan = plan(folder, scripts, tools)?;
     let mut rows: BTreeMap<String, Vec<String>> = BTreeMap::new();
     let mut row = |line: &trpg_content::dialogue::LineId, text: String| {
         rows.entry(line.scene_id().to_owned())

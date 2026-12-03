@@ -1,0 +1,19 @@
+// The gaps of `cargo xtask act1-coverage` (ticket 0877) a decision defers:
+// a cell an entry covers prints `deferred (<by>)` instead of `missing` or
+// `n/m`. One entry per chapter range and column. Add one only when a done
+// ticket or a recorded answer of Nick's defers the gap; whether a gap is
+// wanted for the Act 1 playtest is asked in 0184, not decided here.
+// Entries name chapters and columns only: never a character, a line or a
+// private file.
+//
+// Columns: battle, map, script, faces, battle art, map art, voice,
+// backdrop, music, seals, supports.
+[
+    // Dialogue writing is paused until a writer is hired (Nick,
+    // 2026-11-08, AGENTS.md rule 3): the lines of Chapters 2-8 may be
+    // reworded, so their voices wait (0757 is blocked by 0766).
+    (chapters: (2, 8), column: "voice", by: "0766"),
+    // Support conversations are dialogue: Act 1's supports wait for the
+    // writer (1073 is blocked by 0766).
+    (chapters: (1, 8), column: "supports", by: "0766"),
+]
