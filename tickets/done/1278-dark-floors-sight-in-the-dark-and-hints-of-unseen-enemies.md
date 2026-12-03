@@ -212,13 +212,13 @@ animated overlays the size of the threat arrows' skin, 1251); about
 **Deviations.** Darkness is a set of scene layers the game's own skins
 paint (`scene::dark`), not ranges the kit paints. The kit would draw
 them as ranges, and it has no light per tile, so the picture look draws
-the ground a second time. Both are marked `engine-friction: 1458`. The
+the ground a second time. Both are marked `engine-friction: engine#3286`. The
 test delve needed no data change: `floor_battle` makes every floor
 dark.
 
 **Follow-ups.** 1457 (Nick's decision: moving into, or peeking at, an
-enemy you can't see); 1458 (the tactics kit's per-tile light, an engine
-ticket once Nick says yes, then the workarounds go).
+enemy you can't see); 1458 (the workarounds go once the pin has engine#3286, the tactics
+kit's per-tile light, which Nick said yes to on 2026-12-03).
 
 ### For the Act 1 playtest (1064)
 

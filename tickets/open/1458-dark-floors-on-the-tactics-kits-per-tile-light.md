@@ -6,7 +6,7 @@ milestone: Post–Chapter 1
 model: opus-5.5 / gpt-6.1-sol
 effort: medium
 status: todo
-blocked_by: ["1278"]
+blocked_by: ["1278", "engine#3286"]
 nick_input: none
 completed:
 ---
@@ -19,7 +19,7 @@ completed:
 battle map's scene the game's own skins paint (`map_view::scene::dark`,
 `map_view::darkness`). The engine-friction review of 1278 (ADR-0092,
 `docs/engine/friction.md`) found two workarounds for the tactics kit's
-assumptions, both marked `// engine-friction: 1458`:
+assumptions, both marked `// engine-friction: engine#3286`:
 
 - **The kit paints every range layer.** A dark floor's layers aren't
   ranges (no outline, no spread from a unit, no relief), so
@@ -43,15 +43,16 @@ unchanged.
 
 ## Nick input
 
-None for the game. The engine ticket needs Nick's OK before it is
-filed (the `engine-change` skill).
+None. Nick said yes to the engine ticket on 2026-12-03: engine#3286
+(ibasho-corp/shuyi-engine#811), a light per tile in the grid scene
+and tile marks the kit's skins leave to the game.
 
 ## Scope
 
 **In:**
-- An engine ticket for the tactics kit's per-tile light (the
-  `engine-change` skill), then, once the pin has it, the game's dark
-  floors on it: the unlit tiles as the scene's per-tile light, the two
+- Once the pin has engine#3286 (the `engine-change` skill, step 7):
+  the game's dark floors on it, the unlit tiles as the scene's per-tile
+  light and the eyes and the glow as its tile marks, the two
   workarounds deleted.
 
 **Out (do not do):**
@@ -62,16 +63,17 @@ filed (the `engine-change` skill).
 
 ## Implementation steps
 
-1. With Nick's OK, file the engine ticket (`engine-change`), and add it
-   to this ticket's `blocked_by`.
-2. Once the pin has it: set the unlit tiles' light in
-   `BattleScreen::scene` (`screens/battle/dark.rs`); delete
-   `InTheDark::paint_pictures`'s copies and the dark-layer split in
-   `MapSkin::paint_drifting`, keeping the eyes and the glow.
+1. Move the pin past engine#3286 if it isn't (`engine-change` §7).
+2. Set the unlit tiles' light (`dark`, `dark_edge`) in
+   `BattleScreen::scene` (`screens/battle/dark.rs`) and lay the eyes and
+   the glow as tile marks; delete `InTheDark::paint_pictures`'s copies,
+   its cell shading and the dark-layer split in
+   `MapSkin::paint_drifting`. The eyes and the glow stay this game's to
+   paint (`InTheDark::paint_over`).
 
 ## Acceptance criteria
 
-- [ ] No `engine-friction: 1458` marker is left.
+- [ ] No `engine-friction: engine#3286` marker is left.
 - [ ] The look tests of `map_view/darkness/tests.rs` still pass, read
       through the kit's per-tile light.
 - [ ] All gates in the `run-gates` skill pass.

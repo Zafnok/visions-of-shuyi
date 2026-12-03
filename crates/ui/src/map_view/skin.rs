@@ -205,7 +205,7 @@ impl MapSkin {
             Some(skin) => skin,
             None => self.grid.as_ref(),
         };
-        // engine-friction: 1458
+        // engine-friction: engine#3286
         // A dark floor's layers are this game's to paint (1278).
         let mut lit = None;
         let night = if scene.ranges.iter().any(|l| dark::is_dark(l.kind)) {
