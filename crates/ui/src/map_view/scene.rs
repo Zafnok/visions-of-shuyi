@@ -56,6 +56,8 @@ pub mod range {
 /// scene's text marks them `u` (unlit), `w` (watching eyes) and `r` (red
 /// glow).
 pub mod dark {
+    use crate::prelude::*;
+
     use shuyi_ui::grid::scene::{MapScene, RangeLayer, RangeName};
 
     /// The tiles the player doesn't see.
