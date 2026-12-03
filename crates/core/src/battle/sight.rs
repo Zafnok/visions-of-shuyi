@@ -40,6 +40,11 @@ use crate::unit::{Faction, Unit, UnitId};
 /// How far a unit sees on a dark floor, in tiles (`delves.md`).
 pub const SIGHT_RADIUS: i32 = 2;
 
+/// The most `dx² + dy²` a unit sees: radius 2's circle, `r² + r` (the
+/// sums of two squares go 4, 5, 8, so any of 5 to 7 draws the same
+/// circle).
+const SIGHT_SQUARED: u64 = 6;
+
 /// How far from a unit of a side an unseen enemy is still hinted at, in
 /// tiles (Manhattan; `delves.md`'s starting value, tunable).
 pub const HINT_REACH: u32 = 10;
@@ -48,9 +53,9 @@ pub const HINT_REACH: u32 = 10;
 /// of radius [`SIGHT_RADIUS`] (`dx² + dy² ≤ r² + r`, 5 × 5 without its
 /// corners).
 pub fn in_sight(from: Pos, to: Pos) -> bool {
-    let (dx, dy) = (from.x.abs_diff(to.x), from.y.abs_diff(to.y));
-    let r = SIGHT_RADIUS.unsigned_abs();
-    dx <= r && dy <= r && dx * dx + dy * dy <= r * r + r
+    let d = |a: i32, b: i32| u64::from(a.abs_diff(b));
+    let (dx, dy) = (d(from.x, to.x), d(from.y, to.y));
+    dx * dx + dy * dy <= SIGHT_SQUARED
 }
 
 /// One of eight directions on the map, `N` up.
@@ -210,19 +215,16 @@ impl BattleState {
             }
             return seen;
         }
-        let r = SIGHT_RADIUS;
-        for unit in self.eyes_of(faction) {
-            let at = match moved {
+        let eyes: Vec<Pos> = self
+            .eyes_of(faction)
+            .map(|unit| match moved {
                 Some((id, to)) if id == unit.id => to,
                 _ => unit.pos,
-            };
-            for dy in -r..=r {
-                for dx in -r..=r {
-                    let pos = Pos::new(at.x + dx, at.y + dy);
-                    if in_sight(at, pos) && tiles.get(pos).is_some() {
-                        seen.insert(pos);
-                    }
-                }
+            })
+            .collect();
+        for pos in tiles.positions() {
+            if eyes.iter().any(|&at| in_sight(at, pos)) {
+                seen.insert(pos);
             }
         }
         seen

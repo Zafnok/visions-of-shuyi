@@ -1151,7 +1151,11 @@ fn flow_field(state: &BattleState, faction: Faction, movement_type: MovementType
 /// floor (the bots: see the module docs): the `open` tiles it doesn't see
 /// in the direction of its strongest hint, else every `open` tile it
 /// doesn't see farthest from its centre.
-fn explore_targets(state: &BattleState, faction: Faction, open: &dyn Fn(Pos) -> bool) -> TileSet {
+pub(crate) fn explore_targets(
+    state: &BattleState,
+    faction: Faction,
+    open: &dyn Fn(Pos) -> bool,
+) -> TileSet {
     let tiles = &state.map().tiles;
     let seen = state.visible_to(faction);
     let open = |p: Pos| !seen.contains(p) && open(p);

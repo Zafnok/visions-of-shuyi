@@ -185,3 +185,47 @@ fn the_eyes_stay_put_through_a_turn() {
     let hints = state.hints(Faction::Player);
     assert_eq!(eyes(&state, &sight, &hints), eyes(&state, &sight, &hints));
 }
+
+#[test]
+fn on_a_dark_floor_the_players_own_units_are_still_hovered() {
+    let c = ctx();
+    let mut s = BattleScreen::new(dark_quick(&c));
+    s.cursor.jump(p(3, 5));
+    assert_eq!(s.hovered().map(|u| u.id), Some(UnitId(1)));
+}
+
+#[test]
+fn eyes_and_glow_lie_the_hints_way_and_eyes_never_side_by_side() {
+    let c = ctx();
+    let state = dark_quick(&c);
+    let sight = player_sight(&state, None);
+    let party: Vec<Pos> = state
+        .units()
+        .iter()
+        .filter(|u| u.faction == Faction::Player)
+        .map(|u| u.pos)
+        .collect();
+    let centre = trpg_core::battle::centre(&party).unwrap();
+    let way = |t: Pos| Compass::of(t.x - centre.x, t.y - centre.y);
+    for dir in Compass::ALL {
+        for nearness in [Nearness::Close, Nearness::Near, Nearness::Far] {
+            let hint = [Hint {
+                dir,
+                amount: Amount::Many,
+                nearness,
+            }];
+            let shown = eyes(&state, &sight, &hint);
+            for (i, &e) in shown.iter().enumerate() {
+                assert_eq!(way(e), dir, "{e:?}");
+                let away = party.iter().map(|&u| Pos::manhattan(u, e)).min();
+                assert!(away.is_some_and(|d| d <= trpg_core::HINT_REACH), "{e:?}");
+                for &other in &shown[i + 1..] {
+                    assert!(Pos::manhattan(e, other) > 1, "{e:?} {other:?}");
+                }
+            }
+            for t in glow(&state, &sight, &hint).iter().flatten() {
+                assert_eq!(way(*t), dir, "{t:?}");
+            }
+        }
+    }
+}

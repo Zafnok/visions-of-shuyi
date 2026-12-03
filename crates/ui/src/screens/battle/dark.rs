@@ -29,6 +29,8 @@ use trpg_core::{
     Amount, BattleState, Compass, Faction, HINT_REACH, Hint, Nearness, Pos, TileSet, UnitId,
 };
 
+use trpg_core::rng::mix_at;
+
 use crate::map_view::MapScene;
 use crate::map_view::scene::dark;
 use crate::settings::UnseenEnemies;
@@ -142,11 +144,8 @@ pub fn eyes(state: &BattleState, sight: &TileSet, hints: &[Hint]) -> Vec<Pos> {
 
 /// A hash of the turn, a direction and a pair's index: where its eyes go.
 fn jitter(turn: u32, dir: Compass, i: usize) -> u64 {
-    let mut z = u64::from(turn) << 32 | (dir as u64) << 8 | i as u64;
-    // SplitMix64's finaliser.
-    z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
-    z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
-    z ^ (z >> 31)
+    let dir = mix_at(u64::from(turn), dir as u64);
+    mix_at(dir, u64::try_from(i).unwrap_or(u64::MAX))
 }
 
 /// The red glow of `hints`: the light's edge tiles in each hint's

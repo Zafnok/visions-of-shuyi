@@ -31,6 +31,7 @@ use alloc::collections::BTreeSet;
 use shuyi_ui::grid::glyph::{TILE_W_CELLS, cell_of};
 use shuyi_ui::grid::skin::UnitPainter;
 use trpg_core::Pos;
+use trpg_core::rng::mix_at;
 
 use super::grid::Grid;
 use super::scene::{MapScene, UnitView, dark};
@@ -86,8 +87,9 @@ impl Night {
     /// The light of unlit tile `pos` of `scene`: deep, or on the light's
     /// edge (a lit tile of the view beside it, corners too).
     fn depth(&self, scene: &MapScene, pos: Pos) -> &'static str {
-        let lit = (-1..=1)
-            .flat_map(|dy| (-1..=1).map(move |dx| Pos::new(pos.x + dx, pos.y + dy)))
+        let (xs, ys) = (pos.x - 1..=pos.x + 1, pos.y - 1..=pos.y + 1);
+        let lit = ys
+            .flat_map(|y| xs.clone().map(move |x| Pos::new(x, y)))
             .any(|n| {
                 scene.tile(n).is_some_and(|t| t.terrain.is_some()) && !self.unlit.contains(&n)
             });
@@ -102,26 +104,24 @@ pub fn eyes_open(pos: Pos, clock_ms: u64) -> bool {
     let h = tile_hash(pos);
     let blink = 1800 + h % 1600;
     let away = 5000 + (h >> 16) % 3000;
-    let shut = (clock_ms + h) % blink < 200;
-    let gone = (clock_ms + (h >> 8)) % away < away / 3;
+    let shut = (clock_ms % blink + h % blink) % blink < 200;
+    let gone = (clock_ms % away + (h >> 8) % away) % away < away / 3;
     !shut && !gone
 }
 
 /// How strongly the glow pulses at `clock_ms`: from 0.8 to 1 and back
 /// every 2.4 seconds.
 pub fn pulse(clock_ms: u64) -> f32 {
-    // Under 2400: exact in an `f32`.
-    let t = f32::from(u16::try_from(clock_ms % 2400).unwrap_or(0)) / 1200.0;
-    let tri = if t < 1.0 { t } else { 2.0 - t };
-    0.8 + 0.2 * tri
+    let ms = clock_ms % 2400;
+    // Up from 0 to 1200, then down again: exact in an `f32`.
+    let tri = f32::from(u16::try_from(ms.min(2400 - ms)).unwrap_or(0));
+    0.8 + 0.2 * tri / 1200.0
 }
 
 /// A hash of a tile, for its eyes' beats.
 fn tile_hash(pos: Pos) -> u64 {
-    let mut z = (u64::from(pos.x.unsigned_abs()) << 32) ^ u64::from(pos.y.unsigned_abs());
-    z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
-    z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
-    z ^ (z >> 31)
+    let x = u64::from(pos.x.unsigned_abs());
+    mix_at(x, u64::from(pos.y.unsigned_abs()))
 }
 
 /// Which look paints the night.

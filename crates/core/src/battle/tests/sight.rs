@@ -165,12 +165,16 @@ fn an_enemy_that_sees_nobody_waits_where_it_is() {
 
 #[test]
 fn the_players_side_walks_towards_its_hint_when_it_sees_nobody() {
-    let units = vec![lord(1, p(0, 2)), unit(3, Faction::Enemy, p(7, 2))];
-    let s = dark(units);
-    let Some(Command::Act { dest, .. }) = next_command(&s, &AiWeights::STARTING) else {
-        panic!("no command");
-    };
-    assert!(dest.x > 0, "{dest:?}");
+    // East, then west: the hint's way, whichever side the party is on.
+    for (lord_at, enemy_at, east) in [(p(0, 2), p(7, 2), true), (p(7, 2), p(1, 2), false)] {
+        let units = vec![lord(1, lord_at), unit(3, Faction::Enemy, enemy_at)];
+        let s = dark(units);
+        let Some(Command::Act { dest, .. }) = next_command(&s, &AiWeights::STARTING) else {
+            panic!("no command");
+        };
+        assert_eq!(dest.x > lord_at.x, east, "{dest:?}");
+        assert_ne!(dest, lord_at);
+    }
 }
 
 #[test]
@@ -230,4 +234,96 @@ proptest! {
             Ok(())
         })?;
     }
+}
+
+#[test]
+fn sight_is_the_circle_however_far_apart_two_tiles_are() {
+    // Off the square: never seen, the distance worked out without
+    // overflow.
+    assert!(!in_sight(p(0, 0), p(3, 0)) && !in_sight(p(0, 0), p(0, 3)));
+    assert!(!in_sight(p(-40_000, 0), p(40_000, 0)));
+    assert!(in_sight(p(5, 5), p(3, 4)));
+}
+
+#[test]
+fn a_direction_is_straight_only_past_twice_the_other_part() {
+    assert_eq!(Compass::of(3, 1), Compass::E);
+    assert_eq!(Compass::of(-3, 1), Compass::W);
+    assert_eq!(Compass::of(1, -3), Compass::N);
+    assert_eq!(Compass::of(-1, 3), Compass::S);
+    assert_eq!(Compass::of(2, 1), Compass::SE);
+    assert_eq!(Compass::of(-1, -2), Compass::NW);
+}
+
+#[test]
+fn the_centre_is_the_mean_rounded_down() {
+    assert_eq!(centre(&[p(2, 2), p(4, 6)]), Some(p(3, 4)));
+    assert_eq!(centre(&[p(1, 1), p(2, 2)]), Some(p(1, 1)));
+    assert_eq!(centre(&[]), None);
+}
+
+#[test]
+fn a_unit_moved_sees_from_its_new_tile_and_the_others_from_theirs() {
+    let s = dark(cast());
+    let moved = s.visible_to_with(Faction::Player, Some((UnitId(1), p(6, 0))));
+    // The lord sees round (6, 0), not round (0, 0); unit 2 still round
+    // (0, 2).
+    assert!(moved.contains(p(7, 0)) && moved.contains(p(5, 1)));
+    assert!(moved.contains(p(0, 3)) && moved.contains(p(1, 2)));
+    assert!(!moved.contains(p(2, 0)));
+    assert_eq!(
+        s.visible_to_with(Faction::Player, None),
+        s.visible_to(Faction::Player)
+    );
+}
+
+#[test]
+fn a_hint_points_the_way_the_enemies_are() {
+    let units = vec![
+        lord(1, p(6, 2)),
+        unit(2, Faction::Player, p(7, 2)),
+        unit(3, Faction::Enemy, p(1, 2)),
+        unit(4, Faction::Enemy, p(6, 4)),
+    ];
+    // Unit 4 at (6, 4) is in the lord's sight: no hint for it.
+    let s = dark(units);
+    let hints = s.hints(Faction::Player);
+    assert_eq!(hints.len(), 1);
+    assert_eq!(hints[0].dir, Compass::W);
+    assert_eq!(hints[0].nearness, Nearness::Near);
+}
+
+#[test]
+fn the_ai_never_attacks_from_a_tile_it_wouldnt_see_the_target_from() {
+    // The archer sees the brigand two tiles down. From (5, 1), three
+    // tiles up from it, its bow still reaches but the brigand is out of
+    // sight: the only tile of that row in reach, and the first the AI
+    // would try. It shoots from a tile it sees from instead.
+    let units = vec![archer(lord(1, p(5, 2))), unit(3, Faction::Enemy, p(5, 4))];
+    let s = dark(units);
+    let cmd = next_command(&s, &AiWeights::STARTING).unwrap();
+    assert_eq!(s.check(&cmd), Ok(()), "{cmd:?}");
+    let Command::Act { dest, action, .. } = cmd else {
+        panic!("{cmd:?}");
+    };
+    assert!(matches!(action, UnitAction::Attack { .. }), "{action:?}");
+    assert!(in_sight(dest, p(5, 4)), "{dest:?}");
+}
+
+#[test]
+fn the_players_side_explores_the_dark_tiles_of_its_hints_way() {
+    // The lord at (7, 2), the brigand at (1, 2): west.
+    let s = dark(vec![lord(1, p(7, 2)), unit(3, Faction::Enemy, p(1, 2))]);
+    let targets = crate::ai::explore_targets(&s, Faction::Player, &|_| true);
+    let seen = s.visible_to(Faction::Player);
+    assert!(!targets.is_empty());
+    for t in targets.iter() {
+        assert_eq!(Compass::of(t.x - 7, t.y - 2), Compass::W, "{t:?}");
+        assert!(!seen.contains(t), "{t:?}");
+    }
+    // No hint (the brigand out of reach on a bigger map is the same as
+    // none): the open dark tiles farthest from the party.
+    let alone = dark(vec![lord(1, p(7, 2))]);
+    let far = crate::ai::explore_targets(&alone, Faction::Player, &|_| true);
+    assert_eq!(far.iter().collect::<Vec<_>>(), [p(0, 0), p(0, 4)]);
 }
