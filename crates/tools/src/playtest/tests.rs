@@ -63,6 +63,7 @@ fn parse_args_reads_every_option() {
         "runs",
         "--threads",
         "2",
+        "--until-sure",
     ]))
     .unwrap();
     let expected = Options {
@@ -75,6 +76,7 @@ fn parse_args_reads_every_option() {
         json: Some(PathBuf::from("out.json")),
         history: Some(PathBuf::from("runs")),
         threads: Some(2),
+        until_sure: true,
     };
     assert_eq!(options, expected);
     let classic = parse_args(&args(&["ch01", "--mode", "classic", "--seed", "0"])).unwrap();
@@ -256,11 +258,13 @@ fn record() -> Record {
                 name: "normal".to_owned(),
                 mode: "Classic".to_owned(),
                 seconds_per_try: 1.234,
+                stopped: None,
             },
             Played {
                 name: "baseline".to_owned(),
                 mode: "Classic".to_owned(),
                 seconds_per_try: 0.01,
+                stopped: None,
             },
         ],
         units: vec![],
@@ -985,4 +989,114 @@ fn a_playtest_run_reports_each_player_unit() {
         .flat_map(|t| t.measures.keys())
         .any(|k| k.starts_with("dealt "));
     assert!(dealt, "{tries:?}");
+}
+
+// ---- The queue and --until-sure (0537) -----------------------------------------
+
+/// The threads default to half the cores, at least one.
+#[test]
+fn the_default_threads_are_half_the_cores() {
+    assert_eq!(
+        [1, 2, 3, 8, 24].map(default_threads),
+        [1, 1, 1, 4, 12]
+    );
+}
+
+/// The queue holds every entrant's every try once, the entrants that
+/// think most first, each one's tries by seed.
+#[test]
+fn the_queue_gives_every_try_once_the_longest_thinkers_first() {
+    let work = work_order(&[10, 0, 640, 160], 3);
+    assert_eq!(
+        work,
+        [
+            (2, 0),
+            (2, 1),
+            (2, 2),
+            (3, 0),
+            (3, 1),
+            (3, 2),
+            (0, 0),
+            (0, 1),
+            (0, 2),
+            (1, 0),
+            (1, 1),
+            (1, 2)
+        ]
+    );
+    let unique: std::collections::BTreeSet<_> = work.iter().collect();
+    assert_eq!(unique.len(), 12);
+    // The game's personas: Hardcore, Normal, Casual.
+    let personas = personas_from_ron(&personas()).unwrap();
+    let think = |name: &str| thinking(personas[name].settings);
+    assert!(think("hardcore") > think("normal") && think("normal") > think("casual"));
+}
+
+/// `targets.ron` with a band for the baseline too: `success` is a win,
+/// wanted in `min`–`max` percent of the tries on a Normal battle.
+fn baseline_targets(min: u32, max: u32) -> String {
+    targets()
+        .replacen(
+            "success: {",
+            "success: {
+        \"baseline\": [(measure: \"won\", min: Some(1))],",
+            1,
+        )
+        // Every table's Normal tier: the Quick Battle's, whatever its kind.
+        .replace(
+            "Normal: {",
+            &format!("Normal: {{
+            \"baseline\": (min: {min}, max: {max}),"),
+        )
+}
+
+fn play_sure(targets: &str, runs: u32, threads: usize) -> Record {
+    let options = Options {
+        until_sure: true,
+        threads: Some(threads),
+        ..quick(Bot::Baseline, runs)
+    };
+    play(&CONTENT, &personas(), targets, &options).unwrap()
+}
+
+/// 0528's kind of miss: an entrant far under its band (the baseline wins
+/// about a third of the Quick Battle's tries in two turns, against 80–100)
+/// stops at the first check,
+/// with the ✗ a full run gives, at any thread count; its tries are the
+/// full run's first ones.
+#[test]
+fn until_sure_stops_a_clear_miss_early_with_the_same_verdict() {
+    let targets = baseline_targets(80, 100);
+    let one = play_sure(&targets, 40, 1);
+    let eight = play_sure(&targets, 40, 8);
+    assert_eq!(one.report, eight.report);
+    assert_eq!(one.played[0].stopped, eight.played[0].stopped);
+    let stopped = one.played[0].stopped.clone().unwrap();
+    assert_eq!(
+        (stopped.at, stopped.of, stopped.sure.as_str()),
+        (20, 40, "outside")
+    );
+    let full = play(&CONTENT, &personas(), &targets, &quick(Bot::Baseline, 40)).unwrap();
+    assert_eq!(full.played[0].stopped, None);
+    let tries = &one.report.entrants[0].tries;
+    assert_eq!(tries.len(), 20);
+    assert_eq!(tries[..], full.report.entrants[0].tries[..20]);
+    let verdict = |r: &Record| match &r.report.checks[0].found {
+        Found::Rate { verdict, .. } => *verdict,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(verdict(&one), verdict(&full));
+    assert!(render(&one, None).contains("stopped at 20 of 40 (sure: outside)"));
+    assert!(!render(&full, None).contains("stopped at"));
+}
+
+/// An entrant with no band, or whose share may be in it, plays every try.
+#[test]
+fn until_sure_plays_every_try_without_a_band_or_when_unsure() {
+    let unsure = play_sure(&baseline_targets(0, 40), 30, 4);
+    assert_eq!(unsure.played[0].stopped, None);
+    assert_eq!(unsure.report.entrants[0].tries.len(), 30);
+    let no_band = play_sure(&targets(), 30, 4);
+    assert_eq!(no_band.played[0].stopped, None);
+    assert_eq!(no_band.report.entrants[0].tries.len(), 30);
 }
