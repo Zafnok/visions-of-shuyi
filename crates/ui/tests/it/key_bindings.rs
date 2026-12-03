@@ -39,6 +39,24 @@ fn the_layout_picker_has_escape_as_cancel() {
     );
 }
 
+/// The Steam Deck's A button sends Enter in Desktop Mode (ticket 0265):
+/// in each layout Enter confirms, as the layout's letter does.
+#[test]
+fn enter_confirms_in_each_layout() {
+    for layout in [RIGHT_HANDED, LEFT_HANDED] {
+        let mut h = Harness::with_layout(layout);
+        assert_eq!(h.screens(), ["title"], "{layout}");
+        h.keys("Enter");
+        assert_eq!(
+            h.screens(),
+            ["title", "game_flow", "mode_select"],
+            "{layout}"
+        );
+        let keymap = &h.game().ctx().keymap;
+        assert_eq!(keymap.action(chord("Enter")), Some(Action::Confirm));
+    }
+}
+
 #[test]
 fn a_left_handed_edit_leaves_right_handed_alone() {
     let mut h = Harness::with_layout(RIGHT_HANDED);
@@ -57,7 +75,8 @@ fn a_left_handed_edit_leaves_right_handed_alone() {
 
 #[test]
 fn corrupt_old_or_clashing_saved_keys_start_repaired() {
-    let clash = "PlayerKeys(version: 1, layouts: {\"RightHanded\": {\"Info\": [Some(\"f\")]}})";
+    // Info takes both of Confirm's keys, leaving it none.
+    let clash = "PlayerKeys(version: 1, layouts: {\"RightHanded\": {\"Info\": [Some(\"f\"), Some(\"Enter\")]}})";
     for saved in [
         "not ron at all",
         "PlayerKeys(version: 0, layouts: {})",
