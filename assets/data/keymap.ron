@@ -42,7 +42,7 @@
                 "CursorRight": ["Right"],
 
                 // Hold Confirm to fast-forward text and animations.
-                "Confirm": ["f"],
+                "Confirm": ["f", "Enter"],
                 // With nothing to cancel it opens the map menu. Esc also cancels
                 // (a fixed key, not listed here).
                 "Cancel": ["d"],
@@ -95,7 +95,7 @@
                 "CursorUp": ["w"],
                 "CursorRight": ["d"],
 
-                "Confirm": ["j"],
+                "Confirm": ["j", "Enter"],
                 "Cancel": ["k"],
                 "PrevUnit": [";"],
                 "NextUnit": ["l"],

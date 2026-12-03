@@ -8,7 +8,7 @@ expression: h.snapshot()
             ┌─ Right-handed ───────────────────────────────────────────────────────────┐            
             │                                                                          │            
             │                                                 arrows      move         │            
-            │                                                 f           select       │            
+            │                                                 f/Enter     select       │            
             │  [q][w][e][r][t][y][u][i][o][p]       [↑]       d/Escape    back         │            
             │   [a][s][d][f][g][h][j][k][l][;]   [←][↓][→]    a           prev unit    │            
             │                                                 s           next unit    │            
@@ -22,7 +22,7 @@ expression: h.snapshot()
             ╔═ ► Left-handed ══════════════════════════════════════════════════════════╗            
             ║                                                                          ║            
             ║                                                 w a s d     move         ║            
-            ║                                                 j           select       ║            
+            ║                                                 j/Enter     select       ║            
             ║  [q][w][e][r][t][y][u][i][o][p]       [↑]       k/Escape    back         ║            
             ║   [a][s][d][f][g][h][j][k][l][;]   [←][↓][→]    ;           prev unit    ║            
             ║                                                 l           next unit    ║            
@@ -40,7 +40,7 @@ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaaccddddddddddddddccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccaaaaaaaaaaaa
 aaaaaaaaaaaacddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddcaaaaaaaaaaaa
 aaaaaaaaaaaacdddddddddddddddddddddddddddddddddddddddddddddddddeeeeeedddddddddddddddddddcaaaaaaaaaaaa
-aaaaaaaaaaaacdddddddddddddddddddddddddddddddddddddddddddddddddfddddddddddddddddddddddddcaaaaaaaaaaaa
+aaaaaaaaaaaacdddddddddddddddddddddddddddddddddddddddddddddddddfffffffddddddddddddddddddcaaaaaaaaaaaa
 aaaaaaaaaaaacddgfggfggfggfgggggggggggggggggggdddddddgegdddddddffffffffdddddddddddddddddcaaaaaaaaaaaa
 aaaaaaaaaaaacdddgfggfggfggfgggggggggggggggggggdddgeggeggegddddfddddddddddddddddddddddddcaaaaaaaaaaaa
 aaaaaaaaaaaacdddddddddddddddddddddddddddddddddddddddddddddddddfddddddddddddddddddddddddcaaaaaaaaaaaa
@@ -54,7 +54,7 @@ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 aaaaaaaaaaaahhfffffffffffffffhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhaaaaaaaaaaaa
 aaaaaaaaaaaahddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddhaaaaaaaaaaaa
 aaaaaaaaaaaahdddddddddddddddddddddddddddddddddddddddddddddddddeeeeeeeddddddddddddddddddhaaaaaaaaaaaa
-aaaaaaaaaaaahdddddddddddddddddddddddddddddddddddddddddddddddddfddddddddddddddddddddddddhaaaaaaaaaaaa
+aaaaaaaaaaaahdddddddddddddddddddddddddddddddddddddddddddddddddfffffffddddddddddddddddddhaaaaaaaaaaaa
 aaaaaaaaaaaahddggggeggggggggggggggfggfggfggfgdddddddgggdddddddffffffffdddddddddddddddddhaaaaaaaaaaaa
 aaaaaaaaaaaahdddgeggeggegggggggggggfggfggfggfgdddgggggggggddddfddddddddddddddddddddddddhaaaaaaaaaaaa
 aaaaaaaaaaaahdddddddddddddddddddddddddddddddddddddddddddddddddfddddddddddddddddddddddddhaaaaaaaaaaaa

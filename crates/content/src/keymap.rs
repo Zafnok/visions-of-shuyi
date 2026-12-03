@@ -501,6 +501,8 @@ mod tests {
         assert_eq!(get("Up"), Some(Action::CursorUp));
         assert_eq!(get("Right"), Some(Action::CursorRight));
         assert_eq!(get("f"), Some(Action::Confirm));
+        // The Steam Deck's A button in Desktop Mode (ticket 0265).
+        assert_eq!(get("Enter"), Some(Action::Confirm));
         assert_eq!(get("d"), Some(Action::Cancel));
         // Escape is a fixed key, not in the file (see trpg-ui's Keymap).
         assert_eq!(get("Escape"), None);
@@ -531,6 +533,7 @@ mod tests {
         assert_eq!(get("w"), Some(Action::CursorUp));
         assert_eq!(get("d"), Some(Action::CursorRight));
         assert_eq!(get("j"), Some(Action::Confirm));
+        assert_eq!(get("Enter"), Some(Action::Confirm));
         assert_eq!(get("k"), Some(Action::Cancel));
         assert_eq!(get("Escape"), None);
         assert_eq!(get(";"), Some(Action::PrevUnit));
@@ -554,11 +557,18 @@ mod tests {
 
     #[test]
     fn embedded_keymap_has_exactly_the_design_bindings() {
-        // 17 chords per layout: nothing bound beyond the design table.
+        // 18 chords per layout: nothing bound beyond the design table.
         let k = load_keymap().unwrap_or_default();
         for layout in [RIGHT_HANDED, LEFT_HANDED] {
             let general = k.bindings(layout, KeyGroup::General);
-            assert_eq!(general.map(|b| b.len()), Some(17), "{layout}");
+            assert_eq!(general.map(|b| b.len()), Some(18), "{layout}");
+            // The letter first, so help text names it; Enter second (0265).
+            let letter = if layout == RIGHT_HANDED { "f" } else { "j" };
+            let confirm: Vec<Chord> = [letter, "Enter"]
+                .into_iter()
+                .filter_map(|c| Chord::parse(c).ok())
+                .collect();
+            assert_eq!(k.chords(layout, Action::Confirm), confirm, "{layout}");
             let log = k.bindings(layout, KeyGroup::DialogueLog);
             assert_eq!(log.map(|b| b.len()), Some(1), "{layout}");
             let world = k.bindings(layout, KeyGroup::WorldMap);

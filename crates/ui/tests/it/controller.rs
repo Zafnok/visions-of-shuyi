@@ -397,8 +397,8 @@ fn a_key_for_select_leaves_the_pads_confirm_picking() {
 fn a_key_for_confirm_end_turn_leaves_start_twice_ending_the_turn() {
     let mut h = Harness::quick_battle();
     let mut keys = h.game().ctx().layout_bindings(RIGHT_HANDED);
-    let enter = Chord::parse("Enter").unwrap();
-    assert_eq!(keys.bind(Action::ConfirmEndTurn, 0, enter), Ok(None));
+    let insert = Chord::parse("Insert").unwrap();
+    assert_eq!(keys.bind(Action::ConfirmEndTurn, 0, insert), Ok(None));
     h.ctx_mut().set_layout_bindings(RIGHT_HANDED, keys).unwrap();
     h.keys("Space Space");
     assert!(!h.battle_shows("ENEMY PHASE"));

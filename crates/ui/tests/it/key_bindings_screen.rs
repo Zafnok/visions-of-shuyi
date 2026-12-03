@@ -223,7 +223,7 @@ fn navigation_survives_moving_every_cursor_key_away() {
 fn the_optional_split_keys_can_be_given_keys() {
     let mut h = open(RIGHT_HANDED);
     // Select is 7 rows down, Confirm end turn the next.
-    h.keys("Down Down Down Down Down Down Down f g Down f Enter d d");
+    h.keys("Down Down Down Down Down Down Down f g Down f Insert d d");
     let keymap = &h.game().ctx().keymap;
     assert_eq!(select_action(keymap, Device::Keyboard), Action::Select);
     assert_eq!(keymap.action(chord("g")), Some(Action::Select));
