@@ -108,10 +108,9 @@ fn since_focused(ctx: &Ctx, at: PxRect) -> f64 {
     let now = loop_clock_s(ctx);
     let place = (at.x, at.y);
     let (was, since) = ctx.game.cursor_at.get();
-    if was != place || since > now {
-        ctx.game.cursor_at.set((place, now));
-        return 0.0;
-    }
+    // A new row starts the nudge now; so does a clock that went back.
+    let since = if was == place { since.min(now) } else { now };
+    ctx.game.cursor_at.set((place, since));
     now - since
 }
 

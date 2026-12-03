@@ -561,6 +561,13 @@ mod tests {
                 w: 0,
                 h: 1,
             },
+            // No rows.
+            Cut {
+                x: 0,
+                y: 0,
+                w: 1,
+                h: 0,
+            },
             // A step past the right edge, though 1 × 3 is 3.
             Cut {
                 x: 1,
