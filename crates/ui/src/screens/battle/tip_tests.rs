@@ -512,6 +512,14 @@ fn low_hp_is_half_of_max_hp_or_less_of_a_unit_still_standing() {
     assert!(low(10));
     assert!(!low(11));
     assert!(!low(0));
+    // A fallen unit is none the tip waits on: one hurt beside it counts.
+    let mut c = tipped();
+    let mut s = edited(&c, |units| {
+        units[2].hp = 0;
+        units[7].hp = 1;
+    });
+    assert_eq!(s.state().outcome(), None);
+    assert!(dismiss_all(&mut s, &mut c).contains(&TipTrigger::FirstLowHp));
     // An enemy's low HP is not a player's worry.
     let mut c = tipped();
     let mut s = edited(&c, |units| units[3].hp = 1);
