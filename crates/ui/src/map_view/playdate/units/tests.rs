@@ -43,6 +43,12 @@ fn each_side_has_its_look() {
         look(Faction::Enemy, false),
         solid("window_text_off", "map_enemy_letters")
     );
+    // A beast's own look (1095): white-edged letters on a dark grey tile,
+    // apart from an enemy's grey one and from yours.
+    let beast = look(Faction::Beast, false);
+    assert_eq!(beast, solid("map_beast_tile", "map_enemy_letters"));
+    assert_ne!(beast.tile, look(Faction::Enemy, false).tile);
+    assert_ne!(beast.tile, look(Faction::Player, false).tile);
     let acted = Look {
         tile: Some(c("panel_bg")),
         letters: c("text"),
@@ -53,6 +59,7 @@ fn each_side_has_its_look() {
         Faction::Enemy,
         Faction::Ally,
         Faction::Neutral,
+        Faction::Beast,
     ] {
         assert_eq!(look(faction, true), acted, "{faction:?}");
     }
@@ -64,7 +71,7 @@ fn each_side_has_its_look() {
     assert_eq!(look(Faction::Ally, false), letters);
     assert_eq!(look(Faction::Neutral, false), letters);
     // On no side, on a conversation's place (0738): the letters alone.
-    for faction in [Faction::Player, Faction::Enemy] {
+    for faction in [Faction::Player, Faction::Enemy, Faction::Beast] {
         let u = unit(faction, p(0, 0)).on_no_side();
         assert_eq!(super::look(&u, &inks), letters, "{faction:?}");
     }
@@ -167,7 +174,7 @@ fn allies_and_neutral_units_are_their_letters_alone() {
 /// lost dithered grey (Nick, 1037).
 #[test]
 fn the_hp_line_is_as_long_as_the_hp_left() {
-    use Faction::{Ally, Enemy, Neutral, Player};
+    use Faction::{Ally, Beast, Enemy, Neutral, Player};
     let (black, white, grey) = (c("text"), c("panel_bg"), c("window_text_off"));
     let line = |faction, hp: (i32, i32), acted: bool, sided: bool| {
         let mut u = unit(faction, Pos::new(0, 0));
@@ -180,7 +187,7 @@ fn the_hp_line_is_as_long_as_the_hp_left() {
             .collect::<Vec<_>>()
     };
     let bar = |x, w, color| (Rect::new(x, 30, w, 2), color);
-    for side in [Enemy, Neutral] {
+    for side in [Enemy, Neutral, Beast] {
         assert_eq!(line(side, (30, 30), false, true), [bar(25, 14, black)]);
         assert_eq!(
             line(side, (15, 30), false, true),

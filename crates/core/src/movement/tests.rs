@@ -184,6 +184,7 @@ fn scene_as(rows: &[&str], class: &str, mov: StatValue, mover: Faction) -> Scene
                 'a' => Some(Faction::Ally),
                 'e' => Some(Faction::Enemy),
                 'n' => Some(Faction::Neutral),
+                'b' => Some(Faction::Beast),
                 _ => None,
             };
             let terrain = if let Some(f) = faction {
@@ -646,6 +647,23 @@ fn danger_zone_unions_hostile_threats() {
 }
 
 #[test]
+fn a_beast_is_in_every_sides_danger_zone_and_every_side_in_its() {
+    // Swords, Mov 1: the beast (x 4) threatens 2–6, the player 0–2, the
+    // enemy 6–8.
+    let s = scene(&["p...b...e"], "foot", 1);
+    let zone = |f| {
+        danger_zone(&s.map, &s.terrain, &s.classes, &s.units, f, |_| {
+            vec![(1, 1)]
+        })
+        .unwrap()
+    };
+    assert_eq!(s.draw(&zone(Faction::Player)), ["p.*******"]);
+    assert_eq!(s.draw(&zone(Faction::Enemy)), ["*******.e"]);
+    assert_eq!(s.draw(&zone(Faction::Neutral)), ["p.*****.e"]);
+    assert_eq!(s.draw(&zone(Faction::Beast)), ["***.b.***"]);
+}
+
+#[test]
 fn danger_zone_reports_bad_units() {
     let mut s = scene(&["e.p"], "foot", 1);
     s.units[0].class = ClassId("boat".into());
@@ -695,6 +713,12 @@ fn threats_are_the_hostile_units_whose_threat_area_holds_the_tile() {
     let s = scene_as(&["@..p.e"], "foot", 2, Faction::Enemy);
     assert_eq!(s.threats(p(0, 0), &[(1, 1)]), [1]);
     assert_eq!(s.threats(p(0, 0), &[(2, 2)]), [1]);
+    // A beast threatens the player; the player and the enemy both
+    // threaten a beast (1095).
+    let s = scene(&["@..b"], "foot", 2);
+    assert_eq!(s.threats(p(0, 0), &[(1, 1)]), [1]);
+    let s = scene_as(&["p.@.e"], "foot", 1, Faction::Beast);
+    assert_eq!(s.threats(p(2, 0), &[(1, 1)]), [1, 2]);
 }
 
 #[test]

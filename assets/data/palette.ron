@@ -24,11 +24,13 @@
     "key_bg": "#4a402e",
     "key_edge": "#807052",
 
-    // Factions: player blue, enemy red, ally green, neutral yellow
+    // Factions: player blue, enemy red, ally green, neutral yellow, beast
+    // violet (a legendary beast's own army, 1095)
     "player": "#7ea8e0",
     "enemy": "#d46a50",
     "ally": "#6cc08a",
     "neutral": "#e0c870",
+    "beast": "#b07cd8",
     // The outline of the player's sprite units on the bought tiles
     // (ticket 0447): a deeper blue than `player`, which is lost on grass.
     // The tiles are the same in every theme, so this is too.

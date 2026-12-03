@@ -265,6 +265,7 @@ pub fn until_text<'a>(words: Words<'a>, effect: &TimedEffect) -> &'a str {
     words.text(match effect.until {
         Phase::Player => "battle.until.player",
         Phase::Enemy => "battle.until.enemy",
+        Phase::Beast => "battle.until.beast",
         Phase::Other => "battle.until.other",
     })
 }
@@ -587,6 +588,7 @@ mod tests {
         };
         assert_eq!(until(Phase::Player), "until Player phase");
         assert_eq!(until(Phase::Enemy), "until Enemy phase");
+        assert_eq!(until(Phase::Beast), "until Beast phase");
         assert_eq!(until(Phase::Other), "until Other phase");
         assert_eq!(
             condition_text(w, Condition::AgainstWeaponKind(WeaponKind::Bow)),

@@ -447,11 +447,11 @@ impl BattleState {
             return;
         };
         let source = EffectSource::Element(Element::Ice);
-        let phase = self.phase;
+        let (phase, beasts) = (self.phase, self.has_beasts());
         let Some(u) = self.unit_mut(id).filter(|u| Phase::of(u.faction) != phase) else {
             return;
         };
-        let until = TimedEffect::debuff_until(Phase::of(u.faction));
+        let until = TimedEffect::debuff_until(Phase::of(u.faction), beasts);
         u.add_effect(TimedEffect {
             source: source.clone(),
             mods: TimedMods {

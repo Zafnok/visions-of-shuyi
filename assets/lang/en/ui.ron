@@ -548,6 +548,7 @@
     "battle.faction.enemy": "Enemy",
     "battle.faction.ally": "Ally",
     "battle.faction.neutral": "Neutral",
+    "battle.faction.beast": "Beast",
 
     // Under a lesson's checklist (0456): how many of its items are done.
     "battle.lesson.progress": "{n} of {m} done",
@@ -619,6 +620,7 @@
     // The battle: banners, the turn, the questions.
     "battle.banner.player_phase": "PLAYER PHASE",
     "battle.banner.enemy_phase": "ENEMY PHASE",
+    "battle.banner.beast_phase": "BEAST PHASE",
     "battle.banner.other_phase": "OTHER PHASE",
     "battle.banner.victory": "VICTORY",
     "battle.banner.objective": "OBJECTIVE",
@@ -812,6 +814,7 @@
     "battle.active.push": "push 1 tile, {collision} on impact",
     "battle.until.player": "until Player phase",
     "battle.until.enemy": "until Enemy phase",
+    "battle.until.beast": "until Beast phase",
     "battle.until.other": "until Other phase",
 
     // The battle: the attack forecast and the combat playback.
@@ -919,6 +922,7 @@
     "battle.rewind.talked": "{who} talked to {target}",
     "battle.rewind.phase_ended.player": "Player phase ended",
     "battle.rewind.phase_ended.enemy": "Enemy phase ended",
+    "battle.rewind.phase_ended.beast": "Beast phase ended",
     "battle.rewind.phase_ended.other": "Ally phase ended",
     "battle.rewind.with_result": "{what} ({result})",
     "battle.rewind.hits": "{n, plural, =0 {missed} one {hit, {dmg} dmg} other {# hits, {dmg} dmg}}",

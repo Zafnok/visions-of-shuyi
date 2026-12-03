@@ -5,10 +5,10 @@ type: feature
 milestone: Post–Chapter 1
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: ["0087"]
 nick_input: answer-first
-completed:
+completed: 2026-12-02
 ---
 
 # 1095 — A beast army with its own Beast Phase
@@ -158,19 +158,19 @@ about 1,200 changed lines with docs and the ticket. Comparable: 0513
 
 ## Acceptance criteria
 
-- [ ] In `test_beast`, a turn runs Player → Enemy → Beast → Other: `Event::PhaseStarted { phase: Beast }` comes in its
+- [x] In `test_beast`, a turn runs Player → Enemy → Beast → Other: `Event::PhaseStarted { phase: Beast }` comes in its
       place, and a turn with no beast left skips it (core tests).
-- [ ] The beast attacks a player unit and an enemy; an enemy attacks the
+- [x] The beast attacks a player unit and an enemy; an enemy attacks the
       beast (core tests on `next_command`).
-- [ ] The danger zone and threat arrows count the beast (tests through
+- [x] The danger zone and threat arrows count the beast (tests through
       `danger_zone` and `threats_at`).
-- [ ] A save made in the Beast Phase loads back into it (a save test).
-- [ ] Older saves load unchanged (a save fixture test).
-- [ ] `cargo shuyi frame-png` pictures of the Beast Phase banner and of
+- [x] A save made in the Beast Phase loads back into it (a save test).
+- [x] Older saves load unchanged (a save fixture test).
+- [x] `cargo shuyi frame-png` pictures of the Beast Phase banner and of
       the beast on the map, in the glyph, picture and Playdate looks.
-- [ ] `cargo xtask playtest test_beast` ends with each bot's result in
+- [x] `cargo xtask playtest test_beast` ends with each bot's result in
       the PR; the Act 1 bots' numbers don't move.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -184,5 +184,102 @@ about 1,200 changed lines with docs and the ticket. Comparable: 0513
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done, deviations,
-follow-up tickets created, notes for Nick.)*
+Done (2026-12-02).
+
+- **Core:** `Faction::Beast`, hostile to every other faction (Neutral
+  included) and they to it, allied to nobody else (5×5 truth tables).
+  `Phase::Beast` in `Phase::ALL` after Enemy; `Phase::next` walks
+  `Phase::ALL`, and `Phase::ends_turn` (the last of it) ends the turn in
+  `end_phase`, which no longer names `Other`. EXP (`award`: none),
+  `may_use_arts` (yes), `judge` (unchanged: `Rout` counts `Enemy` only)
+  and `flee` (a beast never flees) handle it, with the starting rules in
+  `battle.rs`'s module doc with a lair example. `ai.rs`'s module doc says
+  the beast needs no AI code of its own (its targets are by hostility).
+- **Content:** `faction: Beast` on a battle file's unit entry; a beast falls
+  at 0 HP (no `defeat`), carries no items and is no raider; it may be an
+  objective's unit to defeat (`DefeatUnit` accepts an enemy or a beast).
+  `assets-test/battles/test_beast.ron` (three brigands and a level-5
+  `test_frost_elemental` beast against the test army, `Rout`) and its
+  README row.
+- **UI:** `UiColor::Beast` (`beast` in `palette.ron` and every palette:
+  violet on PC themes), `battle.faction.beast`, `battle.banner.beast_phase`,
+  `battle.until.beast`, `battle.rewind.phase_ended.beast` (English and the
+  test pack), the phase banner's colour, the sprite outline, the scene's
+  `beast`, and the Playdate's own look: white-edged letters on a dark
+  grey (75 %) tile, `map_beast_tile`/`map_beast_letters`, listed in the
+  one-bit map's `distinct` tiles.
+- **Bots:** `persona.rs`'s fallen foes, `record.rs`'s "move toward the
+  fight" and `measures.rs`'s damage dealt and kills count every unit
+  hostile to the player; the Beast phase gets a `BaselineBot` in
+  `playtest.rs` (and in `tests/baseline.rs`'s recorder). 1180 is not done:
+  its Context already keeps the hostility rule.
+- **Tests:** core (`battle/tests/beast.rs`: turn order, skips, arrival,
+  whose phase, who fights whom, EXP, arts, rout, defeat-the-beast, flight,
+  and a property test over random battles, now with a beast in about half,
+  that ending a phase always starts one and nobody fights its own or a
+  non-hostile unit), AI (`next_command`: the enemy attacks the beast, the
+  beast attacks the enemy and a player unit, a neutral unit attacks the
+  beast), danger zone and threats, a save made in the Beast phase, content
+  checks, the scene's text, the Playdate look and HP line, the bots on
+  `test_beast` (finish, replay identically, the beast fights a brigand,
+  the phase comes after Enemy).
+
+**Deviations.**
+
+- `TimedEffect::debuff_until` takes whether the battle has a beast. A
+  debuff on an enemy ends at the start of the slot after the Enemy phase;
+  with the new slot that read "until Beast phase" in every battle, beast or
+  not. With no beast on the map or to come, the Beast slot is always
+  skipped, so the debuff ends at the start of the Other slot: the same
+  moment, and the same text as before.
+- `persona.rs`'s rout goals and rout progress (~:281, ~:431) stay
+  `Faction::Enemy`: they track what wins a rout, and a rout counts enemies
+  only (the starting rule). Everything about danger, kills and approach
+  counts hostility.
+- Steal the Turn (1094) isn't done: its own line already says it handles
+  `Phase::Beast`.
+- The debug glyph sampler's palette page (`crates/ui/src/debug.rs`)
+  fits 65 colours, 13 rows of swatches. With `beast` the palette has 61,
+  so the test's "a spare row" check became "room for four more colours"
+  (`PALETTE_HEADROOM` 65, the real limit, still guards the clipping).
+- The Playdate's beast letters reuse the enemy's ink (`map_enemy_letters`,
+  white-edged black): only the tile, `map_beast_tile` (75 % dark), is new.
+
+**Checks.** `cargo xtask playtest test_beast --bot all --runs 10`: casual,
+normal and hardcore win 10/10 (median 2 turns; the beast mostly kills the
+brigands for them: a test battle, not a tuned one), and the baseline
+finishes. The Act 1 bots' reports for ch01 to ch05 (all four bots, 20 tries
+each) are identical to `main`'s but for dates and timings. Pictures:
+`docs/screenshots/1095-*.png` (the banner and the beast on the map in the
+glyph, picture and Playdate looks).
+
+**Size.** Estimate 150 production lines (the match arms of 0513's
+faction-wide change, and the ticket's own 350 as the ceiling); measured 77
+added (`cargo xtask code-lines`): under 2×. PR size about 1,000 lines.
+
+**Follow-up.** None filed from this ticket. `main` was red when this
+branch was rebased (#962's `NodeKind::Delve` missing from
+`crates/tools/src/game_tools/scene.rs`): not this ticket's, proposed as
+its own fix.
+
+### For the Act 1 playtest (1064)
+
+Nothing in Act 1 has a beast, so nothing changes there. These starting
+rules wait for the first beast fight's playtest (1280):
+
+- **Neutral units and the beast fight each other** (a villager in a lair
+  attacks the beast, and it them).
+- **A beast gains no EXP and may use Combat Arts and actives**, like an
+  enemy boss, without being marked a boss (it isn't worth a boss kill's
+  extra EXP unless its battle file says `boss: true`).
+- **A rout counts only the enemy army**: with the rival column dead the
+  battle is won, the beast still standing. A beast fight is "defeat the
+  beast" (`DefeatUnit`; a beast must then be a character to name).
+- **A beast never flees**: when a defeat-the-boss fight with fleeing
+  leftovers is won, the column's soldiers run and the beast stays.
+- **A beast always falls at 0 HP** (a battle file can't make it retreat or
+  go down), carries no items and burns no houses.
+- **Looks**: violet for the beast's side on the PC themes (Earthy
+  `#b07cd8`, Moonlit `#c070ff`, Painterly `#c47ae8`, Parchment `#6a2a90`),
+  in its banner, name, outline and HP frame; on the Playdate a dark grey
+  tile with white-edged letters, apart from the enemy's lighter grey.

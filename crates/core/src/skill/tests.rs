@@ -887,9 +887,23 @@ fn art_effects_are_keyed_by_art_and_mov_effects_change_move_points() {
 
 #[test]
 fn a_debuff_lasts_until_the_end_of_the_targets_next_phase() {
-    assert_eq!(TimedEffect::debuff_until(Phase::Enemy), Phase::Other);
-    assert_eq!(TimedEffect::debuff_until(Phase::Other), Phase::Player);
-    assert_eq!(TimedEffect::debuff_until(Phase::Player), Phase::Enemy);
+    for beasts in [false, true] {
+        assert_eq!(
+            TimedEffect::debuff_until(Phase::Other, beasts),
+            Phase::Player
+        );
+        assert_eq!(
+            TimedEffect::debuff_until(Phase::Player, beasts),
+            Phase::Enemy
+        );
+        assert_eq!(
+            TimedEffect::debuff_until(Phase::Beast, beasts),
+            Phase::Other
+        );
+    }
+    // The Beast phase's slot only counts in a battle with a beast.
+    assert_eq!(TimedEffect::debuff_until(Phase::Enemy, false), Phase::Other);
+    assert_eq!(TimedEffect::debuff_until(Phase::Enemy, true), Phase::Beast);
 }
 
 #[test]

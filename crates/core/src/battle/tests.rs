@@ -1100,11 +1100,15 @@ fn refused_act(s: &mut BattleState, id: u32, dest: Pos, action: UnitAction, err:
 fn phase_helpers() {
     assert_eq!(Phase::of(Faction::Player), Phase::Player);
     assert_eq!(Phase::of(Faction::Enemy), Phase::Enemy);
+    assert_eq!(Phase::of(Faction::Beast), Phase::Beast);
     assert_eq!(Phase::of(Faction::Ally), Phase::Other);
     assert_eq!(Phase::of(Faction::Neutral), Phase::Other);
     assert_eq!(Phase::Player.next(), Phase::Enemy);
-    assert_eq!(Phase::Enemy.next(), Phase::Other);
+    assert_eq!(Phase::Enemy.next(), Phase::Beast);
+    assert_eq!(Phase::Beast.next(), Phase::Other);
     assert_eq!(Phase::Other.next(), Phase::Player);
+    let ends: Vec<Phase> = Phase::ALL.into_iter().filter(|p| p.ends_turn()).collect();
+    assert_eq!(ends, [Phase::Other]);
 }
 
 #[test]
@@ -3179,12 +3183,13 @@ prop_compose! {
         players in 1usize..=3,
         enemies in 1usize..=3,
         others in 0usize..=2,
+        beasts in 0usize..=1,
         extra in 0usize..=3,
-        stats in prop::collection::vec(arb_unit(), 11),
+        stats in prop::collection::vec(arb_unit(), 12),
         tiles in Just(free_tiles()).prop_shuffle(),
         extra_tiles in prop::collection::vec(prop::sample::select(free_tiles()), 3),
         extra_turns in prop::collection::vec(1u32..=4, 3),
-        extra_factions in prop::collection::vec(0usize..4, 3),
+        extra_factions in prop::collection::vec(0usize..5, 3),
         objective_kind in 0usize..4,
         limit in prop::option::of(1u32..=5),
         by_lord in any::<bool>(),
@@ -3196,7 +3201,8 @@ prop_compose! {
         village in 0u32..=4,
         raiders in any::<u8>(),
     ) -> BattleSetup {
-        let factions = [Faction::Player, Faction::Enemy, Faction::Ally, Faction::Neutral];
+        let factions =
+            [Faction::Player, Faction::Enemy, Faction::Ally, Faction::Neutral, Faction::Beast];
         let mut units = Vec::new();
         let mut stats = stats.into_iter();
         let mut id = 0;
@@ -3214,6 +3220,8 @@ prop_compose! {
             (players, Faction::Player),
             (enemies, Faction::Enemy),
             (others, if seed % 2 == 0 { Faction::Ally } else { Faction::Neutral }),
+            // A beast, the third army (1095).
+            (beasts, Faction::Beast),
         ] {
             for _ in 0..n {
                 units.push(next(faction, tiles.next().unwrap(), &mut stats));
@@ -3569,6 +3577,7 @@ fn scenes_placed(events: &[Event]) -> Result<Vec<usize>, TestCaseError> {
 
 mod act1_rules;
 mod art;
+mod beast;
 mod bots;
 mod elements;
 mod progression;
