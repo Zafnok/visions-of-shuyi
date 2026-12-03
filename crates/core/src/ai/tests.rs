@@ -1,6 +1,7 @@
 //! Tests of the AI. Scenarios are drawn in ASCII: terrain `.` plain, `f`
 //! forest (cost 2, Def 1, Avoid 20: terrain bonus 3), `#` wall and `~`
-//! water (both impassable); units stand on plain, `L` a player lord, `P` a
+//! water (both impassable), `d` a cost-1 tile with only Def 2 and `v` one
+//! with only Avoid 10 (ticket 0528's good ground); units stand on plain, `L` a player lord, `P` a
 //! player unit, `E` an enemy, `A` an ally, `N` a neutral unit, `B` a beast
 //! (1095), numbered 1, 2… in reading order.
 //!
@@ -60,6 +61,8 @@ fn terrain() -> TerrainTable {
             rules("Forest", Some(2), 1, 20),
             rules("Wall", None, 0, 0),
             rules("Water", None, 0, 10),
+            rules("Bulwark", Some(1), 2, 0),
+            rules("Brush", Some(1), 0, 10),
         ],
     }
 }
@@ -489,6 +492,8 @@ fn scene(rows: &[&str]) -> (BattleMap, Vec<Unit>) {
                 'f' => TerrainId(1),
                 '#' => TerrainId(2),
                 '~' => TerrainId(3),
+                'd' => TerrainId(4),
+                'v' => TerrainId(5),
                 _ => TerrainId(0),
             });
         }
@@ -1022,6 +1027,14 @@ fn guard_on_good_ground_holds_it() {
         u[1].pos = p(9, 0);
     });
     assert_eq!(next(&state), wait(2, p(9, 0)));
+    // Def alone, or Avoid alone, is good ground too.
+    for ground in ["P........dE", "P........vE"] {
+        let state = enemy_phase(&[ground], |u| {
+            u[1].ai = AiBehavior::Guard;
+            u[1].pos = p(9, 0);
+        });
+        assert_eq!(next(&state), wait(2, p(9, 0)), "{ground}");
+    }
     // It still attacks what it can reach this turn.
     let state = enemy_phase(&["P....fE"], |u| {
         u[1].ai = AiBehavior::Guard;
