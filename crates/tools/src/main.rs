@@ -63,8 +63,8 @@ bot-wins (<battle-id> | --all)     record the bots' own wins, the lines their ar
 skirmish new --at <x,y> --level <n> generate a skirmish whose bots land in their bands (skirmish --help)\n  \
 portrait-import <busts> <id>       cut bought busts into portraits (portrait-import --help)\n  \
 lines [scene]                      list every dialogue line with its line id (lines --help)\n  \
-act1-coverage [--list]             what each Act 1 chapter still lacks, a report (0877)
-  \nvoices [scene-or-prefix]           a voice profile of each speaker, for writers (voices --help)\n  \
+act1-coverage [--list]             what each Act 1 chapter still lacks, a report (0877)\n  \
+voices [scene-or-prefix]           a voice profile of each speaker, for writers (voices --help)\n  \
 check-script [file]                check the dialogue scripts (check-script --help)\n  \
 story-import <n> [--dry-run]       take a mirror pull request Nick approved into the assets repository\n  \
 voice <status|generate|script|audit> the voice clips of the dialogue lines (voice --help)\n  \
