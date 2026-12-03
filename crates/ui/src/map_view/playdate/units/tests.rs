@@ -71,7 +71,7 @@ fn each_side_has_its_look() {
     assert_eq!(look(Faction::Ally, false), letters);
     assert_eq!(look(Faction::Neutral, false), letters);
     // On no side, on a conversation's place (0738): the letters alone.
-    for faction in [Faction::Player, Faction::Enemy] {
+    for faction in [Faction::Player, Faction::Enemy, Faction::Beast] {
         let u = unit(faction, p(0, 0)).on_no_side();
         assert_eq!(super::look(&u, &inks), letters, "{faction:?}");
     }
