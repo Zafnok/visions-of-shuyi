@@ -189,7 +189,7 @@ impl GuidesScreen {
             lines,
             picture: self
                 .picture()
-                .and_then(|p| p.crop(glyph::PICTURE.w, glyph::PICTURE.h)),
+                .and_then(|p| p.frame(glyph::PICTURE.w, glyph::PICTURE.h)),
         }
     }
 

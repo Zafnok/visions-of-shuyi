@@ -202,3 +202,73 @@ fn the_cursor_lessons_box_plays_its_picture() {
     }
     assert!(moved, "the staged cursor stayed at {start:?}");
 }
+
+/// Ticket 1459: every topic's picture frames its whole region in both
+/// boxes, at every step of its loop: Guides' (32 × 12) and Vix's
+/// (22 × 12) frames, at 1:1, hold the region the picture is about at
+/// that moment (its first, then each `Show`'s), and are their size. The
+/// staged screen is the screen the regions are checked against.
+#[test]
+fn every_topics_picture_frames_its_whole_region_in_both_boxes() {
+    use trpg_content::guide_picture::{Rect, SCREEN, Step};
+    use trpg_ui::console::{ConsoleSizes, ConsoleSpec};
+    use trpg_ui::screens::battle::glyph::guides::PICTURE;
+    use trpg_ui::screens::battle::guides::picture::{Picture, frame_at};
+    use trpg_ui::tips::glyph::PICTURE_CELLS;
+
+    let pc = ConsoleSpec::PC;
+    assert_eq!(SCREEN, (i32::from(pc.cols), i32::from(pc.rows)));
+    let boxes = [(PICTURE.w, PICTURE.h), PICTURE_CELLS];
+    let whole = |r: Rect, (cols, rows): (i32, i32)| {
+        let (x, y) = frame_at(r, (cols, rows), SCREEN);
+        x <= r.x && r.x + r.w <= x + cols && y <= r.y && r.y + r.h <= y + rows
+    };
+    let ctx = Ctx::embedded().unwrap_or_else(|e| panic!("{e}"));
+    for def in ctx.game.content.guide_pictures.iter() {
+        let topic = &def.topic;
+        let shows = def.steps.iter().filter_map(|s| match s {
+            Step::Show(r) => Some(*r),
+            _ => None,
+        });
+        for region in core::iter::once(def.show).chain(shows) {
+            for size in boxes {
+                assert!(whole(region, size), "{topic:?}: {region:?} in {size:?}");
+            }
+        }
+        let mut p = Picture::new(&ctx, def).unwrap_or_else(|| panic!("{topic:?}: no picture"));
+        let mut seen = vec![p.region()];
+        // A frame at a time, through the loop and into the next.
+        let mut ended = false;
+        while !ended || p.at_end() {
+            ended |= p.at_end();
+            let screen = p.game().map(|g| g.buffer().clone());
+            let screen = screen.unwrap_or_else(|| panic!("{topic:?}: its game stopped"));
+            assert_eq!(
+                (i32::from(screen.width()), i32::from(screen.height())),
+                SCREEN
+            );
+            for (cols, rows) in boxes {
+                let frame = p.frame(cols, rows).unwrap_or_else(|| panic!("{topic:?}"));
+                let size = (i32::from(frame.width()), i32::from(frame.height()));
+                assert_eq!(size, (cols, rows), "{topic:?}");
+                assert!(
+                    whole(p.region(), (cols, rows)),
+                    "{topic:?}: {:?}",
+                    p.region()
+                );
+            }
+            if seen.last() != Some(&p.region()) {
+                seen.push(p.region());
+            }
+            p.tick(1.0 / 60.0);
+        }
+        // It started over on its first region, having shown each Show's.
+        assert_eq!(p.region(), def.show, "{topic:?}");
+        let shows = def
+            .steps
+            .iter()
+            .filter(|s| matches!(s, Step::Show(_)))
+            .count();
+        assert!(seen.len() > shows, "{topic:?}: {seen:?}");
+    }
+}

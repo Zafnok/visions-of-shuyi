@@ -1,8 +1,9 @@
 //! The picture in the guide's box (ticket 1321, `docs/design/tutorial.md`,
 //! *A picture of each topic*): the tip's or lesson's Guides picture
 //! ([`Picture`], 0469), started when its box opens, played on while it
-//! shows and dropped when it closes. The box shows a smaller crop of it
-//! beside the text ([`crate::tips::glyph::PICTURE_CELLS`]).
+//! shows and dropped when it closes. The box shows a smaller frame of it
+//! beside the text ([`crate::tips::glyph::PICTURE_CELLS`]), the topic's
+//! region whole (1459).
 
 use trpg_content::guide_picture::Topic;
 
@@ -48,8 +49,8 @@ impl BoxPicture {
             .map(|(_, p)| p)
     }
 
-    /// The box's crop of `topic`'s picture now, if it is playing.
-    pub fn crop(&self, topic: &Topic) -> Option<GlyphBuffer> {
-        self.of(topic)?.crop(PICTURE_CELLS.0, PICTURE_CELLS.1)
+    /// The box's frame of `topic`'s picture now, if it is playing.
+    pub fn frame(&self, topic: &Topic) -> Option<GlyphBuffer> {
+        self.of(topic)?.frame(PICTURE_CELLS.0, PICTURE_CELLS.1)
     }
 }

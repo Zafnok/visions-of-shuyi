@@ -43,6 +43,15 @@ fits it to each box (Nick: important parts cut off in the pictures), and
 of them lands first, reproduce this on its result and say here whether
 the cut is still there.
 
+2026-12-03 (1459 done): the picture's frame now starts at
+`frame_at(region, box, screen)`, clamped onto the staged screen (a
+property test: every region that fits is whole and the frame is on the
+screen), so a crop starting at a negative cell, the first suspect
+above, can't happen for the picture. The Deck reproduction itself
+wasn't run (no Deck in 1459's session); on the PC at × 1 the
+Guides screen's pictures (`frame-png`) show no top-left cut. Still to
+check on the Deck: the list's box and the text.
+
 ## Nick input
 
 None. The session reproduces it with `cargo shuyi frame-png` at the Deck's

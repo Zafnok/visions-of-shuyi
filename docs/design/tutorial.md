@@ -455,13 +455,28 @@ So:
   shows nothing changing there. The zoom lesson itself waits for
   pictures (1304).
 - In Guides the picture is about 8 × 6 map tiles. In Vix's box it is a
-  smaller crop of the same loop, 4 × 4 map tiles (the size of her face),
-  at the box's top right with the text between: the box widens by it as
-  far as the map allows (never past the map; a lesson's box stays within
-  half of it, clear of the cursor), and the text wraps again in the room
-  left (1321). The picture starts as the box opens and stops when it
-  closes; the rewind screen's copy of a lesson box has none. *Claude's
-  starting rules*, tunable.
+  smaller crop of the same loop, at the box's top right with the text
+  between: the box widens by it as far as the map allows (never past the
+  map; a lesson's box stays within half of it, clear of the cursor), and
+  the text wraps again in the room left (1321). The picture starts as
+  the box opens and stops when it closes; the rewind screen's copy of a
+  lesson box has none. *Claude's starting rules*, tunable.
+- **Each picture keeps what the topic is about in frame** (Nick,
+  2026-12-03: "a lot of the Vix tutorial popup with embedded animated
+  guides have a lot of the more important parts cut off or out of
+  frame"; 1459). Each loop names the part of the screen it is about at
+  each moment: in *Attacking*, the sergeant and the brigand it walks
+  to, then the forecast's names, HP, hit and damage, then the brigand
+  as the blow lands. Both boxes show that part whole, centred, at the
+  game's own size, Guides with more around it. Vix's picture grew to
+  the most her box allows, about 5 × 6 map tiles (it was 4 × 4, her
+  face's size), so it does. What is still too wide for her box shows
+  its most important part: the forecast without its last column (the
+  enemy's HP after), a fight with only the fighter the blow lands on,
+  the end-turn question without "ready?". When the engine can show a
+  picture at half size (1461), a part that doesn't fit is shown whole
+  at half size instead, never smaller. *Claude's starting rule*,
+  tunable.
 - **No pictures where a target's graphics are below Full** (ADR-0131):
   the Playdate (`Reduced`) shows none, nor would a GBA. *Claude's
   starting rule*, from Nick's Playdate answer.
@@ -531,7 +546,8 @@ How the split works (0475):
 - **0457** the lessons themselves.
 - **0458** the new tips and the *Guides* list.
 - **0469** a picture of each topic in Guides (1427 the rest; 1321 in
-  Vix's box).
+  Vix's box; 1459 keeps each topic's part in frame, 1461 at half size,
+  1462 in the glyph look).
 - **0731** the guide's name and lines.
 - **0465** the guide's box at the end of the lessons.
 - **0466** the zoom tip.

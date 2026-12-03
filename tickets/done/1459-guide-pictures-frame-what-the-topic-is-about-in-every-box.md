@@ -5,11 +5,11 @@ type: bug
 milestone: M3 Battle UI
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: []
 blocks: ["1064"]
 nick_input: none
-completed:
+completed: 2026-12-03
 ---
 
 # 1459 — Guide pictures frame what the topic is about, in every box
@@ -127,14 +127,16 @@ data), and about 250 of tests. Judged against 1321 (114 lines).
 
 ## Acceptance criteria
 
-- [ ] For every topic with a picture, the frame shown in the tip box and
+- [x] For every topic with a picture, the frame shown in the tip box and
       in Guides contains the topic's whole region at each `Show` step
       (test below).
-- [ ] A region that fits at 1:1 shows at 1:1 (today's look unchanged).
-- [ ] A region outside the staged screen, or empty, is a loader error.
+- [x] A region that fits at 1:1 shows at 1:1 (today's look unchanged).
+- [x] A region outside the staged screen, or empty, is a loader error.
 - [ ] Before and after `frame-png` pictures of the worst topics from step
-      1, staged on the public Quick Battle, in the PR.
-- [ ] All gates in the `run-gates` skill pass.
+      1, staged on the public Quick Battle, in the PR. *Partly:* the
+      PR's pictures are cut from Chapter 1's loops at moments with no
+      map in them (Deviations).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -149,5 +151,117 @@ data), and about 250 of tests. Judged against 1321 (114 lines).
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done, deviations,
-follow-up tickets created, notes for Nick.)*
+**Route: the fallback, with an engine ticket.** The engine has no way to
+place one buffer smaller in another: `blit` copies at 1:1 only, a
+backdrop zooms in (whole 1–4) and never out, and painted pictures are
+pixels a skin makes (`cargo shuyi docs "draw a buffer scaled"`, `"blit"`,
+`"painted picture"`, pin `81ff016`). Nick approved an engine ticket
+(2026-12-03): engine#3287, a backdrop drawn at half size, in its
+ticket-only PR ibasho-corp/shuyi-engine#816. Meanwhile this ships the
+fallback, marked `// engine-friction: engine#3287 (game 1461)`; 1461
+switches to half size once the pin has it.
+
+**Built:**
+
+- `trpg_content::guide_picture::Rect` (cells): `GuidePicture::show` and
+  `Step::Show(Rect)` replace `centre` and `Show((x, y))`. The loader
+  refuses a region that is empty or not wholly on the staged screen
+  (`SCREEN`, 100 × 32: the PC's console, the only one with pictures; a
+  ui test keeps them equal). Private and public files moved together
+  (no old form kept).
+- `Picture::frame(cols, rows)` replaces `crop`: the box's cells at 1:1,
+  centred on the region (`frame_at`: as many cells each side, the odd
+  one after), moved back onto the screen; `Picture::region()`. Guides
+  (`guides.rs`) and Vix's box (`BoxPicture::frame`) call it with their
+  sizes. A region that fits is exactly 0469's crop (a test: the 32 × 12
+  frame of a region around (20, 14) is the old crop from (4, 8)).
+- Vix's picture grew from 16 × 8 to 22 × 12 cells (`PICTURE_CELLS`):
+  the widest with which every tip and lesson still fits over the map
+  view beside the face, a lesson's box within half the map (24 wide
+  fails on the *Moving a unit* lesson's text; 22 × 13 fits too, 12 rows
+  keep a row of room and are six map tiles). Its text room beside face
+  and picture is 24 cells.
+- Every row of the private `content/data/guide_pictures.ron` names its
+  region, picked by watching each loop (a throwaway dump of the staged
+  screen as text, the cursor's and units' cells, and `frame-png`
+  renders of each moment), each fitting 22 × 12. New `Show` steps (no
+  change to what a loop acts out or its timing; a wait split in two
+  where needed): *Moving a unit* pans to the unit and its menu after it
+  walks; *Wading* pans up its blue tiles to the river; *Attack forecast*
+  returns to the sergeant and its menu after backing out. *Zooming the
+  map* keeps one region (its two `Show`s are gone).
+- ADR-0140 (extends ADR-0136); `docs/design/tutorial.md`'s starting rule.
+
+**What was cut before (step 1), per topic, in Vix's 16 × 8 box** (the
+32 × 12 Guides crop showed most of it):
+
+- *Moving the cursor*, *Finding your units*: half the party; the cursor
+  left the box on its way round.
+- *Played on the keys*: the map menu's left half; in Options, "Key
+  bindings" as "ings" and its highlight.
+- *Moving a unit*: the tile it walks to and its menu (only its left
+  edge).
+- *Attacking*, *Combat Arts*, *Attack forecast*: the brigand and the
+  menu; the forecast's middle 16 columns (no names, no "11 dmg"); the
+  fight showed the grass between the fighters, neither of them; the
+  Arts list's names cut at the left.
+- *Ending the turn*: the question's middle ("with 6 units").
+- *Enemy phase*: the fight's grass beside the sergeant; after it, the
+  map without the brigand and the sergeant.
+- *Skills*: "lls", "nspire", the effect line's start.
+- *Terrain*: the tile's name in the side panel ("Forest" from its
+  fourth letter).
+- *Wading*: the river (two rows above the box).
+- *Threat arrows*: the brigand whose arrow reaches the path.
+- *Danger zone*, *Zooming the map*: mostly fine.
+
+**Still cut in Vix's box (1461 fixes them at half size):** the
+forecast's last column (the enemy's HP after: "HP 20 → " without its
+"9"; its axe's "20"), a fight shows only the fighter the blow lands on,
+the end-turn question loses "ready?", a skill's effect line loses its
+end, the Arts list loses its cost column's last letters, the zoomed-out
+map shows the party's corner. Guides' 32 × 12 shows all of these but
+the fight's other fighter.
+
+**Deviations:**
+
+- No scaling: the engine can't draw a picture smaller (above), so the
+  unit test "scales to 1/2 when it doesn't fit" is 1461's; here a
+  region too big for a box shows its middle (tested), and the
+  integration test requires every region to fit both boxes.
+- Regions are screen cells written in the picture look. The glyph look
+  draws the map smaller and centred, so a region on the map frames
+  another part of it there (windows frame the same). Follow-up 1462
+  names map regions in tiles.
+- The PR's before/after pictures are cut from `frame-png` renders of
+  Chapter 1's staged loops at moments with no map in them (the
+  forecast, the fight's stage, Options, a unit's details), not staged
+  on the Quick Battle: they show no map, which is what ADR-0118 keeps
+  private, and the Quick Battle can't reach a forecast on its first
+  frames without staging a battle file.
+- 1431: its first suspect (a crop starting at a negative cell) can't
+  happen with `frame_at` (property test); the Deck itself wasn't run.
+  Noted in 1431.
+- 1427 was not done: its clause settled (its rows name a region in
+  this format, fitting 22 × 12).
+
+**Follow-up tickets:** 1461 (half-size pictures, blocked by
+engine#3287), 1462 (regions in tiles for the glyph look); engine#3287
+(ibasho-corp/shuyi-engine#816, a ticket-only PR).
+
+Friction: estimate 80 production lines (the region type and check, the
+frame, the calls; judged against 1321's 114), measured 60 (0.75×).
+
+### For the Act 1 playtest (1064)
+
+- *Claude's starting rule:* Vix's tip and lesson boxes are bigger with a
+  picture, 22 × 12 cells (about 5 × 6 map tiles; was 4 × 4), so a
+  lesson's box with a picture is 14 rows tall, nearly half the map
+  view. Is that too much map hidden, or is the picture worth it?
+- *Claude's starting rule:* each picture shows the part the topic is
+  about at the game's own size, centred; where that part is wider than
+  Vix's box (the forecast, a fight, the end-turn question), it shows its
+  most important part until 1461 shows it whole at half size. Are the
+  right parts kept?
+- In the glyph map look, pictures on the map may frame the wrong tiles
+  until 1462.
