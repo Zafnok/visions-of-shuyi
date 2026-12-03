@@ -18,8 +18,9 @@ use crate::settings::MapLook;
 
 /// Where on its picture's height, from the top, a blow lands (*tunable*).
 const BLOW_HEIGHT: (i32, i32) = (2, 5);
-/// How far in from its picture's near side a blow lands, of its width.
-const EDGE_IN: (i32, i32) = (1, 4);
+/// How far in from its picture's near side a blow lands: its width over
+/// this (a quarter).
+const EDGE_IN: i32 = 4;
 /// A mark dimmer than this is gone, as an ember is.
 pub const MARK_GONE: f32 = 0.3;
 /// Where a burst's marks go round its middle, in steps of its spread: a
@@ -48,7 +49,7 @@ fn body(view: &StageView, i: usize) -> PxRect {
 /// at [`BLOW_HEIGHT`].
 fn edge(view: &StageView, i: usize) -> (i32, i32) {
     let r = body(view, i);
-    let inset = r.w * EDGE_IN.0 / EDGE_IN.1;
+    let inset = r.w / EDGE_IN;
     let x = if view.left == i {
         r.x + r.w - inset
     } else {
