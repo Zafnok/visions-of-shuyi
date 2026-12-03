@@ -372,6 +372,7 @@ fn progress_follows_the_objective() {
             unit: UnitId(2),
             dest: tile(5),
             action: attack(3),
+            mount: None,
         })
         .unwrap();
         s
@@ -430,6 +431,7 @@ fn progress_follows_the_objective() {
             unit: UnitId(unit),
             dest,
             action,
+            mount: None,
         })
         .unwrap();
     };
@@ -472,6 +474,7 @@ fn escaping_scores_more_than_waiting_on_the_exit() {
                 unit: UnitId(1),
                 dest: tile(7),
                 action,
+                mount: None,
             })
             .unwrap();
         state
@@ -643,6 +646,7 @@ fn an_enemy_that_goes_down_counts_as_fallen() {
             active: None,
             art: None,
         },
+        mount: None,
     })
     .unwrap();
     assert_eq!(end.down().len(), 1);
@@ -737,7 +741,9 @@ fn order_puts_attacks_first_by_expected_damage() {
         _ => unreachable!(),
     };
     let rank = |c: &Command| match c {
-        Command::Act { unit, dest, action } => {
+        Command::Act {
+            unit, dest, action, ..
+        } => {
             let forecast = s.preview_attack(*unit, *dest, action).unwrap().forecast;
             let taken = forecast.defender.as_ref().map_or(0, expected_damage);
             (expected_damage(&forecast.attacker), -taken)
@@ -864,6 +870,7 @@ fn order_lists_heals_on_the_wounded_most_wounded_first() {
                         target,
                         pack_index: 0,
                     },
+                ..
             } if *target != UnitId(1) => Some((*unit, *dest, *target)),
             _ => None,
         })
@@ -993,6 +1000,7 @@ fn order_offers_each_ready_unit_its_advance() {
         unit: UnitId(1),
         dest: tile(x),
         action: UnitAction::Wait,
+        mount: None,
     };
     let mut advances = Vec::new();
     advance(
@@ -1137,6 +1145,7 @@ fn order_offers_each_ready_unit_its_hold_out_of_reach() {
                     unit,
                     dest,
                     action: UnitAction::Wait,
+                    ..
                 } = c
                     && *unit == UnitId(id)
                     && (safe(*dest) || !only_safe)
@@ -1199,11 +1208,13 @@ fn hold_and_advance_keep_each_units_nearest_the_first_on_a_tie() {
         unit: UnitId(unit),
         dest: tile(x),
         action: UnitAction::Wait,
+        mount: None,
     };
     let other = |unit, x| Command::Act {
         unit: UnitId(unit),
         dest: tile(x),
         action: UnitAction::Seize,
+        mount: None,
     };
     let mut keep = |id, at, command: &Command, holds: &mut Vec<_>| {
         hold(&s, Some(&mut goals), &|_| true, id, at, command, holds);
@@ -1433,6 +1444,7 @@ fn coin_flip(hits: bool) -> BattleState {
         unit: UnitId(1),
         dest: tile(5),
         action: attack(2),
+        mount: None,
     };
     let hit = s
         .preview_attack(UnitId(1), tile(5), &attack(2))
@@ -1547,6 +1559,7 @@ fn sacrifice(mode: GameMode) -> BattleState {
                 unit: u,
                 dest,
                 action,
+                ..
             } if u == UnitId(unit) => {
                 let forecast = probe.preview_attack(u, dest, &action).ok()?.forecast;
                 Some(forecast.attacker)
@@ -1728,6 +1741,7 @@ fn hardcore_walks_its_sturdy_unit_up_a_guarded_ford() {
         unit: UnitId(4),
         dest: Pos::new(4, 2),
         action: UnitAction::Wait,
+        mount: None,
     };
     assert!(ordered.contains(&advance), "{ordered:?}");
 }
@@ -1792,6 +1806,7 @@ fn wait_at(id: u32, x: i32, y: i32) -> (UnitId, Pos, Command) {
         unit: UnitId(id),
         dest,
         action: UnitAction::Wait,
+        mount: None,
     };
     (UnitId(id), dest, command)
 }
@@ -1847,6 +1862,7 @@ fn a_persona_stands_in_the_door_between_the_lord_and_the_enemy() {
         unit: UnitId(2),
         dest: Pos::new(3, 3),
         action: UnitAction::Wait,
+        mount: None,
     };
     let first_wait = ordered.iter().position(|c| {
         matches!(

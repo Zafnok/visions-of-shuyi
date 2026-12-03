@@ -141,6 +141,7 @@ fn act(s: &mut BattleState, id: u32, dest: Pos, action: UnitAction) {
         unit: UnitId(id),
         dest,
         action,
+        mount: None,
     };
     s.apply(&cmd).unwrap_or_else(|e| panic!("{e}"));
 }
@@ -313,6 +314,17 @@ fn casual_retreat_stays_in_the_roster_at_full_hp() {
     assert_eq!(ann.hp, ann.stats.hp);
     assert_eq!(game.stock.weapons, []);
     assert_eq!(game.stock.count(&item("vest")), 0);
+}
+
+#[test]
+fn a_rider_rests_on_its_horse() {
+    let mut unit = roster().remove(0);
+    unit.mount = crate::mount::Mount {
+        on_foot: true,
+        locked: true,
+    };
+    rest(&mut unit);
+    assert!(unit.mount.is_default());
 }
 
 #[test]

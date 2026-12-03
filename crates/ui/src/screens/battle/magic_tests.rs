@@ -633,6 +633,7 @@ fn an_active_chosen_in_the_list_is_cast_with_the_spell() {
                 target: on_unit(7),
                 active: Some(SkillId::new("overcast")),
             },
+            mount: None,
         }
     );
     // With an active the spell is cast at enemies only: no tiles to step
@@ -726,6 +727,7 @@ fn each_spell_active_is_a_line_after_its_attack_spell() {
             unit: MAGE,
             dest: p(0, 4),
             action: with_siphon,
+            mount: None,
         }
     );
 }
@@ -1009,6 +1011,7 @@ fn burning_burnt_and_ice_tiles_snapshot() {
             unit: MAGE,
             dest: p(0, 4),
             action: cast(&sid(spell), on_tile(x, y)),
+            mount: None,
         };
         state.apply(&cmd).unwrap();
         next_turn(&mut state);
@@ -1021,6 +1024,7 @@ fn burning_burnt_and_ice_tiles_snapshot() {
         unit: MAGE,
         dest: p(0, 4),
         action: cast(&sid("fire"), on_tile(0, 6)),
+        mount: None,
     };
     state.apply(&burn).unwrap();
     assert_eq!(
@@ -1077,6 +1081,7 @@ fn burning_arrival(c: &Ctx, hp: StatValue) -> BattleState {
         unit: MAGE,
         dest: p(0, 4),
         action: cast(&sid("fire"), on_tile(1, 5)),
+        mount: None,
     };
     state.apply(&burn).unwrap();
     // It arrives on the fire anyway.
@@ -1416,6 +1421,7 @@ fn the_equip_menu_pads_names_and_dims_a_spell_out_of_uses() {
         unit: MAGE,
         dest: p(0, 4),
         action: cast(&sid("fire"), on_tile(1, 5)),
+        mount: None,
     };
     state.apply(&burn).unwrap();
     next_turn(&mut state);
@@ -1748,6 +1754,7 @@ fn the_pointed_forecast_opens_with_what_is_equipped_and_swaps_through_sword_and_
         unit: MAGE,
         dest: p(0, 4),
         action,
+        mount: None,
     };
     let stab = UnitAction::Attack {
         target: ELEMENTAL,

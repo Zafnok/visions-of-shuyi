@@ -7,6 +7,7 @@ fn wait(unit: u32) -> Command {
         unit: UnitId(unit),
         dest: trpg_core::Pos::new(1, 2),
         action: UnitAction::Wait,
+        mount: None,
     }
 }
 

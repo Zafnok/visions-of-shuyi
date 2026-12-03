@@ -136,6 +136,7 @@ fn act(s: &mut BattleState, id: u32, dest: Pos, action: UnitAction) -> Vec<Event
         unit: UnitId(id),
         dest,
         action,
+        mount: None,
     })
     .unwrap_or_else(|e| panic!("{e}"))
 }
@@ -150,6 +151,7 @@ fn try_act(
         unit: UnitId(id),
         dest,
         action,
+        mount: None,
     })
 }
 

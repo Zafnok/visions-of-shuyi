@@ -33,6 +33,7 @@ pub fn class(id: &str) -> ClassDef {
         name: id.into(),
         tier: 1,
         movement_type: MovementTypeId(0),
+        on_foot: None,
         move_points: 4,
         base: Stats::default(),
         growths: Growths::default(),

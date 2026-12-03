@@ -1427,6 +1427,8 @@
         text: "{who} CAST {what} ON {target}",
     ),
     (key: "battle.rewind.equipped", source: "{who} changed weapons", text: "{who} CHANGED WEAPONS"),
+    (key: "battle.rewind.dismounted", source: "{who} got off the horse", text: "{who} GOT OFF THE HORSE"),
+    (key: "battle.rewind.mounted", source: "{who} got back on the horse", text: "{who} GOT BACK ON THE HORSE"),
     (
         key: "battle.rewind.moved_after",
         source: "{who} moved after attacking",

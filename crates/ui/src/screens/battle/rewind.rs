@@ -342,6 +342,15 @@ fn combat_summary(words: Words<'_>, events: &[Event]) -> Option<String> {
     })
 }
 
+/// The rewind line's text key for a rider getting off (`on_foot`) or on.
+fn mount_line(on_foot: bool) -> &'static str {
+    if on_foot {
+        "battle.rewind.dismounted"
+    } else {
+        "battle.rewind.mounted"
+    }
+}
+
 /// A readable line for a past command, e.g. `Turn 2 · Ana attacked Brigand
 /// (hit, 7 dmg)`.
 pub fn describe(r: &Replayed, words: Words<'_>) -> String {
@@ -424,6 +433,7 @@ pub fn describe(r: &Replayed, words: Words<'_>) -> String {
             }
         }
         Command::Equip { unit, .. } => did("battle.rewind.equipped", name(s, *unit)),
+        Command::SetMount { unit, on_foot } => did(mount_line(*on_foot), name(s, *unit)),
         Command::MoveAfter { unit, to } => {
             let who = name(s, *unit);
             if to.is_some() {

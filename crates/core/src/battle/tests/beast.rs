@@ -148,6 +148,7 @@ fn the_beast_and_every_other_side_fight_each_other() {
             unit: UnitId(5),
             dest: at,
             action: attack(target),
+            mount: None,
         };
         assert_eq!(s.check(&cmd), Ok(()), "{target}");
     }

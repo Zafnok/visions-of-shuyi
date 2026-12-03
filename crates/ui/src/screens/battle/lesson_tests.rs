@@ -223,6 +223,7 @@ fn auto_end_waits_for_the_open_lesson() {
             unit: u.id,
             dest: u.pos,
             action,
+            mount: None,
         });
     }
     for _ in 0..5 {
@@ -514,6 +515,7 @@ fn rewinding_keeps_the_ticks_and_the_lessons_done() {
         unit,
         dest,
         action: UnitAction::Wait,
+        mount: None,
     });
     assert_eq!(s.state(), &waited);
     // Rewind, the one point, yes.
@@ -529,6 +531,7 @@ fn rewinding_keeps_the_ticks_and_the_lessons_done() {
         unit,
         dest,
         action: UnitAction::Wait,
+        mount: None,
     });
     s.press(&mut c, &[Action::Rewind]);
     s.frame(&mut c, &[Action::Confirm, Action::Confirm], 0.0);
@@ -1029,6 +1032,7 @@ fn a_unit_acted_fires_on_turn_one_only() {
         unit: lord.id,
         dest: lord.pos,
         action: UnitAction::Wait,
+        mount: None,
     };
     state.apply(&wait).unwrap();
     assert!(fires(&state));
@@ -1043,6 +1047,7 @@ fn a_unit_acted_fires_on_turn_one_only() {
         unit: lord.id,
         dest: lord.pos,
         action: UnitAction::Wait,
+        mount: None,
     };
     state.apply(&wait).unwrap();
     assert!(!fires(&state), "turn 2");
@@ -1096,6 +1101,7 @@ fn the_frames_end_starts_the_lesson_every_unit_having_acted_fires() {
             unit: u.id,
             dest: u.pos,
             action: UnitAction::Wait,
+            mount: None,
         };
         state.apply(&wait).unwrap();
     }

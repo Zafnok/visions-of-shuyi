@@ -167,9 +167,9 @@ pub fn view((state, words): (&BattleState, Words<'_>), unit: &Unit) -> InfoView 
         state
             .terrain()
             .movement_types
-            .get(usize::from(c.movement_type.0))
+            .get(usize::from(unit.movement_type(c).0))
     });
-    let tags = class.map_or_default(|c| c.tags);
+    let tags = class.map_or_default(|c| unit.tags(c));
     let affinities = class.map_or_default(|c| c.affinities.as_slice());
     let listed = listed_stats((state, words), unit);
     let effects = unit

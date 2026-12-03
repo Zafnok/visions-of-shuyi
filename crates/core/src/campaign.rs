@@ -728,11 +728,12 @@ impl Campaign {
 }
 
 /// Makes `unit` ready for the next battle: a player unit at full HP, not
-/// acted, with no timed effects.
+/// acted, with no timed effects, on its horse.
 pub(crate) fn rest(unit: &mut Unit) {
     unit.hp = unit.stats.hp;
     unit.acted = false;
     unit.effects.clear();
+    unit.mount = crate::mount::Mount::default();
 }
 
 #[cfg(test)]

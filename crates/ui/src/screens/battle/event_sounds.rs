@@ -80,14 +80,14 @@ pub fn step_sound(movement_type: &str) -> Option<&'static str> {
     }
 }
 
-/// The step sound of `unit` in `state` (its class's movement type), if
+/// The step sound of `unit` in `state` (its movement type), if
 /// it makes one.
 pub fn unit_step_sound(state: &BattleState, unit: &Unit) -> Option<&'static str> {
     let class = state.classes().get(&unit.class)?;
     let name = state
         .terrain()
         .movement_types
-        .get(usize::from(class.movement_type.0))?;
+        .get(usize::from(unit.movement_type(class).0))?;
     step_sound(name)
 }
 

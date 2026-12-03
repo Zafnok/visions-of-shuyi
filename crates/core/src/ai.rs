@@ -500,7 +500,7 @@ impl<'a> Planner<'a> {
         } else {
             reach.stoppable().iter().collect()
         };
-        let flow = self.flow(unit.faction, class.movement_type);
+        let flow = self.flow(unit.faction, unit.movement_type(class));
         let distance = flow.get(unit.pos).copied().flatten().unwrap_or(u32::MAX);
         let other = |command| Decision {
             unit: unit.id,
@@ -511,6 +511,7 @@ impl<'a> Planner<'a> {
             unit: unit.id,
             dest,
             action: UnitAction::Wait,
+            mount: None,
         };
         if let Some(area) = escape_area(state, unit) {
             let exit = dests
@@ -523,6 +524,7 @@ impl<'a> Planner<'a> {
                     unit: unit.id,
                     dest,
                     action: UnitAction::Escape,
+                    mount: None,
                 },
                 None => wait_at(approach(&reach, &dests, &flow).unwrap_or(unit.pos)),
             };
@@ -533,6 +535,7 @@ impl<'a> Planner<'a> {
                 unit: unit.id,
                 dest,
                 action: UnitAction::Evacuate,
+                mount: None,
             }));
         }
         if let Some(decision) = self.raid(unit, &reach, &dests) {
@@ -607,6 +610,7 @@ impl<'a> Planner<'a> {
                                 unit: unit.id,
                                 dest,
                                 action,
+                                mount: None,
                             };
                             best = Some((score, command));
                         }
@@ -663,6 +667,7 @@ impl<'a> Planner<'a> {
                 unit: unit.id,
                 dest: unit.pos,
                 action,
+                mount: None,
             })
     }
 
@@ -757,6 +762,7 @@ impl<'a> Planner<'a> {
             unit: unit.id,
             dest: unit.pos,
             action,
+            mount: None,
         })
     }
 
@@ -820,6 +826,7 @@ impl<'a> Planner<'a> {
                     target: CastTarget::Unit(ally.id),
                     active: None,
                 },
+                mount: None,
             })
         })
     }
@@ -858,7 +865,7 @@ impl<'a> Planner<'a> {
         let burned = |d: Pos| standing.iter().filter(|&&h| burns(d, h)).count();
         let burning: Vec<Pos> = dests.iter().copied().filter(|&d| burned(d) > 0).collect();
         let class = state.classes().get(&unit.class)?;
-        let flow = self.raid_flow(class.movement_type, &standing);
+        let flow = self.raid_flow(unit.movement_type(class), &standing);
         let distance = flow.get(unit.pos).copied().flatten().unwrap_or(u32::MAX);
         let wait_at = |dest| Decision {
             unit: unit.id,
@@ -867,6 +874,7 @@ impl<'a> Planner<'a> {
                 unit: unit.id,
                 dest,
                 action: UnitAction::Wait,
+                mount: None,
             },
         };
         let attack = |dests: &[Pos]| {

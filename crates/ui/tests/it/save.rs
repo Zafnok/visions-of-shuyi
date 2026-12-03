@@ -101,6 +101,7 @@ fn win(h: &mut Harness) {
             unit: LEAD,
             dest: FORT,
             action: UnitAction::Seize,
+            mount: None,
         },
     );
     // The VICTORY banner, the results (0810: a press fills the bars, a
@@ -119,7 +120,15 @@ fn send(h: &mut Harness, cmd: &Command) {
 
 fn wait_at(h: &mut Harness, unit: UnitId, dest: Pos) {
     let action = UnitAction::Wait;
-    send(h, &Command::Act { unit, dest, action });
+    send(
+        h,
+        &Command::Act {
+            unit,
+            dest,
+            action,
+            mount: None,
+        },
+    );
 }
 
 /// The battle on screen and its history, serialised.

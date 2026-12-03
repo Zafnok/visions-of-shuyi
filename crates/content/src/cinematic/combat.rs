@@ -117,6 +117,7 @@ pub fn fight(content: &Content, shot: &CombatShot, lead: LeadProfile) -> Result<
         unit: shot.attacker,
         dest: unit.pos,
         action,
+        mount: None,
     };
     let tried: Vec<Command> = attacks(unit, shot.target).into_iter().map(act).collect();
     let first_refusal = tried.first().map(|cmd| state.check(cmd));

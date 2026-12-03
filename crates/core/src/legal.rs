@@ -53,6 +53,12 @@
 //! buying two of the shop's first item. Every other visit of two or more
 //! transactions is legal but not listed.
 //!
+//! **Getting off and back on a horse** is never listed (ticket 0334):
+//! neither [`Command::SetMount`] nor an `Act` with a `mount`. The bots'
+//! riders stay mounted and play as before ([`ActionKind::Dismount`] and
+//! [`ActionKind::Mount`] have no action), until a ticket teaches them when
+//! to get off.
+//!
 //! Nothing else is left out.
 //!
 //! # Cost
@@ -155,6 +161,7 @@ fn unit_commands(state: &BattleState, unit: &Unit, every_tile: bool, out: &mut V
                 unit: unit.id,
                 dest,
                 action,
+                mount: None,
             });
         out.extend(acts);
     }

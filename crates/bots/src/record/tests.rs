@@ -63,6 +63,7 @@ fn a_command_the_rules_refuse_is_named() {
         unit: trpg_core::UnitId(999),
         dest: Pos::new(0, 0),
         action: UnitAction::Wait,
+        mount: None,
     };
     let error = play(&mut state, &content, &[bogus]).unwrap_err();
     assert!(error.starts_with("command 0, "), "{error}");
@@ -202,6 +203,7 @@ fn a_roll_plays_the_ai_an_act_any_move_or_the_end() {
         unit: UnitId(1),
         dest: tile(x),
         action,
+        mount: None,
     };
     let hit = act(4, attack(2));
     let step = act(3, UnitAction::Wait);
@@ -418,7 +420,12 @@ fn refused_for_the_place(state: &BattleState, cmd: &Command) -> bool {
 /// tile it can stop on, as far as the place goes: the matching `Act` (a
 /// one-purchase visit for `Shop`), or a `Talk` to someone.
 fn place_allows(state: &BattleState, unit: UnitId, dest: Pos, kind: ActionKind) -> bool {
-    let act = |action| Command::Act { unit, dest, action };
+    let act = |action| Command::Act {
+        unit,
+        dest,
+        action,
+        mount: None,
+    };
     match kind {
         ActionKind::Talk => state.units().iter().any(|t| {
             let talk = Command::Talk {
@@ -493,6 +500,7 @@ fn actions_at_agrees_with_apply(
                     unit: unit.id,
                     dest,
                     action,
+                    mount: None,
                 };
                 assert_eq!(
                     legal.contains(&cmd),

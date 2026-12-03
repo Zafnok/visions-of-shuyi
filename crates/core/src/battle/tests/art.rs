@@ -1174,6 +1174,7 @@ fn a_planned_move_answers_like_the_command() {
             unit: UnitId(1),
             dest: p(0, 0),
             action: action.clone(),
+            mount: None,
         };
         assert_eq!(
             s.check_after(&planned, &action),

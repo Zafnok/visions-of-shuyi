@@ -384,6 +384,7 @@ mod tests {
                 unit: UnitId(1),
                 dest: crate::testkit::tile(5),
                 action: attack(3),
+                mount: None,
             })
             .unwrap();
         battle.measures.observe(&battle.state, &events);

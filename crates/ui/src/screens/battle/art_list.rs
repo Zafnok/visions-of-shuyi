@@ -342,6 +342,7 @@ pub fn action_art_command(unit: UnitId, dest: Pos, art: &ArtId, slot: usize) -> 
         unit,
         dest,
         action: action_art(art, slot),
+        mount: None,
     }
 }
 
@@ -931,6 +932,7 @@ mod tests {
             unit: UnitId(1),
             dest: Pos::new(0, 0),
             action: t.action(UnitId(4), with),
+            mount: None,
         };
         let sword = Equipped::Weapon(0);
         let art = Technique::Art(ArtId::new("guard_break"));
