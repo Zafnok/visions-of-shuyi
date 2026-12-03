@@ -9,18 +9,32 @@
 //! The frames themselves are data (`assets/ui/frames.ron`,
 //! [`trpg_content::frames`]); the engine draws them
 //! (`shuyi_ui::frame::draw::PanelFrame`, engine#3249).
+//!
+//! Ticket 1382 adds, from the same kit: the menus' cursor ([`cursor`]),
+//! the HP gauge ([`gauge`]) and the icons before weapons' and items'
+//! names ([`icons`]). [`paint_menu_in`] paints a menu with both its
+//! cursor and its icons.
 
 use crate::prelude::*;
 
 use shuyi_ui::frame::draw::{PanelFrame, TitlePlate};
 use trpg_content::frames::{Frame, Plate};
 
+use shuyi_assets::image::Picture;
+
 use crate::color::{Rgb, UiColor};
-use crate::glyph_buffer::{Cell, GlyphBuffer, PanelLook, Rect};
+use crate::glyph_buffer::{Cell, GlyphBuffer, PanelLook, PxRect, Rect};
 use crate::screen::{Ctx, Shuyi, SkinSet};
 use crate::settings::WindowLook;
 use crate::widgets::menu::{MenuView, glyph as menu_glyph};
+use alloc::borrow::Cow;
+use icons::IconKind;
 use shuyi_ui::frame::draw::PanelKind;
+use shuyi_ui::text::Label;
+
+pub mod cursor;
+pub mod gauge;
+pub mod icons;
 
 /// The side panel's and the battle's boxes' frame.
 pub const PANEL: &str = "panel";
@@ -120,18 +134,95 @@ pub fn framed_with(look: PanelLook, frame: Option<Frame>, plate: Option<Plate>) 
     look
 }
 
-/// Paints the menu `view` with its top-left corner at `(x, y)`, its box
-/// in the frame called `name` (the menu widget's own look otherwise).
-/// Returns the look it drew with, for a skin's prints in its border.
-pub fn paint_menu(
+/// The console pixels of the cells `cells` of `buf`, or `None` past
+/// `i32`.
+pub fn px(buf: &GlyphBuffer, cells: Rect) -> Option<PxRect> {
+    let (cw, ch) = buf.spec().cell_px();
+    Some(Rect::new(
+        cells.x.checked_mul(cw)?,
+        cells.y.checked_mul(ch)?,
+        cells.w.checked_mul(cw)?,
+        cells.h.checked_mul(ch)?,
+    ))
+}
+
+/// `picture`'s rectangle of its image, as a sprite's `src`.
+pub fn src(picture: Picture) -> PxRect {
+    let side = |v: u32| i32::try_from(v).unwrap_or(i32::MAX);
+    let r = picture.rect;
+    Rect::new(side(r.x), side(r.y), side(r.w), side(r.h))
+}
+
+/// `view` as [`paint_menu_in`] paints it: with room for an icon before
+/// each label when the picture look has one of `kinds` (one per item, by
+/// index), else as it is.
+pub fn with_icons<'a>(
+    ctx: &Ctx,
+    view: &'a MenuView,
+    kinds: &[Option<IconKind>],
+) -> Cow<'a, MenuView> {
+    if !icons::any(ctx, kinds) {
+        return Cow::Borrowed(view);
+    }
+    let gap = " ".repeat(usize::try_from(icons::CELLS).unwrap_or(0));
+    let mut spaced = view.clone();
+    for item in &mut spaced.items {
+        item.label = Label::Text(format!("{gap}{}", ctx.label(&item.label)));
+    }
+    Cow::Owned(spaced)
+}
+
+/// The size of the menu `view` with the icons `kinds` ([`with_icons`]).
+pub fn menu_size(ctx: &Ctx, view: &MenuView, kinds: &[Option<IconKind>]) -> (i32, i32) {
+    menu_glyph::size(ctx, &with_icons(ctx, view, kinds))
+}
+
+/// Paints the menu `view` at `(x, y)` in `look` as the menu widget does,
+/// then, in the picture look, the cursor on its focused row
+/// ([`cursor::focus_row`]) and the icons `kinds` (one per item, by index;
+/// none for a menu without) before its labels ([`with_icons`]).
+pub fn paint_menu_in(
     ctx: &Ctx,
     view: &MenuView,
     buf: &mut GlyphBuffer,
     (x, y): (i32, i32),
+    look: &PanelLook,
+    kinds: &[Option<IconKind>],
+) {
+    let shown = with_icons(ctx, view, kinds);
+    menu_glyph::paint_with(ctx, &shown, buf, x, y, look);
+    let (w, _) = menu_glyph::size(ctx, &shown);
+    let first = view.first_shown.min(view.items.len());
+    for (row, (index, item)) in (y + 1..).zip(view.shown_items().iter().enumerate()) {
+        if item.focused {
+            let fg = if item.enabled {
+                cursor::TEXT
+            } else {
+                ctx.palette.get(UiColor::TextDim)
+            };
+            cursor::focus_row(ctx, buf, Rect::new(x + 1, row, w - 2, 1), (fg, look.bg));
+        }
+        // After the cursor's bar, so the icon shows over it.
+        let kind = kinds.get(first + index).copied().flatten();
+        if let Some(picture) = icons::icon(ctx, kind) {
+            icons::draw(buf, picture, (x + 2, row));
+        }
+    }
+}
+
+/// Paints the menu `view` with its top-left corner at `(x, y)`, its box
+/// in the frame called `name` (the menu widget's own look otherwise), with
+/// the picture look's cursor ([`paint_menu_in`]). Returns the look it drew
+/// with, for a skin's prints in its border.
+pub fn paint_menu(
+    ctx: &Ctx,
+    view: &MenuView,
+    buf: &mut GlyphBuffer,
+    at: (i32, i32),
     name: &str,
 ) -> PanelLook {
     let look = framed(ctx, name, menu_glyph::look(ctx));
-    menu_glyph::paint_with(ctx, view, buf, x, y, &look);
+    paint_menu_in(ctx, view, buf, at, &look, &[]);
     look
 }
 
@@ -148,7 +239,7 @@ pub fn paint_menu_fading(
     let look = framed(ctx, name, menu_glyph::look(ctx));
     let (w, h) = menu_glyph::size(ctx, view);
     paint_fading(buf, Rect::new(x, y, w, h), solid, |b| {
-        menu_glyph::paint_with(ctx, view, b, x, y, &look);
+        paint_menu_in(ctx, view, b, (x, y), &look, &[]);
     });
     look
 }

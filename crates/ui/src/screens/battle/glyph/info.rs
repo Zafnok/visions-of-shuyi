@@ -118,7 +118,7 @@ pub fn paint(ctx: &Ctx, view: &InfoView, buf: &mut GlyphBuffer) {
         pen.buf.print_centered(row, &view.portrait, dim);
     }
     paint_left(&mut pen, view);
-    paint_middle(&mut pen, view);
+    paint_middle(ctx, &mut pen, view);
     paint_right(&mut pen, view);
 }
 
@@ -192,7 +192,7 @@ const SUPPORT_NAME_W: usize = 18;
 const SUPPORT_RANK_X: i32 = 20;
 
 /// Name, class and level, EXP, HP with a bar, stats, effects, skills.
-fn paint_middle(pen: &mut Pen<'_>, view: &InfoView) {
+fn paint_middle(ctx: &Ctx, pen: &mut Pen<'_>, view: &InfoView) {
     let x = MID_X;
     // check-text: not a data name (the view's own)
     pen.cut(x, 1, &view.name, 25, faction_color(view.faction));
@@ -208,7 +208,9 @@ fn paint_middle(pen: &mut Pen<'_>, view: &InfoView) {
     let hp = format!("{}/{}", view.hp, view.max);
     pen.text(hx, 4, &hp, UiColor::Text);
     let bar = Rect::new(x + 11, 4, HP_BAR_CELLS, 1);
-    paint_hp_bar(pen.buf, pen.palette, bar, (view.hp, view.max), pen.bg);
+    if !frames::gauge::hp_gauge(ctx, pen.buf, bar, (view.hp, view.max), pen.bg) {
+        paint_hp_bar(pen.buf, pen.palette, bar, (view.hp, view.max), pen.bg);
+    }
     pen.text(x, 6, &view.stats_title, UiColor::TextHighlight);
     // A raised or lowered stat shows in the effect colour.
     for (y, stat) in (7..).zip(&view.stats) {

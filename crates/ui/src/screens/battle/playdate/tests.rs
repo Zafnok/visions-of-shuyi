@@ -214,7 +214,9 @@ fn a_menu_shows_its_header_suffixes_grey_items_and_the_focused_note() {
                 text: "20/20".into(),
                 spent: false,
             }),
+            icon: None,
         }),
+        icons: Vec::new(),
     };
     // As wide as the longest line or note, with the rule and note rows.
     assert_eq!(menu_size(&c, &m.menu, SCREEN), (23, 6));
@@ -242,6 +244,7 @@ fn a_menu_too_long_for_the_screen_scrolls_with_its_focus_and_marks_the_rest() {
             clear_of: Vec::new(),
             map_menu: false,
             header: None,
+            icons: Vec::new(),
         }
     };
     // 13 items in the 15 rows: the focus in the middle, the end in view.
@@ -444,6 +447,7 @@ fn the_unit_list_opens_in_the_middle_of_the_screen() {
         clear_of: Vec::new(),
         map_menu: false,
         header: None,
+        icons: Vec::new(),
     };
     let size = menu_size(&c, &menu.menu, SCREEN);
     assert_eq!(size, (10, 5));
@@ -466,6 +470,7 @@ fn a_menu_with_notes_scrolls_sooner_its_note_rows_kept() {
         clear_of: Vec::new(),
         map_menu: false,
         header: None,
+        icons: Vec::new(),
     };
     // 11 items, the rule and the note fill the 15 rows.
     assert_eq!(menu_size(&c, &m.menu, SCREEN), (16, 15));
@@ -489,7 +494,9 @@ fn the_focus_bar_header_note_and_long_lines_stay_inside_the_frame() {
         header: Some(MenuHeader {
             name: "y".repeat(60),
             uses: None,
+            icon: None,
         }),
+        icons: Vec::new(),
     };
     assert_eq!(menu_size(&c, &m.menu, SCREEN), (50, 5));
     let mut buf = blank();

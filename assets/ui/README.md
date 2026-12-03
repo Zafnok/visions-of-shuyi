@@ -8,7 +8,9 @@ is filled with, and the plate a title sits on. Read by
 
 | File | What |
 | ---- | ---- |
-| `frames.ron` | The frames and plates, by name. Ours: names and numbers |
+| `frames.ron` | The frames and plates by name, the menus' cursor and the HP gauge. Ours: names and numbers |
+| `icons.ron` | The icon before each weapon kind's and kind of item's name (ticket 1382). Ours: names |
+| `portrait.png`, `hand.png` | The CC0 pictures (tiopalada's portrait frame, andreyin's hand), written by `cargo xtask ui-import` |
 
 The pictures are **bought art** (ADR-0040), in the private assets'
 `game/ui/`, cut from the bought packs by `cargo xtask ui-import` (its list:
@@ -31,6 +33,17 @@ window keeps its glyph lines whatever the *Window look* option says.
     plates: {
         "title": (picture: "plate.png", caps: (left: 16, right: 16), pad: 6, text_top: 8),
     },
+    cursor: (
+        bar: "focus.png",                              // behind the focused row
+        borders: (left: 6, top: 4, right: 6, bottom: 4),
+        hand: "hand.png",                              // pointing at it
+    ),
+    gauge: (
+        picture: "gauge.png",
+        caps: (left: 35, right: 35),                   // shown once
+        slot: (left: 16, top: 11, right: 16, bottom: 11),
+        fills: (high: "gauge_green.png", mid: "gauge_gold.png", low: "gauge_red.png"),
+    ),
 )
 ```
 
@@ -57,3 +70,36 @@ window keeps its glyph lines whatever the *Window look* option says.
   `portrait.png` (tiopalada's Dragon Regalia, CC0), here beside this
   file; `cargo xtask ui-import` writes all of them. A picture's borders or caps must leave room between
   them.
+- The **cursor** (ticket 1382) is the picture look's focused row in every
+  menu and list: `bar` cut in nine slices at `borders` and stretched
+  behind the row (its text white), and `hand` drawn whole at half a
+  console pixel per picture pixel, pointing at the row from the window's
+  left edge and nudging toward it (`trpg_ui::frames::cursor`).
+- The **gauge** (ticket 1382) is the HP bars' picture: stretched over the
+  cells of the glyph bar between its `caps`, its height centred on the
+  row; its slot is `slot` picture pixels in from each side, filled from
+  the left to the HP left with `high` above half, `mid` down to a quarter
+  and `low` at a quarter or less, each fill picture stretched
+  (`trpg_ui::frames::gauge`).
+- A build without the cursor's or the gauge's pictures (any of them) has
+  no picture cursor or gauge, and keeps the glyph look's bars.
+
+## `icons.ron`
+
+```ron
+(
+    weapons: { Sword: "icons/sword.png", Spear: "icons/spear.png", Axe: "icons/axe.png",
+               Bow: "icons/bow.png", Gauntlet: "icons/gauntlet.png" },
+    armor: "icons/armor.png",
+    accessory: "icons/accessory.png",
+    consumable: "icons/consumable.png",
+    seal: "icons/seal.png",
+)
+```
+
+- One picture in `ui/` per weapon kind (every one of them, or the file
+  fails its check) and per kind of item; a 16-pixel icon drawn on the two
+  cells before the name in the side panel's weapon line, the Item and
+  Equip lists and the shop. Read by `trpg_content::frames::icons`.
+- A picture the build lacks means no icon for that kind; the picture look
+  without any icon leaves no gap before names.

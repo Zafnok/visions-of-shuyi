@@ -9,7 +9,10 @@
 //! fill swapped for another colour and one corner mirrored to the other
 //! three (the dialogue portraits' Dragon Regalia, ticket 1381), or cut
 //! down to a plate (two end caps and one plain column between them, which
-//! the game stretches to a title's width).
+//! the game stretches to a title's width). Ticket 1382 adds a colour made
+//! clear (the hand cursor's grey ground), a picture made symmetric (its
+//! right half mirrored to the left: the HP gauge) and a rectangle cut out
+//! (the hand, a fill strip's one column, an icon of a sheet).
 //!
 //! The output is bought art (ADR-0040): it goes to the private assets
 //! checkout, never into this repository; but a picture marked `public`, a
@@ -68,10 +71,84 @@ pub struct Picture {
     /// other three.
     #[serde(default)]
     pub mirror: Option<u32>,
+    /// Every pixel of this colour (`#rrggbb`) made clear.
+    #[serde(default)]
+    pub clear: Option<String>,
+    /// Made symmetric: its columns from this one rightwards kept, and
+    /// mirrored to the left of them in place of the rest.
+    #[serde(default)]
+    pub symmetric: Option<u32>,
+    /// Cut down to this rectangle, last of all but the plate.
+    #[serde(default)]
+    pub cut: Option<Cut>,
     /// Written to `assets/ui/` in this repository, not the private
     /// checkout: a free work whose licence lets anyone have it.
     #[serde(default)]
     pub public: bool,
+}
+
+/// A rectangle of a picture, in its pixels.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Cut {
+    /// Its left column.
+    pub x: u32,
+    /// Its top row.
+    pub y: u32,
+    /// Its width.
+    pub w: u32,
+    /// Its height.
+    pub h: u32,
+}
+
+/// Makes every pixel of the RGBA8 `pixels` coloured `rgb` clear.
+pub fn clear(pixels: &mut [u8], rgb: [u8; 3]) {
+    for pixel in pixels.as_chunks_mut::<4>().0 {
+        if pixel[..3] == rgb {
+            *pixel = [0; 4];
+        }
+    }
+}
+
+/// The `w × h` RGBA8 `pixels` made symmetric about their column `from`:
+/// the columns from `from` rightwards, with their mirror image to their
+/// left; `2 × (w - from)` wide.
+pub fn symmetric(w: u32, h: u32, pixels: &[u8], from: u32) -> Result<(u32, Vec<u8>), String> {
+    if from >= w {
+        return Err(format!("column {from} is past a picture {w} wide"));
+    }
+    let half: Vec<u32> = (from..w).collect();
+    let columns: Vec<u32> = half.iter().rev().chain(&half).copied().collect();
+    Ok((2 * (w - from), pick_columns(w, h, pixels, &columns)))
+}
+
+/// The `w × h` RGBA8 `pixels`' rectangle `cut`.
+pub fn cut_rect(w: u32, h: u32, pixels: &[u8], cut: Cut) -> Result<Vec<u8>, String> {
+    let fits = cut.w > 0 && cut.h > 0 && cut.x + cut.w <= w && cut.y + cut.h <= h;
+    if !fits {
+        return Err(format!(
+            "a cut of {}×{} at ({}, {}) doesn't fit a picture {w}×{h}",
+            cut.w, cut.h, cut.x, cut.y
+        ));
+    }
+    let mut out = Vec::with_capacity((cut.w * cut.h * 4) as usize);
+    for y in cut.y..cut.y + cut.h {
+        let at = ((y * w + cut.x) * 4) as usize;
+        out.extend_from_slice(&pixels[at..at + (cut.w * 4) as usize]);
+    }
+    Ok(out)
+}
+
+/// Each row of the `w × h` RGBA8 `pixels` as its `columns`, in order.
+fn pick_columns(w: u32, h: u32, pixels: &[u8], columns: &[u32]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(columns.len() * h as usize * 4);
+    for y in 0..h {
+        for &x in columns {
+            let at = ((y * w + x) * 4) as usize;
+            out.extend_from_slice(&pixels[at..at + 4]);
+        }
+    }
+    out
 }
 
 /// A colour swapped for another: the Dragon Regalia's blue fill made the
@@ -201,14 +278,7 @@ pub fn cut_plate(w: u32, h: u32, pixels: &[u8], cut: PlateCut) -> Result<(u32, V
         .chain(w - cut.right..w)
         .collect();
     let width = u32::try_from(columns.len()).map_err(|e| e.to_string())?;
-    let mut out = Vec::with_capacity(columns.len() * h as usize * 4);
-    for y in 0..h {
-        for &x in &columns {
-            let at = ((y * w + x) * 4) as usize;
-            out.extend_from_slice(&pixels[at..at + 4]);
-        }
-    }
-    Ok((width, out))
+    Ok((width, pick_columns(w, h, pixels, &columns)))
 }
 
 /// Reads the source list.
@@ -233,6 +303,15 @@ pub fn list(sources: &Sources) -> String {
         if let Some(n) = s.mirror {
             let _ = write!(how, " (its {n}-pixel corner mirrored)");
         }
+        if let Some(c) = &s.clear {
+            let _ = write!(how, " ({c} made clear)");
+        }
+        if let Some(n) = s.symmetric {
+            let _ = write!(how, " (symmetric from column {n})");
+        }
+        if let Some(c) = s.cut {
+            let _ = write!(how, " (cut {}×{} at {}, {})", c.w, c.h, c.x, c.y);
+        }
         if s.public {
             how.push_str(" (public)");
         }
@@ -255,7 +334,8 @@ pub fn run(root: &Path) -> Result<String, String> {
     for s in &sources.pictures {
         let path = private.join(&s.from);
         let bytes = fs::read(&path).map_err(|e| format!("reading {}: {e}", path.display()))?;
-        let (mut w, h, mut pixels) = decode_png(&bytes).map_err(|e| format!("{}: {e}", s.from))?;
+        let (mut w, mut h, mut pixels) =
+            decode_png(&bytes).map_err(|e| format!("{}: {e}", s.from))?;
         if let Some(r) = s.recolour {
             recolour(&mut pixels, r);
         }
@@ -263,8 +343,18 @@ pub fn run(root: &Path) -> Result<String, String> {
             let (from, to) = (hex(&sw.from)?, hex(&sw.to)?);
             swap(&mut pixels, from, to);
         }
+        if let Some(c) = &s.clear {
+            clear(&mut pixels, hex(c)?);
+        }
+        if let Some(n) = s.symmetric {
+            (w, pixels) = symmetric(w, h, &pixels, n).map_err(|e| format!("{}: {e}", s.out))?;
+        }
         if let Some(n) = s.mirror {
             mirror_corner(w, h, &mut pixels, n).map_err(|e| format!("{}: {e}", s.out))?;
+        }
+        if let Some(c) = s.cut {
+            pixels = cut_rect(w, h, &pixels, c).map_err(|e| format!("{}: {e}", s.out))?;
+            (w, h) = (c.w, c.h);
         }
         if let Some(cut) = s.plate {
             (w, pixels) = cut_plate(w, h, &pixels, cut).map_err(|e| format!("{}: {e}", s.out))?;
@@ -274,6 +364,10 @@ pub fn run(root: &Path) -> Result<String, String> {
         } else {
             out_dir.join(&s.out)
         };
+        if let Some(folder) = out.parent() {
+            fs::create_dir_all(folder)
+                .map_err(|e| format!("creating {}: {e}", folder.display()))?;
+        }
         fs::write(&out, encode_png(w, h, &pixels)?)
             .map_err(|e| format!("writing {}: {e}", out.display()))?;
     }
@@ -418,6 +512,90 @@ mod tests {
     }
 
     #[test]
+    fn a_clear_colour_symmetry_and_a_cut() {
+        let grey = [192, 192, 192, 255];
+        let mut pixels = [grey, GOLD].concat();
+        clear(&mut pixels, [192, 192, 192]);
+        assert_eq!(pixels, [CLEAR, GOLD].concat());
+        // 3 wide, 2 tall, each pixel's red its index: from column 1, the
+        // columns 1 and 2 with their mirror before them.
+        let pixels: Vec<u8> = (0..6u8).flat_map(|i| [i, 0, 0, 255]).collect();
+        let (w, out) = symmetric(3, 2, &pixels, 1).unwrap();
+        assert_eq!(w, 4);
+        let reds: Vec<u8> = out.as_chunks::<4>().0.iter().map(|p| p[0]).collect();
+        assert_eq!(reds, [2, 1, 1, 2, 5, 4, 4, 5]);
+        assert!(symmetric(3, 2, &pixels, 3).is_err());
+        // 4 wide from column 1: three columns and their three mirrored.
+        let wide: Vec<u8> = (0..4u8).flat_map(|i| [i, 0, 0, 255]).collect();
+        assert_eq!(symmetric(4, 1, &wide, 1).map(|(w, _)| w), Ok(6));
+        let cut = Cut {
+            x: 1,
+            y: 1,
+            w: 2,
+            h: 1,
+        };
+        let reds: Vec<u8> = cut_rect(3, 2, &pixels, cut)
+            .unwrap()
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|p| p[0])
+            .collect();
+        assert_eq!(reds, [4, 5]);
+        for bad in [
+            Cut {
+                x: 2,
+                y: 0,
+                w: 2,
+                h: 1,
+            },
+            Cut {
+                x: 0,
+                y: 1,
+                w: 1,
+                h: 2,
+            },
+            Cut {
+                x: 0,
+                y: 0,
+                w: 0,
+                h: 1,
+            },
+            // No rows.
+            Cut {
+                x: 0,
+                y: 0,
+                w: 1,
+                h: 0,
+            },
+            // A step past the right edge, though 1 × 3 is 3.
+            Cut {
+                x: 1,
+                y: 0,
+                w: 3,
+                h: 1,
+            },
+        ] {
+            assert!(cut_rect(3, 2, &pixels, bad).is_err(), "{bad:?}");
+        }
+        // The whole picture is a cut that fits.
+        assert!(
+            cut_rect(
+                3,
+                2,
+                &pixels,
+                Cut {
+                    x: 0,
+                    y: 0,
+                    w: 3,
+                    h: 2
+                }
+            )
+            .is_ok()
+        );
+    }
+
+    #[test]
     fn the_source_list_reads_and_lists() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let sources = read_sources(&root).unwrap();
@@ -438,6 +616,10 @@ mod tests {
         assert!(listed.contains("#4393d6 made #3a2c36"), "{listed}");
         assert!(listed.contains("its 72-pixel corner mirrored) (public)"));
         assert!(listed.contains("cut to a plate"));
+        assert!(listed.contains("hand.png"), "{listed}");
+        assert!(listed.contains("#c0c0c0 made clear"), "{listed}");
+        assert!(listed.contains("symmetric from column 70"), "{listed}");
+        assert!(listed.contains("cut 16×16 at"), "{listed}");
     }
 
     #[test]

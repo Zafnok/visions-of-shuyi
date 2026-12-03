@@ -127,6 +127,7 @@ fn paint_list<Row>(
         let (fg, row_bg) = row_colours(ctx, list, i, enabled);
         let line = Rect::new(rect.x + 1, y, rect.w - 2, 1);
         buf.fill_rect(line, Cell::new(' ', fg, row_bg));
+        let (fg, row_bg) = cursor_bar(ctx, buf, line, (list, i, enabled)).unwrap_or((fg, row_bg));
         buf.print(rect.x + 2, y, &text, fg, row_bg);
     }
 }
@@ -149,6 +150,28 @@ fn paint_frame<Row>(ctx: &Ctx, buf: &mut GlyphBuffer, rect: Rect, list: &ListVie
         &frames::framed(ctx, frames::PANEL, look),
         Some(&list.title),
     );
+}
+
+/// The picture look's cursor on the row `line` when it is `list`'s
+/// cursor's row (row `i`, `enabled` or not) and the list has the cursor
+/// ([`frames::cursor::focus_row`], ticket 1382): the colours to print the
+/// row's text in on it, or `None` where there is no such cursor.
+fn cursor_bar<Row>(
+    ctx: &Ctx,
+    buf: &mut GlyphBuffer,
+    line: Rect,
+    (list, i, enabled): (&ListView<Row>, usize, bool),
+) -> Option<(Rgb, Rgb)> {
+    if i != list.cursor || list.state != ListState::Focused {
+        return None;
+    }
+    let bg = frames::bg(ctx, frames::PANEL);
+    let fg = if enabled {
+        frames::cursor::TEXT
+    } else {
+        ctx.palette.get(UiColor::TextDim)
+    };
+    frames::cursor::focus_row(ctx, buf, line, (fg, bg)).then_some((fg, bg))
 }
 
 /// The text and background colours of row `i` of `list` (`enabled` or
@@ -233,6 +256,8 @@ fn paint_stock(ctx: &Ctx, buf: &mut GlyphBuffer, list: &ListView<ItemRowView>) {
         let (fg, row_bg) = row_colours(ctx, list, i, item.usable);
         let bar = Rect::new(rect.x + 1, y, rect.w - 2, *h);
         buf.fill_rect(bar, Cell::new(' ', fg, row_bg));
+        let on_cursor = cursor_bar(ctx, buf, bar, (list, i, item.usable));
+        let (fg, row_bg) = on_cursor.unwrap_or((fg, row_bg));
         // check-text: not a data name (the view's own)
         let text = format!("{:<15} {}", item.name, item.detail);
         let holder = item.holder.as_ref();

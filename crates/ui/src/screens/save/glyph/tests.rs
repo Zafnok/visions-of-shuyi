@@ -253,6 +253,9 @@ fn the_picture_look_frames_the_slots_and_the_prompts_menu() {
     let mut buf = stale(&c);
     paint_slots(&c, &view(), &mut buf);
     assert_framed(&buf, "ui/panel.png", PANEL);
+    // Ticket 1382: the cursor on the focused slot, the second.
+    let row = Rect::new(PANEL.x + 1, FIRST_ROW + 1, PANEL.w - 2, 1);
+    crate::frames::tests::assert_cursor_on(&buf, row);
     let prompt = SavePromptView {
         question: "SAVE?".to_owned(),
         menu: MenuView::new(vec![item("Yes", true), item("No", false)]),

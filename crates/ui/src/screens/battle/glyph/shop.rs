@@ -142,11 +142,30 @@ pub fn paint_box(ctx: &Ctx, view: &ShopScreenView, area: Rect, buf: &mut GlyphBu
         };
         let row = Rect::new(list_x - 1, y, row_w(area), 1);
         buf.fill_rect(row, Cell::new(' ', fg, row_bg));
+        // The item's icon before its name, in the picture look (1382).
+        let icon = frames::icons::icon(ctx, line.icon);
+        let shift = if icon.is_some() {
+            frames::icons::CELLS
+        } else {
+            0
+        };
         // check-text: not a data name (the view's own)
-        buf.print(list_x, y, &line.name, fg, row_bg);
+        buf.print(list_x + shift, y, &line.name, fg, row_bg);
         let gold_x = list_x + NAME_W + GOLD_W - buf.text_cells(&line.gold);
         buf.print(gold_x, y, &line.gold, fg, row_bg);
         buf.print(detail_x(list_x), y, &line.detail, fg, row_bg);
+        if i == view.focus {
+            let fg = if line.enabled {
+                frames::cursor::TEXT
+            } else {
+                c(UiColor::TextDim)
+            };
+            frames::cursor::focus_row(ctx, buf, row, (fg, bg));
+        }
+        // After the cursor's bar, so the icon shows over it.
+        if let Some(picture) = icon {
+            frames::icons::draw(buf, picture, (list_x, y));
+        }
     }
     if let Some(sell) = &view.selling {
         // The rows under the sale's box show nothing right of it (0493):
@@ -231,6 +250,7 @@ mod tests {
             gold: "1 250".into(),
             detail: "Mt 5".into(),
             enabled: i != 1,
+            icon: None,
         };
         ShopScreenView {
             shop: "Armory".into(),
@@ -412,5 +432,44 @@ mod tests {
             .filter(|s| s.image.path() == "ui/plate.png")
             .count();
         assert_eq!(plates, 6, "two plates of three pieces");
+    }
+
+    /// Ticket 1382: in the picture look each line's item has its icon
+    /// before its name, and the focused line the cursor, its icon over
+    /// the bar; the glyph look has neither.
+    #[test]
+    fn the_picture_look_shows_the_items_icons_and_the_cursor() {
+        use crate::frames::icons::IconKind;
+        use crate::frames::tests::{assert_cursor_on, framed_ctx, sprites_of};
+        let mut v = view(3, 2);
+        for line in &mut v.lines {
+            line.icon = Some(IconKind::Consumable);
+        }
+        let paint_in = |c: &Ctx| {
+            let blank = Cell::new(' ', Rgb::new(0, 0, 0), Rgb::new(0, 0, 0));
+            let mut buf = GlyphBuffer::with_spec(ConsoleSpec::PC, blank);
+            paint(c, &v, &mut buf);
+            buf
+        };
+        let buf = paint_in(&framed_ctx());
+        let icons = sprites_of(&buf, "ui/icons/consumable.png");
+        assert_eq!(icons.len(), 3);
+        let (cw, ch) = buf.spec().cell_px();
+        assert_eq!(
+            (icons[0].dest.x, icons[0].dest.y),
+            (LIST_X * cw, TOP_ROW * ch)
+        );
+        // The name after the icon's two cells.
+        assert_eq!(text(&buf, LIST_X + 2, TOP_ROW, 2), "l0");
+        assert_cursor_on(&buf, Rect::new(LIST_X - 1, TOP_ROW + 2, ROW_W, 1));
+        let last = |path: &str| buf.sprites().iter().rposition(|s| s.image.path() == path);
+        assert!(last("ui/icons/consumable.png") > last("ui/focus.png"));
+        let buf = paint_in(&crate::screen::tests::ctx());
+        assert!(
+            buf.sprites()
+                .iter()
+                .all(|s| !s.image.path().starts_with("ui/"))
+        );
+        assert_eq!(text(&buf, LIST_X, TOP_ROW, 2), "l0");
     }
 }

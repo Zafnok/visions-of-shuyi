@@ -476,3 +476,30 @@ fn steel_sword_forecast_snapshot() {
 "
     ));
 }
+
+/// Ticket 1382: the forecast's HP bars are the kit's gauges in the
+/// picture look: the brigand's HP after the fight in its band, what the
+/// fight takes see-through red while it blinks shaded.
+#[test]
+fn the_picture_look_draws_the_forecasts_hp_as_gauges() {
+    use crate::frames::gauge::LOST_OPACITY;
+    use crate::frames::tests::{framed_ctx, sprites_of};
+    let c = framed_ctx();
+    let v = view(20, |_| {});
+    let buf = render_in(&c, &v);
+    // Both sides' gauges: each nine pieces wide at most, two of them.
+    let gauges = sprites_of(&buf, "ui/gauge.png");
+    let rows: std::collections::BTreeSet<i32> = gauges.iter().map(|s| s.dest.y).collect();
+    assert!(!gauges.is_empty(), "no gauge");
+    let lefts: std::collections::BTreeSet<i32> = gauges.iter().map(|s| s.dest.x).collect();
+    assert!(lefts.len() >= 2, "a gauge per side: {lefts:?} on {rows:?}");
+    // The clock at 0: the lost HP shaded, see-through red.
+    let reds = sprites_of(&buf, "ui/gauge_red.png");
+    assert!(reds.iter().any(|s| s.opacity == LOST_OPACITY), "{reds:?}");
+    // No bar of cells under them.
+    let cells = (SIDE_PANEL.y..SIDE_PANEL.y + SIDE_PANEL.h)
+        .flat_map(|y| (SIDE_PANEL.x..SIDE_PANEL.x + SIDE_PANEL.w).map(move |x| (x, y)))
+        .filter(|&(x, y)| matches!(buf.get(x, y).map(|c| c.glyph), Some('█' | '░' | '▒')))
+        .count();
+    assert_eq!(cells, 0);
+}

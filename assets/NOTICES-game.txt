@@ -362,3 +362,9 @@ Tiny RPG – Dragon Regalia GUI
   Source: https://tiopalada.itch.io/tiny-rpg-dragon-regalia-gui
   Version: v1.0, the frame 20240707dragon9SlicesA, its fill recolored and a corner mirrored
   License: CC0-1.0
+
+Hand cursor
+  Author: andreyin
+  Source: https://opengameart.org/content/hand-cursor
+  Version: hand_cursor0000, its grey ground made clear and cut to the glove
+  License: CC0-1.0

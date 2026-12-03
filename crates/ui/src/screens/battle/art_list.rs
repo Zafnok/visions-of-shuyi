@@ -594,12 +594,20 @@ pub fn unit_header(
         Equipped::Weapon(slot) => weapon_durability_of(state, words, unit, *slot),
         Equipped::Spell(spell) => spell_uses_of(state, words, unit, spell),
     }?;
+    let icon = match with {
+        Equipped::Weapon(slot) => unit
+            .loadout
+            .weapon(*slot)
+            .and_then(|copy| crate::frames::icons::of_item(state.items(), &copy.def)),
+        Equipped::Spell(_) => None,
+    };
     Some(MenuHeader {
         name,
         uses: Some(UsesView {
             text: durability_text(words, left, max),
             spent: left == 0,
         }),
+        icon,
     })
 }
 
