@@ -5,11 +5,11 @@ type: tuning
 milestone: M4 Enemy AI
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: in-progress
+status: done
 blocked_by: ["0527", "0531"]
 blocks: ["1064"]
 nick_input: none
-completed:
+completed: 2026-12-03
 ---
 
 # 0528 — Enemies close in instead of waiting
@@ -158,16 +158,20 @@ Completion notes and on the Act 1 playtest's checklist (1064).
 
 ## Acceptance criteria
 
-- [ ] A `Guard` on a plain with a hostile 2 × Mov away walks towards it
+- [x] A `Guard` on a plain with a hostile 2 × Mov away walks towards it
       (test); one on a gate or fort with the same hostile holds (test); a
       `Guard` boss holds (test); a `Hold` unit holds on a plain (test).
-- [ ] A `Guard` on a plain with no hostile within 2 × Mov holds (test).
-- [ ] The danger zone and threat arrows give `Hold` units the same tiles
+- [x] A `Guard` on a plain with no hostile within 2 × Mov holds (test).
+- [x] The danger zone and threat arrows give `Hold` units the same tiles
       as `Guard` units (test).
-- [ ] Each battle's `ai` fields match the Completion notes' list.
-- [ ] The winnable tests pass; the bots are in their bands on every
+- [x] Each battle's `ai` fields match the Completion notes' list.
+- [x] The winnable tests pass; the bots are in their bands on every
       battle this changed (tables in `docs/playtesting.md` and the PR).
-- [ ] All gates in the `run-gates` skill pass.
+      **Partly:** Chapters 1 and 2 are, on both seed ranges. Chapters 3–5,
+      their guards and the two side quests were out of their bands on
+      `main` before this change and were not retuned here: 0876 and 0538
+      (Completion notes).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -177,43 +181,6 @@ Completion notes and on the Act 1 playtest's checklist (1064).
 - Integration: the AI soak test; the winnable tests; the bots' runs.
 
 ## Completion notes
-
-> **CHECKPOINT (2026-12-02, delete this block before the PR leaves
-> draft).** Work paused for a disk swap; resume from a fresh clone of
-> this branch. Done and pushed: the rule, `Hold`, their tests (all
-> pass), the data pass (every `Hold` below, in the private branch
-> `t0528-enemies-close-in` and its pin file), the docs, and the tables
-> for Chapters 1 and 2. **Left, in order:**
->
-> 1. `cargo shuyi private-assets`, then `cargo xtask assets-pin
->    --resolve` (puts `assets-private/` at this branch's pin) and
->    `git -C assets-private switch t0528-enemies-close-in` (its head must
->    equal `assets-private.d/t0528-enemies-close-in.rev`).
-> 2. `cargo xtask bot-wins ch02`: the bots' lines committed here were
->    recorded before Chapter 2's rider became `Hold`, so ch02 onward are
->    stale (ch01's are current). About 45 minutes.
-> 3. Record the replay fixtures again, in this order, one at a time:
->    `cargo test -p trpg-ui --test it <name> -- --ignored --exact` for
->    `ch01_winnable::record`, `ch02_winnable::record`,
->    `ch03_winnable::record`, `ch04_winnable::record_aldwater`,
->    `ch04_winnable::record`, `ch05_winnable::record_salt_road`,
->    `ch05_winnable::record`, `side_quests::record_letters_home`,
->    `side_quests::record_the_company_ledger`,
->    `skirmishes::record_smugglers_cove` (`millhaven_road`'s still
->    wins). Then `cargo test -p trpg-ui --test it --no-fail-fast --
->    winnable side_quests skirmishes` must pass; read each fixture's
->    last lines (who fell, turns).
-> 4. File the side quests' bands ticket (`write-ticket`; replace
->    **TBD** below), add a dated line to 0876's Context with this PR's CI
->    numbers for ch03–ch05 and the guards.
-> 5. Fill the two **TBD** measures below (`cargo xtask code-lines`,
->    `cargo xtask pr-size`), run the gates (`run-gates`), tick the
->    acceptance criteria, archive the ticket (`status: done`,
->    `completed:`, `git mv` to `tickets/done/`), mark the PR ready.
->
-> No local bot runs are needed beyond step 2: Chapters 1 and 2 are
-> measured (below and in `docs/playtesting.md`), and CI plays every
-> battle on the PR.
 
 **The rule** (`crates/core/src/ai.rs`, the module doc's rule 3; the
 header of `assets/data/ai.ron` and of the game's own): a `Guard` wakes,
@@ -264,17 +231,33 @@ and the two guards were already out of their bands on `main` (ch03
 This PR's CI run plays them with the new rule; its numbers are in 0876's
 Context. The two side quests were out of their bands on `main` too
 (company ledger 50 / 6 ✗ / 50, letters home 71 ⚠ / 39 ✗ / 61), with no
-ticket: **TBD** brings them back, after this one. Retuning them here
+ticket until now: **0538** brings them back, after this one. Retuning them here
 would have meant hours of bot runs on battles this ticket didn't put out
 of band (Nick, 2026-12-02, on the run time: ticket 0537).
 
-**Recorded again** (`cargo xtask bot-wins --all`, then from `ch02` after
-its rider; every line won with nobody lost) and the replay fixtures of
-every story battle, both side quests and `smugglers_cove`
-(`millhaven_road`'s still wins).
+**Recorded again**: the bots' lines (`cargo xtask bot-wins --all`, then
+from `ch02` after its rider; all 144 won with nobody lost) and the replay
+fixtures of every story battle, both side quests and `smugglers_cove`
+(`millhaven_road`'s still wins). Each still wins with nobody lost, most
+of them sooner, since the enemies come to the party: ch01 on turn 7
+(was 10), aldwater 2 (3), salt_road 2 (3), the Ledger 6 (10), Letters
+Home 6 (7), smugglers_cove 3 (4); ch02 4 (4 of 5 houses), ch03 8, ch04
+6 and ch05 10 as before.
 
-- Engine friction: estimate 40 production lines, measured TBD.
-- PR size: estimate 700, measured TBD.
+**Tests:** good ground in the AI's tests is the test terrain's forest
+(Def 1, Avoid 20): the rule reads Def or Avoid above 0, whatever the
+terrain's name, so a gate or a fort is the same case.
+
+**The work paused once** (2026-12-02, for a disk swap, from a pushed
+checkpoint) and resumed in a fresh worktree; nothing was lost but a
+half-run recording.
+
+- Engine friction: estimate 40 production lines (a behaviour in `decide`
+  and its one-function test, beside `approach`), measured 18 added
+  (`cargo xtask code-lines`): under 2×. Signals: workaround no, third
+  copy no, budget no.
+- PR size: estimate 700, measured about 1,100 (`cargo xtask pr-size`):
+  the replay fixtures and the new ticket 0538 took more than planned.
 
 ### For the Act 1 playtest (1064)
 

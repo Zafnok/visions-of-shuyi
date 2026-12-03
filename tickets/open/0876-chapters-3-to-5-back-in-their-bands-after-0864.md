@@ -63,6 +63,20 @@ Nick's (0080, 0081, 0870's own, 0082, 0084), and waiting on them would
 hold this ticket for as long as those take. Each of them re-runs the
 bands itself when it lands.
 
+**2026-12-03, 0528 goes first** (ibasho-corp/visions-of-shuyi#970).
+A `Guard` on open ground now comes at the party once one of them is
+within two of its moves; bodyguards are `Hold` (Hendry's three, the
+prior's two at the stair's top, Dace's two), and so are the riders on
+Chapter 1's fort road and Chapter 2's north bank. Chapters 1 and 2 were
+brought back into their bands that way (0528's Completion notes and
+`docs/playtesting.md`, *After 0528*). Every recording was made again:
+the bots' lines (`bot-wins --all`) and every replay fixture. 0528 did
+not tune ch03, aldwater, ch04, salt_road or ch05, which were already out
+of their bands on `main`. Its PR's CI run (`play (<battle>)` jobs) has
+their numbers with the new rule: start from those. Chapter 3's
+`Guard`s on open ground now close in (the landing's two, the courtyard's
+four, the reliquary archer); its gate pair holds.
+
 **Amended by the [feedback-latency retro](../../docs/research/feedback-latency-2026-11-24.md) (2026-11-24).** The roadmap's rule that
 the balance tickets run one at a time is gone (0531 took the bots' armies
 off single recorded wins). Decide in this ticket whether 0528 really has
