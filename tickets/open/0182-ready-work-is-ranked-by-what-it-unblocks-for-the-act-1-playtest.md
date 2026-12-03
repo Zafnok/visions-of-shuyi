@@ -57,6 +57,11 @@ then the clean-ups that block a feedback build (0335, which 0334 has
 waited on about 160 h since its decision). Tag value-only tweaks when
 filing so they go first, in one PR per round.
 
+2026-12-03 (ticket 0877): `cargo xtask act1-coverage` prints what each
+Act 1 chapter still lacks (art, voices, seals, supports and the rest).
+When this ticket's ranking output is built, add one line to it naming
+that command, beside the ranked list.
+
 ## Nick input
 
 None to build it. The tool surfaces one open ranking question (step 10):

@@ -43,6 +43,8 @@ pub const FORWARDED: &[&str] = &[
     "voices",
     "check-script",
     "voice",
+    // The reports.
+    "act1-coverage",
     // The Playdate.
     "playdate",
     "playdate-images",

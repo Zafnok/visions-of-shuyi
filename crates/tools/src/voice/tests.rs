@@ -408,6 +408,40 @@ fn a_speaker_without_a_voice_is_listed_and_keeps_their_clips() {
     assert_eq!((plan.make.len(), plan.remove.len()), (0, 0));
 }
 
+/// How each line stands (`act1-coverage`, ticket 0877): the worst of its
+/// clips.
+#[test]
+fn a_line_is_as_stale_or_missing_as_its_worst_clip() {
+    let count = |plan: &Plan, state: LineState| {
+        let lines = line_states(plan);
+        assert!(lines.iter().all(|(scene, _)| scene == "a"));
+        lines.iter().filter(|(_, s)| *s == state).count()
+    };
+    // Six lines, two of them said in two voices.
+    assert_eq!(count(&World::new().plan(), LineState::Missing), 6);
+    assert_eq!(count(&World::new().made().plan(), LineState::Voiced), 6);
+    let mut world = World::new().made();
+    world.dialogue = dialogue(&SCRIPT.replace("(angrily)", "(wearily)"));
+    let plan = world.plan();
+    assert_eq!(
+        (
+            count(&plan, LineState::Voiced),
+            count(&plan, LineState::Stale)
+        ),
+        (5, 1)
+    );
+    let mut world = World::new().made();
+    world.cast.voices.remove("test_knight");
+    let plan = world.plan();
+    assert_eq!(
+        (
+            count(&plan, LineState::Voiced),
+            count(&plan, LineState::Missing)
+        ),
+        (4, 2)
+    );
+}
+
 // ---- The files ----
 
 #[test]
