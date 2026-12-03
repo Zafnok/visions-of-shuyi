@@ -577,3 +577,72 @@ fn a_voice_folder_is_read_when_it_is_there() {
 fn the_list_flag_prints_the_list() {
     assert_eq!(command(Path::new("."), &["--list".to_owned()]), 0);
 }
+
+#[test]
+fn a_world_map_place_s_battle_is_in_its_own_chapter_only() {
+    let content = load().unwrap();
+    let Some(map) = content.worldmaps.get(WORLD_MAP) else {
+        return;
+    };
+    let number = |c: &str| number_of(&content, c);
+    let first = first_on_map(content.chapters.values(), WORLD_MAP);
+    let at = node_chapters(&map.map, &number, first);
+    let chapters = chapters(&content, &|_| true);
+    let mut checked = 0;
+    for node in &map.map.nodes {
+        let Some(quest) = node_battle(&node.kind) else {
+            continue;
+        };
+        if !content.battles.contains_key(&quest.battle) {
+            continue;
+        }
+        for chapter in &chapters {
+            let has = chapter.looks.iter().any(|(b, _)| *b == quest.battle);
+            assert_eq!(
+                has,
+                at.get(&node.id) == Some(&chapter.number),
+                "{}",
+                node.id
+            );
+        }
+        checked += 1;
+    }
+    assert!(checked > 0, "no world-map battle checked");
+}
+
+#[test]
+fn the_art_checkout_is_read_from_its_files() {
+    let game = temp("art");
+    let files = [
+        ("portraits/keeper.ron", ""),
+        ("battlers/archer.ron", ""),
+        (
+            "tilesets/tiny_tales.ron",
+            "(id: \"t\", units: (characters: {\"lead_m\": ()}, classes: {\"mage\": ()}))",
+        ),
+        (
+            "battlebacks/battlebacks.ron",
+            "(default: \"f.png\", terrain: {\"mountain\": \"m.png\"})",
+        ),
+    ];
+    for (path, text) in files {
+        let path = game.join(path);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, text).unwrap();
+    }
+    let set = |ids: &[&str]| ids.iter().map(|s| (*s).to_owned()).collect();
+    let want = Art {
+        portraits: set(&["keeper"]),
+        battlers: set(&["archer"]),
+        units: set(&["lead_m", "mage"]),
+        backdrops: set(&["mountain"]),
+    };
+    assert_eq!(super::art(&game).unwrap(), Some(want));
+    assert_eq!(super::art(&game.join("nowhere")).unwrap(), None);
+    let _ = fs::remove_dir_all(&game);
+}
+
+#[test]
+fn with_no_argument_the_report_prints() {
+    assert_eq!(command(Path::new("."), &[]), 0);
+}
