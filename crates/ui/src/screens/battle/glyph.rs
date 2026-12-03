@@ -40,7 +40,7 @@ use crate::screens::paint_debug_hint;
 use crate::screens::playdate::{to_i32, wrap as wrap_words};
 use crate::tips as tip_box;
 use crate::tips::{LessonView, LessonsEndView};
-use crate::widgets::menu::{self, MenuView};
+use crate::widgets::menu;
 use trpg_core::Outcome;
 
 /// Length of the side panel's HP bar, in cells.
@@ -284,14 +284,14 @@ fn paint_menu_beside(
     let Some(cells) = menu_anchor(|p| skin.tile_cells(&view.scene, MAP_VIEW, p), m, tile) else {
         return;
     };
-    let (x, y) = menu_origin(cells, menu::glyph::size(ctx, &m.menu));
+    let (x, y) = menu_origin(cells, frames::menu_size(ctx, &m.menu, &m.icons));
     let name = if m.map_menu {
         frames::MAP_MENU
     } else {
         frames::MENU
     };
     let look = frames::framed(ctx, name, menu::glyph::look(ctx));
-    menu::glyph::paint_with(ctx, &m.menu, buf, x, y, &look);
+    frames::paint_menu_in(ctx, &m.menu, buf, (x, y), &look, &m.icons);
     if let Some(header) = &m.header {
         paint_header(ctx, header, buf, (x, y), look.bg);
     }
@@ -493,13 +493,10 @@ fn paint_panel_hp(ctx: &Ctx, unit: &PanelUnitView, buf: &mut GlyphBuffer, y: i32
     let x = HP_BAR_X.max(text_end);
     let cells = HP_BAR_CELLS.min(TEXT_X + to_i32(TEXT_W) - x);
     let bar = Rect::new(x, y, cells, 1);
-    paint_hp_bar(
-        buf,
-        &ctx.palette,
-        bar,
-        (shown, unit.max),
-        frames::bg(ctx, frames::PANEL),
-    );
+    let bg = frames::bg(ctx, frames::PANEL);
+    if !frames::gauge::hp_gauge(ctx, buf, bar, (shown, unit.max), bg) {
+        paint_hp_bar(buf, &ctx.palette, bar, (shown, unit.max), bg);
+    }
 }
 
 /// Paints `cells` two to a row from row `top`, the names dim and the
@@ -539,8 +536,17 @@ fn paint_panel_weapon(ctx: &Ctx, weapon: &MenuHeader, buf: &mut GlyphBuffer, y: 
     let uses = weapon.uses.as_ref();
     let uses_w = uses.map_or(0, |u| text_width(&u.text, buf.widths()));
     let name_w = PANEL_WEAPON_W.saturating_sub(uses_w + 1).min(TEXT_W);
+    // The weapon's icon before its name, in the picture look (1382).
+    let icon = frames::icons::draw_kind(ctx, buf, weapon.icon, (TEXT_X, y));
+    let name_w = name_w.saturating_sub(usize::try_from(icon).unwrap_or(0));
     // check-text: not a data name (the view's own)
-    print_clipped(buf, (TEXT_X, y), name_w, &weapon.name, c(UiColor::Text));
+    print_clipped(
+        buf,
+        (TEXT_X + icon, y),
+        name_w,
+        &weapon.name,
+        c(UiColor::Text),
+    );
     if let Some(uses) = uses {
         let color = if uses.spent {
             UiColor::HpLow
@@ -559,7 +565,7 @@ fn paint_dialogs(ctx: &Ctx, view: &BattleView, buf: &mut GlyphBuffer) {
     if let Some(m) = &view.menu
         && m.place == MenuPlace::Centred
     {
-        paint_centred_menu(ctx, &m.menu, buf);
+        paint_centred_menu(ctx, m, buf);
     }
     match &view.dialog {
         Some(DialogView::Objective(o)) => {
@@ -718,13 +724,13 @@ pub fn paint_text_box(
     }
 }
 
-/// Paints `menu` centred on the map view.
-fn paint_centred_menu(ctx: &Ctx, menu: &MenuView, buf: &mut GlyphBuffer) {
-    let (w, h) = menu::glyph::size(ctx, menu);
+/// Paints `shown`'s menu centred on the map view.
+fn paint_centred_menu(ctx: &Ctx, shown: &BattleMenuView, buf: &mut GlyphBuffer) {
+    let (w, h) = frames::menu_size(ctx, &shown.menu, &shown.icons);
     let x = MAP_VIEW.x + (MAP_VIEW.w - w) / 2;
     let y = MAP_VIEW.y + (MAP_VIEW.h - h) / 2;
     let look = frames::framed(ctx, frames::MENU, menu::glyph::look(ctx));
-    menu::glyph::paint_with(ctx, menu, buf, x, y, &look);
+    frames::paint_menu_in(ctx, &shown.menu, buf, (x, y), &look, &shown.icons);
 }
 
 /// The colour of a banner announcing `kind`: the phase's faction's, or

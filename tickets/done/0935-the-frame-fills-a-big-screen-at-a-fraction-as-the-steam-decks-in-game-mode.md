@@ -5,10 +5,10 @@ type: bug
 milestone: M8 Release
 model: sonnet-5 / gpt-6.1-terra
 effort: low
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-03
 ---
 
 # 0935 — The frame fills a big screen at a fraction, as the Steam Deck's in Game Mode
@@ -82,11 +82,11 @@ fraction looks right on the Deck goes on the Act 1 playtest's checklist
 
 ## Acceptance criteria
 
-- [ ] At 1280 × 800 the frame is drawn at × 1.5625, 1250 × 800 (a
+- [x] At 1280 × 800 the frame is drawn at × 1.5625, 1250 × 800 (a
       `frame-png` picture or a test of the placement).
-- [ ] At 1920 × 1080 it is still drawn at × 2.
-- [ ] `check --target desktop` and `--target web` pass.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] At 1920 × 1080 it is still drawn at × 2.
+- [x] `check --target desktop` and `--target web` pass.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -96,5 +96,29 @@ fraction looks right on the Deck goes on the Act 1 playtest's checklist
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done, deviations,
-follow-up tickets created, notes for Nick.)*
+- **The change itself was already on `main`**: ticket 1320 (PR #959,
+  merged 2026-12-02, after this ticket was written from the listening
+  copy at 2a4ab1af) set `DEFAULT_SCALE: ScaleMode = ScaleMode::Fit` and
+  `scale: fit` on the `desktop` and `web` targets, with ADR-0138 and a
+  tools test keeping the two equal. So step 1 had nothing left to do.
+- **The placement test** `the_pc_console_fills_common_windows`
+  (`crates/ui/src/console.rs`) now places by the game's own
+  `ShuyiSettings::DEFAULT_SCALE` (asserted to be `Fit`) instead of naming
+  `Fit`, and gains the Deck's 1280 × 800 (1250 × 800, 800/512 = × 1.5625)
+  and an 800 × 512 window (× 1). 1920 × 1080 (× 2) was already a row.
+- **`check --target desktop` and `--target web`** pass (step 2): nothing
+  to fix.
+- **Design note**: `docs/design/options.md`, *A big screen*: the rule,
+  the sizes per screen and why.
+- **Deviation, no `frame-png` pictures**: `frame-png` draws at whole
+  scales only (engine 3241, as 1320's notes say), so it can't show
+  × 1.5625; the first acceptance box takes the placement test instead, as
+  it allows. 1320's `docs/screenshots/1320-after-1280x720.png` shows the
+  fraction in the running build.
+- No follow-up tickets.
+
+### For the Act 1 playtest (1064)
+
+- On the Steam Deck in Game Mode, the game should now fill the screen's
+  height (1250 × 800, thin bars at the sides) with edges softened by at
+  most one pixel. Judge whether it looks right there.

@@ -31,6 +31,11 @@ questions, lead select's name boxes. Every piece is marked
 engine#3283 hands the hook the settings. Once the pin passes it, the copy
 and the refreshes go.
 
+2026-12-03 (1382): `Shuyi::cursor_at`, the picture look's menu cursor's
+place and time, now sits right after `windows_framed` in
+`crates/ui/src/screen.rs`. It is not part of engine#3283 (only the game's
+skins read it) and stays when the copy goes.
+
 ## Nick input
 
 None.

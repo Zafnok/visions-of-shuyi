@@ -444,9 +444,15 @@ fn every_bought_file_has_a_credit() {
             "Castle and Village",
             "Tile Fantasy: Castle",
             "Minifantasy: Raided Village",
-            // The windows' frames and title plate (ticket 1380).
-            "2D Pixel Quest Vol.3 – The UI/GUI (modified: a panel recolored)",
+            // The windows' frames and title plate (tickets 1380, 1381), the
+            // menus' focus bar and the HP gauge (1382).
+            "2D Pixel Quest Vol.3 – The UI/GUI (modified: two panels recolored, a bar made symmetric)",
             "Post-Baroque UI/GUI Kit (modified: a plate cut down)",
+            // The dialogue portraits' frame (ticket 1381).
+            "Tiny RPG – Dragon Regalia GUI (modified: recolored, a corner mirrored)",
+            // The menus' hand and the icons before weapons and items (1382).
+            "Hand cursor (modified: its ground made clear)",
+            "Item Icons 16x16 Pixelart [Rogue Adventure]",
             // The title's campfire (ticket 0922).
             "Idylwild's Chromatic Campfires",
         ]
@@ -535,6 +541,29 @@ fn the_bought_ui_pictures_give_every_frame() {
     }
     for name in PLATE_NAMES {
         assert!(content.frames.plate(name).is_some(), "no plate {name}");
+    }
+    // Ticket 1382: the menus' cursor, the HP gauge, and an icon for every
+    // weapon kind and kind of item.
+    let ui = &content.frames;
+    assert!(ui.cursor.is_some(), "no cursor");
+    let gauge = ui.gauge.expect("no gauge");
+    assert_eq!(
+        (gauge.slice.picture.rect.w, gauge.slice.picture.rect.h),
+        (142, 26)
+    );
+    use trpg_content::frames::icons::{IconKind, WEAPON_KINDS};
+    let kinds = WEAPON_KINDS.map(IconKind::Weapon).into_iter().chain([
+        IconKind::Armor,
+        IconKind::Accessory,
+        IconKind::Consumable,
+        IconKind::Seal,
+    ]);
+    for kind in kinds {
+        let icon = ui
+            .icons
+            .get(kind)
+            .unwrap_or_else(|| panic!("no icon {kind:?}"));
+        assert_eq!((icon.rect.w, icon.rect.h), (16, 16), "{kind:?}");
     }
 }
 

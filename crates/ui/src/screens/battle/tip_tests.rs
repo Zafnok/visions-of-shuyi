@@ -512,6 +512,14 @@ fn low_hp_is_half_of_max_hp_or_less_of_a_unit_still_standing() {
     assert!(low(10));
     assert!(!low(11));
     assert!(!low(0));
+    // A fallen unit is none the tip waits on: one hurt beside it counts.
+    let mut c = tipped();
+    let mut s = edited(&c, |units| {
+        units[2].hp = 0;
+        units[7].hp = 1;
+    });
+    assert_eq!(s.state().outcome(), None);
+    assert!(dismiss_all(&mut s, &mut c).contains(&TipTrigger::FirstLowHp));
     // An enemy's low HP is not a player's worry.
     let mut c = tipped();
     let mut s = edited(&c, |units| units[3].hp = 1);
@@ -1268,4 +1276,215 @@ fn unit_info_takes_its_keys_with_a_tip_waiting() {
     step(&mut s, &mut c, &[Action::Cancel]);
     assert_eq!(s.mode(), &Mode::default());
     assert_eq!(s.shown_tip(), Some(TipTrigger::FirstLowHp));
+}
+
+/// The Quick Battle's state in its first player phase, its second unit
+/// (a player's) at 1 HP if `hurt`, else every unit of the player's at 200
+/// HP of 200, which no enemy brings to half; moved on to the enemy phase
+/// if `enemy`.
+fn quick_state(c: &Ctx, hurt: bool, enemy: bool) -> BattleState {
+    let quick = quick_battle(&c.game.content).unwrap();
+    let mut units = quick.units().to_vec();
+    for unit in &mut units {
+        if unit.faction == trpg_core::Faction::Player && !hurt {
+            unit.stats.hp = 200;
+            unit.hp = 200;
+        }
+    }
+    if hurt {
+        units[1].hp = 1;
+    }
+    let rout = Objective::Rout { turn_limit: None };
+    let mut state = battle_with(c, quick.map().clone(), units, rout);
+    if enemy {
+        state.apply(&Command::EndPhase).unwrap();
+        assert_eq!(state.phase(), Phase::Enemy);
+    }
+    state
+}
+
+/// `s`'s battle now `state`, as a rewind sets it: a hit or a heal no
+/// command of the test's brings.
+fn set_state(s: &mut BattleScreen, state: BattleState) {
+    s.state = state;
+    s.threat.battle_changed(&s.state);
+    s.guide.battle_changed();
+}
+
+/// Ticket 1311: a unit hurt to half HP or less in the enemy phase and
+/// healed before the player phase settles still shows the tip then, once.
+#[test]
+fn a_unit_hurt_in_the_enemy_phase_and_healed_shows_the_low_hp_tip() {
+    let mut c = tipped();
+    let mut s = quick();
+    dismiss_all(&mut s, &mut c);
+    step(&mut s, &mut c, &[Action::EndTurn]);
+    step(&mut s, &mut c, &[Action::Confirm]);
+    assert_eq!(s.state().phase(), Phase::Enemy);
+    assert_eq!(dismiss_all(&mut s, &mut c), [TipTrigger::FirstEnemyPhase]);
+    // Hit as the enemy plays, then healed before the player's turn.
+    set_state(&mut s, quick_state(&c, true, true));
+    step(&mut s, &mut c, &[]);
+    set_state(&mut s, quick_state(&c, false, true));
+    through_ai_phases(&mut s, &mut c, 30.0);
+    for _ in 0..4 {
+        frame(&mut s, &mut c, &[], 30.0);
+    }
+    assert_eq!(s.state().phase(), Phase::Player);
+    assert!(s.banner().is_none());
+    assert_eq!(dismiss_all(&mut s, &mut c), [TipTrigger::FirstLowHp]);
+    assert!(seen(&c, "low_hp"));
+    assert_eq!(dismiss_all(&mut s, &mut c), []);
+}
+
+/// The lessons `ids`, in order, each started by the first turn and done
+/// by `done`.
+fn lessons_of(c: &mut Ctx, ids: &[(&str, trpg_content::DoneWhen)]) {
+    use trpg_content::{Lesson, LessonItem, LessonLevel};
+    c.game.lessons = crate::screen::Lessons::On;
+    c.game.content.lessons.lessons = ids
+        .iter()
+        .map(|&(id, done_when)| Lesson {
+            id: id.into(),
+            level: LessonLevel::Full,
+            trigger: TipTrigger::FirstBattleStart,
+            battles: vec![],
+            title: "Try it".into(),
+            text: "Do these.".into(),
+            items: vec![LessonItem {
+                label: format!("{done_when:?}"),
+                done_when,
+            }],
+            face: None,
+        })
+        .collect();
+}
+
+/// Ticket 1311: a unit hurt under a lesson, with another lesson next,
+/// shows the low-HP tip as the first is done, before the next opens: it
+/// teaches Rewind, which saves a run, and Chapter 1's lessons run on one
+/// after another. Then the next lesson opens.
+#[test]
+fn a_unit_hurt_under_a_lesson_shows_the_low_hp_tip_before_the_next() {
+    use trpg_content::DoneWhen;
+    let mut c = tipped();
+    lessons_of(
+        &mut c,
+        &[
+            ("first", DoneWhen::UnitSelected),
+            ("second", DoneWhen::Pressed(Action::CursorUp)),
+        ],
+    );
+    let mut s = quick().in_battle(QUICK_BATTLE);
+    step(&mut s, &mut c, &[]);
+    assert_eq!(s.shown_tip(), Some(TipTrigger::FirstBattleStart));
+    step(&mut s, &mut c, &[Action::Confirm]);
+    assert_eq!(s.shown_lesson(), Some("first"));
+    set_state(&mut s, quick_state(&c, true, false));
+    step(&mut s, &mut c, &[]);
+    assert_eq!(s.shown_tip(), None, "the open lesson holds it");
+    // Selecting the lord finishes the first lesson; the second is next.
+    step(&mut s, &mut c, &[Action::Confirm]);
+    assert!(matches!(s.mode(), Mode::Selected(_)));
+    assert_eq!(s.shown_tip(), Some(TipTrigger::FirstLowHp));
+    assert_eq!(s.shown_lesson(), None);
+    step(&mut s, &mut c, &[Action::Confirm]);
+    assert_eq!(s.shown_tip(), None);
+    assert_eq!(s.shown_lesson(), Some("second"));
+    assert!(seen(&c, "low_hp"));
+}
+
+/// Ticket 1311: a unit hurt while a lesson holds the tips, then healed as
+/// the mode changes (a unit selected), still shows the tip once the
+/// lesson is done.
+#[test]
+fn a_unit_hurt_under_a_lesson_and_healed_as_the_mode_changes_shows_the_tip() {
+    use trpg_content::DoneWhen;
+    let mut c = tipped();
+    lessons_of(&mut c, &[("only", DoneWhen::Pressed(Action::CursorUp))]);
+    let mut s = quick().in_battle(QUICK_BATTLE);
+    step(&mut s, &mut c, &[]);
+    step(&mut s, &mut c, &[Action::Confirm]);
+    assert_eq!(s.shown_lesson(), Some("only"));
+    set_state(&mut s, quick_state(&c, true, false));
+    step(&mut s, &mut c, &[]);
+    assert_eq!(s.shown_tip(), None, "the lesson holds it");
+    // Healed in the frame the lord is selected.
+    set_state(&mut s, quick_state(&c, false, false));
+    step(&mut s, &mut c, &[Action::Confirm]);
+    assert!(matches!(s.mode(), Mode::Selected(_)));
+    step(&mut s, &mut c, &[]);
+    step(&mut s, &mut c, &[Action::CursorUp]);
+    assert_eq!(s.shown_lesson(), None);
+    assert!(dismiss_all(&mut s, &mut c).contains(&TipTrigger::FirstLowHp));
+    assert!(seen(&c, "low_hp"));
+}
+
+/// Ticket 1311: a unit hurt while a lesson holds the tips, then rewound
+/// to before the hit, still shows the tip once the lesson is done: the
+/// player saw the danger.
+#[test]
+fn a_unit_hurt_then_rewound_past_the_hit_shows_the_low_hp_tip() {
+    use trpg_content::DoneWhen;
+    let mut c = ctx();
+    let mut s = Stacked::new(BattleScreen::new(skirmish_charged(&c, 20, 3)));
+    // A command to rewind past, with tips off: the lord waits.
+    s.press(&mut c, &[Action::Confirm, Action::Confirm]);
+    s.press(&mut c, &[Action::Confirm]);
+    s.frame(&mut c, &[], 1.0);
+    assert_eq!(s.history().len(), 1, "{:?}", s.mode());
+    // Tips on, and a lesson open that holds them.
+    c.game.tips_enabled = true;
+    lessons_of(&mut c, &[("only", DoneWhen::Pressed(Action::CursorUp))]);
+    for _ in 0..5 {
+        s.frame(&mut c, &[], 0.0);
+        if s.shown_tip().is_none() {
+            break;
+        }
+        s.press(&mut c, &[Action::Confirm]);
+    }
+    assert_eq!(s.shown_lesson(), Some("only"));
+    // Hurt, then the rewind screen, and back to before the hit.
+    set_state(s.battle_mut(), quick_state(&c, true, false));
+    s.frame(&mut c, &[], 0.0);
+    assert_eq!(s.shown_tip(), None, "the lesson holds it");
+    s.press(&mut c, &[Action::Rewind]);
+    assert!(s.rewind().is_some());
+    s.press(&mut c, &[Action::Confirm, Action::Confirm]);
+    assert!(s.rewind().is_none());
+    assert!(s.history().is_empty());
+    // The lesson done: the tip comes up.
+    s.press(&mut c, &[Action::CursorUp]);
+    s.frame(&mut c, &[], 0.0);
+    assert_eq!(s.shown_lesson(), None);
+    assert_eq!(s.shown_tip(), Some(TipTrigger::FirstLowHp));
+    s.press(&mut c, &[Action::Confirm]);
+    assert!(seen(&c, "low_hp"));
+}
+
+/// Ticket 1311: the unit seen at half HP dies, or the battle ends, before
+/// the tip could show: it doesn't.
+#[test]
+fn the_low_hp_tip_waits_for_no_unit_dead_since() {
+    let mut c = tipped();
+    lessons_of(
+        &mut c,
+        &[("only", trpg_content::DoneWhen::Pressed(Action::CursorUp))],
+    );
+    let mut s = quick().in_battle(QUICK_BATTLE);
+    step(&mut s, &mut c, &[]);
+    step(&mut s, &mut c, &[Action::Confirm]);
+    set_state(&mut s, quick_state(&c, true, false));
+    step(&mut s, &mut c, &[]);
+    let quick = quick_battle(&c.game.content).unwrap();
+    let mut units = quick.units().to_vec();
+    units[1].hp = 0;
+    let rout = Objective::Rout { turn_limit: None };
+    set_state(&mut s, battle_with(&c, quick.map().clone(), units, rout));
+    step(&mut s, &mut c, &[Action::Confirm]);
+    step(&mut s, &mut c, &[Action::Cancel]);
+    step(&mut s, &mut c, &[Action::CursorUp]);
+    assert_eq!(s.shown_lesson(), None);
+    assert!(!dismiss_all(&mut s, &mut c).contains(&TipTrigger::FirstLowHp));
+    assert!(!seen(&c, "low_hp"));
 }

@@ -50,7 +50,9 @@ pub fn paint(ctx: &Ctx, view: &FightBoxView, buf: &mut GlyphBuffer) {
         let hp_text = format!("{} {:>2}", view.hp_name, f.hp);
         buf.print(x, BOX.y + 2, &hp_text, c(UiColor::Text), bg);
         let bar = Rect::new(x + 6, BOX.y + 2, BOX_BAR_CELLS, 1);
-        paint_hp_bar(buf, &ctx.palette, bar, (f.hp, f.max), bg);
+        if !frames::gauge::hp_gauge(ctx, buf, bar, (f.hp, f.max), bg) {
+            paint_hp_bar(buf, &ctx.palette, bar, (f.hp, f.max), bg);
+        }
         if let Some(result) = &f.result {
             let hi = c(UiColor::TextHighlight);
             buf.print(x, BOX.y + 3, result, hi, bg);

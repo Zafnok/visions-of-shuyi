@@ -83,6 +83,7 @@ pub fn paint_list(ctx: &Ctx, view: &RewindView, buf: &mut GlyphBuffer) {
         } else {
             (c(UiColor::Text), bg)
         };
+        let top = y;
         for text in block {
             buf.fill_rect(
                 Rect::new(TEXT_X - 1, y, SIDE_PANEL.w - 2, 1),
@@ -90,6 +91,10 @@ pub fn paint_list(ctx: &Ctx, view: &RewindView, buf: &mut GlyphBuffer) {
             );
             print(buf, y, text, fg, row_bg);
             y += 1;
+        }
+        if i == view.focus {
+            let entry = Rect::new(TEXT_X - 1, top, SIDE_PANEL.w - 2, rows);
+            frames::cursor::focus_row(ctx, buf, entry, (frames::cursor::TEXT, bg));
         }
     }
     if let Some(ask) = &view.prompt {

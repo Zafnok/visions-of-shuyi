@@ -27,6 +27,8 @@ use shuyi_ui::text::StyledText;
 
 use trpg_core::{Faction, Grid, Pos, StatValue, TerrainId};
 
+pub use crate::frames::icons::IconKind;
+
 pub use self::fight_box::{BoxFighterView, FightBoxView};
 pub use self::forecast::{
     ForecastHp, ForecastSideView, ForecastView, LeftView, SkillLineView, StrikeView, StruckView,
@@ -139,6 +141,9 @@ pub struct BattleMenuView {
     /// Whether it is the map menu (opened with Cancel on the map), which
     /// the picture look frames apart from a unit's menus (ticket 1380).
     pub map_menu: bool,
+    /// The icon before each item's name, by index (ticket 1382): the Item
+    /// and Equip lists' weapons and items; empty for the other menus.
+    pub icons: Vec<Option<IconKind>>,
 }
 
 /// Where a menu opens.
@@ -158,6 +163,8 @@ pub struct MenuHeader {
     pub name: String,
     /// The weapon's durability, if it has one.
     pub uses: Option<UsesView>,
+    /// The weapon's icon (the side panel shows it, ticket 1382).
+    pub icon: Option<IconKind>,
 }
 
 /// What is left of a weapon.

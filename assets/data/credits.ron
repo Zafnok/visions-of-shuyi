@@ -158,14 +158,16 @@
 
         // Barely Games' UI kits (1380): the battle's window frames, the map
         // menu's recolored royal blue (a change, so the credit says so), and
-        // the title plate, cut to its caps and one column of its body.
+        // the title plate, cut to its caps and one column of its body. The
+        // menus' focus bar and the HP gauge, made symmetric (1382).
         (id: "barely_pixel_quest", group: Art,
-         title: "2D Pixel Quest Vol.3 – The UI/GUI (modified: two panels recolored)",
+         title: "2D Pixel Quest Vol.3 – The UI/GUI (modified: two panels recolored, a bar made symmetric)",
          author: "Barely Apes",
          source: "https://barely-games.itch.io/2d-pixel-quest-the-uigui",
          license: "Custom (Barely Games)",
          private: ["ui/panel.png", "ui/menu.png", "ui/map_menu.png", "ui/options.png",
-                   "ui/dialogue.png"]),
+                   "ui/dialogue.png", "ui/focus.png", "ui/gauge.png", "ui/gauge_green.png",
+                   "ui/gauge_gold.png", "ui/gauge_red.png"]),
         (id: "barely_post_baroque", group: Art,
          title: "Post-Baroque UI/GUI Kit (modified: a plate cut down)",
          author: "Barely Apes",
@@ -179,6 +181,20 @@
          author: "tiopalada",
          source: "https://tiopalada.itch.io/tiny-rpg-dragon-regalia-gui",
          license: "CC0-1.0"),
+        // The menus' hand (1382): its grey ground made clear and cut to the
+        // glove. CC0 asks no credit; every artist is credited anyway.
+        (id: "andreyin_hand_cursor", group: Art,
+         title: "Hand cursor (modified: its ground made clear)",
+         author: "andreyin",
+         source: "https://opengameart.org/content/hand-cursor",
+         license: "CC0-1.0"),
+        // The icons before weapons' and items' names (1382), each cut from
+        // its sheet as drawn.
+        (id: "elv_games_item_icons", group: Art,
+         title: "Item Icons 16x16 Pixelart [Rogue Adventure]",
+         author: "ElvGames",
+         source: "https://elvgames.itch.io/rogue-adventure-item-icons", license: "Custom (ElvGames)",
+         private: ["ui/icons/"]),
 
         // The title screen's campfire (0922).
         (id: "idylwild_campfires", group: Art, title: "Idylwild's Chromatic Campfires",

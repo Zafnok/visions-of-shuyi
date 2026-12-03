@@ -2,7 +2,7 @@
 // *Windows (the picture look)*). Format: README.md beside this file.
 // The pictures are bought art in the private assets' game/ui/ (ADR-0040),
 // cut there by `cargo xtask ui-import`; without them the windows keep
-// their glyph lines.
+// their glyph lines. Ticket 1382 adds the menus' cursor and the HP gauge.
 (
     frames: {
         // The side panel, the forecast, unit info and the battle's other
@@ -64,5 +64,22 @@
             pad: 6,
             text_top: 8,
         ),
-    },
+    },    // The menus' focused row (ticket 1382): Pixel Quest's dark red
+    // F-UI_Title C behind it, cut 6, 4, 6, 4, its text white; and
+    // andreyin's CC0 hand pointing at it from the window's left edge.
+    cursor: (
+        bar: "focus.png",
+        borders: (left: 6, top: 4, right: 6, bottom: 4),
+        hand: "hand.png",
+    ),
+    // The HP gauge (ticket 1382): Pixel Quest's F-UI_DynamicBar_A1 made
+    // symmetric, stretched between its 35-pixel caps; its slot 16 pixels
+    // in from each end and rows 11 to 14; filled green above half the HP,
+    // gold down to a quarter, red at a quarter or less.
+    gauge: (
+        picture: "gauge.png",
+        caps: (left: 35, right: 35),
+        slot: (left: 16, top: 11, right: 16, bottom: 11),
+        fills: (high: "gauge_green.png", mid: "gauge_gold.png", low: "gauge_red.png"),
+    ),
 )

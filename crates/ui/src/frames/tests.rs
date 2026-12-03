@@ -23,6 +23,21 @@ pub(crate) fn bought_frames() -> UiFrames {
             ("ui/dialogue.png", panel),
             ("ui/portrait.png", ImageInfo::new(144, 144)),
             ("ui/plate.png", ImageInfo::new(33, 32)),
+            ("ui/focus.png", ImageInfo::new(78, 18)),
+            ("ui/hand.png", ImageInfo::new(28, 20)),
+            ("ui/gauge.png", ImageInfo::new(142, 26)),
+            ("ui/gauge_green.png", ImageInfo::new(1, 4)),
+            ("ui/gauge_gold.png", ImageInfo::new(1, 4)),
+            ("ui/gauge_red.png", ImageInfo::new(1, 4)),
+            ("ui/icons/sword.png", ImageInfo::new(16, 16)),
+            ("ui/icons/spear.png", ImageInfo::new(16, 16)),
+            ("ui/icons/axe.png", ImageInfo::new(16, 16)),
+            ("ui/icons/bow.png", ImageInfo::new(16, 16)),
+            ("ui/icons/gauntlet.png", ImageInfo::new(16, 16)),
+            ("ui/icons/armor.png", ImageInfo::new(16, 16)),
+            ("ui/icons/accessory.png", ImageInfo::new(16, 16)),
+            ("ui/icons/consumable.png", ImageInfo::new(16, 16)),
+            ("ui/icons/seal.png", ImageInfo::new(16, 16)),
         ]
         .into(),
     );
@@ -344,4 +359,256 @@ fn the_engines_screens_wear_their_frames() {
         .unwrap();
     let buf = drawn(&crate::screens::options::screen(), &lines);
     assert_eq!(buf.sprites().len(), 0);
+}
+
+/// The sprites of `image` (its path) in `buf`.
+pub(crate) fn sprites_of(buf: &GlyphBuffer, image: &str) -> Vec<Sprite> {
+    buf.sprites()
+        .into_iter()
+        .filter(|s| s.image.path() == image)
+        .collect()
+}
+
+/// Asserts that the picture look's cursor is on the cells `row`: the bar
+/// (`ui/focus.png`) under the text over exactly those cells, the hand
+/// (`ui/hand.png`) over the glyphs just left of it at half a console
+/// pixel, and the row's text white (ticket 1382).
+pub(crate) fn assert_cursor_on(buf: &GlyphBuffer, row: Rect) {
+    assert_cursor_at(buf, row);
+    let text = (row.x..row.x + row.w).filter_map(|x| buf.get(x, row.y));
+    assert!(
+        text.clone().all(|c| c.fg == cursor::TEXT),
+        "white text on {row:?}"
+    );
+}
+
+/// [`assert_cursor_on`] but for the text's colour.
+pub(crate) fn assert_cursor_at(buf: &GlyphBuffer, row: Rect) {
+    let at = px(buf, row).unwrap();
+    let bar = sprites_of(buf, "ui/focus.png");
+    assert!(!bar.is_empty(), "no cursor bar");
+    assert!(
+        bar.iter()
+            .all(|s| s.layer == crate::glyph_buffer::Layer::Under)
+    );
+    let x0 = bar.iter().map(|s| s.dest.x).min().unwrap();
+    let y0 = bar.iter().map(|s| s.dest.y).min().unwrap();
+    let x1 = bar.iter().map(|s| s.dest.x + s.dest.w).max().unwrap();
+    let y1 = bar.iter().map(|s| s.dest.y + s.dest.h).max().unwrap();
+    assert_eq!(
+        Rect::new(x0, y0, x1 - x0, y1 - y0),
+        at,
+        "the bar over {row:?}"
+    );
+    let hand = sprites_of(buf, "ui/hand.png");
+    assert_eq!(hand.len(), 1, "one hand: {hand:?}");
+    let hand = hand[0];
+    assert_eq!(hand.layer, crate::glyph_buffer::Layer::Over);
+    assert_eq!((hand.src.w, hand.src.h), (28, 20));
+    assert_eq!((hand.dest.w, hand.dest.h), (14, 10), "half a console pixel");
+    assert_eq!(
+        hand.dest.x + hand.dest.w,
+        at.x - 1,
+        "at rest, a pixel short"
+    );
+    assert_eq!(hand.dest.y, at.y + (at.h - 10) / 2, "centred on the row");
+}
+
+/// Ticket 1382: a menu painted with icons leaves two cells before each
+/// label for its icon, and the cursor sits on its focused row; in the
+/// glyph look neither.
+#[test]
+fn a_menu_in_the_picture_look_has_its_icons_and_its_cursor() {
+    use crate::widgets::menu::MenuItemView;
+    use icons::IconKind;
+    use trpg_core::weapon::WeaponKind;
+    let item = |label: &str, focused| MenuItemView {
+        label: label.into(),
+        suffix: None,
+        note: None,
+        enabled: true,
+        focused,
+    };
+    let view = MenuView::new(vec![item("Iron Sword", false), item("Vulnerary", true)]);
+    let kinds = [
+        Some(IconKind::Weapon(WeaponKind::Sword)),
+        Some(IconKind::Consumable),
+    ];
+    let paint = |c: &Ctx| {
+        let mut buf = GlyphBuffer::with_spec(
+            ConsoleSpec::PC,
+            Cell::new(' ', Rgb::new(0, 0, 0), Rgb::new(0, 0, 0)),
+        );
+        let look = framed(c, MENU, menu_glyph::look(c));
+        paint_menu_in(c, &view, &mut buf, (4, 3), &look, &kinds);
+        buf
+    };
+    let c = framed_ctx();
+    let buf = paint(&c);
+    let row = |y: i32| {
+        (6..20)
+            .map(|x| buf.get(x, y).unwrap().glyph)
+            .collect::<String>()
+    };
+    assert_eq!(row(4), "  Iron Sword  ");
+    assert_eq!(row(5), "  Vulnerary   ");
+    let (cw, ch) = buf.spec().cell_px();
+    let sword = sprites_of(&buf, "ui/icons/sword.png");
+    assert_eq!(sword.len(), 1);
+    assert_eq!(sword[0].dest, Rect::new(6 * cw, 4 * ch, 16, 16));
+    assert_eq!(
+        sprites_of(&buf, "ui/icons/consumable.png")[0].dest.y,
+        5 * ch
+    );
+    // The box grew by the icon's two cells.
+    let (w, _) = menu_size(&c, &view, &kinds);
+    assert_eq!(w, menu_glyph::size(&c, &view).0 + icons::CELLS);
+    assert_cursor_on(&buf, Rect::new(5, 5, w - 2, 1));
+    // The focused row's icon is drawn after its bar, so over it.
+    let order = |path: &str| buf.sprites().iter().rposition(|s| s.image.path() == path);
+    assert!(order("ui/icons/consumable.png") > order("ui/focus.png"));
+    // The glyph look: the labels as they are, no picture at all.
+    let glyphs = ctx();
+    let buf = paint(&glyphs);
+    assert!(buf.sprites().is_empty(), "no picture in the glyph look");
+    assert_eq!(
+        menu_size(&glyphs, &view, &kinds),
+        menu_glyph::size(&glyphs, &view)
+    );
+    // The `minimal` tier keeps the glyph cursor; `reduced` a still hand.
+    let mut minimal = framed_ctx();
+    minimal.platform = minimal
+        .platform
+        .clone()
+        .with_graphics(shuyi_ui::GraphicsTier::Minimal);
+    assert!(
+        sprites_of(&paint(&minimal), "ui/hand.png").is_empty(),
+        "no hand on minimal"
+    );
+    let mut reduced = framed_ctx();
+    reduced.platform = reduced
+        .platform
+        .clone()
+        .with_graphics(shuyi_ui::GraphicsTier::Reduced);
+    reduced.idle_motion = crate::screen::IdleMotion::On;
+    reduced.clock_s = 0.25;
+    let _ = paint(&reduced);
+    reduced.clock_s = 0.5;
+    let hand = sprites_of(&paint(&reduced), "ui/hand.png")[0];
+    assert_eq!(hand.dest.x + hand.dest.w, (5 * cw) - 1, "still on reduced");
+}
+
+/// Ticket 1382: the hand nudges from rest each time the focus comes to a
+/// row, and stays at rest while the focus keeps moving.
+#[test]
+fn the_hand_nudges_from_rest_where_the_focus_lands() {
+    let mut c = framed_ctx();
+    c.idle_motion = crate::screen::IdleMotion::On;
+    let mut buf = GlyphBuffer::with_spec(
+        ConsoleSpec::PC,
+        Cell::new(' ', Rgb::new(0, 0, 0), Rgb::new(0, 0, 0)),
+    );
+    let tip = |c: &Ctx, buf: &mut GlyphBuffer, y: i32| {
+        let mut b = buf.clone();
+        cursor::focus_row(
+            c,
+            &mut b,
+            Rect::new(5, y, 10, 1),
+            (cursor::TEXT, Rgb::new(0, 0, 0)),
+        );
+        let hand = sprites_of(&b, "ui/hand.png")[0];
+        hand.dest.x + hand.dest.w - 5 * 8 + 1
+    };
+    c.clock_s = 10.0;
+    assert_eq!(tip(&c, &mut buf, 4), 0);
+    c.clock_s = 10.35;
+    assert_eq!(tip(&c, &mut buf, 4), 2, "a third of a second on");
+    // The focus moves on: at rest again, though the clock ran.
+    c.clock_s = 10.36;
+    assert_eq!(tip(&c, &mut buf, 5), 0);
+}
+
+/// Ticket 1382: a clock that went back (a new battle, a reload) starts
+/// the nudge over where the hand is.
+#[test]
+fn the_hand_rests_again_when_the_clock_goes_back() {
+    let mut c = framed_ctx();
+    c.idle_motion = crate::screen::IdleMotion::On;
+    let buf = GlyphBuffer::with_spec(
+        ConsoleSpec::PC,
+        Cell::new(' ', Rgb::new(0, 0, 0), Rgb::new(0, 0, 0)),
+    );
+    let tip = |c: &Ctx| {
+        let mut b = buf.clone();
+        cursor::focus_row(
+            c,
+            &mut b,
+            Rect::new(5, 4, 10, 1),
+            (cursor::TEXT, Rgb::new(0, 0, 0)),
+        );
+        let hand = sprites_of(&b, "ui/hand.png")[0];
+        hand.dest.x + hand.dest.w - 5 * 8 + 1
+    };
+    c.clock_s = 10.0;
+    assert_eq!(tip(&c), 0);
+    c.clock_s = 5.0;
+    assert_eq!(tip(&c), 0);
+    c.clock_s = 5.35;
+    assert_eq!(tip(&c), 2, "a third of a second after the clock went back");
+}
+
+/// Ticket 1382: the gauge is the picture look's: none in the glyph look or
+/// on the `minimal` tier, though the build has its pictures.
+#[test]
+fn the_gauge_needs_the_picture_look_and_more_than_minimal() {
+    let mut c = framed_ctx();
+    assert!(gauge::gauge(&c).is_some(), "the picture look has it");
+    c.change_settings(|s| s.game.window_look = WindowLook::Glyphs)
+        .unwrap();
+    assert!(gauge::gauge(&c).is_none(), "not in the glyph look");
+    let mut c = framed_ctx();
+    c.platform = c
+        .platform
+        .clone()
+        .with_graphics(shuyi_ui::GraphicsTier::Minimal);
+    assert!(gauge::gauge(&c).is_none(), "not on minimal");
+    let mut buf = GlyphBuffer::with_spec(
+        ConsoleSpec::PC,
+        Cell::new(' ', Rgb::new(0, 0, 0), Rgb::new(0, 0, 0)),
+    );
+    let drawn = gauge::hp_gauge(
+        &c,
+        &mut buf,
+        Rect::new(2, 2, 10, 1),
+        (5, 10),
+        Rgb::new(0, 0, 0),
+    );
+    assert!(!drawn, "the caller draws its cells");
+}
+
+/// Ticket 1382: an icon smaller than its two cells is centred in them.
+#[test]
+fn an_icon_is_centred_on_its_two_cells() {
+    let c = framed_ctx();
+    let sword = c
+        .game
+        .content
+        .frames
+        .icons
+        .get(icons::IconKind::Weapon(
+            trpg_core::weapon::WeaponKind::Sword,
+        ))
+        .unwrap();
+    let mut small = sword;
+    small.rect.w = 8;
+    small.rect.h = 6;
+    let mut buf = GlyphBuffer::with_spec(
+        ConsoleSpec::PC,
+        Cell::new(' ', Rgb::new(0, 0, 0), Rgb::new(0, 0, 0)),
+    );
+    icons::draw(&mut buf, small, (3, 2));
+    let (cw, ch) = buf.spec().cell_px();
+    // Two 8-pixel cells and a 16-pixel row: 8 × 8 around the middle.
+    let dest = sprites_of(&buf, "ui/icons/sword.png")[0].dest;
+    assert_eq!(dest, Rect::new(3 * cw + 4, 2 * ch + 4, 8, 8));
 }

@@ -110,6 +110,10 @@ fn painted_in(c: &Ctx, view: &RewindView) -> GlyphBuffer {
 fn the_picture_look_frames_the_rewind_list() {
     let buf = painted_in(&crate::frames::tests::framed_ctx(), &view(3, 0));
     crate::frames::tests::assert_framed(&buf, "ui/panel.png", SIDE_PANEL);
+    // Ticket 1382: the cursor on the focused entry, the second.
+    let buf = painted_in(&crate::frames::tests::framed_ctx(), &view(3, 1));
+    let entry = Rect::new(TEXT_X - 1, LIST_ROW + 1, SIDE_PANEL.w - 2, 1);
+    crate::frames::tests::assert_cursor_on(&buf, entry);
 }
 
 /// Row `y` of the panel of `buf`, inside its border, trimmed.

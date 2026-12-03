@@ -153,7 +153,8 @@ mod tests {
                 "armm1998_tilefantasy_castle",
                 "minifantasy_raided_village",
                 "barely_pixel_quest",
-                "barely_post_baroque"
+                "barely_post_baroque",
+                "elv_games_item_icons"
             ]
         );
         // Rogue Adventure's tiles share Tiny Tales' packed image (1318).
@@ -189,7 +190,8 @@ mod tests {
             bought[0].covers("units/knight_m1.png") && !bought[3].covers("units/knight_m1.png")
         );
         // Without the bought art, the free works alone: the dialogue
-        // portraits' frame (1381) and the campfire (0922).
+        // portraits' frame (1381), the menus' hand (1382) and the campfire
+        // (0922).
         #[cfg(not(feature = "private-assets"))]
         assert_eq!(
             credits
@@ -198,6 +200,7 @@ mod tests {
                 .collect::<Vec<_>>(),
             [
                 "Tiny RPG – Dragon Regalia GUI (modified: recolored, a corner mirrored)",
+                "Hand cursor (modified: its ground made clear)",
                 "Idylwild's Chromatic Campfires"
             ]
         );

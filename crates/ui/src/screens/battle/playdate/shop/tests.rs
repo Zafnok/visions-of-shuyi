@@ -16,6 +16,7 @@ fn view(n: usize, focus: usize) -> ShopScreenView {
         gold: "1 250".into(),
         detail: format!("Mt {i}  Hit 90"),
         enabled: i != 1,
+        icon: None,
     };
     ShopScreenView {
         shop: "Armory".into(),

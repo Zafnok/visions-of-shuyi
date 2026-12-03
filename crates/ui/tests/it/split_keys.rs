@@ -113,12 +113,12 @@ fn one_wait(h: &mut Harness) {
 
 #[test]
 fn confirm_end_turn_accepts_the_prompt_instead_of_end_turn_again() {
-    let mut h = quick_battle_with(Action::ConfirmEndTurn, "Enter");
+    let mut h = quick_battle_with(Action::ConfirmEndTurn, "Insert");
     one_wait(&mut h);
     // End turn opens the prompt; End turn again does nothing.
     h.keys("Space");
     assert!(h.battle_shows("End turn with 3 units ready?"));
-    assert_eq!(help(&h), "Enter yes · f yes · d no");
+    assert_eq!(help(&h), "Insert yes · f yes · d no");
     h.keys("Space");
     assert!(h.battle_shows("End turn with 3 units ready?"));
     assert!(!h.battle_shows("ENEMY PHASE"));
@@ -126,13 +126,13 @@ fn confirm_end_turn_accepts_the_prompt_instead_of_end_turn_again() {
     h.keys("d");
     assert!(!h.battle_shows("units ready?"));
     // Confirm end turn ends the turn.
-    h.keys("Space Enter");
+    h.keys("Space Insert");
     assert!(h.battle_shows("ENEMY PHASE"), "{}", h.snapshot());
 }
 
 #[test]
 fn confirm_still_accepts_the_prompt_with_confirm_end_turn_bound() {
-    let mut h = quick_battle_with(Action::ConfirmEndTurn, "Enter");
+    let mut h = quick_battle_with(Action::ConfirmEndTurn, "Insert");
     one_wait(&mut h);
     h.keys("Space f");
     assert!(h.battle_shows("ENEMY PHASE"), "{}", h.snapshot());

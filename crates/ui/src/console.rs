@@ -47,7 +47,9 @@ mod tests {
     /// `Fit` and today's `layout` (`Integer`) side by side at the window
     /// sizes players have (ticket 1320): `Fit` uses at least 90 % of one
     /// side everywhere, and keeps the sharp whole scale where that is
-    /// already 90 % of the fit (1080p and 800 × 600).
+    /// already 90 % of the fit (1080p and 800 × 600). Placed by the
+    /// game's own default, so the Steam Deck's 1280 × 800 fills its height
+    /// (ticket 0935).
     #[test]
     fn the_pc_console_fills_common_windows() {
         /// A window, today's whole scale in it, and `Fit`'s picture
@@ -66,12 +68,18 @@ mod tests {
             scale,
         };
         let fraction = |num| Factor { num, den: 512 };
+        let default =
+            <crate::settings::ShuyiSettings as crate::settings::GameSettings>::DEFAULT_SCALE;
+        assert_eq!(default, ScaleMode::Fit);
         let rows = [
             row((1280, 720), 1, (1125, 720), fraction(720)),
             row((1366, 768), 1, (1200, 768), fraction(768)),
             row((1600, 900), 1, (1406, 900), fraction(900)),
+            // The Steam Deck in Game Mode (ticket 0935): × 1.5625.
+            row((1280, 800), 1, (1250, 800), fraction(800)),
             row((1920, 1080), 2, (1600, 1024), Factor::whole(2)),
             row((800, 600), 1, (800, 512), Factor::whole(1)),
+            row((800, 512), 1, (800, 512), Factor::whole(1)),
         ];
         for Row {
             window: (width, height),
@@ -83,7 +91,7 @@ mod tests {
             let today = layout(ConsoleSpec::PC, f32::from(width), f32::from(height));
             let window = (u32::from(width), u32::from(height));
             assert_eq!(today.scale, whole, "{window:?}");
-            let fit = place(ScaleMode::Fit, frame, window);
+            let fit = place(default, frame, window);
             assert_eq!((fit.w, fit.h), size, "{window:?}");
             assert_eq!(fit.scale, scale, "{window:?}");
             let fills = |used: u32, of: u32| used * 10 >= of * 9;

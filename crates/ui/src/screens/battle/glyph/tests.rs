@@ -135,6 +135,7 @@ fn a_menus_header_is_painted_in_its_top_border() {
                     text: "0/20".to_owned(),
                     spent,
                 }),
+                icon: None,
             });
         })
     };
@@ -256,6 +257,7 @@ fn ellery_panel(armed: bool) -> PanelUnitView {
                 text: "20/20".to_owned(),
                 spent: false,
             }),
+            icon: None,
         }),
         no_weapon: "--".to_owned(),
         combat: cells(&[
@@ -386,6 +388,7 @@ fn panel_snapshots_an_ally_an_enemy_and_a_unit_with_nothing_in_hand() {
                 text: "20/20".to_owned(),
                 spent: false,
             }),
+            icon: None,
         }),
         combat: ellery_panel(true)
             .combat
@@ -868,6 +871,7 @@ fn the_picture_look_frames_the_side_panel_and_the_menus() {
             text: "20/20".into(),
             spent: false,
         }),
+        icon: None,
     });
     paint(&c, &view, &mut buf);
     // `Iron Sword 20/20`: the name and the uses on one plate.
@@ -908,5 +912,75 @@ fn the_picture_look_frames_a_question_and_a_banner() {
         buf.sprites()
             .iter()
             .all(|s| !s.image.path().starts_with("ui/"))
+    );
+}
+
+/// Ticket 1382: in the picture look the unit menu's focused row is on the
+/// kit's bar with the hand pointing at it, and the side panel's HP is the
+/// kit's gauge, filled green at full HP, with no bar of cells.
+#[test]
+fn the_picture_look_has_the_cursor_on_the_unit_menu_and_the_hp_gauge() {
+    use crate::frames::tests::{assert_cursor_on, framed_ctx, sprites_of};
+    let mut c = framed_ctx();
+    let s = lord_menu(&mut c);
+    let view = s.view(&c);
+    let cells = menu_cells(&c, &view);
+    let menu = &view.menu.as_ref().unwrap().menu;
+    let focus = menu.items.iter().position(|i| i.focused).unwrap();
+    let row = cells.y + 1 + i32::try_from(focus - menu.first_shown).unwrap();
+    let buf = render(&s, &c);
+    assert_cursor_on(&buf, Rect::new(cells.x + 1, row, cells.w - 2, 1));
+    // The side panel's gauge: its picture, and a full green fill in its
+    // slot (16 pixels in from each end of the 10-cell bar, 4 tall).
+    let gauge = sprites_of(&buf, "ui/gauge.png");
+    assert!(!gauge.is_empty(), "no gauge");
+    let (cw, ch) = buf.spec().cell_px();
+    let panel_px = Rect::new(
+        SIDE_PANEL.x * cw,
+        SIDE_PANEL.y * ch,
+        SIDE_PANEL.w * cw,
+        SIDE_PANEL.h * ch,
+    );
+    assert!(
+        gauge
+            .iter()
+            .all(|s| panel_px.intersect(&s.dest) == Some(s.dest))
+    );
+    let left = gauge.iter().map(|s| s.dest.x).min().unwrap();
+    let right = gauge.iter().map(|s| s.dest.x + s.dest.w).max().unwrap();
+    let green = sprites_of(&buf, "ui/gauge_green.png");
+    assert_eq!(green.len(), 1, "{green:?}");
+    assert_eq!(
+        (green[0].dest.x, green[0].dest.w),
+        (left + 16, right - left - 32)
+    );
+    assert_eq!(green[0].dest.h, 4);
+    let rows = i32::from(buf.spec().rows);
+    let bar_cells = (0..rows)
+        .flat_map(|y| (SIDE_PANEL.x..SIDE_PANEL.x + SIDE_PANEL.w).map(move |x| (x, y)))
+        .filter(|&(x, y)| {
+            buf.get(x, y)
+                .is_some_and(|c| c.glyph == '█' || c.glyph == '░')
+        })
+        .count();
+    assert_eq!(bar_cells, 0, "no HP bar of cells under the gauge");
+    // The weapon's icon, then its name two cells on.
+    let sword = sprites_of(&buf, "ui/icons/sword.png");
+    assert_eq!(sword.len(), 1, "{sword:?}");
+    let name_y = sword[0].dest.y / ch;
+    let at = |x: i32| buf.get(x, name_y).map_or(' ', |c| c.glyph);
+    assert_eq!(
+        (at(TEXT_X), at(TEXT_X + 1), at(TEXT_X + 2)),
+        (' ', ' ', 'I')
+    );
+    // The glyph look keeps the bar of cells and no picture.
+    let buf = render(&s, &ctx());
+    assert!(
+        sprites_of(&buf, "ui/gauge.png").is_empty(),
+        "no gauge in the glyph look"
+    );
+    assert!(
+        sprites_of(&buf, "ui/hand.png").is_empty(),
+        "no hand in the glyph look"
     );
 }

@@ -9,7 +9,7 @@ expression: bottom
   │   Cursor down             Down              ·                 ·                              ▲  
   │   Cursor left             Left              ·                 ·                              │  
   │   Cursor right            Right             ·                 ·                              │  
-  │   Confirm                 f                 ·                 ·                              │  
+  │   Confirm                 f                 Enter             ·                              │  
   │   Cancel  + Escape        d                 ·                 ·                              │  
   │   End turn                Space             ·                 ·                              │  
   │                                                                                              │  
@@ -41,7 +41,7 @@ aabdddddddddddddddddddddddddddeeeeedddddddddddddeeeeedddddddddddddeeeeeddddddddd
 aabdddddddddddddddddddddddddddddddddddddddddddddedddddddddddddddddeddddddddddddddddddddddddddddddbaa
 aabdddddddddddddddddddddddddddddddddddddddddddddedddddddddddddddddeddddddddddddddddddddddddddddddbaa
 aabdddddddddddddddddddddddddddddddddddddddddddddedddddddddddddddddeddddddddddddddddddddddddddddddbaa
-aabdddddddddddddddddddddddddddddddddddddddddddddedddddddddddddddddeddddddddddddddddddddddddddddddbaa
+aabdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddeddddddddddddddddddddddddddddddbaa
 aabdddddddddddeeeeeeeeddddddddddddddddddddddddddedddddddddddddddddeddddddddddddddddddddddddddddddbaa
 aabdddddddddddddddddddddddddddddddddddddddddddddedddddddddddddddddeddddddddddddddddddddddddddddddbaa
 aabddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddbaa

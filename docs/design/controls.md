@@ -55,7 +55,7 @@ needed). Key choices are Nick's; the defaults below are his.
 | Action | Right-handed | Left-handed | Notes |
 | ------ | ------------ | ----------- | ----- |
 | Move cursor | arrow keys | `W A S D` | Held keys repeat |
-| Confirm / select | `F` | `J` | Hold to fast-forward text and animations |
+| Confirm / select | `F`, `Enter` | `J`, `Enter` | Hold to fast-forward text and animations. `Enter` is the second key (ticket 0265: see below) |
 | Cancel / back | `D` | `K` | Skips a fight's playback (0418) |
 | Previous ready unit | `A` | `;` | Finger mirror of `A` (*see note*) |
 | Next ready unit | `S` | `L` | Finger mirror of `S` |
@@ -70,6 +70,15 @@ needed). Key choices are Nick's; the defaults below are his.
 | Debug menu *(developer)* | `F2` | `F2` | Only in builds with debug tools; not rebindable |
 | Pause / run the game *(developer, ticket 1390)* | `F3` | `F3` | Nick, 2026-11-27. Only in builds with debug tools; not rebindable. Holds the whole game (its clock, walks, hits, cinematics, typing text) while the debug screens still run; pressed again, it runs on |
 | Step one frame *(developer, ticket 1390)* | `F4` | `F4` | Nick, 2026-11-27. While paused, plays one frame. Same rules as pause |
+
+**`Enter` confirms too** (ticket 0265, 2026-11-29). Nick, on a Steam Deck
+in Desktop Mode: "the controls work except for A button". There the game
+gets no pad: Steam's default Desktop layout sends keys, `Enter` for A,
+`Escape` for B and the arrow keys for the D-pad, so A did nothing. `Enter`
+is also the key most keyboard players try first. It is Confirm's second
+key in both layouts, so help text still names `F` or `J`; it is an
+ordinary key on the Key bindings screen, rebindable and clearable. In
+Game Mode the Deck is a pad and A (`South`) confirms as before.
 
 *Proposed by Claude, approved by Nick:*
 
