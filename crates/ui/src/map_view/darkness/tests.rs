@@ -65,9 +65,13 @@ fn the_glyph_look_washes_an_unlit_tile_towards_navy_and_draws_open_eyes() {
     for cell in cells(&dark, 2, 1) {
         assert_eq!((cell.glyph, cell.fg), (EYE, eyes));
     }
-    // The glowing tile is redder than it was.
-    let glow = cells(&dark, 0, 1)[0].bg;
-    assert!(glow.r > cells(&lit, 0, 1)[0].bg.r);
+    // The glowing tile is washed towards the enemy's red, as strongly as
+    // its level and the pulse say.
+    let red = c.palette.get(UiColor::Enemy);
+    let strength = GLOW[2] * pulse(scene.clock_ms);
+    let [before, after] = [cells(&lit, 0, 1)[0], cells(&dark, 0, 1)[0]];
+    assert_eq!(after.bg, before.bg.lerp(red, strength));
+    assert!(after.bg.r > before.bg.r);
 }
 
 #[test]

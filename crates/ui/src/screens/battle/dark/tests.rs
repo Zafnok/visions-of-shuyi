@@ -223,9 +223,49 @@ fn eyes_and_glow_lie_the_hints_way_and_eyes_never_side_by_side() {
                     assert!(Pos::manhattan(e, other) > 1, "{e:?} {other:?}");
                 }
             }
-            for t in glow(&state, &sight, &hint).iter().flatten() {
-                assert_eq!(way(*t), dir, "{t:?}");
+            for &t in glow(&state, &sight, &hint).iter().flatten() {
+                assert_eq!(way(t), dir, "{t:?}");
+                // On the light's edge: lit, with a dark tile beside it.
+                let tiles = &state.map().tiles;
+                assert!(sight.contains(t), "{t:?}");
+                assert!(tiles.neighbors4(t).any(|n| !sight.contains(n)), "{t:?}");
             }
         }
     }
+}
+
+#[test]
+fn an_enemy_acting_in_the_dark_isnt_shown_one_in_sight_is() {
+    let c = ctx();
+    let (mut map, mut units) = quick_units(&c);
+    map.dark = true;
+    // The brigand at (7, 4) out of sight; another brought next to the
+    // lord, in sight.
+    let near = units.iter().position(|u| u.pos == p(8, 2)).unwrap();
+    units[near].pos = p(4, 5);
+    let mut s = BattleScreen::new(battle(&c, map, units));
+    s.send(&trpg_core::Command::EndPhase);
+    let hidden = s
+        .state()
+        .units()
+        .iter()
+        .find(|u| u.pos == p(7, 4))
+        .unwrap()
+        .id;
+    let wait = |unit: UnitId, at: Pos| trpg_core::Command::Act {
+        unit,
+        dest: at,
+        action: trpg_core::UnitAction::Wait,
+    };
+    s.apply_ai(&wait(hidden, p(7, 4)));
+    assert!(!matches!(s.mode, Mode::AiAction(_)), "{:?}", s.mode);
+    let seen = s
+        .state()
+        .units()
+        .iter()
+        .find(|u| u.pos == p(4, 5))
+        .unwrap()
+        .id;
+    s.apply_ai(&wait(seen, p(4, 5)));
+    assert!(matches!(s.mode, Mode::AiAction(_)), "{:?}", s.mode);
 }
