@@ -112,6 +112,12 @@ None here. Engine#3448 asks Nick.
   moved markers) with the old tests' cases.
 - Integration: the lint over `tickets/` in CI's `tickets` job.
 
+## Amended by the 2026-12-04 retro
+
+From the [retro of PRs #846–#956](../../docs/research/retro-2026-12-04-prs-846-956.md).
+
+Get engine#3448 decided (D1, REDUND-1). It needs Nick's OK as an engine step (engine steps need it; it is not a design question). Ask it as a yes or no: the engine takes `shuyi-process`, or the game's ports stay and this ticket is rewritten to keep them. Since this ticket was filed, three ports merged under "either order": #895 (0131, +450 xtask lines), #908 (0145, +1,465) and #931 (0144, +879), 2,794 lines in all. `crates/xtask/src` went from 6,717 to 12,246 lines in the window. 0143, 0147 and 0181 are still workable as ports.
+
 ## Completion notes
 
 *(Filled in by the session that completes the ticket.)*

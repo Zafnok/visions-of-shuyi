@@ -214,6 +214,12 @@ From the [retro of PRs #736–#844](../../docs/research/retro-2026-11-28-prs-736
 
 Second window with the same untouched content tickets (0852–0854, 1065, 1090). Add an interim line to work-ticket §1, deleted when `next-tickets` ships: without a named ticket, take the oldest ready ticket with `blocks: ["1064"]` and `nick_input: none` (23 today, led by 0610, 0534 and 0852). The ranking must surface open process tickets that unblock 1064 (0184, 0181) ahead of newly filed ones. Add ROADMAP drift as a lint case: ROADMAP:460–463 says 0531 shipped 8 recorded wins, it shipped 24 (ADR-0130); 13 done tickets are struck by hand.
 
+## Amended by the 2026-12-04 retro
+
+From the [retro of PRs #846–#956](../../docs/research/retro-2026-12-04-prs-846-956.md).
+
+Third window with Chapters 6–8's battles idle (PRIO-1). The interim line above was never applied; it moves to 1429, which lands it in work-ticket §1, so this ticket only deletes it when `next-tickets` ships. More ROADMAP drift for the lint case: lines 215 and 618 still list 0825 (merged #846, 11-26), and lines 510 and 622 still list 0532 (merged #873, 11-27). The chain's open count went 95 → 101 in the window (29 joined, 23 closed): report it in `next-tickets`' summary.
+
 ## Completion notes
 
 *(Filled in by the session that completes the ticket: what was done, deviations,

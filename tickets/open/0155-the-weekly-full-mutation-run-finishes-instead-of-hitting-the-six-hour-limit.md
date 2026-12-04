@@ -114,6 +114,12 @@ From the [retro of PRs #736–#844](../../docs/research/retro-2026-11-28-prs-736
 
 The 9th scheduled weekly run with no result: 7 cancelled, 2 failed; the 11-23 run hit the 6-hour limit at 1,442 job-minutes. Ship the one-line removal of the schedule (`mutants.yml:8–9`) first, as the last retro asked.
 
+## Amended by the 2026-12-04 retro
+
+From the [retro of PRs #846–#956](../../docs/research/retro-2026-12-04-prs-846-956.md).
+
+The schedule removal (`mutants.yml:8–9`) moves to 1429, so it lands in a small PR (CI-6): the 11-30 run was the 10th scheduled run with no result, cancelled after 133 minutes. This ticket keeps the sharded weekly run.
+
 ## Completion notes
 
 *(Filled in by the session that completes the ticket: what was done, deviations,

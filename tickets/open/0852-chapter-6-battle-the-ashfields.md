@@ -138,6 +138,12 @@ before building.
   scripted join (in a scene) or join-if-defeated of this chapter's recruit, if any (no recruiting by talking, 0069).
 - Content checks: the map, battle and chapter files load and validate.
 
+## Amended by the 2026-12-04 retro
+
+From the [retro of PRs #846–#956](../../docs/research/retro-2026-12-04-prs-846-956.md).
+
+Ready since 11-10 and idle for three windows (PRIO-1). Oriel's generator face needs Nick to build it from a parts list, which `nick_input: none` hides. Build the battle with a placeholder face for Oriel; the parts list goes to Nick through 0184's queue, and the face lands in its own small change. Don't skip this ticket for it.
+
 ## Completion notes
 
 *(Filled in by the session that completes the ticket: what was done, deviations,

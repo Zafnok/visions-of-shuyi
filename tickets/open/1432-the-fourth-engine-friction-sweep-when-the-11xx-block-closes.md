@@ -104,6 +104,12 @@ None.
 
 - None (research: docs and tickets only).
 
+## Amended by the 2026-12-04 retro
+
+From the [retro of PRs #846–#956](../../docs/research/retro-2026-12-04-prs-846-956.md).
+
+Two changes (REDUND-2). (1) The sweep checks the game's open tickets as well as the engine's for each finding (1429 puts this into engine-friction step 3): 1421, filed by #892, duplicated 1185, and #913 dropped 4 commits (323 lines) and merged `main` 3 times. (2) Start this sweep only once #892's "ready to delete now" list is worked: of the 26 tickets 1400–1425 the two sweeps of 11-28 filed, 4 are done.
+
 ## Completion notes
 
 *(Filled in by the session that completes the ticket: what was done,

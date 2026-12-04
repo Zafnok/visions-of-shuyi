@@ -77,6 +77,12 @@ None.
 
 - The existing importer tests.
 
+## Amended by the 2026-12-04 retro
+
+From the [retro of PRs #846–#956](../../docs/research/retro-2026-12-04-prs-846-956.md).
+
+Fold the split of `crates/tools/src/tileset_import.rs` into this ticket (D2): one module per layer kind (corners, faces, trees, props, frames), with its tests beside it, as `sprites.rs` already is. In the window the file grew from 1,197 to 2,333 lines and its tests from 1,351 to 2,667, over 7 art PRs that each added a layer kind. 1405 took off 11–21 lines against about 320 planned.
+
 ## Completion notes
 
 *(Filled in by the session that completes the ticket.)*
