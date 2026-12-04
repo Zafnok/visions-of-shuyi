@@ -13,6 +13,7 @@ use self::view::{FighterView, Numbers, StageView};
 use super::playback::{Beat, Bout, Fighter, Playback, result_text};
 use crate::screen::Ctx;
 
+pub mod bursts;
 pub mod glyph;
 pub mod motion;
 pub mod view;
@@ -165,6 +166,7 @@ pub fn view_for(
         striker,
         result: result.map(|s| (1 - index(s.by), result_text(words, s))),
         veil,
+        bursts: bursts::bursts(ctx, pb, left(bout)),
     })
 }
 

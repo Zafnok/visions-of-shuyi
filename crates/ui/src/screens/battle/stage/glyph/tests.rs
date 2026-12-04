@@ -3,9 +3,13 @@
 use trpg_content::image::ImageInfo;
 use trpg_core::Faction;
 
+use insta::assert_snapshot;
+
 use super::*;
 use crate::screen::tests::ctx;
-use crate::screens::battle::stage::view::Numbers;
+use crate::screens::battle::layout;
+use crate::screens::battle::stage::view::{BurstView, Numbers, Place};
+use crate::settings::MapLook;
 
 const WHITE: Rgb = Rgb::new(250, 250, 250);
 
@@ -56,6 +60,7 @@ fn stage(c: &Ctx) -> StageView {
         striker: None,
         result: None,
         veil: false,
+        bursts: Vec::new(),
     }
 }
 
@@ -472,4 +477,229 @@ fn a_long_label_stays_inside_the_scene() {
         row(&buf, 6),
         format!(" {} {}", "R".repeat(70), " ".repeat(28))
     );
+}
+
+// The bursts (ticket 1333).
+
+/// `stage` with `bursts` playing.
+fn bursting(c: &Ctx, bursts: Vec<BurstView>) -> StageView {
+    StageView { bursts, ..stage(c) }
+}
+
+/// Frame `frame` of `sheet`'s row `row`, `part` through it, on the
+/// brigand (fighter 1, on the right) at `at`.
+fn burst(sheet: &str, (row, frame): (u32, u32), part: f32, at: Place) -> BurstView {
+    BurstView {
+        sheet: sheet.to_owned(),
+        row,
+        frame,
+        part,
+        fighter: 1,
+        at,
+    }
+}
+
+/// `ctx()` with the sparks' and the crit's sheets standing in as the
+/// default picture: the gates never read the bought art.
+fn with_sheets() -> Ctx {
+    let mut c = ctx();
+    let image = c.game.content.battlers.battlers["default"].image;
+    for id in ["spark", "crit"] {
+        let sheet = c.game.content.effects.bursts.sheets.get_mut(id).unwrap();
+        sheet.book.image = Some(image);
+    }
+    c
+}
+
+#[test]
+fn a_burst_plays_at_its_targets_near_edge_its_feet_or_on_its_way() {
+    let c = ctx();
+    let view = stage(&c);
+    // The brigand's picture is (470, 116) 160 × 160: a quarter in from
+    // its left, two fifths down.
+    assert_eq!(
+        bursts::point(&view, &burst("spark", (0, 0), 0.0, Place::Edge)),
+        (510, 180)
+    );
+    assert_eq!(
+        bursts::point(&view, &burst("dust", (0, 0), 0.0, Place::Feet)),
+        (550, FEET_Y)
+    );
+    // Half way from the lord's near edge, (274, 189).
+    let arrow = burst("arrow", (0, 1), 0.3, Place::Flying(0.5));
+    assert_eq!(bursts::point(&view, &arrow), (392, 184));
+    let mut on_lord = arrow;
+    on_lord.fighter = 0;
+    on_lord.at = Place::Flying(0.0);
+    assert_eq!(bursts::point(&view, &on_lord), (510, 180));
+    // On the left, a quarter in from its right.
+    on_lord.at = Place::Edge;
+    assert_eq!(bursts::point(&view, &on_lord), (274, 189));
+}
+
+#[test]
+fn in_the_picture_look_a_burst_is_its_sheets_frame_at_double_size() {
+    let c = with_sheets();
+    let image = c.game.content.battlers.battlers["default"].image;
+    let view = bursting(
+        &c,
+        vec![
+            burst("crit", (0, 3), 0.4, Place::Edge),
+            burst("spark", (1, 5), 0.4, Place::Edge),
+        ],
+    );
+    let buf = painted(&c, &view);
+    let sprites = buf.sprites();
+    // The backdrop, the two fighters, then the crit's star under the
+    // sparks: their anchors (32, 32) on (510, 180), 128 px wide.
+    assert_eq!(sprites.len(), 7);
+    let shown: Vec<(PxRect, PxRect)> = sprites[5..].iter().map(|s| (s.src, s.dest)).collect();
+    let dest = PxRect::new(446, 116, 128, 128);
+    assert_eq!(
+        shown,
+        [
+            (PxRect::new(192, 0, 64, 64), dest),
+            (PxRect::new(320, 64, 64, 64), dest)
+        ]
+    );
+    assert!(
+        sprites[5..]
+            .iter()
+            .all(|s| s.image == image && s.layer == Layer::Under)
+    );
+    // Over the fighters and under the veil.
+    let veiled = painted(&c, &StageView { veil: true, ..view });
+    assert_eq!(veiled.sprites()[5..7], sprites[5..7]);
+    assert_eq!(veiled.sprites().len(), 10);
+    assert_snapshot!(layout::snap(&buf, &c, SCENE));
+}
+
+#[test]
+fn in_the_glyph_look_a_burst_is_marks_that_spread_and_darken() {
+    let mut c = with_sheets();
+    c.change_settings(|s| s.game.map_look = MapLook::Glyphs)
+        .unwrap();
+    let at_peak = bursting(&c, vec![burst("spark", (1, 0), 0.0, Place::Edge)]);
+    let buf = painted(&c, &at_peak);
+    // No sprite of the sheet: the backdrop and the fighters alone.
+    assert_eq!(buf.sprites().len(), 5);
+    let (cx, cy) = (510 / CELL_W, 180 / CELL_H);
+    let cell = buf.get(cx, cy).unwrap();
+    assert_eq!(
+        (cell.glyph, cell.fg),
+        ('*', c.palette.get(UiColor::TextHighlight))
+    );
+    // Its first ring, one step out: `+` and `*` in turn.
+    assert_eq!(buf.get(cx + 2, cy).unwrap().glyph, '+');
+    assert_eq!(buf.get(cx - 2, cy).unwrap().glyph, '*');
+    assert_eq!(buf.get(cx, cy + 1).unwrap().glyph, '*');
+    assert_snapshot!(layout::snap(&buf, &c, SCENE));
+    // Half way through, three steps out and darker.
+    let half = bursts::marks(
+        &at_peak,
+        &burst("spark", (1, 6), 0.5, Place::Edge),
+        &glyph("*+"),
+        4,
+    );
+    assert_eq!(half.len(), 9);
+    assert_eq!((half[1].x, half[1].y), (cx + 6, cy));
+    assert_eq!((half[7].x, half[7].y), (cx, cy - 3));
+    assert!(close(half[0].brightness, 0.65));
+    // Gone before its sheet ends.
+    assert_eq!(
+        bursts::marks(
+            &at_peak,
+            &burst("spark", (1, 11), 1.0, Place::Edge),
+            &glyph("*+"),
+            4
+        ),
+        []
+    );
+    // Dust at the feet keeps to the ground and the row over it.
+    let dust = bursts::marks(
+        &at_peak,
+        &burst("dust", (0, 2), 0.2, Place::Feet),
+        &glyph("°"),
+        2,
+    );
+    assert_eq!(dust.len(), 6);
+    assert!(
+        dust.iter()
+            .all(|m| m.y == FEET_Y / CELL_H || m.y == FEET_Y / CELL_H - 1)
+    );
+    // An arrow in flight is one mark.
+    let arrow = burst("arrow", (0, 1), 0.3, Place::Flying(0.5));
+    assert_eq!(bursts::marks(&at_peak, &arrow, &glyph("•"), 2).len(), 1);
+}
+
+#[test]
+fn in_the_glyph_look_the_marks_spread_by_the_sheets_size() {
+    let mut c = with_sheets();
+    c.change_settings(|s| s.game.map_look = MapLook::Glyphs)
+        .unwrap();
+    // Half way through a 64 px sheet: 1 + 0.5 × 4 steps out.
+    let view = bursting(&c, vec![burst("spark", (1, 6), 0.5, Place::Edge)]);
+    let buf = painted(&c, &view);
+    let (cx, cy) = (510 / CELL_W, 180 / CELL_H);
+    assert_eq!(buf.get(cx + 6, cy).unwrap().glyph, '+');
+    assert_eq!(buf.get(cx, cy - 3).unwrap().glyph, '+');
+    let fg = buf.get(cx, cy).unwrap().fg;
+    assert_eq!(fg, c.palette.get(UiColor::TextHighlight).scale(0.65));
+}
+
+#[test]
+fn marks_go_only_on_the_pictures_part_of_the_stage() {
+    let (right, bottom) = (SCENE.x + SCENE.w, SCENE.y + SCENE.h);
+    assert!(bursts::in_scene(SCENE.x, SCENE.y));
+    assert!(bursts::in_scene(right - 1, bottom - 1));
+    assert!(!bursts::in_scene(right, SCENE.y));
+    assert!(!bursts::in_scene(SCENE.x, bottom));
+    assert!(!bursts::in_scene(SCENE.x - 1, SCENE.y));
+    assert!(!bursts::in_scene(SCENE.x, SCENE.y - 1));
+}
+
+#[test]
+fn a_fighter_without_a_picture_takes_its_blow_where_it_would_stand() {
+    let c = ctx();
+    let mut view = stage(&c);
+    view.fighters[1].picture = None;
+    // A box 64 × 128 on the right's middle, 550: a quarter in, two
+    // fifths down.
+    let edge = bursts::point(&view, &burst("spark", (0, 0), 0.0, Place::Edge));
+    assert_eq!(edge, (534, 199));
+    let feet = bursts::point(&view, &burst("dust", (0, 0), 0.0, Place::Feet));
+    assert_eq!(feet, (550, FEET_Y));
+}
+
+#[test]
+fn without_its_sheet_a_burst_shows_its_marks_in_the_picture_look_too() {
+    let c = ctx();
+    let view = bursting(&c, vec![burst("spark", (0, 0), 0.0, Place::Edge)]);
+    let buf = painted(&c, &view);
+    assert_eq!(buf.sprites().len(), 5);
+    assert_eq!(buf.get(510 / CELL_W, 180 / CELL_H).unwrap().glyph, '*');
+}
+
+fn glyph(marks: &str) -> trpg_content::effect::bursts::Glyph {
+    trpg_content::effect::bursts::Glyph {
+        marks: marks.to_owned(),
+        color: "white".to_owned(),
+    }
+}
+
+fn close(a: f32, b: f32) -> bool {
+    (a - b).abs() < 1e-4
+}
+
+#[test]
+fn every_bursts_glyph_colour_is_a_palette_colour() {
+    let c = ctx();
+    for (id, sheet) in &c.game.content.effects.bursts.sheets {
+        let color = &sheet.glyph.color;
+        assert!(
+            UiColor::ALL.iter().any(|u| u.name() == color),
+            "{id}: {color}"
+        );
+        assert!(!sheet.glyph.marks.is_empty(), "{id}");
+    }
 }

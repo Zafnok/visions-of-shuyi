@@ -137,6 +137,14 @@
                    "effects/leaves_autumn.png", "effects/snow_light.png", "effects/ash.png",
                    "effects/fireflies.png"]),
 
+        // ByteWright's Pixel VFX & SFX Mega Pack (1333): the sparks, the
+        // arrow, the stars, the dust, the explosions and the heal each
+        // strike throws on the combat stage, as drawn.
+        (id: "bytewright_pixel_vfx", group: Art,
+         title: "Pixel VFX & SFX Mega Pack", author: "ByteWright",
+         source: "https://itch.io/s/216178/everything-so-far-", license: "Custom (ByteWright)",
+         private: ["effects/bursts/"]),
+
         // The battle map's house, throne and burning wood (0460, chosen in
         // 0471), packed into the same image. edermunizz and ArMM1998 ask no
         // credit for these paid packs; Minifantasy's licence requires one

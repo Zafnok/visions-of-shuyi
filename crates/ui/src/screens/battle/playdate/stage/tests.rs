@@ -78,6 +78,7 @@ fn stage(c: &Ctx) -> StageView {
         striker: None,
         result: None,
         veil: false,
+        bursts: Vec::new(),
     }
 }
 
