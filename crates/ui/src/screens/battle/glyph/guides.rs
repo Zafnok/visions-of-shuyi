@@ -224,5 +224,19 @@ mod tests {
         let bottom = AREA_FRAMED.y + AREA_FRAMED.h - 1;
         assert!(self::row(&buf, bottom - 1).contains("t25 "));
         assert!(!self::row(&buf, bottom).contains('t'));
+        // The topic's picture comes down with the box, its frame's top-left
+        // a row lower than in the glyph look.
+        let pictured = GuidesView {
+            picture: Some(GlyphBuffer::new(
+                u16::try_from(PICTURE.w).unwrap(),
+                u16::try_from(PICTURE.h).unwrap(),
+                blank,
+            )),
+            ..all
+        };
+        let mut buf = GlyphBuffer::with_spec(ConsoleSpec::PC, blank);
+        paint_list(&framed_ctx(), &pictured, &mut buf);
+        let corner = |buf: &GlyphBuffer, y| buf.get(PICTURE.x - 1, y).map(|c| c.glyph);
+        assert_eq!(corner(&buf, PICTURE.y), Some('┌'));
     }
 }
