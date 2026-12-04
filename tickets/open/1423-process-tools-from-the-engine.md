@@ -35,6 +35,19 @@ tickets' Out lines named that as the engine step that needs Nick's OK.
 **If Nick says no in engine#3448**, close this ticket with that note, and
 0131–0181 port as planned.
 
+Since the pin move of 2026-12-04, the engine's `next-id` reserves each
+number it gives with a ref on `origin` (`refs/shuyi/ids/<kind>/<n>`,
+made by compare-and-swap through `shuyi_cli::refs`), and its ticket lint
+fails a new ticket or ADR whose number isn't reserved for the PR
+(engine PR #781, ticket 3564). The game's `next-id` still only reads
+`origin/main` and the open PRs (0144), so two sessions can take one
+number between them. When the game's `next-id` and lint come from
+`shuyi-process`, take the reservation and its guard with them (CI's
+`tickets` job passes `--pr-head-repo`); if engine#3448's crate leaves
+`refs` in `shuyi-cli`, the game's `next-id` calls `shuyi_cli::refs`
+itself, and the skills that run it (`write-ticket`, `write-adr`,
+`work-ticket`) say a number is reserved.
+
 ## Nick input
 
 None here. Engine#3448 asks Nick.

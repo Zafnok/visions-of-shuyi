@@ -34,6 +34,11 @@ move a sound), and the cursor marks the unit from the start when the
 camera stays. Engine 3256 now covers it (a Scope line and an acceptance
 criterion, added by Zafnok/shuyi-engine#741).
 
+2026-12-04, the pin move to `0839c3e5` (engine 3556): `advanced` builds
+its two hurry clocks as `HurryClock::new().with_delay(0.0)
+.with_factor(…)`, the engine's new constructor, with the same numbers;
+engine 3256 covers it unchanged.
+
 ## Nick input
 
 None.

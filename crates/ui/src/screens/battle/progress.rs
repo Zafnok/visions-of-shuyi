@@ -508,7 +508,10 @@ impl Progress {
         };
         let len = page.len(&self.timings);
         let waits = page.waits();
-        let passing = HurryClock::new(0.0, self.timings.fast).tick(dt, confirm_held);
+        let passing = HurryClock::new()
+            .with_delay(0.0)
+            .with_factor(self.timings.fast)
+            .tick(dt, confirm_held);
         self.heard.hurried |= confirm_held && passing > 0.0;
         self.t = (self.t + passing).min(len);
         if !waits && self.t >= len {

@@ -6,7 +6,7 @@ milestone: M3 Battle UI
 model: sonnet-5 / gpt-6.1-terra
 effort: low
 status: todo
-blocked_by: ["engine#3813"]
+blocked_by: []
 nick_input: none
 completed:
 ---
@@ -31,9 +31,9 @@ None.
 ## Scope
 
 **In:**
-- Move the pin past engine#3813 (the `engine-pin` skill's review and
+- ~~Move the pin past engine#3813 (the `engine-pin` skill's review and
   ledger section for the engine PRs it passes), unless an `engine-pin`
-  PR already did.
+  PR already did.~~ (done by the pin move of 2026-12-04)
 - In `the_engines_screens_wear_their_frames`, put Options through
   `frames::guard_tests::assert_apart` like the other engine screens, and drop
   the accepted plate.
@@ -43,7 +43,8 @@ None.
 
 ## Implementation steps
 
-1. Pin move (or check the pin is past engine#3813).
+1. ~~Pin move (or check the pin is past engine#3813).~~ Done by the pin
+   move of 2026-12-04.
 2. The test change; run the gates.
 
 ## Acceptance criteria

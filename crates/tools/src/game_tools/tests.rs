@@ -816,10 +816,9 @@ struct QuietCargo(std::cell::RefCell<Vec<String>>);
 impl lint::Cargo for QuietCargo {
     fn run(&self, _root: &Path, args: &[&str]) -> Result<lint::Ran, String> {
         self.0.borrow_mut().push(args.join(" "));
-        Ok(lint::Ran {
-            success: true,
-            ..lint::Ran::default()
-        })
+        let mut ran = lint::Ran::default();
+        ran.success = true;
+        Ok(ran)
     }
 }
 

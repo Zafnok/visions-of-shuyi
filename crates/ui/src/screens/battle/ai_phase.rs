@@ -167,11 +167,12 @@ impl AiAction {
 
     /// The time [`tick`](Self::tick) would advance the clock to.
     fn advanced(&self, dt: f32, confirm_held: bool) -> f32 {
-        let mut pan = HurryClock::new(0.0, self.pacing.fast);
-        let mut walk = HurryClock::new(
-            0.0,
-            self.pacing.held_walk_tiles_per_s / self.pacing.walk_tiles_per_s,
-        );
+        let mut pan = HurryClock::new()
+            .with_delay(0.0)
+            .with_factor(self.pacing.fast);
+        let mut walk = HurryClock::new()
+            .with_delay(0.0)
+            .with_factor(self.pacing.held_walk_tiles_per_s / self.pacing.walk_tiles_per_s);
         pan.hold(confirm_held, dt);
         walk.hold(confirm_held, dt);
         // The pan and the highlight hurry until the walk starts; the walk

@@ -500,7 +500,10 @@ impl Playback {
 
     /// The time [`tick`](Self::tick) would advance the clock to.
     fn advanced(&self, dt: f32, confirm_held: bool) -> f32 {
-        let passing = HurryClock::new(0.0, self.timings.fast).tick(dt, confirm_held);
+        let passing = HurryClock::new()
+            .with_delay(0.0)
+            .with_factor(self.timings.fast)
+            .tick(dt, confirm_held);
         (self.t + passing).min(self.limit())
     }
 

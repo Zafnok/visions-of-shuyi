@@ -5,8 +5,8 @@ type: feature
 milestone: "Engine: carve"
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: blocked
-blocked_by: ["engine#2289"]
+status: todo
+blocked_by: []
 nick_input: none
 completed:
 ---
@@ -49,7 +49,8 @@ None.
 ## Scope
 
 **In:**
-- Move the pin past engine 2289 if it isn't (`engine-change` §7).
+- ~~Move the pin past engine 2289 if it isn't (`engine-change` §7).~~
+  (done by the pin move of 2026-12-04)
 - The five checks on `walk`; `stand_in`'s text pass on `texts_mut`.
 - The game's limits choose `TextChars::Ascii`; `not_ascii`, the
   `retain` on the message, `AsciiDlg` and the game's
@@ -64,7 +65,7 @@ None.
 ## Implementation steps
 
 1. Estimate: about 200 lines removed, 30 added.
-2. Move the pin if needed.
+2. ~~Move the pin if needed.~~ (done by the pin move of 2026-12-04)
 3. The policy first: the content tests' error messages may change
    wording (the engine's), which is allowed when the line and column
    stay; update their expected text.

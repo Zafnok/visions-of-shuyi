@@ -64,7 +64,8 @@ case "$target" in
   linux)
     expected=$({
       beside ""
-      echo "$bin"
+      # The launcher players start, and the program beside it (engine#3361).
+      printf '%s\n' "$bin" "$bin.bin"
       # The identity the export writes from the `app` part: the desktop entry,
       # and the icon at each hicolor side up to its 512 px.
       echo "share/applications/$app_id.desktop"
@@ -87,7 +88,7 @@ case "$target" in
       # The engine's web shell (its `crates/cli/web/`, `SHELL` in `web.rs`). The
       # export report doesn't list it, so a script the engine adds is named here.
       printf '%s\n' index.html "$bin.wasm" mq_js_bundle.js sapp_jsutils.js storage.js \
-        gamepad.js sound.js player-files.js page-files.js pack-file.js
+        gamepad.js sound.js player-files.js page-files.js pack-file.js net.js
     })
     ;;
   *) fail "no such target: $target" ;;
@@ -152,15 +153,18 @@ case "$target" in
     fi
     ;;
   linux)
-    program="$out/$folder/$bin"
+    # `$bin` is the launcher, a script; the program is `$bin.bin` (engine#3361).
+    program="$out/$folder/$bin.bin"
     sections "$program"
     no_assets_text "$program"
     # Not piped into `grep -q`: it stops reading at the program, and the tar
     # still writing the entries after it (`voice/`) dies of SIGPIPE, which
     # pipefail reports as a failure (ticket 0913).
     modes=$(tar tvzf "$out/$package")
-    line=$(grep "^-rwx.* $folder/$bin\$" <<<"$modes") || fail "the program isn't executable"
-    echo "check: $line"
+    for file in "$bin" "$bin.bin"; do
+      line=$(grep "^-rwx.* $folder/$file\$" <<<"$modes") || fail "$file isn't executable"
+      echo "check: $line"
+    done
     floor=2.31
     newest=$(objdump -T "$program" | grep -o 'GLIBC_[0-9.]*' | sed 's/GLIBC_//' | sort -Vu | tail -n 1)
     echo "check: the newest glibc it asks for is $newest (the floor: $floor)"

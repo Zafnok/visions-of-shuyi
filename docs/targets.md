@@ -192,6 +192,14 @@ covers each one:
   the game does anything; a portrait drawn in one bit takes 2.7 million
   more. The enemy's choice and the attack's first move tip those frames
   over.
+- **The Playdate's cursor sweep (1472).** The engine pin move of
+  2026-12-04 (PR #986) passed engine #822 (3282), which keeps a frame's
+  items in draw order and, on every item added, walks back over the
+  other layer's items: the sweep's costliest frame went from 1,987,119
+  to 2,011,667 instructions, over its 2,000,000. Nick chose to merge the
+  pin with it in CI's `KNOWN_OVER` and fix it after (2026-12-04).
+  Engine ticket 3292 adds an item without the walk; 1472 moves the pin
+  past it and takes the sweep out.
 
 Ticket 1261 brought the Playdate's cursor sweep under. The engine's `GlyphBuffer::fill_rect`
 had rebuilt every item drawn so far for each rectangle it filled, also

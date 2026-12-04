@@ -40,13 +40,17 @@ None (1379 decided the cursor everywhere a menu draws a focused row).
 ## Scope
 
 **In:**
-- An engine hook for a focused row (an engine ticket by the
-  `engine-change` skill, with Nick's OK before the engine PR): the
-  engine's screens and widgets ask the game for the focused row's look,
-  as `panel_look` does for a box, and the game answers with 1382's bar,
-  hand and text colour (`frames::cursor`).
-- The game's answer, the pin move, and a picture-look test per screen
-  reading the bar's and the hand's sprite items.
+- ~~An engine hook for a focused row (an engine ticket by the
+  `engine-change` skill, with Nick's OK before the engine PR)~~: done by
+  engine 3288 (PR #821) and in the pin since the pin move of 2026-12-04:
+  every engine skin that paints a focused row as a bar hands it to the
+  game afterwards (`GameData::focus_row(ctx, buf, row) -> bool`, a
+  `FocusRow` with its `PanelKind`, cells, background and whether it is
+  enabled), and the game answers with 1382's bar, hand and text colour
+  (`frames::cursor`). The engine's `menu::glyph::paint_with` and its
+  palette-only painters hand nothing over.
+- The game's answer and a picture-look test per screen reading the
+  bar's and the hand's sprite items.
 
 **Out (do not do):**
 - The game's own lists (1382 did them).
@@ -54,9 +58,11 @@ None (1379 decided the cursor everywhere a menu draws a focused row).
 
 ## Implementation steps
 
-1. Estimate the lines (ADR-0092); write the engine ticket and get Nick's
-   OK for the engine PR.
-2. The engine change, then the pin move and the game's answer.
+1. Estimate the lines (ADR-0092). ~~Write the engine ticket and get
+   Nick's OK for the engine PR.~~ (engine 3288, done)
+2. ~~The engine change, then the pin move~~ (done by the pin move of
+   2026-12-04), and the game's answer: implement `focus_row` in the
+   game's `GameData` with `frames::cursor`.
 3. `frame-png` Options, key bindings and a question in both looks.
 
 ## Acceptance criteria
