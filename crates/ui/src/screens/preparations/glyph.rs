@@ -46,6 +46,22 @@ const UNITS_BOX: Rect = Rect::new(0, 3, 16, 25);
 const SLOTS_BOX: Rect = Rect::new(16, 3, 36, 25);
 /// The stock for the chosen slot.
 const STOCK_BOX: Rect = Rect::new(52, 3, 48, 25);
+/// The Loadouts tab's three lists in the picture look (ticket 1460): two
+/// columns apart, so no frame lies over its neighbour's, each a little
+/// narrower (the units 15 cells: a 12-letter name; the slots 35: their
+/// row's 32; the stock 46: a weapon's name and numbers).
+const LOADOUT_BOXES_FRAMED: [Rect; 3] = [
+    Rect::new(0, 3, 15, 25),
+    Rect::new(17, 3, 35, 25),
+    Rect::new(54, 3, 46, 25),
+];
+
+/// The units list, the slots and the stock, where `ctx`'s window look puts
+/// them.
+fn loadout_boxes(ctx: &Ctx) -> [Rect; 3] {
+    frames::place(ctx, [UNITS_BOX, SLOTS_BOX, STOCK_BOX], LOADOUT_BOXES_FRAMED)
+}
+
 /// The stock's consumables (Pack tab).
 const SPARE_BOX: Rect = Rect::new(8, 3, 40, 25);
 /// The pack (Pack tab).
@@ -69,7 +85,10 @@ pub fn paint(ctx: &Ctx, view: &PreparationsView, buf: &mut GlyphBuffer) {
     match &view.body {
         PrepBody::Loadouts(loadouts) => paint_loadouts(ctx, loadouts, buf),
         PrepBody::Pack(pack) => paint_pack(ctx, pack, buf),
-        PrepBody::Shop(shop) => shop_glyph::paint_box(ctx, shop, SHOP_BOX, buf),
+        PrepBody::Shop(shop) => {
+            let rows = shop_glyph::list_rows(SHOP_BOX);
+            shop_glyph::paint_box(ctx, shop, (SHOP_BOX, rows), buf);
+        }
         PrepBody::Options => {}
         PrepBody::Fight(ready) => {
             print_centered(buf, READY_ROW, ready, c(UiColor::Text), black);
@@ -191,7 +210,7 @@ fn row_colours<Row>(ctx: &Ctx, list: &ListView<Row>, i: usize, enabled: bool) ->
 /// The Loadouts tab: units, the chosen unit's slots and attack speed, and
 /// the stock for the chosen slot. Units left out of the battle are dim.
 fn paint_loadouts(ctx: &Ctx, view: &LoadoutsView, buf: &mut GlyphBuffer) {
-    paint_list(ctx, buf, UNITS_BOX, &view.units, |u| {
+    paint_list(ctx, buf, loadout_boxes(ctx)[0], &view.units, |u| {
         // check-text: not a data name (the view's own)
         (u.name.clone(), u.deployed)
     });
@@ -205,25 +224,26 @@ fn paint_loadouts(ctx: &Ctx, view: &LoadoutsView, buf: &mut GlyphBuffer) {
 fn paint_gear(ctx: &Ctx, gear: &GearView, buf: &mut GlyphBuffer) {
     let c = |u| ctx.palette.get(u);
     let bg = frames::bg(ctx, frames::PANEL);
-    paint_list(ctx, buf, SLOTS_BOX, &gear.slots, |slot: &SlotRowView| {
+    let slots_box = loadout_boxes(ctx)[1];
+    paint_list(ctx, buf, slots_box, &gear.slots, |slot: &SlotRowView| {
         let (label, wear) = (&slot.label, &slot.wear);
         let name = slot.item.as_deref().unwrap_or(EMPTY);
         (format!("{label:<9}  {name:<15} {wear}"), true)
     });
-    let mut y = SLOTS_BOX.y + 2 + i32::try_from(gear.slots.rows.len()).unwrap_or(0);
+    let mut y = slots_box.y + 2 + i32::try_from(gear.slots.rows.len()).unwrap_or(0);
     if let Some(detail) = &gear.item_detail {
-        let width = usize::try_from(SLOTS_BOX.w - 4).unwrap_or(0);
+        let width = usize::try_from(slots_box.w - 4).unwrap_or(0);
         for line in split_at_gaps(detail, width) {
-            buf.print(SLOTS_BOX.x + 2, y, &line, c(UiColor::TextHighlight), bg);
+            buf.print(slots_box.x + 2, y, &line, c(UiColor::TextHighlight), bg);
             y += 1;
         }
     }
     if let Some(speed) = &gear.speed {
-        buf.print(SLOTS_BOX.x + 2, y, speed, c(UiColor::Text), bg);
+        buf.print(slots_box.x + 2, y, speed, c(UiColor::Text), bg);
         y += 1;
     }
     if let Some(note) = &gear.benched_note {
-        buf.print(SLOTS_BOX.x + 2, y + 1, note, c(UiColor::TextDim), bg);
+        buf.print(slots_box.x + 2, y + 1, note, c(UiColor::TextDim), bg);
     }
     paint_stock(ctx, buf, &gear.stock);
 }
@@ -240,7 +260,7 @@ fn stock_row_height(item: &ItemRowView) -> i32 {
 /// [`FACE`] tall, or without one their map letters in the player's colour.
 /// `▲` and `▼` at the right edge show rows hidden above and below.
 fn paint_stock(ctx: &Ctx, buf: &mut GlyphBuffer, list: &ListView<ItemRowView>) {
-    let rect = STOCK_BOX;
+    let rect = loadout_boxes(ctx)[2];
     paint_frame(ctx, buf, rect, list);
     let c = |u| ctx.palette.get(u);
     let bottom = rect.y + rect.h - 1;

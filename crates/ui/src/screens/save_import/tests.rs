@@ -55,4 +55,5 @@ fn the_picture_look_frames_the_panel() {
     let mut buf = GlyphBuffer::with_spec(ConsoleSpec::PC, Cell::new(' ', black, black));
     glyph::paint(&c, &screen.view(&c), &mut buf);
     crate::frames::tests::assert_framed(&buf, "ui/panel.png", glyph::PANEL);
+    crate::frames::guard::assert_apart(&buf, &[]);
 }

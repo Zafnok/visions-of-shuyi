@@ -149,5 +149,6 @@ mod tests {
         let mut buf = GlyphBuffer::with_spec(ConsoleSpec::PC, blank);
         paint(&c, &view(), &mut buf);
         crate::frames::tests::assert_menus_framed(&buf);
+        crate::frames::guard::assert_apart(&buf, &[]);
     }
 }

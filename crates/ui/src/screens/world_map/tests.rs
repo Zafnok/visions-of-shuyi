@@ -1449,9 +1449,12 @@ fn the_picture_look_frames_the_panel_and_the_list() {
     let mut c = ctx();
     c.game.content.frames = bought_frames();
     let mut s = screen(&c);
+    // A row down and shorter in the picture look (1460), as the
+    // battle's side panel: its title's plate whole on the screen.
     let glyphs = crate::frames::tests::drawn(&s, &c);
-    assert_framed(&glyphs, "ui/panel.png", glyph::PANEL);
-    assert_framed(&paint_pictures(&c, &s), "ui/panel.png", glyph::PANEL);
+    assert_framed(&glyphs, "ui/panel.png", glyph::PANEL_FRAMED);
+    assert_framed(&paint_pictures(&c, &s), "ui/panel.png", glyph::PANEL_FRAMED);
+    crate::frames::guard::assert_apart(&glyphs, &[]);
     press(&mut s, &mut c, &[Action::WorldFind]);
     let view = s.view(&c);
     let list = view.list.as_ref().expect("a list");
@@ -1462,5 +1465,6 @@ fn the_picture_look_frames_the_panel_and_the_list() {
             &buf,
             crate::glyph_buffer::Rect::new(glyph::LIST.0 + 2, glyph::LIST.1, title, 1),
         );
+        crate::frames::guard::assert_apart(&buf, &[]);
     }
 }

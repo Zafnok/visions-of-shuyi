@@ -50,9 +50,19 @@ const MORE_ROW: i32 = 3;
 /// Shown for a class with no weapons or no active skill.
 const NOTHING: &str = "--";
 
+/// Where the columns go in `ctx`'s window look: the first one's left
+/// edge, how far apart they start, and each one's width. In the picture
+/// look (ticket 1460) a cell narrower and two cells apart, so no frame lies
+/// over its neighbour's, the four a cell in from each side of the screen.
+fn columns(ctx: &Ctx) -> (i32, i32, i32) {
+    let framed = (COLUMNS_X - 1, COLUMN_W + 1, COLUMN_W - 1);
+    frames::place(ctx, (COLUMNS_X, COLUMN_W, COLUMN_W), framed)
+}
+
 /// The right edge of the columns: text aligned right ends here.
-fn right_edge() -> i32 {
-    COLUMNS_X + COLUMN_W * i32::try_from(COLUMNS).unwrap_or(0)
+fn right_edge(ctx: &Ctx) -> i32 {
+    let (x, apart, w) = columns(ctx);
+    x + apart * (i32::try_from(COLUMNS).unwrap_or(0) - 1) + w
 }
 
 /// The text of a stat row: `Str   9 → 12  +3` if it grows, else
@@ -127,7 +137,7 @@ fn paint_header(ctx: &Ctx, view: &ColumnsView, buf: &mut GlyphBuffer) {
         UiColor::Text
     };
     buf.print(
-        right_edge() - buf.text_cells(&text),
+        right_edge(ctx) - buf.text_cells(&text),
         UNIT_ROW,
         &text,
         c(color),
@@ -142,15 +152,16 @@ fn paint_columns(ctx: &Ctx, view: &ColumnsView, buf: &mut GlyphBuffer) {
     if let Some(none) = &view.none {
         buf.print(COLUMNS_X, COLUMNS_Y + 1, none, dim, black);
     }
+    let (x, apart, _) = columns(ctx);
     for (slot, column) in (0..).zip(&view.columns) {
-        paint_column(ctx, view, column, buf, COLUMNS_X + slot * COLUMN_W);
+        paint_column(ctx, view, column, buf, x + slot * apart);
     }
     if let Some(more) = &view.more_left {
         buf.print(COLUMNS_X, MORE_ROW, more, dim, black);
     }
     if let Some(more) = &view.more_right {
         buf.print(
-            right_edge() - buf.text_cells(more),
+            right_edge(ctx) - buf.text_cells(more),
             MORE_ROW,
             more,
             dim,
@@ -164,7 +175,7 @@ fn paint_columns(ctx: &Ctx, view: &ColumnsView, buf: &mut GlyphBuffer) {
 fn paint_column(ctx: &Ctx, view: &ColumnsView, column: &ColumnView, buf: &mut GlyphBuffer, x: i32) {
     let c = |u| ctx.palette.get(u);
     let bg = frames::bg(ctx, frames::PANEL);
-    let rect = Rect::new(x, COLUMNS_Y, COLUMN_W, COLUMN_H);
+    let rect = Rect::new(x, COLUMNS_Y, columns(ctx).2, COLUMN_H);
     let (style, border) = if column.focused {
         (BoxStyle::Double, UiColor::PanelBorderFocus)
     } else {

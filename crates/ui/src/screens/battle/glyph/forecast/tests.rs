@@ -32,17 +32,28 @@ fn render_in(c: &Ctx, v: &ForecastView) -> GlyphBuffer {
 }
 
 /// Ticket 1380: the forecast wears the panel frame in the picture look,
-/// its title centred on the plate.
+/// its title centred on the plate; 1460: in the side panel's place there,
+/// a row down, the plate whole on the screen, its rows a row down too.
 #[test]
 fn the_picture_look_frames_the_forecast_and_plates_its_title() {
     use crate::frames::tests::{assert_framed, assert_plated, framed_ctx};
+    use crate::screens::battle::layout::SIDE_PANEL_FRAMED as AT;
     let c = framed_ctx();
     let v = view(20, |_| {});
     let buf = render_in(&c, &v);
-    assert_framed(&buf, "ui/panel.png", SIDE_PANEL);
+    assert_framed(&buf, "ui/panel.png", AT);
     let w = buf.text_cells(&v.title);
-    let x = SIDE_PANEL.x + (SIDE_PANEL.w - w - 2) / 2 + 1;
-    assert_plated(&buf, Rect::new(x, SIDE_PANEL.y, w, 1));
+    let x = AT.x + (AT.w - w - 2) / 2 + 1;
+    assert_plated(&buf, Rect::new(x, AT.y, w, 1));
+    crate::frames::guard::assert_apart(&buf, &[]);
+    let glyphs = render_in(&ctx(), &v);
+    for (y, dy) in [(NAME_ROW, 1), (HP_ROW, 1), (STRIKE_ROW, 1)] {
+        assert_eq!(
+            text(&buf, LEFT_X, y + dy, 8),
+            text(&glyphs, LEFT_X, y, 8),
+            "{y}"
+        );
+    }
 }
 
 fn text(buf: &GlyphBuffer, x: i32, y: i32, n: i32) -> String {

@@ -5,7 +5,7 @@ type: bug
 milestone: M3 Battle UI
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: in-progress
 blocked_by: []
 blocks: ["1064"]
 nick_input: none

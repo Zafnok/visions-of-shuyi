@@ -32,11 +32,13 @@ fn painted_in(c: &Ctx, change: impl FnOnce(&mut InfoView)) -> GlyphBuffer {
     buf
 }
 
-/// Ticket 1380: the info screen wears the panel frame in the picture look.
+/// Ticket 1380: the info screen wears the panel frame in the picture look;
+/// 1460: a row shorter there, its frame clear of the help bar.
 #[test]
 fn the_picture_look_frames_the_info_screen() {
     let buf = painted_in(&crate::frames::tests::framed_ctx(), |_| {});
-    crate::frames::tests::assert_framed(&buf, "ui/panel.png", INFO);
+    crate::frames::tests::assert_framed(&buf, "ui/panel.png", INFO_FRAMED);
+    crate::frames::guard::assert_apart(&buf, &[]);
 }
 
 /// A rank row: `kind`, rank `D`, `trait_`.

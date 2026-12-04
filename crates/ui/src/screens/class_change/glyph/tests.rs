@@ -372,21 +372,32 @@ fn render_view(c: &Ctx, view: &ClassChangeView) -> GlyphBuffer {
     buf
 }
 
-/// The picture look frames each class's column and the question (1381).
+/// The picture look frames each class's column and the question (1381);
+/// 1460: there the columns stand a cell narrower and two cells apart, no
+/// frame over another's, and the question opens over them.
 #[test]
 fn the_picture_look_frames_the_columns_and_the_question() {
+    use crate::frames::guard::{Over, assert_apart};
     use crate::frames::tests::{assert_framed, framed_ctx};
     let mut c = framed_ctx();
     let mut s = demo(&c, ChangeKind::Promote);
     let buf = render(&s, &c);
     for slot in 0..2 {
-        let x = COLUMNS_X + slot * COLUMN_W;
+        let x = COLUMNS_X - 1 + slot * (COLUMN_W + 1);
         assert_framed(
             &buf,
             "ui/panel.png",
-            Rect::new(x, COLUMNS_Y, COLUMN_W, COLUMN_H),
+            Rect::new(x, COLUMNS_Y, COLUMN_W - 1, COLUMN_H),
         );
     }
+    assert_apart(&buf, &[]);
+    // Each column's text where the glyph look has it, from its own edge.
+    let glyphs = render(&s, &ctx());
+    let name = |buf: &GlyphBuffer, x: i32| text(buf, x + 2, COLUMNS_Y + 1, 20);
+    assert_eq!(
+        name(&buf, COLUMNS_X - 1 + COLUMN_W + 1),
+        name(&glyphs, COLUMNS_X + COLUMN_W)
+    );
     step(&mut s, &mut c, &[CursorRight, Confirm]);
     let buf = render(&s, &c);
     let ch = i32::from(buf.spec().cell_h);
@@ -400,4 +411,5 @@ fn the_picture_look_frames_the_columns_and_the_question() {
     };
     assert!(framed((row - 1) * ch), "a frame over the question");
     assert!(framed((row + 3) * ch), "and under it");
+    assert_apart(&buf, &[(Rect::new(50, row, 1, 1), Over::Question)]);
 }

@@ -38,6 +38,32 @@ pub fn info_pages(ctx: &Ctx) -> u8 {
 /// The side panel (single-line box), right of the map.
 pub const SIDE_PANEL: Rect = Rect::new(70, 0, 30, 30);
 
+/// The side panel in the picture look (ticket 1460): a row down, so the
+/// forecast's title plate lies whole on the screen, and a row shorter at
+/// the bottom, so its frame clears the help bar painted after it.
+pub const SIDE_PANEL_FRAMED: Rect = Rect::new(70, 1, 30, 28);
+
+/// Where the side panel goes in `ctx`'s window look ([`SIDE_PANEL`],
+/// [`SIDE_PANEL_FRAMED`]): the forecast and the rewind list take its
+/// place too.
+pub fn side_panel(ctx: &Ctx) -> Rect {
+    crate::frames::place(ctx, SIDE_PANEL, SIDE_PANEL_FRAMED)
+}
+
+/// Where the boxes over the map go in the picture look (ticket 1460): the
+/// map view less a column at its left (the screen's edge), two at its
+/// right (the side panel's frame), its top row (a title plate reaches
+/// above its box) and its bottom row (the help bar is painted after
+/// them).
+pub const MAP_BOXES_FRAMED: Rect = Rect::new(1, 1, 67, 28);
+
+/// Where the boxes over the map (the menus, questions, notes, tips and
+/// lessons, the warning) go in `ctx`'s window look: [`MAP_VIEW`], or
+/// [`MAP_BOXES_FRAMED`] in the picture look.
+pub fn map_boxes(ctx: &Ctx) -> Rect {
+    crate::frames::place(ctx, MAP_VIEW, MAP_BOXES_FRAMED)
+}
+
 /// The two-row message and key-help bar under the map and panel.
 pub const HELP_BAR: Rect = Rect::new(0, 30, 100, 2);
 

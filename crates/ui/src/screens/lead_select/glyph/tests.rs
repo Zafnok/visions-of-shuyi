@@ -233,6 +233,7 @@ fn the_picture_look_frames_both_portraits() {
         let frame = Rect::new(x, FRAME_Y, FRAME.0, FRAME.1);
         crate::frames::tests::assert_framed(&buf, "ui/panel.png", frame);
     }
+    crate::frames::guard::assert_apart(&buf, &[]);
 }
 
 /// The picture look frames the name's typing box (1381: the engine's
@@ -243,4 +244,7 @@ fn the_picture_look_frames_the_typing_box() {
     let s = typing(&mut c);
     let buf = painted(&c, &s.view(&c));
     crate::frames::tests::assert_framed(&buf, "ui/panel.png", TYPE_BOX);
+    // The name's box opens over the two portraits (1460).
+    let over = crate::frames::guard::Over::NameEntry;
+    crate::frames::guard::assert_apart(&buf, &[(TYPE_BOX, over)]);
 }

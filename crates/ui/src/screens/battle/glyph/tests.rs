@@ -841,7 +841,7 @@ fn menu_cells(ctx: &Ctx, view: &BattleView) -> Rect {
     let at = |pos| skin.tile_cells(&view.scene, MAP_VIEW, pos);
     let anchor = menu_anchor(at, menu, tile).unwrap();
     let size = menu::glyph::size(ctx, &menu.menu);
-    let (x, y) = menu_origin(anchor, size);
+    let (x, y) = menu_origin_in(map_boxes(ctx), anchor, size);
     Rect::new(x, y, size.0, size.1)
 }
 
@@ -853,7 +853,9 @@ fn the_picture_look_frames_the_side_panel_and_the_menus() {
     use crate::frames::tests::{assert_framed, assert_plated, framed_ctx};
     let mut c = framed_ctx();
     let s = quick();
-    assert_framed(&render(&s, &c), "ui/panel.png", SIDE_PANEL);
+    // A row down and shorter there (1460).
+    let panel = crate::screens::battle::layout::SIDE_PANEL_FRAMED;
+    assert_framed(&render(&s, &c), "ui/panel.png", panel);
     let s = lord_menu(&mut c);
     let mut view = s.view(&c);
     let cells = menu_cells(&c, &view);
@@ -935,12 +937,8 @@ fn the_picture_look_has_the_cursor_on_the_unit_menu_and_the_hp_gauge() {
     let gauge = sprites_of(&buf, "ui/gauge.png");
     assert!(!gauge.is_empty(), "no gauge");
     let (cw, ch) = buf.spec().cell_px();
-    let panel_px = Rect::new(
-        SIDE_PANEL.x * cw,
-        SIDE_PANEL.y * ch,
-        SIDE_PANEL.w * cw,
-        SIDE_PANEL.h * ch,
-    );
+    let at = crate::screens::battle::layout::SIDE_PANEL_FRAMED;
+    let panel_px = Rect::new(at.x * cw, at.y * ch, at.w * cw, at.h * ch);
     assert!(
         gauge
             .iter()

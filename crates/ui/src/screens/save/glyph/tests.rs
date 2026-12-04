@@ -253,6 +253,7 @@ fn the_picture_look_frames_the_slots_and_the_prompts_menu() {
     let mut buf = stale(&c);
     paint_slots(&c, &view(), &mut buf);
     assert_framed(&buf, "ui/panel.png", PANEL);
+    crate::frames::guard::assert_apart(&buf, &[]);
     // Ticket 1382: the cursor on the focused slot, the second.
     let row = Rect::new(PANEL.x + 1, FIRST_ROW + 1, PANEL.w - 2, 1);
     crate::frames::tests::assert_cursor_on(&buf, row);
@@ -266,6 +267,7 @@ fn the_picture_look_frames_the_slots_and_the_prompts_menu() {
     let (w, _) = menu_glyph::size(&c, &prompt.menu);
     let x = center_x(&buf, usize::try_from(w).unwrap_or(0));
     assert_menu_framed(&c, &buf, &prompt.menu, (x, MENU_ROW));
+    crate::frames::guard::assert_apart(&buf, &[]);
 }
 
 /// The question over the slots wears the side panel's frame (1381: the
@@ -284,4 +286,7 @@ fn the_picture_look_frames_the_question() {
     let left = (i32::from(ConsoleSpec::PC.cols) - w) / 2;
     let rect = Rect::new(left, top, w, ask_glyph::HEIGHT);
     crate::frames::tests::assert_framed(&buf, "ui/panel.png", rect);
+    // Opened over the slots (1460).
+    let over = crate::frames::guard::Over::Question;
+    crate::frames::guard::assert_apart(&buf, &[(rect, over)]);
 }
