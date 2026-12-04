@@ -42,11 +42,13 @@ turn 1 of that battle doesn't have:
   `export_profile`): not in a battle at all. A picture today must name a
   battle.
 
-2026-12-03 (1459): a picture's rows will name a *region* of the staged
-screen (`show:`, a rectangle of cells) instead of a centre cell, so both
-Vix's box and Guides keep the topic's important part in frame. If 1459
-is done first, write these rows' regions in its format; if not, 1459
-adds them.
+2026-12-03 (1459, done first): a picture's rows name a *region* of the
+staged screen (`show: (x: .., y: .., w: .., h: ..)`, and `Show(..)` for
+a later one) instead of a centre cell, so both Vix's box and Guides
+keep the topic's important part in frame. Write these rows' regions in
+that format, each fitting Vix's box (22 × 12 cells) at 1:1, as the
+loader's test `every_topics_picture_frames_its_whole_region_in_both_boxes`
+checks (1461 lets a bigger one show at half size).
 
 ## Nick input
 

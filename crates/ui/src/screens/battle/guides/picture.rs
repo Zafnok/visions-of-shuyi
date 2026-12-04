@@ -7,7 +7,7 @@
 //! silent, no tips, no lessons, its own clock, nothing saved, so it
 //! changes nothing of the game it is shown in.
 
-use trpg_content::guide_picture::{GuidePicture, Step};
+use trpg_content::guide_picture::{GuidePicture, Rect as Region, Step};
 
 use crate::console::ConsoleSpec;
 use crate::game::Game;
@@ -24,8 +24,8 @@ pub struct Picture {
     next: usize,
     /// Milliseconds left of the wait under way.
     wait_ms: f32,
-    /// The cell the crop is centred on now ([`Step::Show`]).
-    centre: (i32, i32),
+    /// The region the picture is about now ([`Step::Show`]).
+    region: Region,
 }
 
 impl core::fmt::Debug for Picture {
@@ -78,7 +78,7 @@ impl Picture {
             game,
             next: 0,
             wait_ms: 0.0,
-            centre: def.centre,
+            region: def.show,
         };
         picture.run_steps();
         Some(picture)
@@ -124,7 +124,7 @@ impl Picture {
             match step {
                 #[expect(clippy::cast_precision_loss)]
                 Step::Wait(ms) => self.wait_ms += ms as f32,
-                Step::Show(at) => self.centre = at,
+                Step::Show(region) => self.region = region,
                 Step::Act(action) => {
                     if let Some(game) = self.game.as_mut() {
                         game.act(action);
@@ -138,7 +138,7 @@ impl Picture {
     fn restart(&mut self) {
         self.next = 0;
         self.wait_ms = self.wait_ms.max(0.0);
-        self.centre = self.def.centre;
+        self.region = self.def.show;
         let Some(game) = self.game.take() else {
             return;
         };
@@ -146,15 +146,24 @@ impl Picture {
         self.game = crate::game::start_on_battle(ctx, &self.def.battle).ok();
     }
 
-    /// The `cols` × `rows` cells of the staged game's screen around the
-    /// cell the picture shows now, kept inside the screen; `None` if it
-    /// didn't start.
-    pub fn crop(&self, cols: i32, rows: i32) -> Option<GlyphBuffer> {
+    /// The region the picture is about now: its first one, or the last
+    /// [`Step::Show`]'s.
+    pub fn region(&self) -> Region {
+        self.region
+    }
+
+    /// The `cols` × `rows` cells of the staged game's screen that frame the
+    /// region the picture is about now (ticket 1459): at 1:1, centred on
+    /// it, kept inside the screen ([`frame_at`]); `None` if it didn't
+    /// start. A region the box is too small for shows its middle: the
+    /// regions are written to fit Vix's box, the smaller.
+    // engine-friction: engine#3287 (game 1461), a region too big for a box
+    // would show whole at half size, a picture drawn smaller than 1:1,
+    // which the engine can't yet.
+    pub fn frame(&self, cols: i32, rows: i32) -> Option<GlyphBuffer> {
         let frame = self.game.as_ref()?.buffer();
-        let (w, h) = (i32::from(frame.width()), i32::from(frame.height()));
-        let (cx, cy) = self.centre;
-        let x = (cx - cols / 2).clamp(0, (w - cols).max(0));
-        let y = (cy - rows / 2).clamp(0, (h - rows).max(0));
+        let screen = (i32::from(frame.width()), i32::from(frame.height()));
+        let (x, y) = frame_at(self.region, (cols, rows), screen);
         let spec = ConsoleSpec {
             cols: u16::try_from(cols).ok()?,
             rows: u16::try_from(rows).ok()?,
@@ -169,6 +178,16 @@ impl Picture {
         out.blit(frame, -x, -y);
         Some(out)
     }
+}
+
+/// Where a `cols` × `rows` frame of a `screen` (its size, in cells)
+/// starts, to show `region`: centred on it, as many cells either side
+/// (the odd one after), then moved back inside the screen. A region
+/// that fits the frame and lies on the screen is whole in it.
+pub fn frame_at(region: Region, (cols, rows): (i32, i32), (w, h): (i32, i32)) -> (i32, i32) {
+    let x = region.x - (cols - region.w) / 2;
+    let y = region.y - (rows - region.h) / 2;
+    (x.clamp(0, (w - cols).max(0)), y.clamp(0, (h - rows).max(0)))
 }
 
 #[cfg(test)]
