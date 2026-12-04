@@ -699,7 +699,7 @@ Nothing for the game: 27 PRs (#513, #584, #631, #654, #659, #660, #662, #663, #6
 
 Nothing for the game: 26 PRs (#686, #704, #705, #709, #714, #715, #718, #721, #728, #730, #736, #741, #742, #746, #748, #752, #753, #755, #765, #766, #772, #773, #774, #775, #777, #780). They are the engine's tickets, retro and research (#686, #718, #721, #728, #730, #736, #741, #774, #777, #780), its own CI, review and gates (#704, #705, #709, #714, #742, #746, #752, #755, #765, #772, #773, #775), its template's weekly changes workflow, a job the game's `engine-watch.yml` already does (#715), its README and site (#748, #753), and the site's tutorial (#766).
 
-## 2026-12-04: 81ff016f → 0839c3e5 (51 engine PRs), #PRNUM
+## 2026-12-04: 81ff016f → 0839c3e5 (51 engine PRs), #986
 
 | Engine PR | Ticket | What | Decision |
 | --- | --- | --- | --- |
