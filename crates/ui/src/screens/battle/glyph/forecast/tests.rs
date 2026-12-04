@@ -70,7 +70,7 @@ fn the_picture_look_frames_the_forecast_and_plates_its_title() {
     assert_eq!(text(&buf, RIGHT_X, UNDER_ROW + 1, 8), "(broken)");
     let ch = i32::from(ConsoleSpec::PC.cell_h);
     let marks = buf.overlays();
-    assert!(!marks.is_empty());
+    assert_eq!(marks.len(), 2 * SWAP_ROWS.len());
     assert!(
         marks.iter().all(|o| o.rect.y / ch == WEAPON_ROW + 1),
         "{marks:?}"
