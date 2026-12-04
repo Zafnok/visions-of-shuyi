@@ -76,7 +76,7 @@ Estimate: about 15 lines of YAML and 10 of docs.
    files for another reason (a step that reads `assets-private/` without
    checking it is there) and guard them the same way.
 3. Ask Nick, then: `gh secret delete PRIVATE_ASSETS_KEY --app dependabot
-   --repo Zafnok/visions-of-shuyi`, and delete the Dependabot deploy key
+   --repo ibasho-corp/visions-of-shuyi`, and delete the Dependabot deploy key
    on the private repository (`gh repo deploy-key list` there names it).
 4. Update ADR-0040 and the action's comments.
 

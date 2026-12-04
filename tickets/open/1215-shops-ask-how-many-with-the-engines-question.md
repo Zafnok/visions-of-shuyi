@@ -33,7 +33,7 @@ a centred double box with the question, `▲` dimmed at the most,
 `n / max`, `▼` dimmed at 1, and the total under it.
 
 Engine ticket
-[engine#3205](https://github.com/Zafnok/shuyi-engine/blob/main/tickets/open/3205-a-how-many-question-widget.md)
+[engine#3205](https://github.com/ibasho-corp/shuyi-engine/blob/main/tickets/open/3205-a-how-many-question-widget.md)
 adds `shuyi_ui::widgets::Count`, its `CountView` and a glyph painter in
 this look, next to `Ask`. 1216 first gathers the three shops' copies of
 the stepper into one shop flow (`screens/shop.rs`, `ShopPicker`), so

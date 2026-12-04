@@ -40,7 +40,7 @@ other ADRs set.
   game binary.
 - **The engine's parts (ADR-0063, 1157).** Three pieces of modding are
   general engine work, each an engine ticket the game's tickets wait for
-  (in [Shuyi Engine's tickets](https://github.com/Zafnok/shuyi-engine/tree/main/tickets)):
+  (in [Shuyi Engine's tickets](https://github.com/ibasho-corp/shuyi-engine/tree/main/tickets)):
   - **engine#2207**: bundle layers of files handed in at run time, and the
     platform shell reading a folder on disk into one (engine ADR-0004 §1:
     a mod is one more layer). 1012 and 1014 use them.

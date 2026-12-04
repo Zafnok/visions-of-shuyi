@@ -42,7 +42,7 @@ before anything is built for the game:
 
 Why it matters beyond the game: the engine's free-movement mode
 (engine ADR-0003; engine tickets 1119–1125, parked in [Shuyi
-Engine](https://github.com/Zafnok/shuyi-engine/blob/main/docs/ROADMAP.md)) is paid for by the game only if
+Engine](https://github.com/ibasho-corp/shuyi-engine/blob/main/docs/ROADMAP.md)) is paid for by the game only if
 the game uses it. If the answer is "never", that work stays parked until
 the engine reaches parity with the game (plan B).
 

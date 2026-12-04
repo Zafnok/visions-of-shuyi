@@ -28,7 +28,7 @@ battle applies them through the same code paths as data effects, so rewind,
 saves (a battle is its history, ADR-0039) and the bots keep working.
 
 **The runtime is the engine's: engine#2101** (in
-[Shuyi Engine's tickets](https://github.com/Zafnok/shuyi-engine/tree/main/tickets)).
+[Shuyi Engine's tickets](https://github.com/ibasho-corp/shuyi-engine/tree/main/tickets)).
 A deterministic, sandboxed script runtime is engine material, and
 visual scripting (engine 1135) compiles to it (engine ADR-0005 §5). 2101
 builds it as an engine module, `shuyi-script`, with an engine ADR that

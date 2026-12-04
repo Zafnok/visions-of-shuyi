@@ -27,7 +27,7 @@ pixels to `assets-test/images/test_card.png`), and the screen names no
 game concept. It is the same kind of tool as the scene camera, which
 moved to `shuyi_ui::debug` in 1154.
 
-[engine#3202](https://github.com/Zafnok/shuyi-engine/blob/main/tickets/open/3202-a-sprite-test-debug-screen-scales-flips-crops-opacity-and-clipping.md)
+[engine#3202](https://github.com/ibasho-corp/shuyi-engine/blob/main/tickets/open/3202-a-sprite-test-debug-screen-scales-flips-crops-opacity-and-clipping.md)
 adds `shuyi_ui::debug::SpriteTestScreen` beside `SceneCameraScreen`,
 given an image id and its size. This ticket points the debug menu at it
 and deletes the game's copy, as `debug/scene_camera.rs` does for the

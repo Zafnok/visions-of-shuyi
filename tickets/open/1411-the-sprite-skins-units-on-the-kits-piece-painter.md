@@ -21,7 +21,7 @@ that the sprite skin's unit painter is mostly generic.
 those, 162 stand any picture taller than its tile on the tile's foot,
 draw by row, cut it so it never covers a unit on the tile above (the
 clip mask, Nick's look from 0039 and 0436), glide it between two tiles
-and fade or flash it. Engine ticket 3250 (`Zafnok/shuyi-engine`) moves
+and fade or flash it. Engine ticket 3250 (`ibasho-corp/shuyi-engine`) moves
 that into the grid kit as `grid::pieces`. The marked items carry
 `// engine-friction: engine#3250, moves (game 1411 deletes it)`.
 

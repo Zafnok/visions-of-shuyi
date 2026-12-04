@@ -30,7 +30,7 @@ copies of a `row`/`shows`/`text(buf, x, y, w)` helper over
 `hold`, `pad`, `hold_pad`, `wait`, `clear_audio`) as forwarders, so they
 chain with the game's own lookups.
 
-[engine#3204](https://github.com/Zafnok/shuyi-engine/blob/main/tickets/open/3204-tests-read-a-frames-text-and-a-games-harness-keeps-the-scripts.md)
+[engine#3204](https://github.com/ibasho-corp/shuyi-engine/blob/main/tickets/open/3204-tests-read-a-frames-text-and-a-games-harness-keeps-the-scripts.md)
 adds `GlyphBuffer::row_text`, `text_at`, `rows`, `shows`,
 `glyphs_missing`, the same on the engine's Harness, and
 `shuyi_platform::forward_scripts!`. This ticket moves the game onto

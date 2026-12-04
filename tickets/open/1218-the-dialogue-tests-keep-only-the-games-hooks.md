@@ -27,7 +27,7 @@ tests. `docs/engine/boundary.md` (1112) kept those tests "unchanged" for
 the carve; that was a carve-time choice.
 
 Engine ticket
-[engine#3207](https://github.com/Zafnok/shuyi-engine/blob/main/tickets/open/3207-the-dialogue-players-tests-cover-what-the-games-copy-tests.md)
+[engine#3207](https://github.com/ibasho-corp/shuyi-engine/blob/main/tickets/open/3207-the-dialogue-players-tests-cover-what-the-games-copy-tests.md)
 ports the property tests and the cases the engine's player tests lack
 onto its toy hooks, so deleting the game's copies loses no coverage.
 `docs/engine/friction.md` row 16 accepted keeping the newtype itself; this

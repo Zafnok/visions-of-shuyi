@@ -66,7 +66,7 @@ None. Verified by the property test; nothing to judge by playing.
    `crates/content/proptest-regressions/dialogue/tests.txt` and run
    `cargo test -p trpg-content --lib print_parse_round_trip`.
 2. The printer and parser are the engine's: follow the `engine-change`
-   skill (an engine PR in `Zafnok/shuyi-engine` with a test in its
+   skill (an engine PR in `ibasho-corp/shuyi-engine` with a test in its
    `crates/assets/src/dialogue/tests.rs` for text starting with `(` and
    `()`, and the engine's `arb_text` widened to include `(` and `)`),
    then move the pin here.

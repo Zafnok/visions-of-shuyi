@@ -49,7 +49,7 @@ Nick, asked for both repositories.
 
 **In:**
 - A `dependency-upkeep` skill for the game, from the engine's
-  (`github.com/Zafnok/shuyi-engine/blob/main/.claude/skills/dependency-upkeep/SKILL.md`),
+  (`github.com/ibasho-corp/shuyi-engine/blob/main/.claude/skills/dependency-upkeep/SKILL.md`),
   with the game's gates. It re-runs a job once when the failure is in a
   step the bump doesn't touch. `AGENTS.md` gets the exception in hard
   rule 1.

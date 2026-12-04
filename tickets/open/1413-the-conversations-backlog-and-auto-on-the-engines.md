@@ -26,7 +26,7 @@ for about 25 of the game's own (5.4×):
 - **the lines that can come next**, whose clips are kept loaded:
   `coming_lines`, ADR-0046.
 
-Engine ticket 3252 (`Zafnok/shuyi-engine`) builds them as
+Engine ticket 3252 (`ibasho-corp/shuyi-engine`) builds them as
 `dialogue::backlog`, `dialogue::auto` and
 `DialoguePlayer::coming_lines`. The marked items carry
 `// engine-friction: engine#3252, moves (game 1413 deletes it)`.

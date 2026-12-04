@@ -23,7 +23,7 @@ Playdate's one-bit pictures at build time with the engine's
 (`convert_pictures`) and by `cargo xtask playdate-images`. The engine's
 3007 bake couldn't express it (pin ledger row #190: no scale, styles,
 lift or rim; other ditherers), so the machinery stayed here.
-[engine#2245](https://github.com/Zafnok/shuyi-engine/blob/main/tickets/open/2245-the-one-bit-bake-takes-styles-scale-a-lift-and-a-rim.md)
+[engine#2245](https://github.com/ibasho-corp/shuyi-engine/blob/main/tickets/open/2245-the-one-bit-bake-takes-styles-scale-a-lift-and-a-rim.md)
 adds a `convert` import-settings section (scale, named styles, lift,
 rim, integers), `ConvertSettings::make`, `bitmap::convert::{lift,
 with_rim}` and `import_settings::nearest`. Which pictures, at what size

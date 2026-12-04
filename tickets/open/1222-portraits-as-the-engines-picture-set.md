@@ -27,7 +27,7 @@ its rule written three times:
   portrait" is in `dialogue/rules.rs` (`expression_problem`, lines
   114–136) and `cinematic.rs` (`characters_problems`, lines 556–574).
 
-[engine#2246](https://github.com/Zafnok/shuyi-engine/blob/main/tickets/open/2246-a-picture-set-named-pictures-per-id.md)
+[engine#2246](https://github.com/ibasho-corp/shuyi-engine/blob/main/tickets/open/2246-a-picture-set-named-pictures-per-id.md)
 adds `shuyi_assets::picture_set` (`PictureSetDef`, `PictureSetRon`,
 `PictureRules`, `PictureSet`, `NamedPicture`, `name_problem`). This
 ticket puts the portraits on it (ADR-0043 stands: one sidecar per

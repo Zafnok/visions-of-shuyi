@@ -71,7 +71,7 @@ If he picks 1, the ticket closes with his answer recorded and nothing built. Wha
 - [ ] If a sign was chosen: a Harness test in `crates/ui/tests/it/focus.rs` sends `FocusLost` on the title and on a battle, and the view (or the frame's text snapshot) shows the sign. Keys still do nothing and the three volumes read 0, as the existing tests check. After `FocusGained`, the sign is gone and the screen is what it was before.
 - [ ] If a web-only line was chosen: a test shows it present with the web platform's facts and absent on the desktop's.
 - [ ] The PR has `cargo shuyi frame-png` pictures of the sign on the title and on a battle map, in both looks.
-- [ ] Any engine change Nick agreed to is merged in Zafnok/shuyi-engine first, and this PR moves the pin to it. Otherwise the Completion notes say why there is none (not needed, declined, or a marked workaround with its engine ticket).
+- [ ] Any engine change Nick agreed to is merged in ibasho-corp/shuyi-engine first, and this PR moves the pin to it. Otherwise the Completion notes say why there is none (not needed, declined, or a marked workaround with its engine ticket).
 - [ ] All gates in the `run-gates` skill pass.
 
 ## Tests required
