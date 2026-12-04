@@ -217,6 +217,8 @@ pub struct Playback {
     /// Sound cues and when they play, in seconds from the start, in
     /// order.
     cues: Vec<(f32, &'static str)>,
+    /// What each combat's attacker and defender strike with, if known.
+    attacks: Vec<[Option<Attack>; 2]>,
     timings: Timings,
     t: f32,
     /// The name of the art or active used, shown in the box's top border.
@@ -328,6 +330,7 @@ impl Playback {
             skipping: false,
             steps,
             cues: Vec::new(),
+            attacks: Vec::new(),
             timings,
             t: 0.0,
             banner: None,
@@ -354,7 +357,8 @@ impl Playback {
     /// spell's cast sound as the striker's name starts flashing (a
     /// follow-up or counter casts again); each strike plays
     /// [`sound_for_strike`] as its result shows; a heal plays `heal` as
-    /// the outro starts.
+    /// the outro starts. The stage's bursts read `attacks` too
+    /// ([`attack`](Self::attack)).
     #[must_use]
     pub fn with_sounds(mut self, attacks: &[[Option<Attack>; 2]], heal: bool) -> Self {
         let mut cues = Vec::new();
@@ -381,7 +385,14 @@ impl Playback {
             cues.extend(cue.map(|c| (step.start, c)));
         }
         self.cues = cues;
+        self.attacks = attacks.to_vec();
         self
+    }
+
+    /// What `side` of combat `bout` strikes with, if known
+    /// ([`with_sounds`](Self::with_sounds)).
+    pub fn attack(&self, bout: usize, side: Side) -> Option<Attack> {
+        self.attacks.get(bout)?[usize::from(side == Side::Defender)]
     }
 
     /// The sound cues and when they play, in seconds from the start.
@@ -496,6 +507,12 @@ impl Playback {
     /// The combat the box shows now: the current one, or the last during
     /// the falls and the end.
     pub fn bout(&self) -> Option<&Bout> {
+        self.bouts.get(self.bout_index()?)
+    }
+
+    /// The index in [`bouts`](Self::bouts) of [`bout`](Self::bout)'s
+    /// combat.
+    pub fn bout_index(&self) -> Option<usize> {
         let index = match self.now()?.0.beat {
             Beat::Intro { bout }
             | Beat::Flash { bout, .. }
@@ -505,7 +522,7 @@ impl Playback {
                 self.bouts.len().checked_sub(1)?
             }
         };
-        self.bouts.get(index)
+        Some(index)
     }
 
     /// Unit `id`'s HP as shown now, if it fights in this playback: its
@@ -1101,7 +1118,11 @@ mod tests {
         let mut pb = Playback::new(Words::ENGLISH, &events, &before, &fallen, TIMINGS).unwrap();
         assert_eq!(pb.bouts()[1].defender.start, 12);
         assert_eq!(pb.falls(), []);
+        assert_eq!(pb.bout_index(), Some(0));
         pb.tick(pb.total(), false);
+        // The outro shows the last combat.
+        assert_eq!(pb.bout_index(), Some(1));
+        assert_eq!(pb.bout(), pb.bouts().get(1));
         assert_eq!(pb.hp(UnitId(4)), Some(3));
         assert_eq!(pb.message(Words::ENGLISH), None);
     }

@@ -56,6 +56,12 @@
     // apart from the other ranges, from the unit effect's purple and
     // from the throne's and gate's grounds.
     "seize_point": "#a0a0a0",
+    // A dark dungeon floor (1278; *Claude's starting look*): the tiles
+    // the party doesn't see a light dither under their black glyphs, the
+    // eyes black edged in white, the red glow lines.
+    "map_unlit": "#606060",
+    "map_eyes": "#010101",
+    "map_glow": "#e8e8e8",
 
     // A unit under a timed effect: not shown on the Playdate's map (1037;
     // the design doesn't say), so these are unused there.

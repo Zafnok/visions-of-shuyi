@@ -387,7 +387,7 @@ impl Guide {
         }
         let tip = ctx.game.content.tips.for_trigger(self.shown_tip(m)?)?;
         let mut view = TipView::new(ctx, tip);
-        view.picture = self.picture.crop(&Topic::Tip(tip.id.clone()));
+        view.picture = self.picture.frame(&Topic::Tip(tip.id.clone()));
         Some(view)
     }
 
@@ -456,7 +456,7 @@ impl Guide {
         }
         let ticked = self.lessons.ticked();
         let mut view = LessonView::new(ctx, lesson, ticked, clear_of);
-        view.picture = self.picture.crop(&Topic::Lesson(lesson.id.clone()));
+        view.picture = self.picture.frame(&Topic::Lesson(lesson.id.clone()));
         Some(view)
     }
 

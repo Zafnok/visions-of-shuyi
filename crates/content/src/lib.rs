@@ -37,6 +37,7 @@ pub mod edition;
 pub mod effect;
 pub mod element;
 pub mod error;
+pub mod flipbook;
 pub mod font;
 pub mod formats;
 pub mod frames;

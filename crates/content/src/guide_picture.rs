@@ -2,7 +2,8 @@
 //! ticket 0469, `docs/design/tutorial.md`, *A picture of each topic*):
 //! each is a short loop of the real game, a battle of `battles/` started
 //! afresh and the player's actions played into it at their times, of
-//! which the screens show the part around `centre` (ADR-0136).
+//! which the screens frame the part the topic is about, its region
+//! (`show`, ADR-0136; ticket 1459).
 //!
 //! The file says only what is staged; the ui plays it and its skins paint
 //! it, so a picture always looks as the game does (ADR-0038).
@@ -27,6 +28,39 @@ pub const PATH: &str = "data/guide_pictures.ron";
 /// Longest loop, in seconds: a picture shows the topic, not a battle.
 pub const MAX_LOOP_S: u32 = 8;
 
+/// The staged game's screen, in cells: the PC's console, the only one
+/// pictures show on (the Playdate has none). A region lies inside it.
+pub const SCREEN: (i32, i32) = (100, 32);
+
+/// A region of the staged game's screen, in cells: the part a picture is
+/// about (the cursor and its tile; a unit, its path and menu; attacker,
+/// target and forecast), which every box that shows the picture frames
+/// whole (ticket 1459).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Rect {
+    /// Its first column.
+    pub x: i32,
+    /// Its first row.
+    pub y: i32,
+    /// Its width, in cells.
+    pub w: i32,
+    /// Its height, in cells.
+    pub h: i32,
+}
+
+impl Rect {
+    /// Whether it has cells and all of them are on the staged [`SCREEN`].
+    pub fn on_screen(&self) -> bool {
+        self.w > 0
+            && self.h > 0
+            && self.x >= 0
+            && self.y >= 0
+            && self.x.checked_add(self.w).is_some_and(|r| r <= SCREEN.0)
+            && self.y.checked_add(self.h).is_some_and(|b| b <= SCREEN.1)
+    }
+}
+
 /// Which topic of Guides a picture is of, by its id in `lessons.ron` or
 /// `tips.ron`.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
@@ -44,10 +78,10 @@ pub enum Step {
     Wait(u32),
     /// The player does this action, as if its key were pressed.
     Act(Action),
-    /// From now on, the crop is centred on this cell (a screen over the
+    /// From now on, the picture is about this region (a screen over the
     /// map, such as the forecast or a fight, shows elsewhere); the loop
-    /// starts again on [`GuidePicture::centre`].
-    Show((i32, i32)),
+    /// starts again on [`GuidePicture::show`].
+    Show(Rect),
 }
 
 /// One topic's picture.
@@ -57,10 +91,9 @@ pub struct GuidePicture {
     pub topic: Topic,
     /// The battle it is staged in, by id; started afresh each loop.
     pub battle: String,
-    /// The cell of the game's screen the picture is centred on at the
-    /// start of each loop, until a [`Step::Show`]: a screen crops as much
-    /// around it as it has room for.
-    pub centre: (i32, i32),
+    /// The region of the game's screen the picture is about at the start
+    /// of each loop, until a [`Step::Show`]: each box frames it whole.
+    pub show: Rect,
     /// What happens, in order; then it starts again.
     pub steps: Vec<Step>,
 }
@@ -101,7 +134,7 @@ impl GuidePictures {
 enum RawStep {
     Wait(f32),
     Act(String),
-    Show((i32, i32)),
+    Show(Rect),
 }
 
 #[derive(Debug, Deserialize)]
@@ -109,7 +142,7 @@ enum RawStep {
 struct RawPicture {
     topic: Topic,
     battle: String,
-    centre: (i32, i32),
+    show: Rect,
     steps: Vec<RawStep>,
 }
 
@@ -133,7 +166,8 @@ pub struct Refs<'a> {
 /// Parses and checks pictures `source`, attributing errors to `file`.
 /// Reports every problem found: a topic or a battle that doesn't exist, a
 /// topic with two pictures, an action with no such name, a wait that
-/// isn't a positive number, a loop with nothing in it or longer than
+/// isn't a positive number, a region that is empty or not wholly on the
+/// staged [`SCREEN`], a loop with nothing in it or longer than
 /// [`MAX_LOOP_S`].
 pub fn from_source(
     file: &str,
@@ -160,6 +194,20 @@ pub fn from_source(
         if !refs.battles.contains_key(&p.battle) {
             problem(format!("there is no battle \"{}\"", p.battle));
         }
+        let mut region = |r: &Rect| {
+            if !r.on_screen() {
+                problem(format!(
+                    "the region {r:?} is empty or not wholly on the {} x {} screen",
+                    SCREEN.0, SCREEN.1
+                ));
+            }
+        };
+        region(&p.show);
+        for step in &p.steps {
+            if let RawStep::Show(r) = step {
+                region(r);
+            }
+        }
         let mut steps = Vec::new();
         for step in &p.steps {
             match step {
@@ -181,7 +229,7 @@ pub fn from_source(
         let picture = GuidePicture {
             topic: p.topic.clone(),
             battle: p.battle.clone(),
-            centre: p.centre,
+            show: p.show,
             steps,
         };
         let length = picture.length_ms();
@@ -246,6 +294,10 @@ mod tests {
         (lesson.unwrap_or_default(), battle.unwrap_or_default())
     }
 
+    fn rect(x: i32, y: i32, w: i32, h: i32) -> Rect {
+        Rect { x, y, w, h }
+    }
+
     #[test]
     fn the_shipped_file_loads() {
         let content = crate::load_embedded().unwrap_or_else(|e| panic!("{e:?}"));
@@ -261,18 +313,20 @@ mod tests {
         let tip = content.tips.tips[0].id.clone();
         // The second lasts exactly the most a loop may.
         let source = format!(
-            "(pictures: [(topic: Lesson(\"{lesson}\"), battle: \"{battle}\", centre: (10, 12), \
-             steps: [Wait(0.5), Act(\"CursorUp\"), Show((60, 7)), Wait(1.0)]), \
-             (topic: Tip(\"{tip}\"), battle: \"{battle}\", centre: (0, 0), steps: [Wait(8.0)])])"
+            "(pictures: [(topic: Lesson(\"{lesson}\"), battle: \"{battle}\", \
+             show: (x: 10, y: 12, w: 8, h: 4), steps: [Wait(0.5), Act(\"CursorUp\"), \
+             Show((x: 60, y: 7, w: 22, h: 12)), Wait(1.0)]), \
+             (topic: Tip(\"{tip}\"), battle: \"{battle}\", show: (x: 0, y: 0, w: 100, h: 32), \
+             steps: [Wait(8.0)])])"
         );
         let pictures = refs_check(&source).unwrap_or_else(|e| panic!("{e:?}"));
         assert_eq!(pictures.iter().count(), 2);
         let eight = pictures.of(&Topic::Tip(tip)).map(GuidePicture::length_ms);
         assert_eq!(eight, Some(8000));
         let p = pictures.of(&Topic::Lesson(lesson)).unwrap();
-        assert_eq!(p.centre, (10, 12));
+        assert_eq!(p.show, rect(10, 12, 8, 4));
         assert_eq!(p.steps[1], Step::Act(Action::CursorUp));
-        assert_eq!(p.steps[2], Step::Show((60, 7)));
+        assert_eq!(p.steps[2], Step::Show(rect(60, 7, 22, 12)));
         assert_eq!(p.length_ms(), 1500);
     }
 
@@ -281,12 +335,12 @@ mod tests {
         let (lesson, battle) = names();
         let source = format!(
             "(pictures: [
-                (topic: Tip(\"no_such_tip\"), battle: \"no_such_battle\", centre: (0, 0),
+                (topic: Tip(\"no_such_tip\"), battle: \"no_such_battle\", show: (x: 0, y: 0, w: 1, h: 1),
                  steps: [Wait(-1.0), Act(\"Jump\")]),
-                (topic: Lesson(\"no_such_lesson\"), battle: \"{battle}\", centre: (0, 0),
+                (topic: Lesson(\"no_such_lesson\"), battle: \"{battle}\", show: (x: 0, y: 0, w: 1, h: 1),
                  steps: [Wait(61.0)]),
-                (topic: Lesson(\"{lesson}\"), battle: \"{battle}\", centre: (0, 0), steps: [Wait(9.0)]),
-                (topic: Lesson(\"{lesson}\"), battle: \"{battle}\", centre: (0, 0), steps: [Wait(1.0)]),
+                (topic: Lesson(\"{lesson}\"), battle: \"{battle}\", show: (x: 0, y: 0, w: 1, h: 1), steps: [Wait(9.0)]),
+                (topic: Lesson(\"{lesson}\"), battle: \"{battle}\", show: (x: 0, y: 0, w: 1, h: 1), steps: [Wait(1.0)]),
             ])"
         );
         let errors = refs_check(&source).err().unwrap_or_default();
@@ -306,5 +360,42 @@ mod tests {
         assert!(has("its loop lasts 0 s"), "{errors:?}");
         assert!(has("its loop lasts 9 s"), "{errors:?}");
         assert!(has("two pictures"), "{errors:?}");
+    }
+
+    /// Ticket 1459: a region has cells and lies on the staged screen, the
+    /// picture's first one and each `Show`'s; one along the screen's edges
+    /// is fine.
+    #[test]
+    fn a_region_off_the_screen_or_empty_is_an_error() {
+        let (lesson, battle) = names();
+        let picture = |show: &str, shown: &str| {
+            format!(
+                "(pictures: [(topic: Lesson(\"{lesson}\"), battle: \"{battle}\", show: {show}, \
+                 steps: [Wait(1.0), Show({shown})])])"
+            )
+        };
+        let whole = "(x: 0, y: 0, w: 100, h: 32)";
+        let corner = "(x: 99, y: 31, w: 1, h: 1)";
+        assert!(refs_check(&picture(whole, corner)).is_ok());
+        for bad in [
+            "(x: -1, y: 0, w: 4, h: 4)",
+            "(x: 0, y: -1, w: 4, h: 4)",
+            "(x: 97, y: 0, w: 4, h: 4)",
+            "(x: 0, y: 29, w: 4, h: 4)",
+            "(x: 10, y: 10, w: 0, h: 4)",
+            "(x: 10, y: 10, w: 4, h: 0)",
+            "(x: 10, y: 10, w: -4, h: 4)",
+            "(x: 2147483647, y: 0, w: 1, h: 1)",
+        ] {
+            for source in [picture(bad, whole), picture(whole, bad)] {
+                let errors = refs_check(&source).err().unwrap_or_default();
+                let off = |e: &String| e.contains("not wholly on the 100 x 32 screen");
+                assert_eq!(
+                    errors.iter().filter(|e| off(e)).count(),
+                    1,
+                    "{bad}: {errors:?}"
+                );
+            }
+        }
     }
 }

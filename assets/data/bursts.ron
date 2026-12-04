@@ -1,0 +1,97 @@
+// What each strike throws on the combat stage (ticket 1333;
+// docs/design/look-and-feel.md, *Hits in the fight*): the sheets, then the
+// bursts of each kind of strike. Format: assets/effects/README.md,
+// *Bursts*. The sheets are ByteWright's Pixel VFX & SFX Mega Pack, in the
+// private assets (assets-private/game/effects/bursts/); each `frames` is
+// the numbers of the pack's .json beside its file, named in the README.
+(
+    sheets: {
+        "spark": (
+            frames: (image: "effects/bursts/spark.png", frame_px: (64, 64), ms: 50,
+                     anchor: (32, 32), rows: [12, 12, 12]),
+            glyph: (marks: "*+", color: "text_highlight"),
+            motion: (stills: {Reduced: (show: Nothing), Minimal: (show: Nothing)}),
+        ),
+        "arrow": (
+            frames: (image: "effects/bursts/arrow.png", frame_px: (32, 32), ms: 60,
+                     anchor: (16, 16), rows: [4, 4, 4, 4, 4, 4, 4, 4], loops: true),
+            glyph: (marks: "•", color: "text"),
+            motion: (stills: {Reduced: (show: Nothing), Minimal: (show: Nothing)}),
+        ),
+        "star": (
+            frames: (image: "effects/bursts/star.png", frame_px: (32, 32), ms: 50,
+                     anchor: (16, 16), rows: [6, 6]),
+            glyph: (marks: "+", color: "white"),
+            motion: (stills: {Reduced: (show: Nothing), Minimal: (show: Nothing)}),
+        ),
+        "poof": (
+            frames: (image: "effects/bursts/poof.png", frame_px: (48, 48), ms: 67,
+                     anchor: (24, 24), rows: [11, 11, 11]),
+            glyph: (marks: "°•", color: "text_dim"),
+            motion: (stills: {Reduced: (show: Nothing), Minimal: (show: Nothing)}),
+        ),
+        "dust": (
+            frames: (image: "effects/bursts/dust.png", frame_px: (32, 32), ms: 80,
+                     anchor: (16, 27), rows: [10, 10, 10]),
+            glyph: (marks: "°", color: "text_dim"),
+            motion: (stills: {Reduced: (show: Nothing), Minimal: (show: Nothing)}),
+        ),
+        "fire": (
+            frames: (image: "effects/bursts/fire.png", frame_px: (48, 48), ms: 70,
+                     anchor: (24, 24), rows: [11, 11, 11]),
+            glyph: (marks: "*•", color: "enemy"),
+            motion: (stills: {Reduced: (show: Nothing), Minimal: (show: Nothing)}),
+        ),
+        "ice": (
+            frames: (image: "effects/bursts/ice.png", frame_px: (48, 48), ms: 70,
+                     anchor: (24, 24), rows: [11, 11, 11]),
+            glyph: (marks: "*•", color: "player"),
+            motion: (stills: {Reduced: (show: Nothing), Minimal: (show: Nothing)}),
+        ),
+        "arcane": (
+            frames: (image: "effects/bursts/arcane.png", frame_px: (48, 48), ms: 70,
+                     anchor: (24, 24), rows: [11, 11, 11]),
+            glyph: (marks: "*•", color: "effect"),
+            motion: (stills: {Reduced: (show: Nothing), Minimal: (show: Nothing)}),
+        ),
+        "landdust": (
+            frames: (image: "effects/bursts/landdust.png", frame_px: (48, 48), ms: 60,
+                     anchor: (24, 40), rows: [9]),
+            glyph: (marks: "°•", color: "text_dim"),
+            motion: (stills: {Reduced: (show: Nothing), Minimal: (show: Nothing)}),
+        ),
+        "crit": (
+            frames: (image: "effects/bursts/crit.png", frame_px: (64, 64), ms: 50,
+                     anchor: (32, 32), rows: [8]),
+            glyph: (marks: "+*", color: "white"),
+            motion: (stills: {Reduced: (show: Nothing), Minimal: (show: Nothing)}),
+        ),
+        "heal": (
+            frames: (image: "effects/bursts/heal.png", frame_px: (48, 48), ms: 90,
+                     anchor: (24, 40), rows: [12]),
+            glyph: (marks: "+", color: "hp_high"),
+            motion: (stills: {Reduced: (show: Nothing), Minimal: (show: Nothing)}),
+        ),
+    },
+    // A hit with a weapon of each kind.
+    weapons: {
+        Sword: [(sheet: "spark", at: Edge)],
+        Spear: [(sheet: "spark", at: Edge)],
+        Axe: [(sheet: "spark", at: Edge)],
+        Bow: [(sheet: "star", at: Edge)],
+        Gauntlet: [(sheet: "poof", at: Edge), (sheet: "dust", at: Feet)],
+    },
+    // A hit with a spell of each element; an element not here plays None's.
+    spells: {
+        Fire: [(sheet: "fire", at: Edge)],
+        Ice: [(sheet: "ice", at: Edge)],
+        None: [(sheet: "arcane", at: Edge)],
+    },
+    // What flies to the target first: the rows flying right and left.
+    flights: {
+        Bow: (sheet: "arrow", rows: (0, 4), ms: 200),
+    },
+    crit: [(sheet: "crit", at: Edge)],
+    miss: [(sheet: "landdust", at: Feet)],
+    absorb: [(sheet: "heal", at: Feet)],
+)

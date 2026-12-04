@@ -15,9 +15,9 @@
 //! the formats fits.
 //!
 //! A tip's or lesson's Guides picture (ticket 1321), when the view has
-//! one, sits at the box's top right, as big as the face, the text between
-//! them: the box widens by its place as far as the map view allows, and
-//! the text wraps again in the room left.
+//! one, sits at the box's top right ([`PICTURE_CELLS`], 1459), the text
+//! between it and the face: the box widens by its place as far as the
+//! map view allows, and the text wraps again in the room left.
 
 use super::view::{FaceView, LessonView, LessonsEndView, TipView};
 use crate::color::UiColor;
@@ -40,9 +40,14 @@ pub const FACE_CELLS: (i32, i32) = (16, 8);
 /// the picture and the text.
 pub(crate) const MARGIN: i32 = 2;
 
-/// The picture's area, in cells (1321): the face's, 4 × 4 map tiles at
-/// the map's 2× zoom. *Claude's starting rule*, tunable.
-pub const PICTURE_CELLS: (i32, i32) = FACE_CELLS;
+/// The picture's area, in cells: the largest the box's rules allow
+/// (ticket 1459; 1321 made it the face's, 16 × 8). Every tip and lesson
+/// still fits over the map view beside the face and the picture, a
+/// lesson's box within half of it; 22 × 13 does too, but 12 rows keep a
+/// row of room and are six map tiles at the map's 2× zoom. Each topic's
+/// region fits it, so it shows whole at 1:1. *Claude's starting rule*,
+/// tunable.
+pub const PICTURE_CELLS: (i32, i32) = (22, 12);
 
 /// The mark before an item to do, and before one done: glyphs of the box,
 /// like its borders, not text.
@@ -644,10 +649,12 @@ mod tests {
         GlyphBuffer::with_spec(spec, Cell::new('#', Rgb::new(1, 2, 3), Rgb::new(4, 5, 6)))
     }
 
-    /// Ticket 1321: the picture is at the box's top right, as big as the
-    /// face, the text between them; the box widens by its place.
+    /// Ticket 1321: the picture is at the box's top right, the text
+    /// between it and the face; the box widens by its place. Its place is
+    /// 22 × 12 cells (1459).
     #[test]
     fn the_picture_is_at_the_top_right_and_the_text_beside_it() {
+        assert_eq!(PICTURE_CELLS, (22, 12));
         let c = with_guide();
         let plain = view(true, "Guide", &["a"]);
         let pictured = TipView {
@@ -655,21 +662,22 @@ mod tests {
             ..plain.clone()
         };
         let (r, without) = (rect(&pictured, &N), rect(&plain, &N));
-        assert_eq!((r.w, r.h), (without.w + 16 + 2, without.h));
+        // Taller than the face: as tall as the picture and the borders.
+        assert_eq!((r.w, r.h), (without.w + 22 + 2, 12 + 2));
         assert_eq!(r.x, left(MAP_VIEW, r.w));
         let buf = painted(&c, &pictured);
         let glyph = |x, y| buf.get(x, y).map(|c| c.glyph);
-        // Its 16 x 8 cells, from the row under the border to the margin
+        // Its 22 x 12 cells, from the row under the border to the margin
         // before the right one; a margin cell either side of it.
-        let (x, y) = (r.x + r.w - 2 - 16, r.y + 1);
-        for (dx, dy) in [(0, 0), (15, 0), (0, 7), (15, 7)] {
+        let (x, y) = (r.x + r.w - 2 - 22, r.y + 1);
+        for (dx, dy) in [(0, 0), (21, 0), (0, 11), (21, 11)] {
             assert_eq!(glyph(x + dx, y + dy), Some('#'), "{dx} {dy}");
         }
         assert_eq!(buf.get(x, y).map(|c| c.bg), Some(Rgb::new(4, 5, 6)));
         assert_eq!(glyph(x - 1, y), Some(' '));
-        assert_eq!(glyph(x + 16, y), Some(' '));
-        // Its last row is over the bottom border, as the face's is.
-        assert_eq!(glyph(x, y + 8), Some('═'));
+        assert_eq!(glyph(x + 22, y), Some(' '));
+        // Its last row is over the bottom border.
+        assert_eq!(glyph(x, y + 12), Some('═'));
         // The face on the left, the text between.
         assert_eq!(glyph(r.x + 20, r.y + 2), Some('H'));
         assert_eq!(glyph(r.x + 20, r.y + 3), Some('a'));
@@ -679,12 +687,12 @@ mod tests {
         let plain = lesson_rect(&boxed, false, &N);
         boxed.picture = Some(picture());
         let r = lesson_rect(&boxed, false, &N);
-        assert_eq!(r.w, plain.w + 16 + 2);
-        assert_eq!(r.h, plain.h.max(8 + 2));
+        assert_eq!(r.w, plain.w + 22 + 2);
+        assert_eq!(r.h, plain.h.max(12 + 2));
         let blank = Cell::new(' ', Rgb::new(0, 0, 0), Rgb::new(0, 0, 0));
         let mut buf = GlyphBuffer::with_spec(ConsoleSpec::PC, blank);
         paint_lesson(&c, &boxed, false, &mut buf);
-        let at = (r.x + r.w - 2 - 16, r.y + 1);
+        let at = (r.x + r.w - 2 - 22, r.y + 1);
         assert_eq!(buf.get(at.0, at.1).map(|c| c.glyph), Some('#'));
         assert_eq!(buf.get(r.x + 2, r.y + 2).map(|c| c.glyph), Some('H'));
         // Without a face, a box of one line is as tall as the picture and
@@ -694,12 +702,64 @@ mod tests {
             ..view(false, "Guide", &["a"])
         };
         assert_eq!(rect(&view(false, "Guide", &["a"]), &N).h, 1 + 4 + 2);
-        assert_eq!(rect(&faceless, &N).h, 8 + 2);
+        assert_eq!(rect(&faceless, &N).h, 12 + 2);
+    }
+
+    /// Ticket 1459: the picture's sprites (a frame of the staged game in
+    /// the picture look: its tiles and units) are drawn inside the
+    /// picture's place, the face's beside them, none past the box.
+    #[test]
+    fn the_pictures_sprites_are_drawn_inside_its_place() {
+        use shuyi_ui::frame::{Layer, Sprite};
+        let c = with_guide();
+        let (cols, rows) = PICTURE_CELLS;
+        // Any image will do: the face's.
+        let face = painted(&c, &view(true, "Guide", &["a"])).sprites();
+        let image = face.first().expect("the face").image;
+        let mut staged = picture();
+        // A tile at each corner of the picture, half of each cut by its
+        // edges: 32 × 32 pixels, a map tile at 2×.
+        let (pw, ph) = (cols * 8, rows * 16);
+        for (x, y) in [
+            (-16, -16),
+            (pw - 16, -16),
+            (-16, ph - 16),
+            (pw - 16, ph - 16),
+        ] {
+            staged.add_sprite(Sprite::new(
+                image,
+                Rect::new(0, 0, 16, 16),
+                Rect::new(x, y, 32, 32),
+                Layer::Over,
+            ));
+        }
+        assert_eq!(staged.sprites().len(), 4);
+        let tip = TipView {
+            picture: Some(staged),
+            ..view(true, "Guide", &["a"])
+        };
+        let boxed = rect(&tip, &N);
+        let buf = painted(&c, &tip);
+        let place = Rect::new(
+            (boxed.x + boxed.w - 2 - cols) * 8,
+            (boxed.y + 1) * 16,
+            pw,
+            ph,
+        );
+        let tiles: Vec<Sprite> = buf
+            .sprites()
+            .into_iter()
+            .filter(|s| s.dest.w == 32)
+            .collect();
+        assert_eq!(tiles.len(), 4, "{tiles:?}");
+        for tile in tiles {
+            assert_eq!(tile.clip.intersect(&place), Some(tile.clip), "{tile:?}");
+        }
     }
 
     /// Ticket 1321: beside the face and the picture a 60-character line
-    /// wraps in the room left (30 cells), and the box stays over the map
-    /// view.
+    /// wraps in the room left (24 cells beside the 1459 picture), and the
+    /// box stays over the map view.
     #[test]
     fn beside_the_face_and_the_picture_a_long_line_wraps_in_the_room_left() {
         let mut v = view(true, "Guide", &[&"word ".repeat(12)]);
@@ -707,11 +767,11 @@ mod tests {
         let r = rect(&v, &N);
         assert!(r.x >= MAP_VIEW.x && r.x + r.w <= MAP_VIEW.x + MAP_VIEW.w);
         let rows = tip_lines(MAP_VIEW, &v, &N);
-        assert_eq!(rows.len(), 2);
-        assert!(rows.iter().all(|l| l.width(&N) <= 30), "{rows:?}");
+        assert_eq!(rows.len(), 3);
+        assert!(rows.iter().all(|l| l.width(&N) <= 24), "{rows:?}");
         // Its text ends a margin before the picture.
         let text_end = r.x + 2 + 16 + 2 + widest(rows.iter(), &N);
-        assert!(text_end <= r.x + r.w - 2 - 16 - 2);
+        assert!(text_end <= r.x + r.w - 2 - 22 - 2);
     }
 
     /// Ticket 0459: beside the face a 60-character line wraps, and the box

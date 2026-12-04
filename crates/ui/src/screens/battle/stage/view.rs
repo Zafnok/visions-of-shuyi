@@ -32,6 +32,39 @@ pub struct StageView {
     pub result: Option<(usize, String)>,
     /// Whether the whole stage flashes (a critical just landed).
     pub veil: bool,
+    /// The bursts playing now, the first drawn first (under the rest).
+    pub bursts: Vec<BurstView>,
+}
+
+/// A burst playing on the stage (ticket 1333): a frame of a sheet of the
+/// content's bursts, and where it is.
+#[derive(Debug, Clone, PartialEq)]
+pub struct BurstView {
+    /// The sheet's id, in the content's
+    /// [`Bursts`](trpg_content::effect::Bursts).
+    pub sheet: String,
+    /// The sheet's row: a take, or a direction.
+    pub row: u32,
+    /// The frame shown.
+    pub frame: u32,
+    /// How far through its row it is: 0 as it starts, toward 1 as it ends.
+    pub part: f32,
+    /// The fighter it plays on (for one in flight, the one it flies to).
+    pub fighter: usize,
+    /// Where on that fighter.
+    pub at: Place,
+}
+
+/// Where a burst is.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Place {
+    /// The fighter's near edge, where the blow lands.
+    Edge,
+    /// The fighter's feet.
+    Feet,
+    /// This part of the way (0 to 1) from the other fighter to this one's
+    /// near edge: the bow's arrow.
+    Flying(f32),
 }
 
 /// One fighter on the stage.

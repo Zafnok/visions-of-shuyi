@@ -12,13 +12,17 @@
 //            picture a topic.
 //   battle   the battle it is staged in (battles/<id>.ron), started afresh
 //            every loop, with no chapter, tips or lessons around it.
-//   centre   (column, row): the cell of the game's screen the picture is
-//            centred on; Guides shows 32 x 12 cells around it.
+//   show     (x: column, y: row, w: width, h: height): the region of the
+//            game's 100 x 32 cell screen the topic is about (the cursor and
+//            its tile; a unit, its path and menu; attacker, target and
+//            forecast), never empty, wholly on the screen. Each box frames
+//            it whole at 1:1, centred: Guides 32 x 12 cells, Vix's box
+//            22 x 12, so a region fits 22 x 12 (ticket 1459).
 //   steps    in order, then it starts again: Wait(seconds); Act("<an
 //            action of keymap.ron>"), as if its key were pressed; or
-//            Show((column, row)), the crop centred there from then on (the
-//            forecast, a fight). The loop lasts more than 0 and at most 8
-//            seconds.
+//            Show((x: .., y: .., w: .., h: ..)), the region from then on
+//            (the forecast, a fight). The loop lasts more than 0 and at
+//            most 8 seconds.
 (
     pictures: [],
 )

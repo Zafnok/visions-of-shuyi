@@ -761,10 +761,14 @@ blow lands, drawn at the stage's 2×.
     kept.
 - *Claude's starting rules, not shown to Nick* (judge them in the Act 1
   playtest, 1064): an **ice** spell plays the same explosion in the pack's
-  `ice` colourway, and a spell with **no element** in `arcane`; an
-  **Absorb** strike plays the fire or element burst on the target and the
-  heal (below) on the striker; a strike that is **deflected or does no
-  damage** still plays its burst.
+  `ice` colourway, and a spell with **no element** in `arcane` (as does
+  an element with no burst of its own yet: water, lightning, wind, oil);
+  an **Absorb** strike plays the fire or element burst on the target and
+  the heal (below) at its feet too, since it is the one healed (1333;
+  1323 wrote "on the striker"); a strike that is **deflected or does no
+  damage** still plays its burst. A fight's blows take the artist's
+  takes of a burst in turn. In the glyph look the bow's arrow is a `•`
+  flying to its target.
 
 #### A heal and a level up
 

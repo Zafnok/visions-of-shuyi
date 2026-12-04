@@ -13,6 +13,7 @@ expression: h.snapshot()
                     │   Cursor                     Corners                     │                    
                     │   Threat arrows              Arcs                        │                    
                     │   Range look                 Slab                        │                    
+                    │   Unseen enemies             Eyes                        │                    
                     │   Intro                      On                          │                    
                     │   Open towns on arrival      On                          │                    
                     │   Colors                     Earthy painterly            │                    
@@ -28,8 +29,7 @@ expression: h.snapshot()
                     │   Layout                     Right-handed                │                    
                     │   Key bindings                                           │                    
                     │                                                          │                    
-                    │   Reset tips                                             │                    
-                    │   Restore defaults                                       │                    
+                    │   Reset tips                                             ▼                    
                     └──────────────────────────────────────────────────────────┘                    
                                                                                                     
                                                                                                     

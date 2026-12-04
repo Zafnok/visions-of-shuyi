@@ -2,11 +2,14 @@
 //! (ADR-0054), never from cells.
 
 use trpg_core::{
-    CharacterId, ClassId, CombatOutcome, Event, Forecast, LeadGender, Pos, StatValue, Unit, UnitId,
+    CharacterId, ClassId, CombatOutcome, Element, Event, Forecast, LeadGender, Pos, StatValue,
+    Unit, UnitId, WeaponKind,
 };
 
+use super::view::Place;
 use super::*;
 use crate::screen::tests::ctx;
+use crate::screens::battle::event_sounds::Attack;
 use crate::screens::battle::playback::{TIMINGS, Timings};
 use crate::screens::battle::quick_battle;
 use crate::words::Words;
@@ -466,4 +469,149 @@ fn no_combat_no_stage() {
     // At the very end the last combat still shows.
     pb.skip();
     assert!(view(&c, &pb, None, "noon").is_some());
+}
+
+// The bursts (ticket 1333).
+
+const SWORD: Attack = Attack::Weapon(WeaponKind::Sword);
+const BOW: Attack = Attack::Weapon(WeaponKind::Bow);
+const GAUNTLET: Attack = Attack::Weapon(WeaponKind::Gauntlet);
+
+/// `pb` with its attacker striking with `attacker` and its defender with
+/// `defender`.
+fn armed(pb: Playback, attacker: Attack, defender: Attack) -> Playback {
+    pb.with_sounds(&[[Some(attacker), Some(defender)]], false)
+}
+
+/// The sheet, fighter and place of each burst of `v`, in drawing order.
+fn thrown(v: &StageView) -> Vec<(&str, usize, Place)> {
+    v.bursts
+        .iter()
+        .map(|b| (b.sheet.as_str(), b.fighter, b.at))
+        .collect()
+}
+
+#[test]
+fn a_critical_throws_its_star_under_its_kinds_burst_as_it_lands() {
+    // Strike 3, the lord's critical with a gauntlet, lands at 2.7.
+    let pb = armed(kill(), GAUNTLET, SWORD);
+    let v = at(&pb, 2.71);
+    assert_eq!(
+        thrown(&v),
+        [
+            ("crit", 1, Place::Edge),
+            ("poof", 1, Place::Edge),
+            ("dust", 1, Place::Feet)
+        ]
+    );
+    assert!(v.veil);
+    // From their first frames; the third blow takes the third take.
+    let frames: Vec<(u32, u32)> = v.bursts.iter().map(|b| (b.row, b.frame)).collect();
+    assert_eq!(frames, [(0, 0), (2, 0), (2, 0)]);
+    // Just before, the blow hasn't landed: nothing.
+    assert_eq!(thrown(&at(&pb, 2.69)), []);
+    // The star is gone after 0.4 s, the dust plays on.
+    let later = at(&pb, 3.15);
+    assert_eq!(
+        thrown(&later),
+        [("poof", 1, Place::Edge), ("dust", 1, Place::Feet)]
+    );
+    let poof = &later.bursts[0];
+    assert_eq!(poof.frame, 6);
+    assert!(close(poof.part, 450.0 / 737.0), "{poof:?}");
+    // The first blow, a plain hit: its kind's alone.
+    assert_eq!(
+        thrown(&at(&pb, 0.61)),
+        [("poof", 1, Place::Edge), ("dust", 1, Place::Feet)]
+    );
+}
+
+#[test]
+fn a_bows_arrow_flies_to_its_target_then_a_star_pops() {
+    // The lord shoots the brigand from two tiles; the blow lands at 0.6.
+    let far = one_hit(&units(), (LORD, Pos::new(6, 2)), BRIGAND, false);
+    let pb = armed(far, BOW, SWORD);
+    assert_eq!(thrown(&at(&pb, 0.39)), []);
+    let flying = at(&pb, 0.5);
+    assert_eq!(flying.bursts.len(), 1);
+    let arrow = &flying.bursts[0];
+    assert_eq!((arrow.sheet.as_str(), arrow.fighter), ("arrow", 1));
+    assert!(
+        matches!(arrow.at, Place::Flying(p) if close(p, 0.5)),
+        "{arrow:?}"
+    );
+    // From the left: the row that flies right, 100 ms into its flight.
+    assert_eq!((arrow.row, arrow.frame), (0, 1));
+    // As it leaves, and 130 ms in (60 ms a frame).
+    assert_eq!(at(&pb, 0.45).bursts[0].frame, 0);
+    assert_eq!(at(&pb, 0.53).bursts[0].frame, 2);
+    assert_eq!(thrown(&at(&pb, 0.61)), [("star", 1, Place::Edge)]);
+    // The brigand's counter with a bow misses the lord: its arrow flies
+    // left, then dust at the lord's feet, no star.
+    let pb = armed(kill(), SWORD, BOW);
+    let arrow = at(&pb, 1.55).bursts.remove(0);
+    assert_eq!(
+        (arrow.sheet.as_str(), arrow.fighter, arrow.row),
+        ("arrow", 0, 4)
+    );
+    assert!(
+        matches!(arrow.at, Place::Flying(p) if close(p, 0.5)),
+        "{arrow:?}"
+    );
+    assert_eq!(thrown(&at(&pb, 1.66)), [("landdust", 0, Place::Feet)]);
+}
+
+#[test]
+fn a_spell_throws_its_element_and_an_absorbed_strike_heals_too() {
+    let before = units();
+    let healed = Strike {
+        healed: true,
+        ..strike(Side::Attacker, true, false, 4, 14)
+    };
+    let events = fight((LORD, Pos::new(7, 2)), BRIGAND, vec![healed], false);
+    let pb = Playback::new(Words::ENGLISH, &events, &before, &[], T).unwrap();
+    let fire = armed(pb.clone(), Attack::Spell(Element::Fire), SWORD);
+    assert_eq!(
+        thrown(&at(&fire, 0.65)),
+        [("fire", 1, Place::Edge), ("heal", 1, Place::Feet)]
+    );
+    let water = armed(pb.clone(), Attack::Spell(Element::Water), SWORD);
+    assert_eq!(thrown(&at(&water, 0.65))[0].0, "arcane");
+    // Not knowing what it struck with: only the heal.
+    assert_eq!(thrown(&at(&pb, 0.65)), [("heal", 1, Place::Feet)]);
+}
+
+#[test]
+fn the_same_fight_at_the_same_time_throws_the_same_bursts() {
+    let (one, two) = (armed(kill(), GAUNTLET, BOW), armed(kill(), GAUNTLET, BOW));
+    let mut seen = 0;
+    for tenth in 0..42_u8 {
+        let t = f32::from(tenth) / 10.0;
+        let bursts = at(&one, t).bursts;
+        assert_eq!(bursts, at(&two, t).bursts, "at {t}");
+        assert_eq!(bursts, at(&one, t).bursts, "at {t}");
+        seen += bursts.len();
+    }
+    assert!(seen > 10, "{seen}");
+}
+
+#[test]
+fn the_reduced_tier_throws_no_bursts() {
+    let pb = armed(kill(), GAUNTLET, BOW);
+    let mut c = ctx();
+    assert_eq!(at(&pb, 2.71).bursts.len(), 3);
+    c.platform = c
+        .platform
+        .clone()
+        .with_graphics(shuyi_ui::GraphicsTier::Reduced);
+    for t in [0.61, 1.55, 1.66, 2.71, 3.15] {
+        let mut now = pb.clone();
+        now.tick(t, false);
+        let v = view(&c, &now, None, "noon").unwrap();
+        assert_eq!(v.bursts, [], "at {t}");
+        // The flash and the shake stay.
+        if (t - 2.71).abs() < 1e-6 {
+            assert!(v.veil && v.fighters[1].pose.flash);
+        }
+    }
 }

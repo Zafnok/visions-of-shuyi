@@ -873,7 +873,7 @@ fn a_battle_may_name_its_light() {
         light_of("b.ron", &odd, &c.lighting),
         Err(ContentError::new(
             "b.ron",
-            "light: \"midnight\" is not a light; the lights are \"dawn\", \"dusk\", \"night\", \"noon\""
+            "light: \"midnight\" is not a light; the lights are \"dark\", \"dark_edge\", \"dawn\", \"dusk\", \"night\", \"noon\""
         )
         .at(line, Some(12)))
     );

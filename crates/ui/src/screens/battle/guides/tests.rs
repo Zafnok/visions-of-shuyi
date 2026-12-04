@@ -272,7 +272,7 @@ fn guides_declares_its_actions() {
 fn with_a_picture(c: &mut Ctx) {
     let lesson = c.game.content.lessons.lessons[0].id.clone();
     let source = format!(
-        "(pictures: [(topic: Lesson(\"{lesson}\"), battle: \"quick\", centre: (20, 14), \
+        "(pictures: [(topic: Lesson(\"{lesson}\"), battle: \"quick\", show: (x: 18, y: 13, w: 4, h: 2), \
          steps: [Wait(0.1), Act(\"CursorUp\"), Wait(1.0)])])"
     );
     let content = &c.game.content;

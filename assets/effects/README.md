@@ -69,3 +69,62 @@ map's light unless it glows. The glyph look shows none.
 Which map gets which, and how dense, is each chapter's (1362 and the
 tickets after it). The test effect, `test_drift`, is in
 `assets-test/effects/`.
+
+## Bursts
+
+What each strike throws on the combat stage (ticket 1333,
+`docs/design/look-and-feel.md`, *Hits in the fight*): sparks, an arrow, a
+star, dust, a small explosion, a heal. Each is a **flipbook**, a sheet of
+frames an artist drew, played once from the blow's impact; the game draws
+none of its pixels. One table, `assets/data/bursts.ron`, loaded by
+`trpg_content::effect::bursts` into `Content::effects.bursts`. The sheets
+are bought art (ByteWright's *Pixel VFX & SFX Mega Pack*), in
+`assets-private/game/effects/bursts/<id>.png`; a build without them shows
+the glyph look's marks instead.
+
+```ron
+(
+    sheets: {
+        "spark": (
+            // The pack's .json beside the sheet: frame_w × frame_h, ms,
+            // anchor, each row's frames, loop (optional: `loops: true`).
+            frames: (image: "effects/bursts/spark.png", frame_px: (64, 64), ms: 50,
+                     anchor: (32, 32), rows: [12, 12, 12]),
+            // The glyph look: the marks it scatters, in turn, and their
+            // colour by its palette name.
+            glyph: (marks: "*+", color: "text_highlight"),
+            motion: (stills: {Reduced: (show: Nothing), Minimal: (show: Nothing)}),
+        ),
+    },
+    weapons: {Sword: [(sheet: "spark", at: Edge)]},   // a hit with each weapon kind
+    spells: {Fire: [(sheet: "fire", at: Edge)]},      // each element; one not here plays None's
+    flights: {Bow: (sheet: "arrow", rows: (0, 4), ms: 200)}, // flies to the target first
+    crit: [(sheet: "crit", at: Edge)],                // under the kind's own
+    miss: [(sheet: "landdust", at: Feet)],
+    absorb: [(sheet: "heal", at: Feet)],              // over the kind's own
+)
+```
+
+- `at`: `Edge`, the target's near side where the blow lands, or `Feet`.
+- A sheet's rows are the artist's takes: the fight's blows take them in
+  turn. A flight's `rows` are the one that flies right and the one that
+  flies left (the pack's `e` and `w`), and `ms` how long it flies, landing
+  as the blow does.
+- A new kind of strike is a row; a new sheet, its `frames` from the
+  pack's `.json` and its credit in `assets/data/credits.ron`.
+- Drawn on the stage at its 2×, the anchor on the point, at the `Full`
+  tier only: the Playdate (`Reduced`) shows none. In the glyph look (or
+  without the sheet) the marks, snapped to the text grid, spread as the
+  sheet plays and darken, like the title's embers.
+
+| Id | From the pack (`effects/`) |
+| -- | -------------------------- |
+| `spark` | `1_combat/spark/dense/spark_dense_spark_64px` |
+| `arrow` | `1_combat/arrow/standard/arrow_standard_stone_32px` |
+| `star` | `1_combat/impact/light/impact_light_holy_32px` |
+| `crit` | `1_combat/crit/standard/crit_standard_spark_64px` |
+| `poof` | `2_explosions_and_fire/poof/standard/poof_standard_dust_48px` |
+| `fire`, `ice`, `arcane` | `2_explosions_and_fire/explosion/standard/explosion_standard_<colourway>_48px` |
+| `dust` | `4_elements/dust/small/dust_small_dust_32px` |
+| `landdust` | `6_status_and_movement/landdust/standard/landdust_standard_dust_48px` |
+| `heal` | `5_heals_buffs_and_loot/heal/small/heal_small_heal_48px` |
