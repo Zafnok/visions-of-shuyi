@@ -33,6 +33,7 @@ fn the_registry_lists_its_kinds_and_their_formats() {
         r#"("dialogue", ["dlg"])"#,
         r#"("target profile", ["target-ron"])"#,
         r#"("atlas", ["atlas"])"#,
+        r#"("animation set", ["animation-set"])"#,
         r#"("dialogue", ["dlg"])"#,
         r#"("keymap", ["keymap"])"#,
         r#"("map", ["map"])"#,

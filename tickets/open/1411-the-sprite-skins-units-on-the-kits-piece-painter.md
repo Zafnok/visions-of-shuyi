@@ -30,6 +30,14 @@ that into the grid kit as `grid::pieces`. The marked items carry
   a named character its own first). Only the picture lookup changed,
   which engine#3250 leaves with the game ("the lookup of a piece's
   picture"): still covered.
+- 2026-12-04, the pin move to `0839c3e5`: the frame keeps its items in
+  draw order by a sort key (engine 3282, PR #822): `Sprite::with_sort`
+  and `Sprite::sorted_by_foot` (the bottom row of `base`, else `dest`)
+  place a sprite in its layer as it is added. `paint_pictures`' own
+  `units.sort_by_key(… place.row …)` is that order: if
+  `pieces::paint` doesn't take it over, key each unit's sprites by
+  their foot (`base` is already the tile) and drop the sort, with the
+  snapshots unchanged.
 
 ## Nick input
 

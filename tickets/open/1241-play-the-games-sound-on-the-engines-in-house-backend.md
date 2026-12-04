@@ -70,6 +70,19 @@ new play or cut the oldest copy) and `priority`, and the manifest
 names none of them sees no change. The game's cues use only part one's
 `min_gap_ms` and `pick` (1349).
 
+Engine PRs #785 (3350) and #802 (3360), in the pin since the pin move
+of 2026-12-04: on Linux (the Steam Deck's desktop build) the backend
+asks for blocks of at most half `PULSE_LATENCY_MSEC` when it is set, and
+a device whose streams stop calling back three times in a row before
+they played is given up for the session: the mix goes on unheard,
+`Output::take_problem` says `OutputError::Stalled` once and the backend
+logs `the game runs silent: …` at warn level. On macOS its `sound-feed`
+thread runs with a time constraint, as on Windows at its highest
+priority. The Linux and macOS packages that move to the backend here
+get both: note in the completion notes whether a Linux run logged the
+stall line, and the game shows the player nothing of it (a design
+question for Nick if it should).
+
 ## Nick input
 
 None. His sign-off on the backend's sound is the engine's, given on

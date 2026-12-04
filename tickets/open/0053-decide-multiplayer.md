@@ -91,6 +91,19 @@ real-time rooms now bound their catch-ups and let a player go whose
 game keeps diverging, its seat to a bot (#725, 2623); still for tick
 games only.
 
+**Since the pin move of 2026-12-04 (`81ff016f` → `0839c3e5`):** the web
+build reaches a server too: `shuyi::net::connect` dials the browser's
+WebSocket through the engine's own JS plugin (#824, 1142), so web and
+desktop players can share a relay once one exists. `shuyi-server`, a
+headless library, runs a director's rooms over WebSocket on one port,
+with limits per connection and address, a health check and a clean stop
+(#796, 2616): the server of a real-time room, still for tick games, but
+the shape a relay or referee of ours would take. The in-memory network
+now stalls and cuts links, the reliable channel included (#787, 2639),
+so a turn match's drop and reconnect can be tested without machines.
+None of it is lockstep for turns or a relay (1140's rest, 1141): count
+those in options 2 and 5 as before.
+
 What Steam gives (Nick: "doesn't steam provide servers somehow"), as told
 to him on 2026-10-05; **re-check against Valve's Steamworks documentation
 on the day**:
