@@ -61,6 +61,20 @@ fn the_picture_look_frames_the_forecast_and_plates_its_title() {
         assert_ne!(shown.trim(), "", "row {y}");
         assert_eq!(text(&buf, LEFT_X, y + 1, 12), shown, "row {y}");
     }
+    // A broken weapon's row, and the swap mark on the weapon's row.
+    let v = view(20, |v| {
+        v.sides[1].left = Some(LeftView::Broken("(broken)".into()));
+        v.swap = Some("Left/Right weapon".into());
+    });
+    let buf = render_in(&c, &v);
+    assert_eq!(text(&buf, RIGHT_X, UNDER_ROW + 1, 8), "(broken)");
+    let ch = i32::from(ConsoleSpec::PC.cell_h);
+    let marks = buf.overlays();
+    assert!(!marks.is_empty());
+    assert!(
+        marks.iter().all(|o| o.rect.y / ch == WEAPON_ROW + 1),
+        "{marks:?}"
+    );
 }
 
 fn text(buf: &GlyphBuffer, x: i32, y: i32, n: i32) -> String {

@@ -755,6 +755,33 @@ fn a_long_aimed_preview_wraps_inside_the_panel_over_the_tile_and_unit() {
     insta::assert_snapshot!("panel_long_preview", panel_text(&buf));
 }
 
+/// Ticket 1460: in the picture look the aimed preview's block starts under
+/// the side panel's top border there, a row down, the terrain under it.
+#[test]
+fn the_picture_looks_aimed_preview_comes_down_with_the_panel() {
+    let c = crate::frames::tests::framed_ctx();
+    let at = crate::screens::battle::layout::SIDE_PANEL_FRAMED;
+    let mut buf = render(&quick(), &c);
+    let panel = PanelView {
+        selected: false,
+        terrain: Some(TerrainView {
+            name: "Road".to_owned(),
+            bonuses: "DEF +0  AVO +0".to_owned(),
+            heals: None,
+        }),
+        unit: None,
+        gold: "Gold 0".to_owned(),
+        preview: Some(PanelPreviewView {
+            title: "Shove".to_owned(),
+            text: "Pushes".to_owned(),
+        }),
+    };
+    paint_panel(&c, &panel, &mut buf);
+    assert_eq!(panel_row(&buf, at.y + 1), "Shove");
+    assert_eq!(panel_row(&buf, at.y + 2), "Pushes");
+    assert_eq!(panel_row(&buf, at.y + 4), "Road");
+}
+
 #[test]
 fn a_heal_aimed_at_the_unit_shows_the_change_on_its_hp_line() {
     let p = game_palette();
