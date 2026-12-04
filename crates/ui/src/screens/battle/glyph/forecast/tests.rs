@@ -46,13 +46,20 @@ fn the_picture_look_frames_the_forecast_and_plates_its_title() {
     let x = AT.x + (AT.w - w - 2) / 2 + 1;
     assert_plated(&buf, Rect::new(x, AT.y, w, 1));
     crate::frames::guard_tests::assert_apart(&buf, &[]);
-    let glyphs = render_in(&ctx(), &v);
-    for (y, dy) in [(NAME_ROW, 1), (HP_ROW, 1), (STRIKE_ROW, 1)] {
-        assert_eq!(
-            text(&buf, LEFT_X, y + dy, 8),
-            text(&glyphs, LEFT_X, y, 8),
-            "{y}"
-        );
+    // Its rows a row down, the skill's and the weapon's too.
+    let v = view(20, |v| {
+        v.skill = Some(SkillLineView {
+            name: "Guard Break".into(),
+            durability: Some((20, 16)),
+        });
+    });
+    let (buf, glyphs) = (render_in(&c, &v), render_in(&ctx(), &v));
+    for y in [
+        SKILL_ROW, NAME_ROW, WEAPON_ROW, UNDER_ROW, HP_ROW, STRIKE_ROW,
+    ] {
+        let shown = text(&glyphs, LEFT_X, y, 12);
+        assert_ne!(shown.trim(), "", "row {y}");
+        assert_eq!(text(&buf, LEFT_X, y + 1, 12), shown, "row {y}");
     }
 }
 

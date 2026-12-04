@@ -610,6 +610,8 @@ fn the_picture_look_frames_the_box_and_the_portraits() {
     // place, lifted with it.
     let on_top = parts.iter().map(|s| s.clip.y).min().unwrap();
     assert_eq!(on_top, top * 2);
+    let laid = parts.iter().map(|s| s.dest.y).min().unwrap();
+    assert_eq!(laid, top * 2, "the pieces laid out from the lifted frame");
     // The portrait with them, its cells (the frame's fill) where they were.
     let face = buf
         .sprites()

@@ -117,6 +117,16 @@ fn the_picture_look_frames_the_rewind_list() {
     let buf = painted_in(&crate::frames::tests::framed_ctx(), &view(3, 1));
     let entry = Rect::new(TEXT_X - 1, LIST_ROW + 2, SIDE_PANEL.w - 2, 1);
     crate::frames::tests::assert_cursor_on(&buf, entry);
+    // A long list scrolls to its last entry, over the prompt's row.
+    let c = crate::frames::tests::framed_ctx();
+    let buf = painted_in(&c, &view(40, 39));
+    let prompt = SIDE_PANEL_FRAMED.y + SIDE_PANEL_FRAMED.h - 3;
+    assert_eq!(row(&buf, prompt - 2), "e39");
+    assert_eq!(row(&buf, LIST_ROW + 1), "e20", "as many as fit");
+    // Nothing to rewind: said on the list's first row.
+    let mut none = view(0, 0);
+    none.nothing = Some("Nothing yet".into());
+    assert_eq!(row(&painted_in(&c, &none), LIST_ROW + 1), "Nothing yet");
 }
 
 /// Row `y` of the panel of `buf`, inside its border, trimmed.

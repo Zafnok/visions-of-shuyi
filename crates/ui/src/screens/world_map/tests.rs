@@ -1452,6 +1452,8 @@ fn the_picture_look_frames_the_panel_and_the_list() {
     // A row down and shorter in the picture look (1460), as the
     // battle's side panel: its title's plate whole on the screen.
     let glyphs = crate::frames::tests::drawn(&s, &c);
+    let framed = crate::glyph_buffer::Rect::new(70, 1, 30, 28);
+    assert_eq!(glyph::PANEL_FRAMED, framed);
     assert_framed(&glyphs, "ui/panel.png", glyph::PANEL_FRAMED);
     assert_framed(&paint_pictures(&c, &s), "ui/panel.png", glyph::PANEL_FRAMED);
     crate::frames::guard_tests::assert_apart(&glyphs, &[]);
