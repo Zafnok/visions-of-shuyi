@@ -6,7 +6,7 @@ milestone: M7 Chapter 1 & game flow
 model: opus-5.5 / gpt-6.1-sol
 effort: high
 status: todo
-blocked_by: ["0531"]
+blocked_by: []
 nick_input: none
 completed:
 ---
@@ -133,6 +133,12 @@ None.
 From the [retro of PRs #736–#844](../../docs/research/retro-2026-11-28-prs-736-844.md).
 
 Its only blocker (0531) is done: clear the stale `blocked_by`/`status` and work it. About 4 functions are duplicated between `crates/ui/tests/it/playthrough.rs` and `crates/bots/src/record.rs` (`worth`, `seize_field`, `try_phase`, `plans`); of the 2 later PRs that edited the search, #888 changed both copies and #892 only `record.rs`.
+
+## Amended by the 2026-12-04 retro
+
+From the [retro of PRs #846–#956](../../docs/research/retro-2026-12-04-prs-846-956.md).
+
+Second retro to ask (T2). `blocked_by` cleared: 0531 has been done since #797 (11-22). The recorded wins were regenerated 3 times in 5 days: #927 (16 files, 7,364 lines, for a 19-line rule; open 14.4 h), #956 (8,621) and #970 (8,993), about 25,000 lines. Work this before the six balance tickets that will re-record again: 0333, 0534, 0867, 0868, 0870 and 0876.
 
 ## Completion notes
 

@@ -142,6 +142,12 @@ From the [retro of PRs #736–#844](../../docs/research/retro-2026-11-28-prs-736
 
 Seven open tickets say `status: blocked` though all their blockers are done: 0533, 1335 and 1362–1366; also 0535, whose only blocker 0531 is done. 13 unticked boxes sit in 10 tickets done in the window: 0171 (2), 0173, 0239, 0471, 0531, 1291, 1293, 1298, 1343 (3) and 1355. Two need action now: check `long-run.yml`'s first cron run (11-30) for 1355, and file the follow-up for 0531's missed criterion (Chapter 2 Hardcore moved 9.25 points against the 5 asked).
 
+## Amended by the 2026-12-04 retro
+
+From the [retro of PRs #846–#956](../../docs/research/retro-2026-12-04-prs-846-956.md).
+
+One more unticked box with a cost (CI-5): `tickets/done/0198` line 73, the test legs' timing criterion. Measured after the fact, a full `main` run got about 8 job-minutes worse net, not 30 better (1465 follows it up). 107 done tickets have an unchecked `- [ ]` box, so a lint of them needs a cutoff date (tickets done after this retro).
+
 ## Completion notes
 
 *(Filled in by the session that completes the ticket: what was done, deviations,

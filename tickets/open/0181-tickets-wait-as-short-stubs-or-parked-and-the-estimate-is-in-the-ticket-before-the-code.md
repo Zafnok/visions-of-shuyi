@@ -6,7 +6,7 @@ milestone: M0 Foundation
 model: sonnet-5 / gpt-6.1-terra
 effort: high
 status: todo
-blocked_by: ["1256"]
+blocked_by: []
 nick_input: none
 completed:
 ---
@@ -242,6 +242,12 @@ coding (`write-ticket` step 5), and name it in 0151, 1174, 1257 and
 From the [retro of PRs #736–#844](../../docs/research/retro-2026-11-28-prs-736-844.md).
 
 Its blocker 1256 is done, so it can be worked now. This window: about 146 tickets filed and 71 closed; 27,329 changed ticket lines against 21,308 lines of production Rust; 12 batch-filing PRs came to 16,791 lines. Add: (1) a ticket filed by a batch PR (retro, playtest notes, audit) starts as a stub of about 30 lines; (2) the retro skill reports filed vs closed tickets and ticket lines vs production lines in its headline.
+
+## Amended by the 2026-12-04 retro
+
+From the [retro of PRs #846–#956](../../docs/research/retro-2026-12-04-prs-846-956.md).
+
+`blocked_by` cleared: 1256 is done, so this is ready (PROC-1). The window had 1.53 changed lines of tickets per line of production Rust (25,616 to 16,719; the last window 1.28), about 104 tickets filed against 84 closed, and `crates/xtask/src` grew 6,717 → 12,246 lines. Add the xtask line count to the retro's headline beside the ratio, and one line to write-ticket: a process or tooling ticket names the lines or steps it removes, or says why none can go.
 
 ## Completion notes
 

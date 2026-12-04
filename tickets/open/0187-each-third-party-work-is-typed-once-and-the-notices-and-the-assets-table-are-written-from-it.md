@@ -173,6 +173,12 @@ command. Plan about 900 changed lines.
 - Integration: the check test on the real files; the private test in
   `crates/content/tests/it/private_assets.rs` (runs with the checkout).
 
+## Amended by the 2026-12-04 retro
+
+From the [retro of PRs #846–#956](../../docs/research/retro-2026-12-04-prs-846-956.md).
+
+More evidence for step 6 (T4): in the window, 5 art PRs edited the literal 15-id list in `crates/content/src/credits.rs:141–175` beside `credits.ron`: #847, #862, #879, #887 and #912. It is a sure conflict line for parallel art PRs, and an id inserted before position 4 breaks unrelated asserts.
+
 ## Completion notes
 
 *(Filled in by the session that completes the ticket: what was done,

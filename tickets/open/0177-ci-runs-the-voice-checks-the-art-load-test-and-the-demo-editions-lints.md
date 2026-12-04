@@ -138,6 +138,12 @@ From the [retro of PRs #736–#844](../../docs/research/retro-2026-11-28-prs-736
 
 Pull the "run `private_assets::` on PRs" step forward. The credit test broke `playtest-itch` on `main` twice: #764 caused 3 red runs over 2.6 h, and on 11-28 a pin landing caused 5 red runs over 3.3 h; each time the playtest page couldn't publish and a later PR's author found the break. The test takes 0.19 s.
 
+## Amended by the 2026-12-04 retro
+
+From the [retro of PRs #846–#956](../../docs/research/retro-2026-12-04-prs-846-956.md).
+
+A second episode (CI-2): after #937 (1381) merged at 12-02 19:06 with a pin file and a `THIRD_PARTY_ASSETS.md` edit, `playtest-itch` failed 6 times on `private_assets::every_bought_file_has_a_credit` until 12-03 16:49 (#971 and its Land), about 21.7 h. Nick's playtest build wasn't updated all that time. The PR job also triggers on any change to `THIRD_PARTY_ASSETS.md` or `assets-private.d/`, which covers both episodes.
+
 ## Completion notes
 
 *(Filled in by the session that completes the ticket: what was done, deviations,

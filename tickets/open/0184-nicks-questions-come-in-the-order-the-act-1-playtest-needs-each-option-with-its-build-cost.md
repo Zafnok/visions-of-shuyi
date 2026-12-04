@@ -294,6 +294,12 @@ From the [retro of PRs #736–#844](../../docs/research/retro-2026-11-28-prs-736
 
 Third report. 0079, 0082 and 0084, filed 11-08 and gating 0332, 0867 and 0868, are still unasked after 20 days, while 7 off-path questions took Nick's rounds (0812, 0908, 0923, 0922, 0445, 1286, 0045). Bundle the first session with 0095, 0098, 0881 and 1398's question.
 
+## Amended by the 2026-12-04 retro
+
+From the [retro of PRs #846–#956](../../docs/research/retro-2026-12-04-prs-846-956.md).
+
+Fourth report (PRIO-2). The next `ask-nick` session leads with 1398 (do the drifting effects and ambience of Chapters 2–8 wait for the Act 1 playtest; it settles 14 decisions and 14 builds), then 0079, 0082 and 0084 (filed 11-08, 26 days unasked), before any new off-chain question. On 12-02, #963 asked about Chapter 1's drifting effects (1362) without 1398. In the window Nick's rounds went to 1379 (11), 0087 (8) and 0088 (5), all off the chain at his request, against 1323 (5) and 0085 (3) on it. Also queue 0852's parts list for Oriel's face.
+
 ## Completion notes
 
 *(Filled in by the session that completes the ticket.)*

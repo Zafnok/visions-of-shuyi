@@ -105,6 +105,12 @@ Mode) of what is cut off.
   topic, if that is the cause.
 - Snapshot: the Guides screen on the topic that was cut.
 
+## Amended by the 2026-12-04 retro
+
+From the [retro of PRs #846–#956](../../docs/research/retro-2026-12-04-prs-846-956.md).
+
+Re-check this on the Steam Deck after #982 (1460) before building anything (T1). The Deck shows the same 100×32 console, and #982 fixed about 20 windows cut at the top or overlapping and added a geometry guard. If #982 fixed it, close this with that evidence.
+
 ## Completion notes
 
 *(Filled in by the session that completes the ticket: what was done, deviations,
