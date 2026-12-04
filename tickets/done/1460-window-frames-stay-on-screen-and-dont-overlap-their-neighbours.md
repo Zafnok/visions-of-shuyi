@@ -120,7 +120,7 @@ guard and its screen list). Judged against 1380's per-window changes.
       game 1463).
 - [x] Every glyph-look snapshot unchanged.
 - [x] Every case found is fixed here or named with its engine ticket.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -199,9 +199,9 @@ guard and its screen list). Judged against 1380's per-window changes.
 - Friction: estimate 300 production lines (the ticket's, against 1380's
   per-window changes); `code-lines` counts 595 added, 519 of the PR's
   lines being `frames/guard_tests.rs`, a test module it counts as production;
-  the skins' own change is about 270 (under 2×). PR size: 1,740 changed
-  lines against about 600 planned (the guard's own tests and the screen
-  list ran larger).
+  the skins' own change is about 270 (under 2×). PR size: about 2,150 changed
+  lines against about 600 planned (the guard's own tests, the staged
+  screens' list, the design rule and the follow-up ticket ran larger).
 
 ### For the Act 1 playtest (1064)
 
