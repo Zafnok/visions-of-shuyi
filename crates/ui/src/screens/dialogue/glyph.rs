@@ -47,6 +47,13 @@ const FRAME_Y: i32 = 5;
 /// the frame drawn round them clears the text box (Nick, 1379: *"with the
 /// portraits pushed up a bit so they dont overlap the dialogue box"*).
 pub const FRAMED_Y: i32 = FRAME_Y - 1;
+/// How many console pixels higher than their row the portraits and their
+/// frames are drawn in the picture look (ticket 1460): the frame, 43
+/// pixels round the portrait, then spans pixels 17 to 391, clear of the
+/// place's caption on the top row (0 to 16) and of the speaker's plate,
+/// which reaches 8 pixels above the text box (392). On whole rows it
+/// can't: a row higher, it meets the caption; as it was, the plate.
+pub const FRAMED_LIFT: i32 = 4;
 /// Portrait frame size: a 32×16-cell portrait plus its border.
 pub const FRAME: (i32, i32) = (34, 18);
 /// Left column of the left frame.
@@ -195,10 +202,18 @@ pub fn draw_face(ctx: &Ctx, buf: &mut GlyphBuffer, face: &FaceFrame) {
     };
     let look = PanelLook::new(style, c(UiColor::Text), bg).with_border(c(border));
     let look = frames::framed(ctx, frames::PORTRAIT, look);
-    buf.panel(frame, &look, None);
-    if let Some(art) = ctx.game.content.portraits.get(face.portrait) {
-        let at = (x + 1, y + 1);
-        draw_portrait(buf, at, art, face.expression, dim, face.mirror);
+    let art = ctx.game.content.portraits.get(face.portrait);
+    let paint = |buf: &mut GlyphBuffer| {
+        buf.panel(frame, &look, None);
+        if let Some(art) = art {
+            let at = (x + 1, y + 1);
+            draw_portrait(buf, at, art, face.expression, dim, face.mirror);
+        }
+    };
+    if look.frame.is_some() {
+        frames::paint_lifted(buf, frame, FRAMED_LIFT, paint);
+    } else {
+        paint(buf);
     }
     let plate = Rect::new(x, y + FRAME.1, FRAME.0, 1);
     if look.frame.is_some() {

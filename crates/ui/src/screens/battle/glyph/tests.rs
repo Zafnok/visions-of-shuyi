@@ -755,6 +755,33 @@ fn a_long_aimed_preview_wraps_inside_the_panel_over_the_tile_and_unit() {
     insta::assert_snapshot!("panel_long_preview", panel_text(&buf));
 }
 
+/// Ticket 1460: in the picture look the aimed preview's block starts under
+/// the side panel's top border there, a row down, the terrain under it.
+#[test]
+fn the_picture_looks_aimed_preview_comes_down_with_the_panel() {
+    let c = crate::frames::tests::framed_ctx();
+    let at = crate::screens::battle::layout::SIDE_PANEL_FRAMED;
+    let mut buf = render(&quick(), &c);
+    let panel = PanelView {
+        selected: false,
+        terrain: Some(TerrainView {
+            name: "Road".to_owned(),
+            bonuses: "DEF +0  AVO +0".to_owned(),
+            heals: None,
+        }),
+        unit: None,
+        gold: "Gold 0".to_owned(),
+        preview: Some(PanelPreviewView {
+            title: "Shove".to_owned(),
+            text: "Pushes".to_owned(),
+        }),
+    };
+    paint_panel(&c, &panel, &mut buf);
+    assert_eq!(panel_row(&buf, at.y + 1), "Shove");
+    assert_eq!(panel_row(&buf, at.y + 2), "Pushes");
+    assert_eq!(panel_row(&buf, at.y + 4), "Road");
+}
+
 #[test]
 fn a_heal_aimed_at_the_unit_shows_the_change_on_its_hp_line() {
     let p = game_palette();
@@ -841,7 +868,7 @@ fn menu_cells(ctx: &Ctx, view: &BattleView) -> Rect {
     let at = |pos| skin.tile_cells(&view.scene, MAP_VIEW, pos);
     let anchor = menu_anchor(at, menu, tile).unwrap();
     let size = menu::glyph::size(ctx, &menu.menu);
-    let (x, y) = menu_origin(anchor, size);
+    let (x, y) = menu_origin_in(map_boxes(ctx), anchor, size);
     Rect::new(x, y, size.0, size.1)
 }
 
@@ -853,7 +880,9 @@ fn the_picture_look_frames_the_side_panel_and_the_menus() {
     use crate::frames::tests::{assert_framed, assert_plated, framed_ctx};
     let mut c = framed_ctx();
     let s = quick();
-    assert_framed(&render(&s, &c), "ui/panel.png", SIDE_PANEL);
+    // A row down and shorter there (1460).
+    let panel = crate::screens::battle::layout::SIDE_PANEL_FRAMED;
+    assert_framed(&render(&s, &c), "ui/panel.png", panel);
     let s = lord_menu(&mut c);
     let mut view = s.view(&c);
     let cells = menu_cells(&c, &view);
@@ -935,12 +964,8 @@ fn the_picture_look_has_the_cursor_on_the_unit_menu_and_the_hp_gauge() {
     let gauge = sprites_of(&buf, "ui/gauge.png");
     assert!(!gauge.is_empty(), "no gauge");
     let (cw, ch) = buf.spec().cell_px();
-    let panel_px = Rect::new(
-        SIDE_PANEL.x * cw,
-        SIDE_PANEL.y * ch,
-        SIDE_PANEL.w * cw,
-        SIDE_PANEL.h * ch,
-    );
+    let at = crate::screens::battle::layout::SIDE_PANEL_FRAMED;
+    let panel_px = Rect::new(at.x * cw, at.y * ch, at.w * cw, at.h * ch);
     assert!(
         gauge
             .iter()

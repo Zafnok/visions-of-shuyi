@@ -22,6 +22,10 @@ use crate::screen::Ctx;
 pub const MAP: Rect = Rect::new(0, 0, 70, 30);
 /// The panel beside the map.
 pub const PANEL: Rect = Rect::new(70, 0, 30, 30);
+/// The panel in the picture look (ticket 1460), as the battle's side
+/// panel: a row down, so its title's plate lies whole on the screen, and
+/// a row shorter.
+pub const PANEL_FRAMED: Rect = Rect::new(PANEL.x, PANEL.y + 1, PANEL.w, PANEL.h - 2);
 /// Where a list open over the map starts (its title's row).
 pub(super) const LIST: (i32, i32) = (36, 4);
 /// A cell's size in pixels.
@@ -351,15 +355,16 @@ pub(super) fn paint_panel(ctx: &Ctx, view: &WorldMapView, buf: &mut GlyphBuffer)
     let c = |u| ctx.palette.get(u);
     let (border, bg) = (c(UiColor::PanelBorderFocus), frames::bg(ctx, frames::PANEL));
     let look = PanelLook::new(BoxStyle::Double, c(UiColor::Text), bg).with_border(border);
-    buf.panel(PANEL, &frames::framed(ctx, frames::PANEL, look), None);
+    let at = frames::place(ctx, PANEL, PANEL_FRAMED);
+    buf.panel(at, &frames::framed(ctx, frames::PANEL, look), None);
     let panel = &view.panel;
-    let top = Rect::new(PANEL.x, PANEL.y, PANEL.w, 1);
+    let top = Rect::new(at.x, at.y, at.w, 1);
     frames::centred_title(ctx, buf, top, &panel.title, c(UiColor::TextHighlight));
-    let x = PANEL.x + 2;
-    buf.print(x, PANEL.y + 1, &panel.act, c(UiColor::TextDim), bg);
-    buf.print(x, PANEL.y + 3, &panel.kind, c(UiColor::TextHighlight), bg);
+    let x = at.x + 2;
+    buf.print(x, at.y + 1, &panel.act, c(UiColor::TextDim), bg);
+    buf.print(x, at.y + 3, &panel.kind, c(UiColor::TextHighlight), bg);
     for (i, line) in panel.lines.iter().enumerate() {
-        let y = PANEL.y + 4 + i32::try_from(i).unwrap_or(0);
+        let y = at.y + 4 + i32::try_from(i).unwrap_or(0);
         buf.print(x, y, line, c(UiColor::Text), bg);
     }
 }

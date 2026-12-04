@@ -23,7 +23,7 @@ use trpg_content::frames::{Frame, Plate};
 use shuyi_assets::image::Picture;
 
 use crate::color::{Rgb, UiColor};
-use crate::glyph_buffer::{Cell, GlyphBuffer, PanelLook, PxRect, Rect};
+use crate::glyph_buffer::{Cell, GlyphBuffer, PanelLook, PxRect, Rect, Sprite};
 use crate::screen::{Ctx, Shuyi, SkinSet};
 use crate::settings::WindowLook;
 use crate::widgets::menu::{MenuView, glyph as menu_glyph};
@@ -59,6 +59,17 @@ pub fn pictures(ctx: &Ctx) -> bool {
     ctx.game.skin_set == SkinSet::Glyph
         && ctx.settings().game.window_look == WindowLook::Pictures
         && ctx.game.content.frames.frame(PANEL).is_some()
+}
+
+/// `framed` while the windows wear pictures ([`pictures`]), else `lines`:
+/// where a window goes in each look (ticket 1460). A frame is thicker
+/// than a cell and reaches past its window, so in the picture look a
+/// window keeps off the screen's top row (its title plate reaches above
+/// it), off the row over a bar painted after it, and two columns from a
+/// window beside it (`docs/design/look-and-feel.md`, *Windows (the
+/// picture look)*). The glyph look keeps its place.
+pub fn place<T>(ctx: &Ctx, lines: T, framed: T) -> T {
+    if pictures(ctx) { framed } else { lines }
 }
 
 /// The frame called `name`, when the windows wear pictures and this
@@ -258,6 +269,54 @@ pub fn paint_fading(
     solid: f32,
     paint: impl FnOnce(&mut GlyphBuffer),
 ) {
+    let how = Apart {
+        solid,
+        keep: &|_| true,
+        lift: 0,
+    };
+    paint_apart(buf, rect, &how, paint);
+}
+
+// engine-friction: no engine ticket (accepted): a window and its frame lie
+// on whole cells, and only a picture can stand between two rows.
+/// Runs `paint`, which paints a window on the cells `rect`, with its
+/// pictures (its frame, a portrait in it) drawn `lift` console pixels
+/// higher than its cells, which stay where they are: for a frame that has
+/// no room on whole rows (the dialogue's portraits, ticket 1460).
+pub fn paint_lifted(
+    buf: &mut GlyphBuffer,
+    rect: Rect,
+    lift: i32,
+    paint: impl FnOnce(&mut GlyphBuffer),
+) {
+    let how = Apart {
+        solid: 1.0,
+        keep: &|_| true,
+        lift,
+    };
+    paint_apart(buf, rect, &how, paint);
+}
+
+/// How [`paint_apart`] brings a window's pictures over.
+#[derive(Clone, Copy)]
+struct Apart<'a> {
+    /// How solid they are drawn, 0 to 1.
+    solid: f32,
+    /// Which of them come over.
+    keep: &'a dyn Fn(&Sprite) -> bool,
+    /// How many console pixels higher than painted they are drawn.
+    lift: i32,
+}
+
+/// [`paint_fading`], as `how` says: only the sprites it keeps, drawn as
+/// solid and as high as it says.
+fn paint_apart(
+    buf: &mut GlyphBuffer,
+    rect: Rect,
+    how: &Apart<'_>,
+    paint: impl FnOnce(&mut GlyphBuffer),
+) {
+    let Apart { solid, keep, lift } = *how;
     let empty = Cell::new(' ', Rgb::new(0, 0, 0), Rgb::new(0, 0, 0));
     let mut window = GlyphBuffer::with_spec(buf.spec(), empty).with_widths(buf.widths().clone());
     paint(&mut window);
@@ -274,9 +333,38 @@ pub fn paint_fading(
         buf.hit(hit.rect, hit.widget, hit.item);
     }
     window.fade(solid);
-    for sprite in window.sprites() {
+    for mut sprite in window.sprites().into_iter().filter(|s| keep(s)) {
+        sprite.dest.y -= lift;
+        sprite.clip.y -= lift;
+        // A half-step frame's piece is laid out from its whole frame.
+        if let Some(band) = &mut sprite.band {
+            band.frame.y -= lift;
+        }
         buf.add_sprite(sprite);
     }
+}
+
+/// [`paint_menu`] for a menu inside a framed window whose frame its own
+/// would touch (camp's list in its panel, 1460): in the picture look its
+/// box keeps the window's fill, its cursor and its icons but no frame of
+/// its own; in the glyph look the menu as [`paint_menu`] paints it.
+pub fn paint_menu_bare(ctx: &Ctx, view: &MenuView, buf: &mut GlyphBuffer, (x, y): (i32, i32)) {
+    let look = framed(ctx, PANEL, menu_glyph::look(ctx));
+    let Some(frame) = look.frame else {
+        paint_menu(ctx, view, buf, (x, y), PANEL);
+        return;
+    };
+    let (w, h) = menu_glyph::size(ctx, view);
+    let own = frame.slice.picture.image;
+    let keep = |s: &Sprite| s.image != own;
+    let how = Apart {
+        solid: 1.0,
+        keep: &keep,
+        lift: 0,
+    };
+    paint_apart(buf, Rect::new(x, y, w, h), &how, |b| {
+        paint_menu_in(ctx, view, b, (x, y), &look, &[]);
+    });
 }
 
 /// The background of a window framed as `name`: its frame's fill, or the
@@ -331,5 +419,7 @@ pub fn title_at(
     n
 }
 
+#[cfg(test)]
+pub(crate) mod guard_tests;
 #[cfg(test)]
 pub(crate) mod tests;

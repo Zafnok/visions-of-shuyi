@@ -24,7 +24,9 @@ use shuyi_ui::text::StyledText;
 use trpg_core::Phase;
 
 use super::banner::BannerKind;
-use super::layout::{HELP_BAR, HELP_ROW, MAP_VIEW, SIDE_PANEL};
+use super::layout::{
+    HELP_BAR, HELP_ROW, MAP_VIEW, SIDE_PANEL, map_boxes, side_panel, side_panel_down,
+};
 use super::units::{faction_color, paint_hp_bar};
 use super::view::{
     BannerView, BattleMenuView, BattleView, DialogView, MenuHeader, MenuPlace, MessageKind,
@@ -151,11 +153,17 @@ pub fn lesson_box(ctx: &Ctx, view: &BattleView) -> Option<Rect> {
     let scene = &view.scene;
     if let Some(lesson) = &view.lesson {
         let at_bottom = lesson_at_bottom(ctx, scene, lesson);
-        return Some(tip_box::glyph::lesson_rect(lesson, at_bottom, &widths));
+        let area = map_boxes(ctx);
+        return Some(tip_box::glyph::lesson_rect_in(
+            area, lesson, at_bottom, &widths,
+        ));
     }
     let end = view.lessons_end.as_ref()?;
     let at_bottom = clear_at_bottom(ctx, scene, end.clear_of);
-    Some(tip_box::glyph::lessons_end_rect(end, at_bottom, &widths))
+    let area = map_boxes(ctx);
+    Some(tip_box::glyph::lessons_end_rect_in(
+        area, end, at_bottom, &widths,
+    ))
 }
 
 /// Paints the box at the end of the lessons over the map that shows `scene`,
@@ -177,7 +185,10 @@ pub fn lesson_rect(ctx: &Ctx, view: &BattleView) -> Option<Rect> {
     let lesson = view.lesson.as_ref()?;
     let at_bottom = lesson_at_bottom(ctx, &view.scene, lesson);
     let widths = crate::widgets::help::frame_widths(ctx);
-    Some(tip_box::glyph::lesson_rect(lesson, at_bottom, &widths))
+    let area = map_boxes(ctx);
+    Some(tip_box::glyph::lesson_rect_in(
+        area, lesson, at_bottom, &widths,
+    ))
 }
 
 /// Whether the cells `tile` are in the map view's top half: their middle
@@ -284,7 +295,8 @@ fn paint_menu_beside(
     let Some(cells) = menu_anchor(|p| skin.tile_cells(&view.scene, MAP_VIEW, p), m, tile) else {
         return;
     };
-    let (x, y) = menu_origin(cells, frames::menu_size(ctx, &m.menu, &m.icons));
+    let size = frames::menu_size(ctx, &m.menu, &m.icons);
+    let (x, y) = menu_origin_in(map_boxes(ctx), cells, size);
     let name = if m.map_menu {
         frames::MAP_MENU
     } else {
@@ -367,12 +379,16 @@ fn paint_panel(ctx: &Ctx, panel: &PanelView, buf: &mut GlyphBuffer) {
     };
     let look = PanelLook::new(style, c(UiColor::Text), c(UiColor::PanelBg))
         .with_border(c(UiColor::PanelBorder));
-    buf.panel(SIDE_PANEL, &frames::framed(ctx, frames::PANEL, look), None);
+    // In the picture look a row down and shorter (1460): its rows with it.
+    let at = side_panel(ctx);
+    let shift = side_panel_down(ctx);
+    buf.panel(at, &frames::framed(ctx, frames::PANEL, look), None);
     // The aimed preview's block first; the rest moves down under it.
-    let dy = panel
-        .preview
-        .as_ref()
-        .map_or(0, |p| paint_panel_preview(ctx, p, buf));
+    let dy = shift
+        + panel
+            .preview
+            .as_ref()
+            .map_or(0, |p| paint_panel_preview(ctx, p, buf, TERRAIN_ROW + shift));
     let top = TERRAIN_ROW + dy;
     if let Some(t) = &panel.terrain {
         // check-text: not a data name (the view's own)
@@ -393,7 +409,7 @@ fn paint_panel(ctx: &Ctx, panel: &PanelView, buf: &mut GlyphBuffer) {
     }
     print_clipped(
         buf,
-        (TEXT_X, GOLD_ROW),
+        (TEXT_X, at.y + at.h - 2),
         TEXT_W,
         &panel.gold,
         c(UiColor::Text),
@@ -402,19 +418,18 @@ fn paint_panel(ctx: &Ctx, panel: &PanelView, buf: &mut GlyphBuffer) {
 
 /// The aimed spell, item or skill's block at the top of the side panel
 /// (1286, `look-and-feel.md` *Side panel*): its name, what it will do
-/// wrapped to the panel, then a rule. The rows it takes.
-fn paint_panel_preview(ctx: &Ctx, preview: &PanelPreviewView, buf: &mut GlyphBuffer) -> i32 {
+/// wrapped to the panel, then a rule, from row `top`. The rows it takes.
+fn paint_panel_preview(
+    ctx: &Ctx,
+    preview: &PanelPreviewView,
+    buf: &mut GlyphBuffer,
+    top: i32,
+) -> i32 {
     let c = |u| ctx.palette.get(u);
     // check-text: not a data name (the view's own)
     let title = &preview.title;
-    print_clipped(
-        buf,
-        (TEXT_X, TERRAIN_ROW),
-        TEXT_W,
-        title,
-        c(UiColor::TextHighlight),
-    );
-    let mut y = TERRAIN_ROW + 1;
+    print_clipped(buf, (TEXT_X, top), TEXT_W, title, c(UiColor::TextHighlight));
+    let mut y = top + 1;
     for line in wrap_words(&preview.text, TEXT_W, buf.widths()) {
         print_clipped(buf, (TEXT_X, y), TEXT_W, &line, c(UiColor::Text));
         y += 1;
@@ -422,7 +437,7 @@ fn paint_panel_preview(ctx: &Ctx, preview: &PanelPreviewView, buf: &mut GlyphBuf
     let rule = "─".repeat(TEXT_W);
     print_clipped(buf, (TEXT_X, y), TEXT_W, &rule, c(UiColor::PanelBorder));
     // The title, the lines and the rule.
-    y + 1 - TERRAIN_ROW
+    y + 1 - top
 }
 
 /// The unit block: name (faction colour), class and level, HP with a bar,
@@ -630,7 +645,7 @@ fn notes_top(ctx: &Ctx, view: &BattleView, h: i32) -> i32 {
         .filter_map(|&pos| ctx.game.map_skin.tile_cells(&view.scene, MAP_VIEW, pos))
         .map(|cells| cells.y)
         .collect();
-    box_top(h, &rows)
+    box_top_in(map_boxes(ctx), h, &rows)
 }
 
 /// The top row of a box `h` rows tall centred on the map view.
@@ -683,7 +698,8 @@ pub fn dialog_size(
 /// border.
 fn draw_dialog(ctx: &Ctx, buf: &mut GlyphBuffer, title: &str, lines: &[(StyledText, UiColor)]) {
     let (_, h) = dialog_size(title, lines, buf.widths());
-    draw_dialog_at(ctx, buf, title, lines, centred_top(h));
+    let area = map_boxes(ctx);
+    draw_dialog_at(ctx, buf, title, lines, area.y + (area.h - h) / 2);
 }
 
 /// [`draw_dialog`], with the box's top border on row `top` instead of
@@ -700,7 +716,7 @@ fn draw_dialog_at(
         .with_border(c(UiColor::PanelBorder))
         .with_title(c(UiColor::TextHighlight));
     let look = frames::framed(ctx, frames::PANEL, look);
-    paint_text_box(ctx, buf, (MAP_VIEW, top), title, lines, &look);
+    paint_text_box(ctx, buf, (map_boxes(ctx), top), title, lines, &look);
 }
 
 /// The game's box sized to its text (the battle's questions and notes,
@@ -724,11 +740,13 @@ pub fn paint_text_box(
     }
 }
 
-/// Paints `shown`'s menu centred on the map view.
+/// Paints `shown`'s menu centred on the map view (on the boxes' room in
+/// the picture look, [`map_boxes`]).
 fn paint_centred_menu(ctx: &Ctx, shown: &BattleMenuView, buf: &mut GlyphBuffer) {
     let (w, h) = frames::menu_size(ctx, &shown.menu, &shown.icons);
-    let x = MAP_VIEW.x + (MAP_VIEW.w - w) / 2;
-    let y = MAP_VIEW.y + (MAP_VIEW.h - h) / 2;
+    let area = map_boxes(ctx);
+    let x = area.x + (area.w - w) / 2;
+    let y = area.y + (area.h - h) / 2;
     let look = frames::framed(ctx, frames::MENU, menu::glyph::look(ctx));
     frames::paint_menu_in(ctx, &shown.menu, buf, (x, y), &look, &shown.icons);
 }
@@ -801,12 +819,8 @@ fn paint_objective_banner(ctx: &Ctx, banner: &BannerView, buf: &mut GlyphBuffer)
     let c = |u| ctx.palette.get(u);
     let bg = frames::bg(ctx, frames::PANEL);
     let (w, h) = objective_banner_size(&banner.title, &banner.lines, buf.widths());
-    let rect = Rect::new(
-        MAP_VIEW.x + (MAP_VIEW.w - w) / 2,
-        MAP_VIEW.y + (MAP_VIEW.h - h) / 2,
-        w,
-        h,
-    );
+    let area = map_boxes(ctx);
+    let rect = Rect::new(area.x + (area.w - w) / 2, area.y + (area.h - h) / 2, w, h);
     let color = banner_color(banner.kind);
     let look = PanelLook::new(BoxStyle::Double, c(UiColor::Text), c(UiColor::PanelBg));
     buf.panel(
@@ -876,11 +890,16 @@ fn paint_note(ctx: &Ctx, text: &str, buf: &mut GlyphBuffer) {
 fn paint_warning(ctx: &Ctx, text: &str, buf: &mut GlyphBuffer) {
     let c = |u| ctx.palette.get(u);
     let (fg, bg) = (c(UiColor::TextHighlight), frames::bg(ctx, frames::PANEL));
-    let lines = wrap_words(text, WARNING_W, buf.widths());
+    // Just above the bar, as wide as the map lets it; in the picture look
+    // in the boxes' room ([`map_boxes`]).
+    let area = map_boxes(ctx);
+    let room = WARNING_W - usize::try_from(MAP_VIEW.w - area.w).unwrap_or(0);
+    let lines = wrap_words(text, room, buf.widths());
     let cells = |s: &String| buf.text_cells(s);
     let w = lines.iter().map(cells).max().unwrap_or(0) + 4;
     let h = i32::try_from(lines.len()).unwrap_or(1) + 2;
-    let rect = Rect::new(MAP_VIEW.x, HELP_BAR.y - h, w, h);
+    let bottom = area.y + area.h;
+    let rect = Rect::new(area.x, bottom - h, w, h);
     let look = PanelLook::new(BoxStyle::Single, fg, c(UiColor::PanelBg)).with_border(fg);
     buf.panel(rect, &frames::framed(ctx, frames::PANEL, look), None);
     for (y, line) in (rect.y + 1..).zip(&lines) {
@@ -896,5 +915,7 @@ const MESSAGE_W: usize = MAP_VIEW.w.unsigned_abs() as usize - 2;
 /// and a blank column each side.
 const WARNING_W: usize = MAP_VIEW.w.unsigned_abs() as usize - 4;
 
+#[cfg(test)]
+mod apart_tests;
 #[cfg(test)]
 pub(crate) mod tests;

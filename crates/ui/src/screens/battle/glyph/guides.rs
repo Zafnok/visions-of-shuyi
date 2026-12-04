@@ -21,6 +21,14 @@ pub const AREA: Rect = Rect::new(
     MAP_VIEW.h,
 );
 
+/// The box in the picture look (ticket 1460): a row down, so its title
+/// lies whole on its plate, and its list as long, the blank row over the
+/// bottom border given up; its frame then clears the help row.
+pub const AREA_FRAMED: Rect = Rect::new(AREA.x, AREA.y + DOWN, AREA.w, AREA.h - 1);
+
+/// How many rows [`AREA_FRAMED`] stands below [`AREA`].
+const DOWN: i32 = 1;
+
 /// First column of the topics.
 pub const LIST_X: i32 = AREA.x + 2;
 
@@ -65,12 +73,16 @@ pub fn paint_list(ctx: &Ctx, view: &GuidesView, buf: &mut GlyphBuffer) {
         .with_title(c(UiColor::TextHighlight));
     let look = frames::framed(ctx, frames::PANEL, look);
     let bg = look.bg;
-    buf.panel(AREA, &look, Some(&view.title));
-    for y in AREA.y + 1..AREA.y + AREA.h - 1 {
+    let area = frames::place(ctx, AREA, AREA_FRAMED);
+    // Everything moves down with the box.
+    let dy = frames::place(ctx, 0, DOWN);
+    let top_row = TOP_ROW + dy;
+    buf.panel(area, &look, Some(&view.title));
+    for y in area.y + 1..area.y + area.h - 1 {
         buf.set(DIVIDER_X, y, Cell::new('│', border, bg));
     }
     let shown = view.topics.iter().enumerate().skip(view.first);
-    for ((i, title), y) in shown.zip(TOP_ROW..TOP_ROW + LIST_ROWS) {
+    for ((i, title), y) in shown.zip(top_row..top_row + LIST_ROWS) {
         let (fg, row_bg) = if i == view.focus {
             (bg, c(UiColor::PanelBorderFocus))
         } else {
@@ -88,22 +100,23 @@ pub fn paint_list(ctx: &Ctx, view: &GuidesView, buf: &mut GlyphBuffer) {
     }
     buf.print(
         TEXT_X,
-        TOP_ROW,
+        top_row,
         &view.heading,
         c(UiColor::TextHighlight),
         bg,
     );
     // The text starts after a blank row.
-    let mut y = TOP_ROW + 1;
+    let mut y = top_row + 1;
     for line in &view.lines {
         y += 1;
         buf.print(TEXT_X, y, line, c(UiColor::Text), bg);
     }
     if let Some(picture) = &view.picture {
-        let frame = Rect::new(PICTURE.x - 1, PICTURE.y - 1, PICTURE.w + 2, PICTURE.h + 2);
+        let at = PICTURE.y + dy;
+        let frame = Rect::new(PICTURE.x - 1, at - 1, PICTURE.w + 2, PICTURE.h + 2);
         let thin = PanelLook::new(BoxStyle::Single, c(UiColor::Text), bg).with_border(border);
         buf.panel(frame, &thin, None);
-        buf.blit(picture, PICTURE.x, PICTURE.y);
+        buf.blit(picture, PICTURE.x, at);
     }
 }
 
@@ -193,17 +206,37 @@ mod tests {
         let blank = Cell::new(' ', Rgb::new(0, 0, 0), Rgb::new(0, 0, 0));
         let mut buf = GlyphBuffer::with_spec(ConsoleSpec::PC, blank);
         paint_list(&framed_ctx(), &view, &mut buf);
-        assert_framed(&buf, "ui/panel.png", AREA);
-        assert_plated(&buf, Rect::new(AREA.x + 3, AREA.y, 6, 1));
-        // Ticket 1382: the cursor on the focused topic, the second.
-        let two = GuidesView {
-            topics: vec!["t0".into(), "t1".into()],
+        // Ticket 1460: a row down, its title's plate whole on the screen.
+        assert_framed(&buf, "ui/panel.png", AREA_FRAMED);
+        assert_plated(&buf, Rect::new(AREA.x + 3, AREA_FRAMED.y, 6, 1));
+        crate::frames::guard_tests::assert_apart(&buf, &[]);
+        // Ticket 1382: the cursor on the focused topic, the second; 1460:
+        // the list as long, its last row over the bottom border.
+        let all = GuidesView {
+            topics: (0..40).map(|i| format!("t{i}")).collect(),
             focus: 1,
             ..view
         };
         let mut buf = GlyphBuffer::with_spec(ConsoleSpec::PC, blank);
-        paint_list(&framed_ctx(), &two, &mut buf);
-        let row = Rect::new(LIST_X - 1, TOP_ROW + 1, LIST_W + 2, 1);
+        paint_list(&framed_ctx(), &all, &mut buf);
+        let row = Rect::new(LIST_X - 1, TOP_ROW + 2, LIST_W + 2, 1);
         crate::frames::tests::assert_cursor_on(&buf, row);
+        let bottom = AREA_FRAMED.y + AREA_FRAMED.h - 1;
+        assert!(self::row(&buf, bottom - 1).contains("t25 "));
+        assert!(!self::row(&buf, bottom).contains('t'));
+        // The topic's picture comes down with the box, its frame's top-left
+        // a row lower than in the glyph look.
+        let pictured = GuidesView {
+            picture: Some(GlyphBuffer::new(
+                u16::try_from(PICTURE.w).unwrap(),
+                u16::try_from(PICTURE.h).unwrap(),
+                blank,
+            )),
+            ..all
+        };
+        let mut buf = GlyphBuffer::with_spec(ConsoleSpec::PC, blank);
+        paint_list(&framed_ctx(), &pictured, &mut buf);
+        let corner = |buf: &GlyphBuffer, y| buf.get(PICTURE.x - 1, y).map(|c| c.glyph);
+        assert_eq!(corner(&buf, PICTURE.y), Some('┌'));
     }
 }

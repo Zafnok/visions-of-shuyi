@@ -26,7 +26,7 @@ use crate::glyph_buffer::{BoxStyle, GlyphBuffer, PanelLook, Rect};
 use crate::portrait::draw_portrait_in;
 use crate::prelude::*;
 use crate::screen::Ctx;
-use crate::screens::battle::layout::MAP_VIEW;
+use crate::screens::battle::layout::{MAP_VIEW, map_boxes};
 use crate::widgets::help::{frame_widths, wrap_styled};
 use shuyi_assets::font::CellWidths;
 use shuyi_assets::lang::text_width;
@@ -69,10 +69,11 @@ fn beside(face: Option<&FaceView>, picture: bool) -> i32 {
 }
 
 /// The widest text a box with `face` or none, and a picture or none,
-/// holds without reaching past the map view: its width less the margins
-/// and the places beside the text.
-fn text_room(face: Option<&FaceView>, picture: bool) -> usize {
-    usize::try_from(MAP_VIEW.w - MARGIN - beside(face, picture) - MARGIN).unwrap_or(1)
+/// holds without reaching past `area` (the map view, or the picture
+/// look's room for boxes over it: [`map_boxes`]): its width less the
+/// margins and the places beside the text.
+fn text_room(area: Rect, face: Option<&FaceView>, picture: bool) -> usize {
+    usize::try_from(area.w - MARGIN - beside(face, picture) - MARGIN).unwrap_or(1)
 }
 
 /// `lines` fitted to `room` cells as `widths` measure them (a key as its
@@ -138,18 +139,18 @@ fn widest<'a>(texts: impl Iterator<Item = &'a StyledText>, widths: &CellWidths) 
     texts.map(|t| cells(t.width(widths))).max().unwrap_or(0)
 }
 
-/// The column a box `w` cells wide starts at: centred on the map view.
-/// Its text wraps to fit the map (`text_room`), so only a title or a hint
-/// longer than any the formats allow could make it wider; it would start
-/// at the screen's left edge.
-fn left(w: i32) -> i32 {
-    (MAP_VIEW.x + (MAP_VIEW.w - w) / 2).max(0)
+/// The column a box `w` cells wide starts at: centred on `area`. Its
+/// text wraps to fit it (`text_room`), so only a title or a hint longer
+/// than any the formats allow could make it wider; it would start at the
+/// screen's left edge.
+fn left(area: Rect, w: i32) -> i32 {
+    (area.x + (area.w - w) / 2).max(0)
 }
 
 /// The rows of `view`'s text: its lines, wrapped to fit beside the face,
 /// then its instructions (if any) under a blank row, wrapped the same.
-fn tip_lines(view: &TipView, widths: &CellWidths) -> Vec<StyledText> {
-    let room = text_room(view.face.as_ref(), view.picture.is_some());
+fn tip_lines(area: Rect, view: &TipView, widths: &CellWidths) -> Vec<StyledText> {
+    let room = text_room(area, view.face.as_ref(), view.picture.is_some());
     let mut rows = wrapped(&styled(&view.lines), room, widths);
     if !view.how.is_empty() {
         rows.push(StyledText::new());
@@ -160,8 +161,12 @@ fn tip_lines(view: &TipView, widths: &CellWidths) -> Vec<StyledText> {
 
 /// The rows of lesson `view`'s text and of each of its items, wrapped to
 /// fit beside the face (an item's after its mark).
-fn lesson_rows(view: &LessonView, widths: &CellWidths) -> (Vec<StyledText>, Vec<Vec<StyledText>>) {
-    let room = text_room(view.face.as_ref(), view.picture.is_some());
+fn lesson_rows(
+    area: Rect,
+    view: &LessonView,
+    widths: &CellWidths,
+) -> (Vec<StyledText>, Vec<Vec<StyledText>>) {
+    let room = text_room(area, view.face.as_ref(), view.picture.is_some());
     let item_room = room.saturating_sub(usize::try_from(MARK_CELLS).unwrap_or(0));
     let items = view
         .items
@@ -174,21 +179,31 @@ fn lesson_rows(view: &LessonView, widths: &CellWidths) -> (Vec<StyledText>, Vec<
 /// Where the box of `view` goes: near the top of the map view, centred on
 /// it (`left`). `widths` measure its text, a key as its cap.
 pub fn rect(view: &TipView, widths: &CellWidths) -> Rect {
-    let lines = tip_lines(view, widths);
+    rect_in(MAP_VIEW, view, widths)
+}
+
+/// [`rect`] in `area` ([`map_boxes`]): a row under its top.
+fn rect_in(area: Rect, view: &TipView, widths: &CellWidths) -> Rect {
+    let lines = tip_lines(area, view, widths);
     let heading = StyledText::from(view.heading.as_str());
     let wide = widest(lines.iter().chain([&heading, &view.close]), widths);
     // A blank row, the heading, the lines, a blank row, the close hint.
     let rows = lines.len() + 4;
     let beside = (view.face.as_ref(), view.picture.is_some());
     let (w, h) = size(&view.title, beside, (wide, rows), widths);
-    Rect::new(left(w), MAP_VIEW.y + 1, w, h)
+    Rect::new(left(area, w), area.y + 1, w, h)
 }
 
 /// Where the box of lesson `view` goes: against the top edge of the map
 /// view, or its bottom edge if `at_bottom`, centred on it (`left`).
 /// `widths` measure its text, a key as its cap.
 pub fn lesson_rect(view: &LessonView, at_bottom: bool, widths: &CellWidths) -> Rect {
-    let (lines, items) = lesson_rows(view, widths);
+    lesson_rect_in(MAP_VIEW, view, at_bottom, widths)
+}
+
+/// [`lesson_rect`] against `area`'s top or bottom edge ([`map_boxes`]).
+pub fn lesson_rect_in(area: Rect, view: &LessonView, at_bottom: bool, widths: &CellWidths) -> Rect {
+    let (lines, items) = lesson_rows(area, view, widths);
     let ends = styled(&[view.heading.clone(), view.progress.clone()]);
     let text = widest(lines.iter().chain(&ends), widths);
     let item_rows = items.iter().map(Vec::len).sum::<usize>();
@@ -203,22 +218,37 @@ pub fn lesson_rect(view: &LessonView, at_bottom: bool, widths: &CellWidths) -> R
         widths,
     );
     let y = if at_bottom {
-        MAP_VIEW.y + MAP_VIEW.h - h
+        area.y + area.h - h
     } else {
-        MAP_VIEW.y
+        area.y
     };
-    Rect::new(left(w), y, w, h)
+    Rect::new(left(area, w), y, w, h)
 }
 
 /// The rows of `view`'s text, wrapped to fit beside the face.
-fn lessons_end_lines(view: &LessonsEndView, widths: &CellWidths) -> Vec<StyledText> {
-    wrapped(&view.lines, text_room(view.face.as_ref(), false), widths)
+fn lessons_end_lines(area: Rect, view: &LessonsEndView, widths: &CellWidths) -> Vec<StyledText> {
+    wrapped(
+        &view.lines,
+        text_room(area, view.face.as_ref(), false),
+        widths,
+    )
 }
 
 /// Where the box at the end of the lessons goes: against the top edge of the
 /// map view, or its bottom edge if `at_bottom`, centred on it (`left`).
 pub fn lessons_end_rect(view: &LessonsEndView, at_bottom: bool, widths: &CellWidths) -> Rect {
-    let lines = lessons_end_lines(view, widths);
+    lessons_end_rect_in(MAP_VIEW, view, at_bottom, widths)
+}
+
+/// [`lessons_end_rect`] against `area`'s top or bottom edge
+/// ([`map_boxes`]).
+pub fn lessons_end_rect_in(
+    area: Rect,
+    view: &LessonsEndView,
+    at_bottom: bool,
+    widths: &CellWidths,
+) -> Rect {
+    let lines = lessons_end_lines(area, view, widths);
     let heading = StyledText::from(view.heading.as_str());
     let text = widest(lines.iter().chain([&heading]), widths);
     let answers = MARK_CELLS + widest(styled(&view.answers).iter(), widths);
@@ -232,11 +262,11 @@ pub fn lessons_end_rect(view: &LessonsEndView, at_bottom: bool, widths: &CellWid
         widths,
     );
     let y = if at_bottom {
-        MAP_VIEW.y + MAP_VIEW.h - h
+        area.y + area.h - h
     } else {
-        MAP_VIEW.y
+        area.y
     };
-    Rect::new(left(w), y, w, h)
+    Rect::new(left(area, w), y, w, h)
 }
 
 /// Paints a box at `rect` with `title` over its top border and `face` (if
@@ -317,10 +347,11 @@ pub(crate) fn paint_text(
 /// Paints `view`'s box.
 pub fn paint(ctx: &Ctx, view: &TipView, buf: &mut GlyphBuffer) {
     let widths = frame_widths(ctx);
-    let rect = rect(view, &widths);
+    let area = map_boxes(ctx);
+    let rect = rect_in(area, view, &widths);
     let x = paint_frame(ctx, rect, &view.title, view.face.as_ref(), buf);
     paint_picture(rect, view.picture.as_ref(), buf);
-    let lines = tip_lines(view, &widths);
+    let lines = tip_lines(area, view, &widths);
     paint_text(ctx, (x, rect.y + 2), &view.heading, &lines, buf);
     let (dim, bg) = (
         ctx.palette.get(UiColor::TextDim),
@@ -336,10 +367,11 @@ pub fn paint_lesson(ctx: &Ctx, view: &LessonView, at_bottom: bool, buf: &mut Gly
     let c = |u| ctx.palette.get(u);
     let bg = frames::bg(ctx, frames::PANEL);
     let widths = frame_widths(ctx);
-    let rect = lesson_rect(view, at_bottom, &widths);
+    let area = map_boxes(ctx);
+    let rect = lesson_rect_in(area, view, at_bottom, &widths);
     let x = paint_frame(ctx, rect, &view.title, view.face.as_ref(), buf);
     paint_picture(rect, view.picture.as_ref(), buf);
-    let (lines, item_rows) = lesson_rows(view, &widths);
+    let (lines, item_rows) = lesson_rows(area, view, &widths);
     // The checklist starts after a blank row.
     let mut y = paint_text(ctx, (x, rect.y + 2), &view.heading, &lines, buf) + 1;
     for (item, rows) in view.items.iter().zip(&item_rows) {
@@ -372,9 +404,10 @@ pub fn paint_lessons_end(ctx: &Ctx, view: &LessonsEndView, at_bottom: bool, buf:
     let c = |u| ctx.palette.get(u);
     let bg = frames::bg(ctx, frames::PANEL);
     let widths = frame_widths(ctx);
-    let rect = lessons_end_rect(view, at_bottom, &widths);
+    let area = map_boxes(ctx);
+    let rect = lessons_end_rect_in(area, view, at_bottom, &widths);
     let x = paint_frame(ctx, rect, &view.title, view.face.as_ref(), buf);
-    let lines = lessons_end_lines(view, &widths);
+    let lines = lessons_end_lines(area, view, &widths);
     let mut y = paint_text(ctx, (x, rect.y + 2), &view.heading, &lines, buf) + 1;
     for (i, answer) in view.answers.iter().enumerate() {
         y += 1;
@@ -631,7 +664,7 @@ mod tests {
         let (r, without) = (rect(&pictured, &N), rect(&plain, &N));
         // Taller than the face: as tall as the picture and the borders.
         assert_eq!((r.w, r.h), (without.w + 22 + 2, 12 + 2));
-        assert_eq!(r.x, left(r.w));
+        assert_eq!(r.x, left(MAP_VIEW, r.w));
         let buf = painted(&c, &pictured);
         let glyph = |x, y| buf.get(x, y).map(|c| c.glyph);
         // Its 22 x 12 cells, from the row under the border to the margin
@@ -733,7 +766,7 @@ mod tests {
         v.picture = Some(picture());
         let r = rect(&v, &N);
         assert!(r.x >= MAP_VIEW.x && r.x + r.w <= MAP_VIEW.x + MAP_VIEW.w);
-        let rows = tip_lines(&v, &N);
+        let rows = tip_lines(MAP_VIEW, &v, &N);
         assert_eq!(rows.len(), 3);
         assert!(rows.iter().all(|l| l.width(&N) <= 24), "{rows:?}");
         // Its text ends a margin before the picture.
@@ -902,15 +935,25 @@ mod tests {
         let c = framed_ctx();
         let tip = view(false, "Moving", &["Walk."]);
         let buf = painted(&c, &tip);
-        let at = rect(&tip, &frame_widths(&c));
+        // In the boxes' room over the map in the picture look (1460).
+        let area = map_boxes(&c);
+        let at = rect_in(area, &tip, &frame_widths(&c));
         assert_framed(&buf, "ui/panel.png", at);
         assert_plated(&buf, Rect::new(at.x + 3, at.y, buf.text_cells("Moving"), 1));
+        crate::frames::guard_tests::assert_apart(&buf, &[]);
         let blank = Cell::new(' ', Rgb::new(0, 0, 0), Rgb::new(0, 0, 0));
-        let mut buf = GlyphBuffer::with_spec(ConsoleSpec::PC, blank);
-        let shown = lesson(2, 2);
-        paint_lesson(&c, &shown, false, &mut buf);
-        let at = lesson_rect(&shown, false, &frame_widths(&c));
-        assert_framed(&buf, "ui/panel.png", at);
+        for at_bottom in [false, true] {
+            let mut buf = GlyphBuffer::with_spec(ConsoleSpec::PC, blank);
+            let shown = lesson(2, 2);
+            paint_lesson(&c, &shown, at_bottom, &mut buf);
+            let at = lesson_rect_in(area, &shown, at_bottom, &frame_widths(&c));
+            assert_framed(&buf, "ui/panel.png", at);
+            crate::frames::guard_tests::assert_apart(&buf, &[]);
+            // Against the room's edge: a row in from the screen's top, a
+            // row over the help bar.
+            let edge = if at_bottom { at.y + at.h } else { at.y };
+            assert_eq!(edge, if at_bottom { 29 } else { 1 });
+        }
     }
 
     /// A box that fades in (the title's note) has its frame and plate as

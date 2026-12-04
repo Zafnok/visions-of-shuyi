@@ -27,6 +27,12 @@ pub const AREA: Rect = Rect::new(
     MAP_VIEW.h,
 );
 
+/// The box in the picture look (ticket 1460): a row down, so the shop's
+/// name and gold lie whole on their plates, and its list as long, the
+/// blank row over the bottom border given up; its frame then clears the
+/// help row.
+pub const AREA_FRAMED: Rect = Rect::new(AREA.x, AREA.y + 1, AREA.w, AREA.h - 1);
+
 /// First column of the text in a box at `area`.
 pub const fn list_x(area: Rect) -> i32 {
     area.x + 3
@@ -94,19 +100,26 @@ pub const LIST_ROWS: i32 = list_rows(AREA);
 /// Paints the whole shop screen `view`: the box and the help row.
 pub fn paint(ctx: &Ctx, view: &ShopScreenView, buf: &mut GlyphBuffer) {
     clear(ctx, buf);
-    paint_box(ctx, view, AREA, buf);
+    let area = frames::place(ctx, AREA, AREA_FRAMED);
+    paint_box(ctx, view, (area, LIST_ROWS), buf);
     paint_help(ctx, &view.help, view.debug_hint.as_ref(), buf);
 }
 
-/// Paints `view`'s box at `area`: everything but the help row (the
-/// Preparations screen's Shop tab paints it in its own place, 0443).
-pub fn paint_box(ctx: &Ctx, view: &ShopScreenView, area: Rect, buf: &mut GlyphBuffer) {
+/// Paints `view`'s box at `area`, its list `rows` long: everything but
+/// the help row (the Preparations screen's Shop tab paints it in its own
+/// place, 0443).
+pub fn paint_box(
+    ctx: &Ctx,
+    view: &ShopScreenView,
+    (area, rows): (Rect, i32),
+    buf: &mut GlyphBuffer,
+) {
     let c = |u| ctx.palette.get(u);
     let bg = frames::bg(ctx, frames::PANEL);
     let text = c(UiColor::Text);
     let lit = c(UiColor::TextHighlight);
     let focus_bg = c(UiColor::PanelBorderFocus);
-    let (list_x, top_row, rows) = (list_x(area), top_row(area), list_rows(area));
+    let (list_x, top_row) = (list_x(area), top_row(area));
     let look = PanelLook::new(BoxStyle::Double, text, c(UiColor::PanelBg))
         .with_border(c(UiColor::PanelBorder));
     buf.panel(area, &frames::framed(ctx, frames::PANEL, look), None);
@@ -416,22 +429,40 @@ mod tests {
     }
 
     /// Ticket 1380: the shop's box wears the panel frame in the picture
-    /// look, its name and the gold on title plates.
+    /// look, its name and the gold on title plates; 1460: a row down
+    /// there, the plates whole on the screen, its list as long, the sale's
+    /// box opened over it.
     #[test]
     fn the_picture_look_frames_the_shop_and_plates_its_name() {
+        use crate::frames::guard_tests::{Over, assert_apart};
         use crate::frames::tests::{assert_framed, assert_plated, framed_ctx};
         let c = framed_ctx();
         let blank = Cell::new(' ', Rgb::new(0, 0, 0), Rgb::new(0, 0, 0));
         let mut buf = GlyphBuffer::with_spec(ConsoleSpec::PC, blank);
-        paint(&c, &view(3, 0), &mut buf);
-        assert_framed(&buf, "ui/panel.png", AREA);
-        assert_plated(&buf, Rect::new(LIST_X + 1, AREA.y, 6, 1));
+        let mut v = view(40, 0);
+        paint(&c, &v, &mut buf);
+        assert_framed(&buf, "ui/panel.png", AREA_FRAMED);
+        assert_plated(&buf, Rect::new(LIST_X + 1, AREA_FRAMED.y, 6, 1));
         let plates = buf
             .sprites()
             .iter()
             .filter(|s| s.image.path() == "ui/plate.png")
             .count();
         assert_eq!(plates, 6, "two plates of three pieces");
+        assert_apart(&buf, &[]);
+        let top = top_row(AREA_FRAMED);
+        let last = top + LIST_ROWS - 1;
+        assert_eq!(text(&buf, LIST_X, last, 3), "l23");
+        assert_eq!(last, AREA_FRAMED.y + AREA_FRAMED.h - 2, "over the border");
+        v.selling = Some(SellConfirmView {
+            question: "Sell?".into(),
+            count: 1,
+            max: 3,
+            gold: "For 1 gold".into(),
+        });
+        let mut buf = GlyphBuffer::with_spec(ConsoleSpec::PC, blank);
+        paint(&c, &v, &mut buf);
+        assert_apart(&buf, &[(sell_box(AREA_FRAMED), Over::SaleBox)]);
     }
 
     /// Ticket 1382: in the picture look each line's item has its icon
@@ -455,13 +486,12 @@ mod tests {
         let icons = sprites_of(&buf, "ui/icons/consumable.png");
         assert_eq!(icons.len(), 3);
         let (cw, ch) = buf.spec().cell_px();
-        assert_eq!(
-            (icons[0].dest.x, icons[0].dest.y),
-            (LIST_X * cw, TOP_ROW * ch)
-        );
+        // A row down in the picture look (1460).
+        let top = top_row(AREA_FRAMED);
+        assert_eq!((icons[0].dest.x, icons[0].dest.y), (LIST_X * cw, top * ch));
         // The name after the icon's two cells.
-        assert_eq!(text(&buf, LIST_X + 2, TOP_ROW, 2), "l0");
-        assert_cursor_on(&buf, Rect::new(LIST_X - 1, TOP_ROW + 2, ROW_W, 1));
+        assert_eq!(text(&buf, LIST_X + 2, top, 2), "l0");
+        assert_cursor_on(&buf, Rect::new(LIST_X - 1, top + 2, ROW_W, 1));
         let last = |path: &str| buf.sprites().iter().rposition(|s| s.image.path() == path);
         assert!(last("ui/icons/consumable.png") > last("ui/focus.png"));
         let buf = paint_in(&crate::screen::tests::ctx());

@@ -26,7 +26,7 @@ use crate::glyph_buffer::{
     BoxStyle, Cell, GlyphBuffer, Layer, Overlay, Paint, PanelLook, PxRect, Rect, Sprite,
 };
 use crate::screen::{Ctx, loop_clock_s};
-use crate::screens::battle::layout::SIDE_PANEL;
+use crate::screens::battle::layout::{SIDE_PANEL, side_panel, side_panel_down};
 use crate::screens::battle::units::{faction_color, lit_fill, meter_cells};
 use crate::screens::battle::view::{
     ForecastSideView, ForecastView, LeftView, SkillLineView, StruckView,
@@ -185,28 +185,37 @@ pub fn swap_arrows(x: i32, y: i32, color: Rgb) -> Vec<Overlay> {
     runs
 }
 
+/// How far the forecast's rows move down from the consts' (the glyph
+/// look's): as far as the side panel does in `ctx`'s window look
+/// ([`side_panel`], ticket 1460).
+fn down(ctx: &Ctx) -> i32 {
+    side_panel_down(ctx)
+}
+
+/// The forecast's bottom border row, where the side panel's is.
+fn bottom_row(ctx: &Ctx) -> i32 {
+    let panel = side_panel(ctx);
+    panel.y + panel.h - 1
+}
+
 /// Paints the forecast `view` over the side panel.
 pub fn paint(ctx: &Ctx, view: &ForecastView, buf: &mut GlyphBuffer) {
     let c = |u| ctx.palette.get(u);
     let look = PanelLook::new(BoxStyle::Double, c(UiColor::Text), c(UiColor::PanelBg))
         .with_border(c(UiColor::PanelBorder));
-    buf.panel(SIDE_PANEL, &frames::framed(ctx, frames::PANEL, look), None);
-    let top = Rect::new(SIDE_PANEL.x, SIDE_PANEL.y, SIDE_PANEL.w, 1);
+    let panel = side_panel(ctx);
+    buf.panel(panel, &frames::framed(ctx, frames::PANEL, look), None);
+    let top = Rect::new(panel.x, panel.y, panel.w, 1);
     frames::centred_title(ctx, buf, top, &view.title, c(UiColor::TextHighlight));
     for ((side, by), x) in view.sides.iter().zip(SIDES).zip([LEFT_X, RIGHT_X]) {
         paint_side(ctx, view, (side, by), x, buf);
     }
     if let Some(swap) = &view.swap {
         let hi = c(UiColor::TextHighlight);
-        for o in swap_arrows(LEFT_X - 1, WEAPON_ROW, hi) {
+        for o in swap_arrows(LEFT_X - 1, WEAPON_ROW + down(ctx), hi) {
             buf.add_overlay(o);
         }
-        let bottom = Rect::new(
-            SIDE_PANEL.x,
-            SIDE_PANEL.y + SIDE_PANEL.h - 1,
-            SIDE_PANEL.w,
-            1,
-        );
+        let bottom = Rect::new(panel.x, bottom_row(ctx), panel.w, 1);
         let mut line = StyledText::from(" ");
         line.append(swap).push_plain(" ");
         let w = i32::try_from(line.width(buf.widths())).unwrap_or(0);
@@ -305,7 +314,7 @@ fn paint_struck(ctx: &Ctx, view: &ForecastView, row: &StruckView, y: i32, buf: &
 
 /// The notes, one per row from `row`, stopping above the bottom border.
 fn paint_notes(ctx: &Ctx, notes: &[String], row: i32, buf: &mut GlyphBuffer) {
-    let bottom = SIDE_PANEL.y + SIDE_PANEL.h - 1;
+    let bottom = bottom_row(ctx);
     let fg = ctx.palette.get(UiColor::Effect);
     for (y, note) in (row..bottom).zip(notes) {
         print_clipped(buf, (LEFT_X, y), SKILL_W, note, fg);
@@ -316,8 +325,9 @@ fn paint_notes(ctx: &Ctx, notes: &[String], row: i32, buf: &mut GlyphBuffer) {
 /// show under the weapon, 0480).
 fn paint_skill(ctx: &Ctx, skill: &SkillLineView, buf: &mut GlyphBuffer) {
     let fg = ctx.palette.get(UiColor::TextHighlight);
+    let row = SKILL_ROW + down(ctx);
     // check-text: not a data name (the view's own)
-    print_clipped(buf, (LEFT_X, SKILL_ROW), SKILL_W, &skill.name, fg);
+    print_clipped(buf, (LEFT_X, row), SKILL_W, &skill.name, fg);
 }
 
 /// One side's block at column `x`: name, weapon and its uses, the row
@@ -333,22 +343,29 @@ fn paint_side(
     let c = |u| ctx.palette.get(u);
     let (text, dim) = (c(UiColor::Text), c(UiColor::TextDim));
     let name_fg = c(faction_color(side.faction));
+    let dy = down(ctx);
     // check-text: not a data name (the view's own)
-    print_clipped(buf, (x, NAME_ROW), COLUMN_W, &side.name, name_fg);
+    print_clipped(buf, (x, NAME_ROW + dy), COLUMN_W, &side.name, name_fg);
     let uses = uses_after_name(view, side, by);
-    paint_weapon(ctx, buf, (x, WEAPON_ROW), side, uses);
+    paint_weapon(ctx, buf, (x, WEAPON_ROW + dy), side, uses);
     match under(view, side, by) {
         Some(Under::Spends(from, to)) => {
             let (from, to) = (from.to_string(), to.to_string());
             let hi = c(UiColor::TextHighlight);
-            paint_change(ctx, buf, (x, UNDER_ROW), (&from, &to), hi);
+            paint_change(ctx, buf, (x, UNDER_ROW + dy), (&from, &to), hi);
         }
         Some(Under::Broken(broken)) => {
-            print_clipped(buf, (x, UNDER_ROW), COLUMN_W, broken, c(UiColor::HpLow));
+            print_clipped(
+                buf,
+                (x, UNDER_ROW + dy),
+                COLUMN_W,
+                broken,
+                c(UiColor::HpLow),
+            );
         }
         None => {}
     }
-    let hp_row = HP_ROW + shift(view);
+    let hp_row = HP_ROW + shift(view) + dy;
     if let Some(marker) = &side.affinity {
         let hi = c(UiColor::TextHighlight);
         print_clipped(buf, (x, hp_row + 4), COLUMN_W, marker, hi);
@@ -410,7 +427,8 @@ fn paint_strikes(ctx: &Ctx, view: &ForecastView, buf: &mut GlyphBuffer) -> i32 {
     let rule = c(UiColor::PanelBorder);
     let rule_w = usize::try_from(SIDE_PANEL.w - 4).unwrap_or(0);
     let line = "─".repeat(rule_w);
-    let (rule_row, strike_row) = (RULE_ROW + shift(view), STRIKE_ROW + shift(view));
+    let dy = shift(view) + down(ctx);
+    let (rule_row, strike_row) = (RULE_ROW + dy, STRIKE_ROW + dy);
     print_clipped(buf, (LEFT_X, rule_row), rule_w, &line, rule);
     for (y, (n, s)) in (strike_row..).zip(view.strikes.iter().enumerate()) {
         print_clipped(buf, (NUMBER_X, y), 1, &(n + 1).to_string(), dim);

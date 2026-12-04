@@ -342,16 +342,22 @@ fn the_engines_boxes_take_their_frames_by_kind() {
 #[test]
 fn the_engines_screens_wear_their_frames() {
     let c = framed_ctx();
-    assert_wears(
-        &drawn(&crate::screens::options::screen(), &c),
-        "ui/options.png",
-    );
+    let options = drawn(&crate::screens::options::screen(), &c);
+    assert_wears(&options, "ui/options.png");
+    // Ticket 1460: Options' panel rises to the screen's top row to hold
+    // this game's rows, and its title's plate reaches above the screen:
+    // the engine places it (engine#3813, game 1463 checks it whole). Nothing
+    // else is cut there.
+    let found = super::guard_tests::problems(&options, &bought_frames(), &[]);
+    let title = |p: &String| p.starts_with("plate at Rect { x: 162, y: -8,");
+    assert!(found.iter().all(title), "{found:?}");
     let keys = crate::screens::key_bindings::screen(&c);
-    assert_wears(&drawn(&keys, &c), "ui/panel.png");
     let profile = crate::screens::profile::screen(&c);
-    assert_wears(&drawn(&profile, &c), "ui/panel.png");
     let picker = crate::screens::layout_picker::change(&c);
-    assert_wears(&drawn(&picker, &c), "ui/panel.png");
+    for buf in [drawn(&keys, &c), drawn(&profile, &c), drawn(&picker, &c)] {
+        assert_wears(&buf, "ui/panel.png");
+        super::guard_tests::assert_apart(&buf, &[]);
+    }
     // Told the windows wear lines, the same screens draw none.
     let mut lines = framed_ctx();
     lines

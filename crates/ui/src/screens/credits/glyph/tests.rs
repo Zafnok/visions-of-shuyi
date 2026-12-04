@@ -150,6 +150,7 @@ fn the_picture_look_frames_the_panel_its_title_on_the_plate() {
     c.game.content.frames = bought_frames();
     let buf = draw(&CreditsScreen::new(&c), &c);
     assert_framed(&buf, "ui/panel.png", PANEL);
+    crate::frames::guard_tests::assert_apart(&buf, &[]);
     let title = buf.text_cells("Credits");
     assert_plated(&buf, Rect::new(PANEL.x + 3, PANEL.y, title, 1));
 }

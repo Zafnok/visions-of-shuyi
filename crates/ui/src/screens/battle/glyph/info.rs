@@ -23,6 +23,15 @@ use crate::screens::battle::view::{GearView, InfoView, InfoWeaponView};
 /// The whole screen above the help bar.
 pub const INFO: Rect = Rect::new(0, 0, 100, MAP_VIEW.h);
 
+/// The info screen in the picture look (ticket 1460): a row shorter, so
+/// its frame clears the help bar painted after it.
+pub const INFO_FRAMED: Rect = Rect::new(INFO.x, INFO.y, INFO.w, INFO.h - 1);
+
+/// Where the info screen goes in `ctx`'s window look.
+pub fn info_box(ctx: &Ctx) -> Rect {
+    frames::place(ctx, INFO, INFO_FRAMED)
+}
+
 /// The portrait frame: its inside, 16 × 8 cells, is 128 × 128 console
 /// pixels, which the portraits fill with no empty band (ticket 1305): the
 /// bought faces (64 × 64) at 2×, the placeholders (32 × 32) at 4×.
@@ -77,6 +86,8 @@ struct Pen<'a> {
     buf: &'a mut GlyphBuffer,
     palette: &'a Palette,
     bg: Rgb,
+    /// The box's bottom border row ([`info_box`]).
+    bottom: i32,
 }
 
 impl Pen<'_> {
@@ -100,7 +111,8 @@ pub fn paint(ctx: &Ctx, view: &InfoView, buf: &mut GlyphBuffer) {
         .with_border(palette.get(UiColor::PanelBorder));
     let look = frames::framed(ctx, frames::PANEL, look);
     let bg = look.bg;
-    buf.panel(INFO, &look, None);
+    let at = info_box(ctx);
+    buf.panel(at, &look, None);
     let dim = palette.get(UiColor::TextDim);
     buf.draw_box(PORTRAIT, BoxStyle::Single, dim, bg);
     let inside = (PORTRAIT.x + 1, PORTRAIT.y + 1);
@@ -111,7 +123,13 @@ pub fn paint(ctx: &Ctx, view: &InfoView, buf: &mut GlyphBuffer) {
             draw_portrait_in(buf, inside, room, art, &face.expression, 0.0, false)
         })
     });
-    let mut pen = Pen { buf, palette, bg };
+    let bottom = at.y + at.h - 1;
+    let mut pen = Pen {
+        buf,
+        palette,
+        bg,
+        bottom,
+    };
     if !drawn {
         // The row through the box's middle, the label centred by cells.
         let row = Rect::new(PORTRAIT.x, PORTRAIT.y + PORTRAIT.h / 2, PORTRAIT.w, 1);
@@ -169,7 +187,7 @@ fn paint_left(pen: &mut Pen<'_>, view: &InfoView) {
         return;
     }
     // The heading and the list stop where the box does.
-    let mut rows = (y + 2)..(INFO.y + INFO.h - 1);
+    let mut rows = (y + 2)..pen.bottom;
     let Some(heading) = rows.next() else {
         return;
     };

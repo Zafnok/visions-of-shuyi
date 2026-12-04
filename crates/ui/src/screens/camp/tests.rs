@@ -471,30 +471,43 @@ fn the_help_line_is_on_the_bottom_row() {
     assert_eq!(row.trim(), help.trim(), "row {bottom}: {row:?}");
 }
 
-/// The picture look frames the sections' menu, the list's panel and the
-/// list in it (1381).
+/// The picture look frames the sections' menu and the list's panel
+/// (1381); the list in the panel has no frame of its own there, as it
+/// would touch the panel's (1460), but its cursor; the glyph look keeps
+/// its box.
 #[test]
-fn the_picture_look_frames_the_sections_and_the_list() {
+fn the_picture_look_frames_the_sections_and_the_panel_round_the_list() {
     use crate::console::{ConsoleSizes, ConsoleSpec};
-    use crate::frames::tests::{assert_menu_framed, framed_ctx};
-    use crate::glyph_buffer::{Cell, GlyphBuffer};
+    use crate::frames::tests::{assert_framed, assert_menu_framed, framed_ctx};
+    use crate::glyph_buffer::{Cell, GlyphBuffer, Rect};
     let c = framed_ctx();
     let view = CampScreen::new(&c, bonded(&c)).view(&c);
     let black = c.palette.get(crate::color::UiColor::Black);
-    let mut buf = GlyphBuffer::with_spec(ConsoleSpec::PC, Cell::new(' ', black, black));
-    glyph::paint(&c, &view, &mut buf);
+    let paint = |c: &crate::screen::Ctx| {
+        let mut buf = GlyphBuffer::with_spec(ConsoleSpec::PC, Cell::new(' ', black, black));
+        glyph::paint(c, &view, &mut buf);
+        buf
+    };
+    let buf = paint(&c);
     assert_menu_framed(&c, &buf, &view.sections, glyph::SECTIONS);
+    assert_framed(&buf, "ui/panel.png", glyph::PANEL);
+    crate::frames::guard_tests::assert_apart(&buf, &[]);
     let list = view.list.as_ref().expect("the units");
-    let at = (glyph::PANEL.x + 2, glyph::PANEL.y + 1);
-    assert_menu_framed(&c, &buf, list, at);
-    // The panel round the list: its frame's top-left corner (the list's
-    // frame lies inside it, so not `assert_framed`).
+    let (left, top) = (glyph::PANEL.x + 2, glyph::PANEL.y + 1);
+    let (wide, tall) = crate::widgets::menu::glyph::size(&c, list);
     let (cw, ch) = buf.spec().cell_px();
-    let corner = (glyph::PANEL.x * cw - 5, glyph::PANEL.y * ch - 5);
-    assert!(
-        buf.sprites()
-            .iter()
-            .any(|s| s.image.path() == "ui/panel.png" && (s.dest.x, s.dest.y) == corner),
-        "the panel's frame"
+    let own = Rect::new(left * cw - 5, top * ch - 5, wide * cw + 10, tall * ch + 10);
+    let inside = buf
+        .sprites()
+        .into_iter()
+        .filter(|s| s.image.path() == "ui/panel.png" && own.intersect(&s.clip) == Some(s.clip));
+    assert_eq!(inside.count(), 0, "no frame round the list");
+    // Its box's border cells blank, on the panel's fill.
+    let corner = buf.get(left, top).unwrap();
+    assert_eq!(
+        (corner.glyph, corner.bg),
+        (' ', crate::frames::bg(&c, crate::frames::PANEL))
     );
+    let glyphs = paint(&crate::screen::tests::ctx());
+    assert_eq!(glyphs.get(left, top).unwrap().glyph, '┌');
 }

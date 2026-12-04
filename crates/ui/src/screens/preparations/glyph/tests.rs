@@ -440,15 +440,39 @@ fn a_long_list_shows_only_the_rows_that_fit_from_its_first() {
 }
 
 /// The picture look frames the lists, each title on its plate (1381; the
-/// shop's box is the battle's, framed by 1380).
+/// shop's box is the battle's, framed by 1380); 1460: there the three
+/// stand two columns apart, no frame over another's, every row's text
+/// whole inside its box.
 #[test]
 fn the_picture_look_frames_the_lists() {
     let c = crate::frames::tests::framed_ctx();
     let buf = painted(&c, &view());
-    crate::frames::tests::assert_framed(&buf, "ui/panel.png", UNITS_BOX);
-    crate::frames::tests::assert_framed(&buf, "ui/panel.png", SLOTS_BOX);
+    let [units, slots, stock] = LOADOUT_BOXES_FRAMED;
+    crate::frames::tests::assert_framed(&buf, "ui/panel.png", units);
+    crate::frames::tests::assert_framed(&buf, "ui/panel.png", slots);
+    crate::frames::tests::assert_framed(&buf, "ui/panel.png", stock);
+    crate::frames::guard_tests::assert_apart(&buf, &[]);
     // Ticket 1382: the one cursor is on the focused list's row (the
     // stock's first), none on the chosen lists' rows.
-    let row = Rect::new(STOCK_BOX.x + 1, STOCK_BOX.y + 1, STOCK_BOX.w - 2, 1);
+    let row = Rect::new(stock.x + 1, stock.y + 1, stock.w - 2, 1);
     crate::frames::tests::assert_cursor_on(&buf, row);
+    // The rows as the glyph look has them, each in its own box.
+    let glyphs = painted(&crate::screen::tests::ctx(), &view());
+    let text = |buf: &GlyphBuffer, b: Rect, y: i32| -> String {
+        (b.x + 1..b.x + b.w - 1)
+            .map(|x| buf.get(x, y).map_or(' ', |c| c.glyph))
+            .collect::<String>()
+            .trim()
+            .to_owned()
+    };
+    let lines = [(units, UNITS_BOX), (slots, SLOTS_BOX), (stock, STOCK_BOX)];
+    for (framed, lines_box) in lines {
+        for y in framed.y + 1..framed.y + framed.h - 1 {
+            assert_eq!(
+                text(&buf, framed, y),
+                text(&glyphs, lines_box, y),
+                "row {y}"
+            );
+        }
+    }
 }

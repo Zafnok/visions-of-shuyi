@@ -52,6 +52,13 @@ wasn't run (no Deck in 1459's session); on the PC at × 1 the
 Guides screen's pictures (`frame-png`) show no top-left cut. Still to
 check on the Deck: the list's box and the text.
 
+2026-12-03, 1460: in the picture look the Guides box was on the screen's
+top row and its title's plate ("Guides", at its top left) was cut by the
+screen, at every window size. 1460 moves the box a row down there
+(`glyph::guides::AREA_FRAMED`, its list as long). If what Nick saw was
+that plate, this ticket may be done by 1460: reproduce it on the Deck
+first.
+
 ## Nick input
 
 None. The session reproduces it with `cargo shuyi frame-png` at the Deck's

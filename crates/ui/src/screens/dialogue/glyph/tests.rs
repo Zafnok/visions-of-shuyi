@@ -575,11 +575,13 @@ fn portrait_parts(buf: &GlyphBuffer) -> Vec<Sprite> {
 /// higher, its frame clear of the text box (1381).
 #[test]
 fn the_picture_look_frames_the_box_and_the_portraits() {
-    use crate::frames::tests::{assert_framed, assert_plated};
+    use crate::frames::tests::{assert_framed, assert_plated, sprites_of};
     let view = two_speakers();
     let (buf, _) = painted_framed(&view);
     let (rect, _) = text_box(&view.text);
     assert_framed(&buf, "ui/dialogue.png", rect);
+    // 1460: no frame or plate over another's.
+    crate::frames::guard_tests::assert_apart(&buf, &[]);
     // The speaker three cells in, a space before the name.
     let lord = buf.text_cells("Test Lord");
     assert_plated(&buf, Rect::new(rect.x + 4, rect.y, lord, 1));
@@ -591,15 +593,32 @@ fn the_picture_look_frames_the_box_and_the_portraits() {
         .find(|s| (s.src.x, s.src.y) == (0, 0))
         .expect("a top-left corner");
     assert_eq!((corner.dest.w, corner.dest.h), (102, 114));
-    // Both frames, a row higher than in the glyph look, clear of the
-    // text box's frame (its 5-pixel outset over the box's top row).
+    // Both frames, a row and 4 pixels higher than in the glyph look
+    // (1460), clear of the caption's row above them and of the speaker's
+    // plate, 8 pixels over the text box's top row.
     let (_, ch) = buf.spec().cell_px();
-    let box_top = (rect.y * ch - 5) * 2;
-    let bottom = parts.iter().map(|s| s.clip.y + s.clip.h).max().unwrap();
+    let plate_top = rect.y * ch - 8;
+    let frame = sprites_of(&buf, "ui/portrait.png");
+    let top = frame.iter().map(|s| s.clip.y).min().unwrap();
+    let bottom = frame.iter().map(|s| s.clip.y + s.clip.h).max().unwrap();
+    assert_eq!((top, bottom), (FRAMED_Y * ch - 43 - FRAMED_LIFT, 391));
     assert!(
-        bottom <= box_top,
-        "the portraits' frames end at {bottom}, the box at {box_top}"
+        top > ch && bottom < plate_top,
+        "{top}..{bottom}, the plate at {plate_top}"
     );
+    // On screen too: each half-step piece is laid out from its frame's
+    // place, lifted with it.
+    let on_top = parts.iter().map(|s| s.clip.y).min().unwrap();
+    assert_eq!(on_top, top * 2);
+    let laid = parts.iter().map(|s| s.dest.y).min().unwrap();
+    assert_eq!(laid, top * 2, "the pieces laid out from the lifted frame");
+    // The portrait with them, its cells (the frame's fill) where they were.
+    let face = buf
+        .sprites()
+        .into_iter()
+        .find(|s| s.image.path().contains("test_lord"))
+        .expect("the lord's portrait");
+    assert_eq!(face.dest.y, (FRAMED_Y + 1) * ch - FRAMED_LIFT);
     assert!(parts.iter().any(|s| s.clip.x < 400) && parts.iter().any(|s| s.clip.x > 1200));
     assert_eq!(FRAMED_Y, 4);
     // Each name on a plate in its frame's band under the portrait.
@@ -684,5 +703,6 @@ fn every_packs_longest_name_fits_its_plates() {
             "{name}"
         );
         assert!(row(&buf, TEXT_BOX.y).contains(name.as_str()), "{name}");
+        crate::frames::guard_tests::assert_apart(&buf, &[]);
     }
 }

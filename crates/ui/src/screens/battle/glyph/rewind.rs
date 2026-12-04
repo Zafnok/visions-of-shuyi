@@ -11,7 +11,7 @@ use crate::frames;
 use crate::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, PanelLook, Rect};
 use crate::prelude::*;
 use crate::screen::Ctx;
-use crate::screens::battle::layout::{MAP_VIEW, SIDE_PANEL};
+use crate::screens::battle::layout::{MAP_VIEW, SIDE_PANEL, side_panel, side_panel_down};
 use crate::screens::battle::view::{RewindScreenView, RewindView};
 use crate::widgets::{ListCursor, wrap_indented};
 use shuyi_assets::font::CellWidths;
@@ -55,27 +55,37 @@ pub fn paint_list(ctx: &Ctx, view: &RewindView, buf: &mut GlyphBuffer) {
         .with_border(c(UiColor::PanelBorder));
     let look = frames::framed(ctx, frames::PANEL, look);
     let bg = look.bg;
-    buf.panel(SIDE_PANEL, &look, None);
+    // In the side panel's place in either look (1460), its rows with it.
+    let panel = side_panel(ctx);
+    let dy = side_panel_down(ctx);
+    let prompt_row = panel.y + panel.h - 3;
+    buf.panel(panel, &look, None);
     let print = |buf: &mut GlyphBuffer, y, text: &str, fg, bg| {
         buf.print(TEXT_X, y, text, fg, bg);
     };
-    print(buf, TITLE_ROW, &view.title, c(UiColor::TextHighlight), bg);
+    print(
+        buf,
+        TITLE_ROW + dy,
+        &view.title,
+        c(UiColor::TextHighlight),
+        bg,
+    );
     let charges = if view.spent {
         c(UiColor::HpLow)
     } else {
         c(UiColor::Text)
     };
-    print(buf, CHARGES_ROW, &view.charges, charges, bg);
+    print(buf, CHARGES_ROW + dy, &view.charges, charges, bg);
     if let Some(nothing) = &view.nothing {
-        print(buf, LIST_ROW, nothing, c(UiColor::TextDim), bg);
+        print(buf, LIST_ROW + dy, nothing, c(UiColor::TextDim), bg);
         return;
     }
     let blocks: Vec<Vec<String>> = view.entries.iter().map(|e| wrap(e, buf.widths())).collect();
-    let first = first_shown(&blocks, view.focus, PROMPT_ROW - 1 - LIST_ROW);
-    let mut y = LIST_ROW;
+    let first = first_shown(&blocks, view.focus, prompt_row - 1 - (LIST_ROW + dy));
+    let mut y = LIST_ROW + dy;
     for (i, block) in blocks.iter().enumerate().skip(first) {
         let rows = i32::try_from(block.len()).unwrap_or(i32::MAX);
-        if y + rows > PROMPT_ROW - 1 {
+        if y + rows > prompt_row - 1 {
             break;
         }
         let (fg, row_bg) = if i == view.focus {
@@ -98,7 +108,7 @@ pub fn paint_list(ctx: &Ctx, view: &RewindView, buf: &mut GlyphBuffer) {
         }
     }
     if let Some(ask) = &view.prompt {
-        print(buf, PROMPT_ROW, ask, c(UiColor::TextHighlight), bg);
+        print(buf, prompt_row, ask, c(UiColor::TextHighlight), bg);
     }
 }
 

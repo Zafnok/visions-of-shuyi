@@ -32,17 +32,49 @@ fn render_in(c: &Ctx, v: &ForecastView) -> GlyphBuffer {
 }
 
 /// Ticket 1380: the forecast wears the panel frame in the picture look,
-/// its title centred on the plate.
+/// its title centred on the plate; 1460: in the side panel's place there,
+/// a row down, the plate whole on the screen, its rows a row down too.
 #[test]
 fn the_picture_look_frames_the_forecast_and_plates_its_title() {
     use crate::frames::tests::{assert_framed, assert_plated, framed_ctx};
+    use crate::screens::battle::layout::SIDE_PANEL_FRAMED as AT;
     let c = framed_ctx();
     let v = view(20, |_| {});
     let buf = render_in(&c, &v);
-    assert_framed(&buf, "ui/panel.png", SIDE_PANEL);
+    assert_framed(&buf, "ui/panel.png", AT);
     let w = buf.text_cells(&v.title);
-    let x = SIDE_PANEL.x + (SIDE_PANEL.w - w - 2) / 2 + 1;
-    assert_plated(&buf, Rect::new(x, SIDE_PANEL.y, w, 1));
+    let x = AT.x + (AT.w - w - 2) / 2 + 1;
+    assert_plated(&buf, Rect::new(x, AT.y, w, 1));
+    crate::frames::guard_tests::assert_apart(&buf, &[]);
+    // Its rows a row down, the skill's and the weapon's too.
+    let v = view(20, |v| {
+        v.skill = Some(SkillLineView {
+            name: "Guard Break".into(),
+            durability: Some((20, 16)),
+        });
+    });
+    let (buf, glyphs) = (render_in(&c, &v), render_in(&ctx(), &v));
+    for y in [
+        SKILL_ROW, NAME_ROW, WEAPON_ROW, UNDER_ROW, HP_ROW, STRIKE_ROW,
+    ] {
+        let shown = text(&glyphs, LEFT_X, y, 12);
+        assert_ne!(shown.trim(), "", "row {y}");
+        assert_eq!(text(&buf, LEFT_X, y + 1, 12), shown, "row {y}");
+    }
+    // A broken weapon's row, and the swap mark on the weapon's row.
+    let v = view(20, |v| {
+        v.sides[1].left = Some(LeftView::Broken("(broken)".into()));
+        v.swap = Some("Left/Right weapon".into());
+    });
+    let buf = render_in(&c, &v);
+    assert_eq!(text(&buf, RIGHT_X, UNDER_ROW + 1, 8), "(broken)");
+    let ch = i32::from(ConsoleSpec::PC.cell_h);
+    let marks = buf.overlays();
+    assert_eq!(marks.len(), 2 * SWAP_ROWS.len());
+    assert!(
+        marks.iter().all(|o| o.rect.y / ch == WEAPON_ROW + 1),
+        "{marks:?}"
+    );
 }
 
 fn text(buf: &GlyphBuffer, x: i32, y: i32, n: i32) -> String {

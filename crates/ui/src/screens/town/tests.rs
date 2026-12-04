@@ -367,5 +367,7 @@ fn the_picture_look_frames_the_shop() {
     let vendor = shop(&c, "home", ShopKind::Vendor);
     let s = TownScreen::new(army(&c), vendor, "Millbrook".into());
     let buf = crate::frames::tests::drawn(&s, &c);
-    crate::frames::tests::assert_framed(&buf, "ui/panel.png", glyph::AREA);
+    // The battle's shop box, a row down in the picture look (1460).
+    crate::frames::tests::assert_framed(&buf, "ui/panel.png", glyph::AREA_FRAMED);
+    crate::frames::guard_tests::assert_apart(&buf, &[]);
 }

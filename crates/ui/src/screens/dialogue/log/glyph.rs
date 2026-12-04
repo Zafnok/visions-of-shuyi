@@ -42,7 +42,10 @@ pub(super) struct Laid {
 pub fn paint(ctx: &Ctx, view: &LogView, buf: &mut GlyphBuffer) {
     let c = |u| ctx.palette.get(u);
     let bg = frames::bg(ctx, frames::PANEL);
-    let panel = buf.bounds();
+    // In the picture look a row down (1460): the title's plate whole.
+    let whole = buf.bounds();
+    let framed = Rect::new(whole.x, whole.y + 1, whole.w, whole.h - 1);
+    let panel = frames::place(ctx, whole, framed);
     let look =
         PanelLook::new(BoxStyle::Single, c(UiColor::Text), bg).with_border(c(UiColor::PanelBorder));
     buf.panel(panel, &frames::framed(ctx, frames::PANEL, look), None);

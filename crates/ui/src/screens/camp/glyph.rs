@@ -46,7 +46,9 @@ pub fn paint(ctx: &Ctx, view: &CampView, buf: &mut GlyphBuffer) {
     let x = PANEL.x + 2;
     match &view.list {
         Some(list) => {
-            frames::paint_menu(ctx, list, buf, (x, PANEL.y + 1), frames::PANEL);
+            // Its frame would touch the panel's: in the picture look it
+            // has none (1460, *Windows (the picture look)*).
+            frames::paint_menu_bare(ctx, list, buf, (x, PANEL.y + 1));
         }
         None => {
             buf.print(x, PANEL.y + 2, &view.empty, c(UiColor::TextDim), look.bg);

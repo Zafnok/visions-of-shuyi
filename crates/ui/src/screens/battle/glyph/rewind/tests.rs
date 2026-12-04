@@ -108,12 +108,29 @@ fn painted_in(c: &Ctx, view: &RewindView) -> GlyphBuffer {
 /// Ticket 1380: the rewind list wears the panel frame in the picture look.
 #[test]
 fn the_picture_look_frames_the_rewind_list() {
+    use crate::screens::battle::layout::SIDE_PANEL_FRAMED;
+    // Ticket 1460: in the side panel's place, a row down.
     let buf = painted_in(&crate::frames::tests::framed_ctx(), &view(3, 0));
-    crate::frames::tests::assert_framed(&buf, "ui/panel.png", SIDE_PANEL);
+    crate::frames::tests::assert_framed(&buf, "ui/panel.png", SIDE_PANEL_FRAMED);
+    crate::frames::guard_tests::assert_apart(&buf, &[]);
     // Ticket 1382: the cursor on the focused entry, the second.
     let buf = painted_in(&crate::frames::tests::framed_ctx(), &view(3, 1));
-    let entry = Rect::new(TEXT_X - 1, LIST_ROW + 1, SIDE_PANEL.w - 2, 1);
+    let entry = Rect::new(TEXT_X - 1, LIST_ROW + 2, SIDE_PANEL.w - 2, 1);
     crate::frames::tests::assert_cursor_on(&buf, entry);
+    // A long list scrolls to its last entry, over the prompt's row; the
+    // title and the charges a row down too.
+    let c = crate::frames::tests::framed_ctx();
+    let top = painted_in(&c, &view(3, 0));
+    assert_eq!(row(&top, TITLE_ROW + 1), "Rewind");
+    assert_eq!(row(&top, CHARGES_ROW + 1), "3 of 3 charges left");
+    let buf = painted_in(&c, &view(40, 39));
+    let prompt = SIDE_PANEL_FRAMED.y + SIDE_PANEL_FRAMED.h - 3;
+    assert_eq!(row(&buf, prompt - 2), "e39");
+    assert_eq!(row(&buf, LIST_ROW + 1), "e20", "as many as fit");
+    // Nothing to rewind: said on the list's first row.
+    let mut none = view(0, 0);
+    none.nothing = Some("Nothing yet".into());
+    assert_eq!(row(&painted_in(&c, &none), LIST_ROW + 1), "Nothing yet");
 }
 
 /// Row `y` of the panel of `buf`, inside its border, trimmed.
