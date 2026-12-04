@@ -1,5 +1,5 @@
 ---
-id: "1465"
+id: "1471"
 title: "Agents read the engine's docs from the MCP server and attach to the web build over the live link"
 type: infra
 milestone: "Engine: carve"
@@ -11,7 +11,7 @@ nick_input: none
 completed:
 ---
 
-# 1465 — Agents read the engine's docs from the MCP server and attach to the web build
+# 1471 — Agents read the engine's docs from the MCP server and attach to the web build
 
 ## Context
 
