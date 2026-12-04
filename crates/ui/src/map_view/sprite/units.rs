@@ -886,7 +886,7 @@ mod tests {
     /// picture; a rider on its horse, or a class with no picture on foot,
     /// keeps its class's.
     #[test]
-    fn a_rider_on_foot_is_its_classs_picture_on_foot_a_character_its_own() {
+    fn a_rider_on_foot_is_the_picture_on_foot_a_character_its_own() {
         let c = ctx();
         let mut tileset = c.game.content.tilesets["test_units"].clone();
         let brigand = ClassId("brigand".into());
