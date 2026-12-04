@@ -1440,7 +1440,7 @@ mod tests {
         let c = crate::frames::tests::framed_ctx();
         let buf = painted(&c, &view());
         crate::frames::tests::assert_menus_framed(&buf);
-        crate::frames::guard::assert_apart(&buf, &[]);
+        crate::frames::guard_tests::assert_apart(&buf, &[]);
         assert!(buf.sprites().iter().all(|s| s.brightness == u8::MAX));
         let mut fading = view();
         fading.menu_opacity = FULL / 2;

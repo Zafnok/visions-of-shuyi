@@ -325,8 +325,8 @@ fn paint_notes(ctx: &Ctx, notes: &[String], row: i32, buf: &mut GlyphBuffer) {
 /// show under the weapon, 0480).
 fn paint_skill(ctx: &Ctx, skill: &SkillLineView, buf: &mut GlyphBuffer) {
     let fg = ctx.palette.get(UiColor::TextHighlight);
-    // check-text: not a data name (the view's own)
     let row = SKILL_ROW + down(ctx);
+    // check-text: not a data name (the view's own)
     print_clipped(buf, (LEFT_X, row), SKILL_W, &skill.name, fg);
 }
 

@@ -451,7 +451,7 @@ fn the_picture_look_frames_the_lists() {
     crate::frames::tests::assert_framed(&buf, "ui/panel.png", units);
     crate::frames::tests::assert_framed(&buf, "ui/panel.png", slots);
     crate::frames::tests::assert_framed(&buf, "ui/panel.png", stock);
-    crate::frames::guard::assert_apart(&buf, &[]);
+    crate::frames::guard_tests::assert_apart(&buf, &[]);
     // Ticket 1382: the one cursor is on the focused list's row (the
     // stock's first), none on the chosen lists' rows.
     let row = Rect::new(stock.x + 1, stock.y + 1, stock.w - 2, 1);

@@ -1454,7 +1454,7 @@ fn the_picture_look_frames_the_panel_and_the_list() {
     let glyphs = crate::frames::tests::drawn(&s, &c);
     assert_framed(&glyphs, "ui/panel.png", glyph::PANEL_FRAMED);
     assert_framed(&paint_pictures(&c, &s), "ui/panel.png", glyph::PANEL_FRAMED);
-    crate::frames::guard::assert_apart(&glyphs, &[]);
+    crate::frames::guard_tests::assert_apart(&glyphs, &[]);
     press(&mut s, &mut c, &[Action::WorldFind]);
     let view = s.view(&c);
     let list = view.list.as_ref().expect("a list");
@@ -1465,6 +1465,6 @@ fn the_picture_look_frames_the_panel_and_the_list() {
             &buf,
             crate::glyph_buffer::Rect::new(glyph::LIST.0 + 2, glyph::LIST.1, title, 1),
         );
-        crate::frames::guard::assert_apart(&buf, &[]);
+        crate::frames::guard_tests::assert_apart(&buf, &[]);
     }
 }

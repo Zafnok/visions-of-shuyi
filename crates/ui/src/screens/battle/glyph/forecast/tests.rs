@@ -45,7 +45,7 @@ fn the_picture_look_frames_the_forecast_and_plates_its_title() {
     let w = buf.text_cells(&v.title);
     let x = AT.x + (AT.w - w - 2) / 2 + 1;
     assert_plated(&buf, Rect::new(x, AT.y, w, 1));
-    crate::frames::guard::assert_apart(&buf, &[]);
+    crate::frames::guard_tests::assert_apart(&buf, &[]);
     let glyphs = render_in(&ctx(), &v);
     for (y, dy) in [(NAME_ROW, 1), (HP_ROW, 1), (STRIKE_ROW, 1)] {
         assert_eq!(

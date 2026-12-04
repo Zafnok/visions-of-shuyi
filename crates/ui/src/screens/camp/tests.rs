@@ -491,23 +491,23 @@ fn the_picture_look_frames_the_sections_and_the_panel_round_the_list() {
     let buf = paint(&c);
     assert_menu_framed(&c, &buf, &view.sections, glyph::SECTIONS);
     assert_framed(&buf, "ui/panel.png", glyph::PANEL);
-    crate::frames::guard::assert_apart(&buf, &[]);
+    crate::frames::guard_tests::assert_apart(&buf, &[]);
     let list = view.list.as_ref().expect("the units");
-    let (x, y) = (glyph::PANEL.x + 2, glyph::PANEL.y + 1);
-    let (w, h) = crate::widgets::menu::glyph::size(&c, list);
+    let (left, top) = (glyph::PANEL.x + 2, glyph::PANEL.y + 1);
+    let (wide, tall) = crate::widgets::menu::glyph::size(&c, list);
     let (cw, ch) = buf.spec().cell_px();
-    let own = Rect::new(x * cw - 5, y * ch - 5, w * cw + 10, h * ch + 10);
+    let own = Rect::new(left * cw - 5, top * ch - 5, wide * cw + 10, tall * ch + 10);
     let inside = buf
         .sprites()
         .into_iter()
         .filter(|s| s.image.path() == "ui/panel.png" && own.intersect(&s.clip) == Some(s.clip));
     assert_eq!(inside.count(), 0, "no frame round the list");
     // Its box's border cells blank, on the panel's fill.
-    let corner = buf.get(x, y).unwrap();
+    let corner = buf.get(left, top).unwrap();
     assert_eq!(
         (corner.glyph, corner.bg),
         (' ', crate::frames::bg(&c, crate::frames::PANEL))
     );
     let glyphs = paint(&crate::screen::tests::ctx());
-    assert_eq!(glyphs.get(x, y).unwrap().glyph, '┌');
+    assert_eq!(glyphs.get(left, top).unwrap().glyph, '┌');
 }

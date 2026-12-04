@@ -452,6 +452,6 @@ mod tests {
         let c = crate::frames::tests::framed_ctx();
         let buf = painted(&c, FULL);
         crate::frames::tests::assert_menus_framed(&buf);
-        crate::frames::guard::assert_apart(&buf, &[]);
+        crate::frames::guard_tests::assert_apart(&buf, &[]);
     }
 }

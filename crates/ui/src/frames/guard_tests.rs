@@ -73,6 +73,88 @@ fn inside(inner: &PxRect, outer: &PxRect) -> bool {
     outer.intersect(inner) == Some(*inner)
 }
 
+/// The rectangles the frames of one picture span among `of` (its sprites,
+/// `r` the picture's place in its image): each frame's four corners, by
+/// the corners of the picture they show, joined by its edges.
+fn outers(of: &[Sprite], r: PxRect) -> Vec<PxRect> {
+    // A corner: the piece of the picture at its (left, top) corner.
+    let corner = |s: &Sprite, left: bool, top: bool| {
+        let x = if left {
+            s.src.x == r.x
+        } else {
+            s.src.x + s.src.w == r.x + r.w
+        };
+        let y = if top {
+            s.src.y == r.y
+        } else {
+            s.src.y + s.src.h == r.y + r.h
+        };
+        x && y
+    };
+    // The corner (left, top) whose outer corner is at (x, y).
+    let at = |left: bool, top: bool, x: i32, y: i32| {
+        of.iter().find(|s| {
+            corner(s, left, top)
+                && if left { s.dest.x } else { s.dest.x + s.dest.w } == x
+                && if top { s.dest.y } else { s.dest.y + s.dest.h } == y
+        })
+    };
+    // Two corners of one side meet, or one edge piece spans the room
+    // between them: the corners are one frame's.
+    let joined = |a: Rect, b: Rect, across: bool| {
+        let (from, to) = if across {
+            (a.x + a.w, b.x)
+        } else {
+            (a.y + a.h, b.y)
+        };
+        from == to
+            || of.iter().any(|s| {
+                let (start, end, line) = if across {
+                    (s.dest.x, s.dest.x + s.dest.w, s.dest.y == a.y)
+                } else {
+                    (s.dest.y, s.dest.y + s.dest.h, s.dest.x == a.x)
+                };
+                line && start == from && end == to
+            })
+    };
+    let mut tops: Vec<(i32, i32)> = of
+        .iter()
+        .filter(|s| corner(s, true, true))
+        .map(|s| (s.dest.x, s.dest.y))
+        .collect();
+    tops.sort_unstable();
+    tops.dedup();
+    let mut found = Vec::new();
+    for (x0, y0) in tops {
+        let Some(tl) = at(true, true, x0, y0) else {
+            continue;
+        };
+        let far = of
+            .iter()
+            .filter(|s| corner(s, false, false))
+            .map(|s| (s.dest.x + s.dest.w, s.dest.y + s.dest.h))
+            .filter(|&(x1, y1)| x1 > x0 && y1 > y0)
+            .filter(|&(x1, y1)| {
+                let (Some(tr), Some(bl), Some(br)) = (
+                    at(false, true, x1, y0),
+                    at(true, false, x0, y1),
+                    at(false, false, x1, y1),
+                ) else {
+                    return false;
+                };
+                joined(tl.dest, tr.dest, true)
+                    && joined(tl.dest, bl.dest, false)
+                    && joined(bl.dest, br.dest, true)
+                    && joined(tr.dest, br.dest, false)
+            })
+            .min_by_key(|&(x1, y1)| (x1 - x0) * (y1 - y0));
+        if let Some((x1, y1)) = far {
+            found.push(PxRect::new(x0, y0, x1 - x0, y1 - y0));
+        }
+    }
+    found
+}
+
 /// The frames in `buf` that wear one of `ui`'s frames.
 pub(crate) fn frames_in(buf: &GlyphBuffer, ui: &UiFrames) -> Vec<Found> {
     let (cw, ch) = buf.spec().cell_px();
@@ -81,104 +163,33 @@ pub(crate) fn frames_in(buf: &GlyphBuffer, ui: &UiFrames) -> Vec<Found> {
     let mut found = Vec::new();
     for frame in ui.frames.values() {
         let pic = frame.slice.picture;
-        let r = super::src(pic);
         let of: Vec<Sprite> = sprites
             .iter()
             .copied()
             .filter(|s| s.image == pic.image)
             .collect();
-        // A corner: the piece of the picture at its (left, top) corner.
-        let corner = |s: &Sprite, left: bool, top: bool| {
-            let x = if left {
-                s.src.x == r.x
-            } else {
-                s.src.x + s.src.w == r.x + r.w
-            };
-            let y = if top {
-                s.src.y == r.y
-            } else {
-                s.src.y + s.src.h == r.y + r.h
-            };
-            x && y
-        };
-        let mut tops: Vec<(i32, i32)> = of
-            .iter()
-            .filter(|s| corner(s, true, true))
-            .map(|s| (s.dest.x, s.dest.y))
-            .collect();
-        tops.sort_unstable();
-        tops.dedup();
-        let mut mine: Vec<Found> = Vec::new();
-        for (x0, y0) in tops {
-            // The corner (left, top) whose outer corner is at (x, y).
-            let at = |left: bool, top: bool, x: i32, y: i32| {
-                of.iter().find(|s| {
-                    corner(s, left, top)
-                        && if left { s.dest.x } else { s.dest.x + s.dest.w } == x
-                        && if top { s.dest.y } else { s.dest.y + s.dest.h } == y
-                })
-            };
-            // Two corners of one side meet, or one edge piece spans the
-            // room between them: the corners are one frame's.
-            let joined = |a: Rect, b: Rect, across: bool| {
-                let (from, to) = if across {
-                    (a.x + a.w, b.x)
-                } else {
-                    (a.y + a.h, b.y)
+        let out = i32::from(frame.outset);
+        let mut mine: Vec<Found> = outers(&of, super::src(pic))
+            .into_iter()
+            .map(|outer| {
+                // The window: the frame less its outset, but at an edge the
+                // engine pulled it in to, where the window meets the edge.
+                let side = |at: i32, edge: i32, toward: i32| {
+                    if at == edge { at } else { at + toward * out }
                 };
-                from == to
-                    || of.iter().any(|s| {
-                        let (start, end, line) = if across {
-                            (s.dest.x, s.dest.x + s.dest.w, s.dest.y == a.y)
-                        } else {
-                            (s.dest.y, s.dest.y + s.dest.h, s.dest.x == a.x)
-                        };
-                        line && start == from && end == to
-                    })
-            };
-            let Some(tl) = at(true, true, x0, y0) else {
-                continue;
-            };
-            let far = of
-                .iter()
-                .filter(|s| corner(s, false, false))
-                .map(|s| (s.dest.x + s.dest.w, s.dest.y + s.dest.h))
-                .filter(|&(x1, y1)| x1 > x0 && y1 > y0)
-                .filter(|&(x1, y1)| {
-                    let (Some(tr), Some(bl), Some(br)) = (
-                        at(false, true, x1, y0),
-                        at(true, false, x0, y1),
-                        at(false, false, x1, y1),
-                    ) else {
-                        return false;
-                    };
-                    joined(tl.dest, tr.dest, true)
-                        && joined(tl.dest, bl.dest, false)
-                        && joined(bl.dest, br.dest, true)
-                        && joined(tr.dest, br.dest, false)
-                })
-                .min_by_key(|&(x1, y1)| (x1 - x0) * (y1 - y0));
-            let Some((x1, y1)) = far else {
-                continue;
-            };
-            let outer = PxRect::new(x0, y0, x1 - x0, y1 - y0);
-            // The window: the frame less its outset, but at an edge the
-            // engine pulled it in to, where the window meets the edge.
-            let out = i32::from(frame.outset);
-            let side =
-                |at: i32, edge: i32, toward: i32| if at == edge { at } else { at + toward * out };
-            let wx0 = side(x0, bounds.x, 1);
-            let wy0 = side(y0, bounds.y, 1);
-            let wx1 = side(x1, bounds.x + bounds.w, -1);
-            let wy1 = side(y1, bounds.y + bounds.h, -1);
-            let hole = PxRect::new(wx0 + cw, wy0 + ch, wx1 - wx0 - 2 * cw, wy1 - wy0 - 2 * ch);
-            mine.push(Found {
-                image: pic.image.path(),
-                outer,
-                hole,
-                pieces: Vec::new(),
-            });
-        }
+                let wx0 = side(outer.x, bounds.x, 1);
+                let wy0 = side(outer.y, bounds.y, 1);
+                let wx1 = side(outer.x + outer.w, bounds.x + bounds.w, -1);
+                let wy1 = side(outer.y + outer.h, bounds.y + bounds.h, -1);
+                let hole = PxRect::new(wx0 + cw, wy0 + ch, wx1 - wx0 - 2 * cw, wy1 - wy0 - 2 * ch);
+                Found {
+                    image: pic.image.path(),
+                    outer,
+                    hole,
+                    pieces: Vec::new(),
+                }
+            })
+            .collect();
         // Each piece to the smallest frame that holds it (a box inside a
         // window of the same picture holds its own).
         for s in of {
@@ -505,7 +516,7 @@ mod tests {
             (Rect::new(1, 1, 40, 20), None),
             (Rect::new(10, 5, 50, 6), Some("Ask")),
         ];
-        assert!(!found(&under, &[]).is_empty());
+        assert_ne!(found(&under, &[]), Vec::<String>::new());
         let named = [(Rect::new(30, 7, 1, 1), Over::Question)];
         assert_eq!(found(&under, &named), Vec::<String>::new());
         // A name for no window says so.

@@ -880,7 +880,7 @@ mod tests {
         let at = rect_in(area, &tip, &frame_widths(&c));
         assert_framed(&buf, "ui/panel.png", at);
         assert_plated(&buf, Rect::new(at.x + 3, at.y, buf.text_cells("Moving"), 1));
-        crate::frames::guard::assert_apart(&buf, &[]);
+        crate::frames::guard_tests::assert_apart(&buf, &[]);
         let blank = Cell::new(' ', Rgb::new(0, 0, 0), Rgb::new(0, 0, 0));
         for at_bottom in [false, true] {
             let mut buf = GlyphBuffer::with_spec(ConsoleSpec::PC, blank);
@@ -888,7 +888,7 @@ mod tests {
             paint_lesson(&c, &shown, at_bottom, &mut buf);
             let at = lesson_rect_in(area, &shown, at_bottom, &frame_widths(&c));
             assert_framed(&buf, "ui/panel.png", at);
-            crate::frames::guard::assert_apart(&buf, &[]);
+            crate::frames::guard_tests::assert_apart(&buf, &[]);
             // Against the room's edge: a row in from the screen's top, a
             // row over the help bar.
             let edge = if at_bottom { at.y + at.h } else { at.y };

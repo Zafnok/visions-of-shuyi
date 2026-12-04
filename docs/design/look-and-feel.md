@@ -2649,6 +2649,47 @@ nothing: *"Nothing"*.
   windows (1380 decides by measuring).
 - The Playdate keeps its one-bit windows (1184, 1294).
 
+**9. Frames stay on screen and apart** (ticket 1460; Nick, 2026-12-03:
+*"we still have a lot of frames/borders cutting off at the top or
+overlapping with each other when it's not appropriate"*). A picture
+frame is thicker than a row of text and reaches a little outside its
+window, and a title's plate reaches half a row above it, so the picture
+look places some windows differently from the glyph look, which keeps
+its places.
+
+*The agent's starting rules (Nick can veto):*
+
+- **Every frame and title plate shows whole.** A window with a title
+  keeps off the screen's top row, so its plate isn't cut: the forecast
+  and the side panel, the shop, the guides, the dialogue log and the
+  world map's panel start a row down. Nothing painted after a window cuts
+  its frame: the side panel, unit info and the boxes over the map end a
+  row above the battle's key help.
+- **Two windows side by side never touch.** They stand two columns
+  apart: Preparations' three lists (Units 15 cells wide, the slots 35,
+  the stock 46, each row's text still whole), class change's four
+  columns (a cell narrower), and every box over the map keeps two
+  columns off the side panel (a menu beside a tile at the map's right
+  edge opens to the tile's left, as one at the screen's edge already
+  did).
+- **A window opened over another may cover it**: a question over the
+  screen it asks about, the shop's sale box over its list, unit info
+  over the map, the box for the lead's name over the two portraits.
+- **A box inside a window keeps its own frame only when it clears the
+  window's**: camp's list would touch its panel's frame, so in the
+  picture look it has none; its rows and cursor show on the panel's own
+  fill.
+- **The dialogue's portraits** stand a row and 4 pixels higher than in
+  the glyph look, so their dragon frames clear both the place's caption
+  on the top row and the speaker's plate on the text box, which keeps its
+  place and its three lines. (Shrinking the text box, lowering it, or
+  raising the portraits a whole row each left something touching.)
+- Options' title plate is cut while its panel rises to the top row to
+  hold every row; the engine places that panel (engine ticket 3813, game
+  ticket 1463).
+- The screen is the same 100 × 32 cells at every window size, the Steam
+  Deck's included, so these places hold there too.
+
 ### Screen layout
 
 As in ADR-0018 and the screenshots: map on the left (single-line frame), side

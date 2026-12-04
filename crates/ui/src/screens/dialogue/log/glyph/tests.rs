@@ -316,5 +316,5 @@ fn the_picture_look_frames_the_log_its_title_on_the_plate() {
     paint(&c, &log(vec![]), &mut buf);
     assert_framed(&buf, "ui/panel.png", Rect::new(0, 1, 100, 31));
     assert_plated(&buf, Rect::new(4, 1, buf.text_cells("Log"), 1));
-    crate::frames::guard::assert_apart(&buf, &[]);
+    crate::frames::guard_tests::assert_apart(&buf, &[]);
 }

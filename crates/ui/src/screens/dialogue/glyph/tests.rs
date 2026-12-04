@@ -581,7 +581,7 @@ fn the_picture_look_frames_the_box_and_the_portraits() {
     let (rect, _) = text_box(&view.text);
     assert_framed(&buf, "ui/dialogue.png", rect);
     // 1460: no frame or plate over another's.
-    crate::frames::guard::assert_apart(&buf, &[]);
+    crate::frames::guard_tests::assert_apart(&buf, &[]);
     // The speaker three cells in, a space before the name.
     let lord = buf.text_cells("Test Lord");
     assert_plated(&buf, Rect::new(rect.x + 4, rect.y, lord, 1));
@@ -701,6 +701,6 @@ fn every_packs_longest_name_fits_its_plates() {
             "{name}"
         );
         assert!(row(&buf, TEXT_BOX.y).contains(name.as_str()), "{name}");
-        crate::frames::guard::assert_apart(&buf, &[]);
+        crate::frames::guard_tests::assert_apart(&buf, &[]);
     }
 }

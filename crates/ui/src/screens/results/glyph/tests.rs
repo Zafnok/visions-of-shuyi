@@ -229,5 +229,5 @@ fn the_picture_look_frames_the_panel() {
     );
     s.draw(&c, &mut buf);
     crate::frames::tests::assert_framed(&buf, "ui/panel.png", PANEL);
-    crate::frames::guard::assert_apart(&buf, &[]);
+    crate::frames::guard_tests::assert_apart(&buf, &[]);
 }

@@ -269,7 +269,12 @@ pub fn paint_fading(
     solid: f32,
     paint: impl FnOnce(&mut GlyphBuffer),
 ) {
-    paint_apart(buf, rect, (solid, &|_| true, 0), paint);
+    let how = Apart {
+        solid,
+        keep: &|_| true,
+        lift: 0,
+    };
+    paint_apart(buf, rect, &how, paint);
 }
 
 // engine-friction: no engine ticket (accepted): a window and its frame lie
@@ -284,17 +289,34 @@ pub fn paint_lifted(
     lift: i32,
     paint: impl FnOnce(&mut GlyphBuffer),
 ) {
-    paint_apart(buf, rect, (1.0, &|_| true, lift), paint);
+    let how = Apart {
+        solid: 1.0,
+        keep: &|_| true,
+        lift,
+    };
+    paint_apart(buf, rect, &how, paint);
 }
 
-/// [`paint_fading`], bringing over only the sprites `keep` keeps, drawn
-/// `lift` console pixels higher.
+/// How [`paint_apart`] brings a window's pictures over.
+#[derive(Clone, Copy)]
+struct Apart<'a> {
+    /// How solid they are drawn, 0 to 1.
+    solid: f32,
+    /// Which of them come over.
+    keep: &'a dyn Fn(&Sprite) -> bool,
+    /// How many console pixels higher than painted they are drawn.
+    lift: i32,
+}
+
+/// [`paint_fading`], as `how` says: only the sprites it keeps, drawn as
+/// solid and as high as it says.
 fn paint_apart(
     buf: &mut GlyphBuffer,
     rect: Rect,
-    (solid, keep, lift): (f32, &dyn Fn(&Sprite) -> bool, i32),
+    how: &Apart<'_>,
     paint: impl FnOnce(&mut GlyphBuffer),
 ) {
+    let Apart { solid, keep, lift } = *how;
     let empty = Cell::new(' ', Rgb::new(0, 0, 0), Rgb::new(0, 0, 0));
     let mut window = GlyphBuffer::with_spec(buf.spec(), empty).with_widths(buf.widths().clone());
     paint(&mut window);
@@ -338,7 +360,12 @@ pub fn paint_menu_bare(ctx: &Ctx, view: &MenuView, buf: &mut GlyphBuffer, (x, y)
     let (w, h) = menu_glyph::size(ctx, view);
     let own = frame.slice.picture.image;
     let keep = |s: &Sprite| s.image != own;
-    paint_apart(buf, Rect::new(x, y, w, h), (1.0, &keep, 0), |b| {
+    let how = Apart {
+        solid: 1.0,
+        keep: &keep,
+        lift: 0,
+    };
+    paint_apart(buf, Rect::new(x, y, w, h), &how, |b| {
         paint_menu_in(ctx, view, b, (x, y), &look, &[]);
     });
 }
@@ -396,6 +423,6 @@ pub fn title_at(
 }
 
 #[cfg(test)]
-pub(crate) mod guard;
+pub(crate) mod guard_tests;
 #[cfg(test)]
 pub(crate) mod tests;

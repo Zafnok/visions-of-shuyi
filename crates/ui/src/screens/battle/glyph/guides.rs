@@ -206,7 +206,7 @@ mod tests {
         // Ticket 1460: a row down, its title's plate whole on the screen.
         assert_framed(&buf, "ui/panel.png", AREA_FRAMED);
         assert_plated(&buf, Rect::new(AREA.x + 3, AREA_FRAMED.y, 6, 1));
-        crate::frames::guard::assert_apart(&buf, &[]);
+        crate::frames::guard_tests::assert_apart(&buf, &[]);
         // Ticket 1382: the cursor on the focused topic, the second; 1460:
         // the list as long, its last row over the bottom border.
         let all = GuidesView {

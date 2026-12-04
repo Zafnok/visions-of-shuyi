@@ -8,7 +8,7 @@
 //! the level-up.
 
 use super::*;
-use crate::frames::guard::{Over, assert_apart};
+use crate::frames::guard_tests::{Over, assert_apart};
 use crate::frames::tests::framed_ctx;
 use crate::input::Action;
 use crate::screens::battle::BattleScreen;
@@ -147,11 +147,11 @@ fn the_boxes_over_the_map_keep_apart() {
         }));
     });
     assert_apart(&objective, &[]);
-    let noted = painted(&c, &s, |v| {
+    let beside_units = painted(&c, &s, |v| {
         v.notes = Some(notes);
         v.noted = vec![Pos::new(5, 5)];
     });
-    assert_apart(&noted, &[]);
+    assert_apart(&beside_units, &[]);
     let warned = painted(&c, &s, |v| {
         v.message = Some(MessageView::warning(long_line()));
     });

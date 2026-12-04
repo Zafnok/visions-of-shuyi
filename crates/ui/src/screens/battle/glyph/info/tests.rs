@@ -38,7 +38,7 @@ fn painted_in(c: &Ctx, change: impl FnOnce(&mut InfoView)) -> GlyphBuffer {
 fn the_picture_look_frames_the_info_screen() {
     let buf = painted_in(&crate::frames::tests::framed_ctx(), |_| {});
     crate::frames::tests::assert_framed(&buf, "ui/panel.png", INFO_FRAMED);
-    crate::frames::guard::assert_apart(&buf, &[]);
+    crate::frames::guard_tests::assert_apart(&buf, &[]);
 }
 
 /// A rank row: `kind`, rank `D`, `trait_`.

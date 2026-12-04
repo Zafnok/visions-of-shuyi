@@ -112,7 +112,7 @@ fn the_picture_look_frames_the_rewind_list() {
     // Ticket 1460: in the side panel's place, a row down.
     let buf = painted_in(&crate::frames::tests::framed_ctx(), &view(3, 0));
     crate::frames::tests::assert_framed(&buf, "ui/panel.png", SIDE_PANEL_FRAMED);
-    crate::frames::guard::assert_apart(&buf, &[]);
+    crate::frames::guard_tests::assert_apart(&buf, &[]);
     // Ticket 1382: the cursor on the focused entry, the second.
     let buf = painted_in(&crate::frames::tests::framed_ctx(), &view(3, 1));
     let entry = Rect::new(TEXT_X - 1, LIST_ROW + 2, SIDE_PANEL.w - 2, 1);

@@ -434,7 +434,7 @@ mod tests {
     /// box opened over it.
     #[test]
     fn the_picture_look_frames_the_shop_and_plates_its_name() {
-        use crate::frames::guard::{Over, assert_apart};
+        use crate::frames::guard_tests::{Over, assert_apart};
         use crate::frames::tests::{assert_framed, assert_plated, framed_ctx};
         let c = framed_ctx();
         let blank = Cell::new(' ', Rgb::new(0, 0, 0), Rgb::new(0, 0, 0));

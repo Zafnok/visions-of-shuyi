@@ -180,5 +180,5 @@ fn the_picture_look_frames_the_exp_box() {
     });
     let buf = painted_in(&crate::frames::tests::framed_ctx(), &view);
     crate::frames::tests::assert_framed(&buf, "ui/panel.png", EXP_BOX);
-    crate::frames::guard::assert_apart(&buf, &[]);
+    crate::frames::guard_tests::assert_apart(&buf, &[]);
 }

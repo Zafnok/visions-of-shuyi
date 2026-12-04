@@ -377,7 +377,7 @@ fn render_view(c: &Ctx, view: &ClassChangeView) -> GlyphBuffer {
 /// frame over another's, and the question opens over them.
 #[test]
 fn the_picture_look_frames_the_columns_and_the_question() {
-    use crate::frames::guard::{Over, assert_apart};
+    use crate::frames::guard_tests::{Over, assert_apart};
     use crate::frames::tests::{assert_framed, framed_ctx};
     let mut c = framed_ctx();
     let mut s = demo(&c, ChangeKind::Promote);

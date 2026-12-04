@@ -163,6 +163,6 @@ mod tests {
         assert_framed(&buf, "ui/panel.png", BOX);
         let x = BOX.x + 1 + (BOX.w - 2 - 13) / 2;
         assert_plated(&buf, Rect::new(x + 1, BOX.y, 11, 1));
-        crate::frames::guard::assert_apart(&buf, &[]);
+        crate::frames::guard_tests::assert_apart(&buf, &[]);
     }
 }
