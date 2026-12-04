@@ -131,6 +131,17 @@ pub enum Fight {
     Down,
 }
 
+/// How a unit shown on the map stands (1455): a type rather than a fifth
+/// bool on [`UnitView`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Seat {
+    /// As its class has it: a rider on her horse, anyone else on foot.
+    #[default]
+    AsItsClass,
+    /// A rider off her horse (0334).
+    OnFoot,
+}
+
 /// A unit as shown on the map.
 #[derive(Debug, Clone, PartialEq)]
 pub struct UnitView {
@@ -150,7 +161,7 @@ pub struct UnitView {
     /// remembered while its action menu is open, 1455). The sprite skin
     /// paints its class's picture on foot; the glyph look and the combat
     /// picture show nothing yet (0089).
-    pub on_foot: bool,
+    pub seat: Seat,
     /// Whether it has acted this phase.
     pub acted: bool,
     /// Whether it is in the fight or down (0319): a unit that can't be
@@ -187,6 +198,11 @@ pub struct UnitView {
 }
 
 impl UnitView {
+    /// Whether it is a rider off her horse ([`Seat::OnFoot`]).
+    pub fn is_on_foot(&self) -> bool {
+        self.seat == Seat::OnFoot
+    }
+
     /// Whether it is down ([`Fight::Down`]).
     pub fn is_down(&self) -> bool {
         self.fight == Fight::Down
@@ -201,7 +217,11 @@ impl UnitView {
             label: unit.map_label.clone(),
             class: unit.class.clone(),
             character: unit.character.clone(),
-            on_foot: unit.mount.on_foot,
+            seat: if unit.mount.on_foot {
+                Seat::OnFoot
+            } else {
+                Seat::AsItsClass
+            },
             acted: unit.acted,
             fight: if unit.hp <= 0 && unit.defeat == Defeat::GoesDown {
                 Fight::Down

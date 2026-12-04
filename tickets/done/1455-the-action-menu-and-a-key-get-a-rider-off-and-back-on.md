@@ -189,7 +189,8 @@ What was done (`crates/ui`, `crates/content`, `assets/`):
   help line shows `<key> dismount` (`mount`) while it would do something.
   `check-keys` passes; no engine change was needed (`[]` already says
   "no key").
-- **The map scene**: `UnitView.on_foot`, from the unit or the selection's
+- **The map scene**: `UnitView.seat` (`Seat::OnFoot` for a rider off her
+  horse, `UnitView::is_on_foot`), from the unit or the selection's
   remembered change. The sprite skin's `unit_picture` picks a named
   character's own picture first, then `Tileset::on_foot_picture` for a
   rider on foot, then the class's. The glyph look and the combat picture
@@ -204,7 +205,9 @@ move planned before it and the changed copy), not an `Option<bool>`: the
 core plans an after-move `Act` in the battle as it stands, and on the copy
 a far tile is out of a foot soldier's reach, so every check needs both.
 `ToggleMount` also had to join the battle screen's declared actions
-(`screens::actions::BATTLE`).
+(`screens::actions::BATTLE`). The scene's field is an enum, `seat: Seat`,
+not `on_foot: bool`: a fourth bool on `UnitView` fails clippy's
+`struct_excessive_bools`, as `Mount` did on `Unit` in 0334.
 
 Pictures for the PR are `frame-png` of Chapter 1 (Tamsin), cropped to the
 menu and the side panel (ADR-0118): `docs/screenshots/1455-*.png`.

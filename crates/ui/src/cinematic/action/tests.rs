@@ -23,7 +23,7 @@ fn unit(id: UnitId, pos: Pos, hp: (StatValue, StatValue)) -> UnitView {
         label: "Br".into(),
         class: ClassId("brigand".into()),
         character: None,
-        on_foot: false,
+        seat: crate::map_view::scene::Seat::AsItsClass,
         acted: false,
         fight: crate::map_view::scene::Fight::In,
         hp,

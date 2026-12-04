@@ -13,7 +13,7 @@ fn brigand(id: u32, pos: Pos) -> UnitView {
         label: "Br".into(),
         class: ClassId("brigand".into()),
         character: None,
-        on_foot: false,
+        seat: crate::map_view::scene::Seat::AsItsClass,
         acted: false,
         fight: crate::map_view::scene::Fight::In,
         hp: (20, 30),

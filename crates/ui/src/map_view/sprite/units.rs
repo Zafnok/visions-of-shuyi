@@ -216,7 +216,7 @@ fn picture_ids(ctx: &Ctx, unit: &UnitView) -> Vec<CharacterId> {
 pub fn unit_picture(tileset: &Tileset, ids: &[CharacterId], unit: &UnitView) -> Picture {
     let own = ids.iter().find_map(|c| tileset.characters.get(c)).copied();
     let on_foot = || {
-        unit.on_foot
+        unit.is_on_foot()
             .then(|| tileset.on_foot_picture(&unit.class))
             .flatten()
     };
@@ -900,7 +900,7 @@ mod tests {
         tileset.on_foot.insert(brigand.clone(), walking);
         let mut rider = unit(1, p(1, 1));
         assert_eq!(unit_picture(&tileset, &[], &rider), riding);
-        rider.on_foot = true;
+        rider.seat = crate::map_view::scene::Seat::OnFoot;
         assert_eq!(unit_picture(&tileset, &[], &rider), walking);
         // Painted so, in the frame the unit shows.
         let frame = |picture: Picture| {

@@ -329,7 +329,7 @@ fn the_side_panel_and_the_map_show_her_on_foot() {
         let scene = s.scene(c);
         scene.units.into_iter().find(|u| u.id == RIDER).unwrap()
     };
-    assert!(!unit(&screen, &c).on_foot);
+    assert!(!unit(&screen, &c).is_on_foot());
     // Off before moving: Mov 2 less and Spd 2 more, on foot on the map.
     testing::step(&mut screen, &mut c, &[Action::Confirm, Action::Confirm]);
     pick(&mut screen, &mut c, MenuEntry::Dismount);
@@ -337,14 +337,14 @@ fn the_side_panel_and_the_map_show_her_on_foot() {
         panel_mov_spd(&screen.view(&c).panel.unwrap()),
         (mov - 2, spd + 2)
     );
-    assert!(unit(&screen, &c).on_foot);
+    assert!(unit(&screen, &c).is_on_foot());
     // Remembered after moving: the same while the menu is open, then
     // mounted again once the menu is cancelled.
     let mut screen = BattleScreen::new(riders(&c, false));
     testing::step(&mut screen, &mut c, &[Action::Confirm]);
     walk_to(&mut screen, &mut c, FAR);
     pick(&mut screen, &mut c, MenuEntry::Dismount);
-    assert!(unit(&screen, &c).on_foot);
+    assert!(unit(&screen, &c).is_on_foot());
     assert_eq!(
         panel_mov_spd(&screen.view(&c).panel.unwrap()),
         (mov - 2, spd + 2)
@@ -358,7 +358,7 @@ fn the_side_panel_and_the_map_show_her_on_foot() {
     assert_eq!((acting.mov, acting.spd), (mov - 2, spd + 2));
     testing::step(&mut screen, &mut c, &[Action::Info]);
     testing::step(&mut screen, &mut c, &[Action::Cancel]);
-    assert!(!unit(&screen, &c).on_foot);
+    assert!(!unit(&screen, &c).is_on_foot());
 }
 
 #[test]

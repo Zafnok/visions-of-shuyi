@@ -1787,9 +1787,10 @@ impl BattleScreen {
         if !ctx.keymap.has_input(Action::ToggleMount, ctx.device) {
             return None;
         }
-        let key = match mount::toggled(&self.mode, &self.state)? {
-            true => "battle.hint.dismount",
-            false => "battle.hint.mount",
+        let key = if mount::toggled(&self.mode, &self.state)? {
+            "battle.hint.dismount"
+        } else {
+            "battle.hint.mount"
         };
         Some(ctx.text_styled(key, &[]))
     }
