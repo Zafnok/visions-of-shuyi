@@ -393,6 +393,32 @@ fn the_toggle_key_does_what_the_line_does_and_nothing_where_it_isnt_offered() {
 }
 
 #[test]
+fn the_toggle_key_gets_a_rider_on_foot_back_on_and_leaves_a_foot_soldier() {
+    let c = ctx();
+    let foot = riders(&c, true);
+    // Selected, on foot: back on before moving.
+    let selected = Mode::Selected(Selection::new(&foot, RIDER).unwrap());
+    assert_eq!(mount::toggled(&selected, &foot), Some(false));
+    let (_, effect) = step(selected, Action::ToggleMount, p(3, 5), &foot);
+    let on = Command::SetMount {
+        unit: RIDER,
+        on_foot: false,
+    };
+    assert_eq!(effect, Effect::Reselect(on, RIDER));
+    // In the menu after moving: back on, remembered.
+    let menu = open_menu(moved(&foot, RIDER, p(6, 6)), &foot);
+    assert_eq!(mount::toggled(&menu, &foot), Some(false));
+    let (mode, _) = step(menu, Action::ToggleMount, p(6, 6), &foot);
+    assert_eq!(sel_of(&mode).mount_flag(), Some(false));
+    // A foot soldier's menu: nothing to change.
+    let s = riders(&c, false);
+    let knight = open_menu(Selection::new(&s, KNIGHT).unwrap(), &s);
+    assert_eq!(mount::toggled(&knight, &s), None);
+    let (mode, _) = step(knight, Action::ToggleMount, p(4, 6), &s);
+    assert_eq!(sel_of(&mode).mount_flag(), None);
+}
+
+#[test]
 fn bound_to_a_key_it_gets_her_off_and_the_help_line_says_so() {
     let c = ctx();
     let mut h = Harness::with_screen(Box::new(BattleScreen::new(riders(&c, false))));
