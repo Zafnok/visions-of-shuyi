@@ -10,9 +10,10 @@ use shuyi_ui::grid::skin::{GridSkin, Looks, UnitPainter};
 use trpg_content::Tileset;
 use trpg_core::{Grid, TerrainId};
 
+use super::darkness::{InTheDark, Look, Night};
 use super::glyph::{GLYPH, GlyphUnits};
 use super::playdate::{ONE_BIT, OneBitUnits};
-use super::scene::{MapScene, TerrainLooks, UnitView};
+use super::scene::{MapScene, TerrainLooks, UnitView, dark};
 use super::sprite::SpriteUnits;
 use super::sprite::drift::Drift;
 use crate::glyph_buffer::{GlyphBuffer, Rect};
@@ -204,9 +205,36 @@ impl MapSkin {
             Some(skin) => skin,
             None => self.grid.as_ref(),
         };
+        // engine-friction: engine#3286
+        // A dark floor's layers are this game's to paint (1278).
+        let mut lit = None;
+        let night = if scene.ranges.iter().any(|l| dark::is_dark(l.kind)) {
+            let mut rest = scene.clone();
+            let night = Night::take(&mut rest);
+            lit = Some(rest);
+            night
+        } else {
+            None
+        };
+        let scene = lit.as_ref().unwrap_or(scene);
+        let look = match &self.units {
+            Units::Glyph => Look::Glyph,
+            Units::OneBit => Look::OneBit,
+            Units::Sprite(tileset) if tileset.terrain.is_none() => Look::Glyph,
+            Units::Sprite(_) => Look::Pictures { ground_from },
+        };
         with_looks(ctx, |looks| {
-            let mut paint = |units: &dyn UnitPainter<UnitView>| {
-                grid.paint(looks, scene, area, units, buf);
+            let mut paint = |units: &dyn UnitPainter<UnitView>| match &night {
+                Some(night) => {
+                    let dark = InTheDark {
+                        units,
+                        night,
+                        look,
+                        ctx,
+                    };
+                    grid.paint(looks, scene, area, &dark, buf);
+                }
+                None => grid.paint(looks, scene, area, units, buf),
             };
             match &self.units {
                 Units::Glyph => paint(&GlyphUnits {

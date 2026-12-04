@@ -43,6 +43,11 @@ pub struct BattleMap {
     /// empty.
     #[serde(default, skip_serializing_if = "TileStates::is_empty")]
     pub states: TileStates,
+    /// Whether the map is dark (a delve's floor, ticket 1278): each unit
+    /// sees only the tiles near it ([`crate::battle`]'s sight). Left out
+    /// of a save while lit.
+    #[serde(default, skip_serializing_if = "core::ops::Not::not")]
+    pub dark: bool,
 }
 
 impl BattleMap {
@@ -54,6 +59,7 @@ impl BattleMap {
             features: BTreeMap::new(),
             blocked: BTreeSet::new(),
             states: TileStates::default(),
+            dark: false,
         }
     }
 

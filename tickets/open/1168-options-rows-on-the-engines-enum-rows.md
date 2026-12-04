@@ -34,6 +34,11 @@ and its one-bit skin) at 519 production lines against an estimate of
 `impl Named` beside *Map look*'s. Engine#2314's `ChoiceSetting` covers it
 as it covers the others: it moves with them.
 
+**2026-12-03, ticket 1278:** Options gained an *Unseen enemies* row
+(`Row::UnseenEnemies`, `UnseenEnemies` in `settings.rs`: Eyes or Red
+glow), with one more `impl Named` beside *Range look*'s. Engine#2314's
+`ChoiceSetting` covers it as it covers the others: it moves with them.
+
 **The hook chain** (2026-11-16, either order): if 1093 lands first, its Timed presses row moves to the engine's enum rows with the others.
 
 ## Nick input

@@ -3592,6 +3592,7 @@ mod progression;
 mod reactions;
 mod rule_arts;
 mod shop;
+mod sight;
 mod skill;
 mod spell;
 mod strikes;

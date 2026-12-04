@@ -5,10 +5,10 @@ type: feature
 milestone: Post–Chapter 1
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: ["1277"]
 nick_input: answer-first
-completed:
+completed: 2026-12-03
 ---
 
 # 1278 — Dark floors: sight in the dark and hints of unseen enemies
@@ -143,21 +143,21 @@ animated overlays the size of the threat arrows' skin, 1251); about
 
 ## Acceptance criteria
 
-- [ ] A unit on a tile the player can't see is not in the map scene, the
+- [x] A unit on a tile the player can't see is not in the map scene, the
       threat arrows or unit cycling, and can't be attacked
       (`CommandError`), in tests that read the scene and the state.
-- [ ] The enemy AI and the bots never target a unit their side can't see
+- [x] The enemy AI and the bots never target a unit their side can't see
       (property test over random play with `legal_commands`).
-- [ ] The hints' view holds directions and a fuzzy count, never a tile;
+- [x] The hints' view holds directions and a fuzzy count, never a tile;
       the eyes never sit on an enemy's tile (unit tests); the Options row
       switches Eyes and Red glow and is saved.
-- [ ] frame-png pictures of a dark floor with each hint in the glyph,
+- [x] frame-png pictures of a dark floor with each hint in the glyph,
       picture and Playdate looks in the PR (cropped to the panel: no
       bought art in the repository); a look test reads a dark tile's
       colours.
-- [ ] The test delve is still won by the `BaselineBot` headless.
-- [ ] What is left to judge by playing is in the Completion notes.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] The test delve is still won by the `BaselineBot` headless.
+- [x] What is left to judge by playing is in the Completion notes.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -170,5 +170,92 @@ animated overlays the size of the threat arrows' skin, 1251); about
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done, deviations,
-follow-up tickets created, notes for Nick.)*
+**Done.** Delve floors are dark, as 0088 decided:
+
+- **Sight** (`crates/core/src/battle/sight.rs`): a map is dark when its
+  `BattleMap::dark` is set: every delve floor, generated or the
+  authored last one (`trpg_content::delve::floor_battle`), or a battle
+  file with `dark: true` (`assets/battles/README.md`). It is saved with
+  the battle and left out of a lit one's save.
+  `BattleState::visible_to(_with)`, `sees`, `seen_units` and `hints` are
+  the one rule; `check` refuses an attack or attack spell at a unit the
+  acting side wouldn't see from the tile it attacks from
+  (`CommandError::Unseen`), so `legal_commands`, the AI and the bots
+  follow it.
+- **The AI** (`ai.rs`) targets, walks towards and fears only the units
+  its side sees. An enemy that sees nobody waits where it is (the rule
+  it already had for "no target it can walk to"). The player's side,
+  which the AI plays only for the bots, walks towards its strongest
+  hint, so the `BaselineBot` still wins the test delve in the dark.
+- **The screen** leaves out the units the player doesn't see: the
+  scene, the cursor (hover, info, Confirm on its tile), the threat
+  arrows, the danger zone, the info screen's cycling, and an enemy's
+  move made wholly in the dark (no pan, no walk; a fight it starts
+  plays as any does). Unit cycling only ever visits the player's ready
+  units, so it had nothing to hide. The forecast only opens on targets
+  the battle accepts, so it follows `CommandError::Unseen`.
+- **The hints** (`screens/battle/dark.rs`): the scene's `dark` layers,
+  the unlit tiles and either the eyes or the red glow, as the new
+  Options row `Unseen enemies: Eyes / Red glow` (default Eyes, saved,
+  left out of a save at the default) says.
+- **The look** (`map_view/darkness.rs`): an unlit tile is shaded by the
+  new `dark` light of `data/lighting.ron` (`dark_edge` on the light's
+  edge, for a soft edge): the glyph look shades its cells' colours, the
+  picture look draws its ground again in it, and the Playdate fills it
+  with a 25% dither under its black glyphs (`map_unlit` in its palette).
+  Eyes are `••` in the palette's gold (`text_highlight`; the picture
+  look: `images/dark_eyes.png`, our own 9×3 picture); the glow washes the
+  light's edge towards the enemy's red (the Playdate: horizontal lines).
+  The PC palettes got no colours of their own: the palette sampler's
+  layout has room for no more (`debug.rs`, `PALETTE_HEADROOM`).
+
+**Deviations.** Darkness is a set of scene layers the game's own skins
+paint (`scene::dark`), not ranges the kit paints. The kit would draw
+them as ranges, and it has no light per tile, so the picture look draws
+the ground a second time. Both are marked `engine-friction: engine#3286`. The
+test delve needed no data change: `floor_battle` makes every floor
+dark.
+
+**Follow-ups.** 1457 (Nick's decision: moving into, or peeking at, an
+enemy you can't see); 1458 (the workarounds go once the pin has engine#3286, the tactics
+kit's per-tile light, which Nick said yes to on 2026-12-03).
+
+### For the Act 1 playtest (1064)
+
+*Claude's starting rules* (the design says only "2 tiles", "enemies see
+by the same rule" and the two hints):
+
+- **Sight's shape:** a unit sees the 5 × 5 square round it without its
+  four corners (21 tiles). Walls don't block it.
+- **Shared sight:** the player's units and the green allies see
+  together; enemies see together. A unit's own side always sees it.
+- **Ranged attacks in the dark:** a unit may shoot a target 3 or more
+  tiles away only if some unit of its side sees the target.
+- **Enemies that see nobody wait** where they are, even a woken guard.
+  On a floor with few enemies, the party has to go looking.
+- **A move through a hidden enemy** is planned as on a lit map: the
+  enemy's tile is a hole in the move range, which hints at where it
+  stands. **Peeking:** while a moved unit's action menu is open, it
+  sees from the end of its path, and Cancel takes the move back.
+  Both wait for Nick's answer in 1457.
+- **An enemy acting wholly in the dark** isn't shown (no pan, no walk).
+  If it attacks one of your units from the dark, the fight plays as
+  usual and names it, and the map still hides its tile.
+- **Area effects** (a Push, a heal round a unit) reach only units next
+  to or near the user, so they're always seen. A spell cast on a tile
+  that holds a hidden unit is refused as an occupied tile, a small
+  hint.
+- **Eyes:** two pairs for one enemy, three for two or three, four for
+  four or more; each blinks on its own beat and is away a third of a
+  longer one. They sit 3–4 tiles from your nearest unit when the enemies
+  are close, 5–6 when near and 7–10 when far, in their direction from
+  the party's centre (eight directions). They never sit on a unit, never
+  side by side, and move only when the turn or your light changes.
+- **Red glow:** the lit tiles at the light's edge on the enemies' side,
+  in three strengths: faint for one far enemy, strong for many or close
+  ones. It pulses slowly.
+- **The look's numbers** (all tunable): the `dark` and `dark_edge`
+  lights (`data/lighting.ron`), for both looks; glow strengths 32%, 48%
+  and 64%. On the Playdate the glow is one pattern for all three
+  strengths. On the picture look the eyes are small (9 × 3 pixels of
+  art), and the glow over grass reads tan more than red.

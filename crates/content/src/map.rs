@@ -405,7 +405,7 @@ mod tests {
         let error = light_error("m.map", source, "midnight", &lighting);
         assert_eq!(
             error.to_string(),
-            "m.map:4:17: look: light \"midnight\" is not a light; the lights are \"dawn\", \"dusk\", \"night\", \"noon\""
+            "m.map:4:17: look: light \"midnight\" is not a light; the lights are \"dark\", \"dark_edge\", \"dawn\", \"dusk\", \"night\", \"noon\""
         );
         // A name the header doesn't have (it was set some other way): the
         // file's start. One below the tiles' line isn't the header's.

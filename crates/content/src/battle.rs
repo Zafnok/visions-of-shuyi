@@ -114,6 +114,11 @@ struct RawBattle {
     /// `states: [((3, 4), "wet")]`, for good until a reaction changes them.
     #[serde(default)]
     states: Vec<((i32, i32), String)>,
+    /// Whether the map is dark (ticket 1278, `delves.md`, *The dark*):
+    /// each unit sees only the tiles near it. A delve's floors are; `false`
+    /// if left out.
+    #[serde(default)]
+    dark: bool,
     difficulty: Difficulty,
     /// What the autobalance may change: `Story` if left out.
     #[serde(default)]
@@ -438,6 +443,7 @@ fn build_on(
     let refs = v.refs;
     let file = v.file;
     v.states(&raw.states, &mut map);
+    map.dark = raw.dark;
     let slot_ids = slot_ids(&raw.player_slots, raw.enemies.len());
     let early = raw.player_slots.iter().filter(|s| !s.after_enemies).count();
     let mut next_id = BattleDef::first_enemy_id(early);
@@ -1272,6 +1278,7 @@ pub(crate) fn floor(
         triggers: Vec::new(),
         battle_notes: Vec::new(),
         states: Vec::new(),
+        dark: true,
         place_name: None,
         village: None,
         difficulty: Difficulty::Normal,

@@ -50,6 +50,10 @@
         "exit_area": (fg: Dither50),
         // The tile a Seize map is won on (0488; *the agent's starting look*).
         "seize_point": (fg: VLines),
+        // A dark dungeon floor (1278).
+        "map_unlit": (fg: Dither25),
+        "map_eyes": (fg: Black, edge: true),
+        "map_glow": (fg: HLines),
 
         // A unit under a timed effect: not shown on the Playdate's map (1037;
         // the design doesn't say), so these are unused there.
