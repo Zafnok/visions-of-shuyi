@@ -964,6 +964,73 @@ may field fewer enemies than the file lists, and the pool refuses authored
 weapons. Layouts and the position, reinforcement and terrain knobs are ticket
 0522, and until then a one-class random battle has nothing to turn.
 
+## Attaching to a running build (the live link)
+
+The bots play headless. To press keys on, and read, a build that is
+actually running (the desktop window, or the web build in a browser), an
+agent attaches to it over the engine's live link (engine ADR-0047 and
+ADR-0190; ticket 1471). The game's `link` feature turns it on; it works
+only in a build with debug tools, and `cargo shuyi export` refuses it
+(`error[SH1002]: an export never turns on 'link'`), so no build that
+ships has it. No CI build turns it on, the playtest page's included.
+
+**The desktop build:**
+
+```bash
+SHUYI_LINK=0 cargo run -p trpg-app --features link
+```
+
+Its log says `shuyi link: listening on <address>, token <token>`; pass
+both to `cargo shuyi attach <address> --token <token> [steps]`, or to the
+MCP session's `start` with `link` (`address`, `token`), then `step` and
+`frame_png` as usual (no `scene`, no events, no `reset` over the link).
+
+**The web build, in the app's browser pane** (checked 2026-12-04):
+
+1. Build it with the link, a debug build (no `wasm-opt`):
+   `cargo shuyi web --debug-tools --link`.
+2. Serve `dist/web` on loopback, in the background:
+   `python -m http.server 8765 --bind 127.0.0.1 --directory dist/web`.
+   The bridge takes a page only from `http://127.0.0.1` or
+   `http://localhost` (any port).
+3. Start the bridge, in the background:
+   `cargo shuyi attach --serve --port 8766`. Its first line is the hash
+   to open the page with: `#link=127.0.0.1:8766&token=<token>`.
+4. Open `http://127.0.0.1:8765/` with that hash in the browser pane. The
+   page's console says `shuyi link: open to ws://127.0.0.1:8766/`.
+5. **If the pane is hidden** (it usually is), the page's
+   `requestAnimationFrame` never fires, so the game runs no frames and
+   can't answer: an attach then fails with `SH3006` "didn't answer in
+   10 s", and the bridge lets the page go (its console: "the link ...
+   failed or closed; reload the page"). Before attaching, wait about 15 s
+   for the `.wasm`, then drive the frames from a `MessageChannel` loop
+   (timers are throttled in a hidden page) with the browser tool's
+   JavaScript:
+
+   ```js
+   const queue = [];
+   window.requestAnimationFrame = (cb) => { queue.push(cb); return queue.length; };
+   const ch = new MessageChannel();
+   let last = performance.now();
+   ch.port1.onmessage = () => {
+     const now = performance.now();
+     if (now - last >= 16) { last = now; for (const cb of queue.splice(0)) cb(now); }
+     ch.port2.postMessage(0);
+   };
+   ch.port2.postMessage(0);
+   animation();
+   ```
+
+   After a failed attach, reload the page (and run the loop again): it
+   never dials twice.
+6. Attach with the same token, the bridge's address in place of a
+   build's: `cargo shuyi attach 127.0.0.1:8766 --token <token> --act
+   Confirm --frames 30 --screenshot target/web.png`, or the MCP `start`
+   with `link` `{address: "127.0.0.1:8766", token}`, then `step`. The
+   picture is the page's canvas. One client at a time; `stop` leaves the
+   page running.
+7. Stop the bridge and the file server when done.
+
 ## For developers
 
 - **The engine's part** (`shuyi_core::bots`): the bot trait and the play

@@ -32,7 +32,15 @@ make a shared instruction work.
 `cargo shuyi docs <query>` searches the pinned engine's book, skills,
 examples and problem codes (`play a sound`, `MapLook`; the MCP tool
 `docs` is the same). Run it before guessing an engine type's or
-function's name, and before reading the engine's source.
+function's name, and before reading the engine's source. To read a hit
+whole, the same MCP server (`.mcp.json`) serves the pinned engine's docs
+as resources: a Learn page as `shuyi://learn/<path>`
+(`shuyi://learn/book/actions.md`), a skill's file as
+`skill://<name>/<path>`, a tool's answer schema as
+`shuyi://schema/<tool>.output`. Claude Code reads them (`@shuyi:` or its
+resource tools); Codex doesn't, so there read the hit's `path` in the
+engine at the pin (`cargo xtask engine`) or the copied skill. The
+`shuyi-*` skills stay copied into `.claude/skills/` (ADR-0097's status).
 
 ## Who decides what
 

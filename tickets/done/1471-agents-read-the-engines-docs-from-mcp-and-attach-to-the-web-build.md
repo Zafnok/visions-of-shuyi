@@ -5,10 +5,10 @@ type: infra
 milestone: "Engine: carve"
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-04
 ---
 
 # 1471 — Agents read the engine's docs from the MCP server and attach to the web build
@@ -80,13 +80,13 @@ that ships (engine 3085 refuses it in an export).
 
 ## Acceptance criteria
 
-- [ ] An ADR (new, or ADR-0097's status line) records whether the
+- [x] An ADR (new, or ADR-0097's status line) records whether the
       skill pack is still copied, with the harnesses' answers.
-- [ ] `AGENTS.md` names the MCP resources.
-- [ ] A debug web build attaches with `shuyi attach --serve` (the steps
+- [x] `AGENTS.md` names the MCP resources.
+- [x] A debug web build attaches with `shuyi attach --serve` (the steps
       in the docs), and `cargo shuyi export web --release` still builds
       without `link`.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -95,5 +95,43 @@ that ships (engine 3085 refuses it in an export).
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done, deviations,
-follow-up tickets created, notes for Nick.)*
+- **The skill pack stays copied** (ADR-0097's status line, re-checked
+  2026-12-04). Claude Code loads MCP skills (`io.modelcontextprotocol/skills`)
+  only as a public beta in an interactive session (not `claude -p`, the
+  Agent SDK, GitHub Actions or cloud sessions), names them
+  `shuyi:<skill>` and ignores `allowed-tools`; Codex documents skills only
+  from folders on disk and plugins, and neither MCP skills nor MCP
+  resources. So `cargo xtask skill-pack`, `.claude/skills/shuyi-*`, their
+  loaders and `skill-pack --check` stay as they are.
+- **`AGENTS.md`** names the resources beside `cargo shuyi docs`
+  (`shuyi://learn/<path>`, `skill://<name>/<path>`,
+  `shuyi://schema/<tool>.output`), and that Codex reads the hit's path
+  instead. Read `shuyi://learn/book/actions.md` through Claude Code's
+  resource tool to check it.
+- **The live link:** `trpg-app` gets a `link` feature
+  (`shuyi-app/link`), and `shuyi.ron`'s web build lists it, so
+  `cargo shuyi web --debug-tools --link`; the desktop is
+  `SHUYI_LINK=0 cargo run -p trpg-app --features link`.
+  `docs/playtesting.md` ("Attaching to a running build") has the steps.
+  Checked once: a debug web build in the browser pane, served from
+  `127.0.0.1`, dialled `cargo shuyi attach --serve`; `cargo shuyi attach`
+  read its title screen and canvas, and the MCP session's `start` with
+  `link` pressed Confirm on it and got the layout picker.
+  `cargo shuyi export web --release --with link` is refused
+  (`SH1002: an export never turns on 'link'`), and `cargo tree` shows
+  `shuyi-app` without `link` in the default and the
+  `debug-tools,private-assets` builds.
+- **Deviation:** `link` is a feature of its own, not on by every debug
+  build and not inside `debug-tools`. Cargo can't turn a feature on by
+  profile, a `default` with `link` would make every export refuse, and
+  `debug-tools` is also on in the public playtest page
+  (`playtest-itch.yml`, a `--release` web build), which should not carry
+  the link. A debug build needs one flag (`--features link`, `--link`).
+- Not run locally: the release web export without `link`
+  (`wasm-opt` stalls on this machine); CI's `export` job and the release
+  package check build it, and nothing in them turns `link` on.
+
+### For the Act 1 playtest (1064)
+
+Nothing for the playtest: tooling for agents only; no build that ships
+changes.
