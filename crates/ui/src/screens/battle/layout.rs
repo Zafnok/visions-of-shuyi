@@ -41,7 +41,22 @@ pub const SIDE_PANEL: Rect = Rect::new(70, 0, 30, 30);
 /// The side panel in the picture look (ticket 1460): a row down, so the
 /// forecast's title plate lies whole on the screen, and a row shorter at
 /// the bottom, so its frame clears the help bar painted after it.
-pub const SIDE_PANEL_FRAMED: Rect = Rect::new(70, 1, 30, 28);
+pub const SIDE_PANEL_FRAMED: Rect = Rect::new(
+    SIDE_PANEL.x,
+    SIDE_PANEL.y + SIDE_PANEL_DOWN,
+    SIDE_PANEL.w,
+    SIDE_PANEL.h - 2,
+);
+
+/// How many rows [`SIDE_PANEL_FRAMED`] stands below [`SIDE_PANEL`].
+pub const SIDE_PANEL_DOWN: i32 = 1;
+
+/// How many rows the side panel's rows (the forecast's, the rewind
+/// list's) move down in `ctx`'s window look: [`SIDE_PANEL_DOWN`] in the
+/// picture look, none in the glyph look.
+pub fn side_panel_down(ctx: &Ctx) -> i32 {
+    crate::frames::place(ctx, 0, SIDE_PANEL_DOWN)
+}
 
 /// Where the side panel goes in `ctx`'s window look ([`SIDE_PANEL`],
 /// [`SIDE_PANEL_FRAMED`]): the forecast and the rewind list take its

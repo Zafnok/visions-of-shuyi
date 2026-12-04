@@ -24,7 +24,10 @@ pub const AREA: Rect = Rect::new(
 /// The box in the picture look (ticket 1460): a row down, so its title
 /// lies whole on its plate, and its list as long, the blank row over the
 /// bottom border given up; its frame then clears the help row.
-pub const AREA_FRAMED: Rect = Rect::new(AREA.x, AREA.y + 1, AREA.w, AREA.h - 1);
+pub const AREA_FRAMED: Rect = Rect::new(AREA.x, AREA.y + DOWN, AREA.w, AREA.h - 1);
+
+/// How many rows [`AREA_FRAMED`] stands below [`AREA`].
+const DOWN: i32 = 1;
 
 /// First column of the topics.
 pub const LIST_X: i32 = AREA.x + 2;
@@ -72,7 +75,7 @@ pub fn paint_list(ctx: &Ctx, view: &GuidesView, buf: &mut GlyphBuffer) {
     let bg = look.bg;
     let area = frames::place(ctx, AREA, AREA_FRAMED);
     // Everything moves down with the box.
-    let dy = area.y - AREA.y;
+    let dy = frames::place(ctx, 0, DOWN);
     let top_row = TOP_ROW + dy;
     buf.panel(area, &look, Some(&view.title));
     for y in area.y + 1..area.y + area.h - 1 {

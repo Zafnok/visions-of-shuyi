@@ -26,7 +26,7 @@ use crate::glyph_buffer::{
     BoxStyle, Cell, GlyphBuffer, Layer, Overlay, Paint, PanelLook, PxRect, Rect, Sprite,
 };
 use crate::screen::{Ctx, loop_clock_s};
-use crate::screens::battle::layout::{SIDE_PANEL, side_panel};
+use crate::screens::battle::layout::{SIDE_PANEL, side_panel, side_panel_down};
 use crate::screens::battle::units::{faction_color, lit_fill, meter_cells};
 use crate::screens::battle::view::{
     ForecastSideView, ForecastView, LeftView, SkillLineView, StruckView,
@@ -189,7 +189,7 @@ pub fn swap_arrows(x: i32, y: i32, color: Rgb) -> Vec<Overlay> {
 /// look's): as far as the side panel does in `ctx`'s window look
 /// ([`side_panel`], ticket 1460).
 fn down(ctx: &Ctx) -> i32 {
-    side_panel(ctx).y - SIDE_PANEL.y
+    side_panel_down(ctx)
 }
 
 /// The forecast's bottom border row, where the side panel's is.

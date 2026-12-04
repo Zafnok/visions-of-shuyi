@@ -336,9 +336,6 @@ fn paint_apart(
     for mut sprite in window.sprites().into_iter().filter(|s| keep(s)) {
         sprite.dest.y -= lift;
         sprite.clip.y -= lift;
-        if let Some(base) = &mut sprite.base {
-            base.y -= lift;
-        }
         // A half-step frame's piece is laid out from its whole frame.
         if let Some(band) = &mut sprite.band {
             band.frame.y -= lift;

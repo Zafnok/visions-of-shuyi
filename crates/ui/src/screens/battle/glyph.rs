@@ -24,7 +24,9 @@ use shuyi_ui::text::StyledText;
 use trpg_core::Phase;
 
 use super::banner::BannerKind;
-use super::layout::{HELP_BAR, HELP_ROW, MAP_VIEW, SIDE_PANEL, map_boxes, side_panel};
+use super::layout::{
+    HELP_BAR, HELP_ROW, MAP_VIEW, SIDE_PANEL, map_boxes, side_panel, side_panel_down,
+};
 use super::units::{faction_color, paint_hp_bar};
 use super::view::{
     BannerView, BattleMenuView, BattleView, DialogView, MenuHeader, MenuPlace, MessageKind,
@@ -379,7 +381,7 @@ fn paint_panel(ctx: &Ctx, panel: &PanelView, buf: &mut GlyphBuffer) {
         .with_border(c(UiColor::PanelBorder));
     // In the picture look a row down and shorter (1460): its rows with it.
     let at = side_panel(ctx);
-    let shift = at.y - SIDE_PANEL.y;
+    let shift = side_panel_down(ctx);
     buf.panel(at, &frames::framed(ctx, frames::PANEL, look), None);
     // The aimed preview's block first; the rest moves down under it.
     let dy = shift
@@ -896,7 +898,7 @@ fn paint_warning(ctx: &Ctx, text: &str, buf: &mut GlyphBuffer) {
     let cells = |s: &String| buf.text_cells(s);
     let w = lines.iter().map(cells).max().unwrap_or(0) + 4;
     let h = i32::try_from(lines.len()).unwrap_or(1) + 2;
-    let bottom = area.y + area.h.min(HELP_BAR.y - area.y);
+    let bottom = area.y + area.h;
     let rect = Rect::new(area.x, bottom - h, w, h);
     let look = PanelLook::new(BoxStyle::Single, fg, c(UiColor::PanelBg)).with_border(fg);
     buf.panel(rect, &frames::framed(ctx, frames::PANEL, look), None);

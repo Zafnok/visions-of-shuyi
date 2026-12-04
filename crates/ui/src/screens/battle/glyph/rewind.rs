@@ -11,7 +11,7 @@ use crate::frames;
 use crate::glyph_buffer::{BoxStyle, Cell, GlyphBuffer, PanelLook, Rect};
 use crate::prelude::*;
 use crate::screen::Ctx;
-use crate::screens::battle::layout::{MAP_VIEW, SIDE_PANEL, side_panel};
+use crate::screens::battle::layout::{MAP_VIEW, SIDE_PANEL, side_panel, side_panel_down};
 use crate::screens::battle::view::{RewindScreenView, RewindView};
 use crate::widgets::{ListCursor, wrap_indented};
 use shuyi_assets::font::CellWidths;
@@ -57,7 +57,7 @@ pub fn paint_list(ctx: &Ctx, view: &RewindView, buf: &mut GlyphBuffer) {
     let bg = look.bg;
     // In the side panel's place in either look (1460), its rows with it.
     let panel = side_panel(ctx);
-    let dy = panel.y - SIDE_PANEL.y;
+    let dy = side_panel_down(ctx);
     let prompt_row = panel.y + panel.h - 3;
     buf.panel(panel, &look, None);
     let print = |buf: &mut GlyphBuffer, y, text: &str, fg, bg| {
