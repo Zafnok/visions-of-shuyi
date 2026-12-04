@@ -24,7 +24,8 @@ plays its own phases exactly as in the game. A bot:
 - **never gets off a horse** (ticket 0334): its riders stay mounted, as
   they played before, because getting off isn't among the commands it
   picks from (`trpg_core::legal_commands`, *Exclusions*). A player who
-  gets off against spears may do better than the bots report.
+  gets off against spears (the action menu's Dismount line, ticket 1455)
+  may do better than the bots report.
 
 A **try** is one play of a battle with fresh luck. Each try has a **seed**,
 a number that fixes its luck: the same battle, bot and seed always play out

@@ -25,6 +25,12 @@ and fade or flash it. Engine ticket 3250 (`Zafnok/shuyi-engine`) moves
 that into the grid kit as `grid::pieces`. The marked items carry
 `// engine-friction: engine#3250, moves (game 1411 deletes it)`.
 
+- 2026-12-03, 1455: `paint_pictures` picks a unit's picture through the
+  new `unit_picture` (a rider on foot gets its class's picture on foot,
+  a named character its own first). Only the picture lookup changed,
+  which engine#3250 leaves with the game ("the lookup of a piece's
+  picture"): still covered.
+
 ## Nick input
 
 None. Nothing the player sees changes: the sprite look's frames are the

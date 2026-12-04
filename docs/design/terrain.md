@@ -113,7 +113,8 @@ rest are FE GBA values Nick accepted ("rest of numbers seem ok"). All
 
 Decided: 2026-11-17
 Source: ticket 0083 (from Nick's Act 1 playtest, 2026-11-08); built by
-0334; its look by 0089 and 0499
+0334 (the rules) and 1455 (the menu line and the key); its look by 0089
+and 0499
 
 **Nick's words:**
 

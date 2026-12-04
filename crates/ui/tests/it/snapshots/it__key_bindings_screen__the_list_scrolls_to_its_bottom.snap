@@ -6,8 +6,7 @@ expression: bottom
   ┌─ Key bindings ───────────────────────────────────────────────────────────────────────────────┐  
   │   Keyboard · Right-handed    Controller                                                      │  
   │                           Key 1             Key 2             Key 3                          │  
-  │   Cursor down             Down              ·                 ·                              ▲  
-  │   Cursor left             Left              ·                 ·                              │  
+  │   Cursor left             Left              ·                 ·                              ▲  
   │   Cursor right            Right             ·                 ·                              │  
   │   Confirm                 f                 Enter             ·                              │  
   │   Cancel  + Escape        d                 ·                 ·                              │  
@@ -24,6 +23,7 @@ expression: bottom
   │   Rewind                  r                 ·                 ·                              │  
   │   Zoom map                q                 ·                 ·                              │  
   │   Map menu                ·                 ·                 ·                 ! not mapped │  
+  │   Dismount / mount        ·                 ·                 ·                 ! not mapped │  
   │                                                                                              │  
   │ In the dialogue log                                                                          │  
   │   Open the log            b                 ·                 ·                              │  
@@ -40,7 +40,6 @@ aabdddcccccccccccccccccccccccddddeeeeeeeeeeddddddddddddddddddddddddddddddddddddd
 aabdddddddddddddddddddddddddddeeeeedddddddddddddeeeeedddddddddddddeeeeeddddddddddddddddddddddddddbaa
 aabdddddddddddddddddddddddddddddddddddddddddddddedddddddddddddddddeddddddddddddddddddddddddddddddbaa
 aabdddddddddddddddddddddddddddddddddddddddddddddedddddddddddddddddeddddddddddddddddddddddddddddddbaa
-aabdddddddddddddddddddddddddddddddddddddddddddddedddddddddddddddddeddddddddddddddddddddddddddddddbaa
 aabdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddeddddddddddddddddddddddddddddddbaa
 aabdddddddddddeeeeeeeeddddddddddddddddddddddddddedddddddddddddddddeddddddddddddddddddddddddddddddbaa
 aabdddddddddddddddddddddddddddddddddddddddddddddedddddddddddddddddeddddddddddddddddddddddddddddddbaa
@@ -55,6 +54,7 @@ aabdddddddddddddddddddddddddddddddddddddddddddddedddddddddddddddddeddddddddddddd
 aabdddddddddddddddddddddddddddddddddddddddddddddedddddddddddddddddeddddddddddddddddddddddddddddddbaa
 aabdddddddddddddddddddddddddddddddddddddddddddddedddddddddddddddddeddddddddddddddddddddddddddddddbaa
 aabdddddddddddddddddddddddddddddddddddddddddddddedddddddddddddddddeddddddddddddddddddddddddddddddbaa
+aabdddddddddddddddddddddddddddedddddddddddddddddedddddddddddddddddedddddddddddddddddeeeeeeeeeeeedbaa
 aabdddddddddddddddddddddddddddedddddddddddddddddedddddddddddddddddedddddddddddddddddeeeeeeeeeeeedbaa
 aabddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddbaa
 aabdfffffffffffffffffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddbaa

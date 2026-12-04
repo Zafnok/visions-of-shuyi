@@ -71,27 +71,14 @@ pub fn target_pos(state: &BattleState, target: CastTarget) -> Option<Pos> {
     }
 }
 
-/// What `unit` could cast `spell` on from `dest`: the units and, for a
-/// spell with a terrain effect or an element that reacts with tiles, the
-/// tiles in its range that the core accepts, in `(y, x)` order of their
-/// tiles.
-pub fn cast_targets(
-    state: &BattleState,
-    unit: UnitId,
-    dest: Pos,
-    spell: &SpellDef,
-) -> Vec<CastTarget> {
-    let legal = |target: CastTarget| {
-        let action = cast(&spell.id, target);
-        state
-            .check(&Command::Act {
-                unit,
-                dest,
-                action,
-                mount: None,
-            })
-            .is_ok()
-    };
+/// What the unit of `attacks` could cast `spell` on from where they are
+/// made: the units and, for a spell with a terrain effect or an element
+/// that reacts with tiles, the tiles in its range that the core accepts
+/// (with a rider's change of mount after moving, 1455), in `(y, x)` order
+/// of their tiles.
+pub fn cast_targets(attacks: &AttackFrom<'_>, spell: &SpellDef) -> Vec<CastTarget> {
+    let (state, dest) = (attacks.state, attacks.dest);
+    let legal = |target: CastTarget| attacks.check(&cast(&spell.id, target)).is_ok();
     let near = |pos: Pos| spell.in_range(Pos::manhattan(dest, pos));
     let units = state
         .units()
@@ -135,7 +122,7 @@ pub fn spell_choices(state: &BattleState, unit: UnitId, dest: Pos) -> Vec<SpellC
 
 /// [`spell_choices`] for the attacks of a unit from a tile.
 pub fn spells_from(attacks: &AttackFrom<'_>) -> Vec<SpellChoice> {
-    let (state, unit, dest) = (attacks.state, attacks.unit, attacks.dest);
+    let (state, unit) = (attacks.state, attacks.unit);
     let Some(u) = state.unit(unit) else {
         return vec![];
     };
@@ -145,7 +132,7 @@ pub fn spells_from(attacks: &AttackFrom<'_>) -> Vec<SpellChoice> {
         lines.push(SpellChoice {
             spell: def.id.clone(),
             active: None,
-            targets: cast_targets(state, unit, dest, def),
+            targets: cast_targets(attacks, def),
             blocked: None,
         });
         if !def.is_attack() {
@@ -183,9 +170,10 @@ pub fn heal_choices(
     dest: Pos,
     target: UnitId,
 ) -> Vec<SpellChoice> {
+    let attacks = AttackFrom::new(state, unit, dest);
     heal_spells(state, unit)
         .map(|def| {
-            let mut targets = cast_targets(state, unit, dest, def);
+            let mut targets = cast_targets(&attacks, def);
             let at = targets.iter().position(|&t| t == CastTarget::Unit(target));
             match at {
                 Some(at) => targets.rotate_left(at),
@@ -522,7 +510,7 @@ impl CastTargeting {
                 unit: self.sel.unit,
                 dest: self.sel.dest(),
                 action: cast(self.spell(), self.target()),
-                mount: None,
+                mount: self.sel.mount_flag(),
             },
         }
     }

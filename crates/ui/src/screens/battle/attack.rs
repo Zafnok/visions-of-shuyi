@@ -56,6 +56,21 @@ impl<'a> AttackFrom<'a> {
         }
     }
 
+    /// The attacks of `unit` from `dest` in `state`, its move there
+    /// `planned` already: in the battle before a rider's change of mount
+    /// after moving (1455), `state` being the battle after it, as the core
+    /// checks an `Act` with a `mount`.
+    pub fn planned(state: &'a BattleState, unit: UnitId, dest: Pos, planned: PlannedMove) -> Self {
+        let reach = state.unit(unit).map_or(0, |u| attack_reach(state, u));
+        Self {
+            state,
+            unit,
+            dest,
+            planned: Ok(planned),
+            reach,
+        }
+    }
+
     /// [`BattleState::preview_attack`] of `action` from there.
     pub fn preview(&self, action: &UnitAction) -> Result<AttackPreview, CommandError> {
         let planned = self.planned.as_ref().map_err(Clone::clone)?;
@@ -206,7 +221,7 @@ pub struct WeaponChoice {
 /// The weapons of `sel`'s unit that can attack someone from its path's
 /// end, in slot order.
 pub fn weapon_choices(state: &BattleState, sel: &Selection) -> Vec<WeaponChoice> {
-    weapons_from(&AttackFrom::new(state, sel.unit, sel.dest()))
+    weapons_from(&sel.attacks(state))
 }
 
 /// [`weapon_choices`] for the attacks of a unit from a tile.
@@ -365,7 +380,7 @@ impl Targeting {
         technique: &Technique,
         keep: &[UnitId],
     ) -> Vec<UnitId> {
-        let mut targets = reach(state, sel.unit, sel.dest(), with, technique);
+        let mut targets = sel.attacks(state).targets(with, technique);
         let at = keep
             .iter()
             .chain(&sel.target)
@@ -411,8 +426,9 @@ impl Targeting {
         targets: Vec<UnitId>,
     ) -> Option<Self> {
         let first = *targets.first()?;
-        let preview = state
-            .preview_attack(sel.unit, sel.dest(), &technique.action(first, &with))
+        let preview = sel
+            .attacks(state)
+            .preview(&technique.action(first, &with))
             .ok()?;
         Some(Self {
             sel,
@@ -455,7 +471,7 @@ impl Targeting {
     fn retarget(&mut self, index: usize, state: &BattleState) {
         self.index = index;
         let action = self.technique.action(self.target(), &self.with);
-        if let Ok(p) = state.preview_attack(self.sel.unit, self.sel.dest(), &action) {
+        if let Ok(p) = self.sel.attacks(state).preview(&action) {
             self.preview = p;
         }
     }
@@ -466,7 +482,7 @@ impl Targeting {
             unit: self.sel.unit,
             dest: self.sel.dest(),
             action: self.technique.action(self.target(), &self.with),
-            mount: None,
+            mount: self.sel.mount_flag(),
         }
     }
 }

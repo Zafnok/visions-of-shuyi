@@ -23,7 +23,7 @@ use crate::flow::FlowScreen;
 use crate::input::Action::{
     self, Cancel, Confirm, ConfirmEndTurn, CursorDown, CursorLeft, CursorRight, CursorUp,
     DangerZone, DialogueLog, EndTurn, Info, Menu, NextUnit, Options, PrevUnit, Rewind, RewindBack,
-    RewindForward, Select, ToggleAutoEnd, WorldArmy, WorldFind, ZoomMap,
+    RewindForward, Select, ToggleAutoEnd, ToggleMount, WorldArmy, WorldFind, ZoomMap,
 };
 use crate::widgets;
 
@@ -77,6 +77,7 @@ pub const BATTLE: &[Action] = &[
     ConfirmEndTurn,
     ZoomMap,
     Options,
+    ToggleMount,
 ];
 /// What the rewind screen reacts to.
 pub const REWIND: &[Action] = &[

@@ -272,6 +272,7 @@ pub(crate) mod tests {
             label: "Br".into(),
             class: ClassId("brigand".into()),
             character: None,
+            seat: crate::map_view::scene::Seat::AsItsClass,
             acted: false,
             fight: crate::map_view::scene::Fight::In,
             hp: (30, 30),
@@ -463,6 +464,7 @@ pub(crate) mod tests {
             faction: _,
             class: _,
             character: _,
+            seat: _, // the picture on foot (1455), not a field of its own
             acted: _,
             fight: _,
             hp: _,

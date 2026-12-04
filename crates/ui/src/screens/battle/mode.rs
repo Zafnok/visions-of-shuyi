@@ -28,7 +28,10 @@
 //! the unit info screen ([`Mode::Info`]). Talking (0705): `Talk` in the
 
 //! action menu picks who to talk to ([`Mode::TalkTarget`]); it's free, so
-//! the menu opens again after the scene.
+//! the menu opens again after the scene. A rider's `Dismount` (`Mount`)
+//! line and the Toggle mount key (1455) are [`super::mount`]'s: before
+//! moving the change is sent at once and the unit selected again; after
+//! moving it is remembered on the [`Selection`] and sent with the `Act`.
 //!
 //! Transitions are pure ([`step_with`], [`Mode::tick`]); the screen owns the
 //! cursor and applies the [`Effect`]s.
@@ -42,7 +45,7 @@ use trpg_core::{
 };
 
 use super::ai_phase::AiAction;
-use super::art_list::{ArtLine, art_lines, arts_menu, can_use_art, lines_from};
+use super::art_list::{ArtLine, arts_menu, can_use_art, lines_from};
 use super::attack::{AttackFrom, Targeting, WeaponChoice, attack_tile, weapons_from};
 use super::items::{
     EquipChoice, ItemTargeting, PackGroup, can_equip, can_use_item, equip_choices, equip_command,
@@ -50,9 +53,10 @@ use super::items::{
 };
 use super::magic::{
     CastTargeting, SpellChoice, can_cast, heal_choices, heal_tile, knows_spells, reaches_an_enemy,
-    spell_choices, spell_menu, spells_from, target_pos,
+    spell_menu, spells_from, target_pos,
 };
 use super::map_menu::{MapEntry, map_menu_with, ready_players, unit_list};
+use super::mount::{self, MountChange};
 use super::path::steer;
 use super::playback::Playback;
 use super::skills::{
@@ -92,6 +96,9 @@ pub struct Selection {
     /// The unit under the cursor the path is aimed at, if any: an enemy to
     /// attack (0428) or a hurt ally to heal (0451).
     pub target: Option<UnitId>,
+    /// A rider's change of mount after moving, chosen in the action menu
+    /// (1455, [`super::mount`]): sent with its `Act`.
+    pub mount: Option<MountChange>,
 }
 
 impl Selection {
@@ -124,6 +131,7 @@ impl Selection {
             attack,
             path,
             target: None,
+            mount: None,
         })
     }
 
@@ -178,6 +186,11 @@ pub enum MenuEntry {
     Evacuate,
     /// Talk to an adjacent unit, when a talk trigger allows it (0705).
     Talk,
+    /// Get off the horse, when the core offers it (1455,
+    /// [`super::mount`]).
+    Dismount,
+    /// Get back on the horse, as [`MenuEntry::Dismount`].
+    Mount,
     /// Use a non-combat active skill (0412): shown when the unit knows one.
     Skill,
     /// Use a consumable from the battle pack (0407).
@@ -190,13 +203,15 @@ pub enum MenuEntry {
 
 /// The action menu's entry of each kind of tile action core offers
 /// ([`BattleState::actions_at`]), the one table both ways.
-const TILE_ENTRIES: [(ActionKind, MenuEntry); 7] = [
+const TILE_ENTRIES: [(ActionKind, MenuEntry); 9] = [
     (ActionKind::Seize, MenuEntry::Seize),
     (ActionKind::Escape, MenuEntry::Escape),
     (ActionKind::Shop, MenuEntry::Shop),
     (ActionKind::Open, MenuEntry::Open),
     (ActionKind::Evacuate, MenuEntry::Evacuate),
     (ActionKind::Talk, MenuEntry::Talk),
+    (ActionKind::Dismount, MenuEntry::Dismount),
+    (ActionKind::Mount, MenuEntry::Mount),
     (ActionKind::Wait, MenuEntry::Wait),
 ];
 
@@ -230,6 +245,8 @@ impl MenuEntry {
             MenuEntry::Open => "battle.menu.open",
             MenuEntry::Evacuate => "battle.menu.evacuate",
             MenuEntry::Talk => "battle.menu.talk",
+            MenuEntry::Dismount => "battle.menu.dismount",
+            MenuEntry::Mount => "battle.menu.mount",
             MenuEntry::Skill => "battle.menu.skill",
             MenuEntry::Item => "battle.menu.item",
             MenuEntry::Equip => "battle.menu.equip",
@@ -257,6 +274,8 @@ impl MenuEntry {
             | MenuEntry::Open
             | MenuEntry::Evacuate
             | MenuEntry::Talk
+            | MenuEntry::Dismount
+            | MenuEntry::Mount
             | MenuEntry::Wait => true,
             list => ListKind::of(list, sel, state).is_some_and(|kind| kind.can_choose()),
         }
@@ -285,8 +304,8 @@ impl ListKind {
     fn of(entry: MenuEntry, sel: &Selection, state: &BattleState) -> Option<Self> {
         let (unit, dest) = (sel.unit, sel.dest());
         Some(match entry {
-            MenuEntry::Arts => ListKind::Arts(art_lines(state, unit, dest)),
-            MenuEntry::Magic => ListKind::Spells(spell_choices(state, unit, dest)),
+            MenuEntry::Arts => ListKind::Arts(lines_from(&sel.attacks(state))),
+            MenuEntry::Magic => ListKind::Spells(spells_from(&sel.attacks(state))),
             MenuEntry::Skill => ListKind::Skills(skill_choices(state, sel)),
             MenuEntry::Item => ListKind::Pack(pack_groups(state, unit, dest)),
             MenuEntry::Equip => ListKind::Equip(equip_choices(state, unit)),
@@ -366,7 +385,8 @@ pub fn list_entry(menu: &Menu<Line>) -> MenuEntry {
 /// combat active for a weapon it carries, `Magic` if the unit knows a spell
 /// (enabled if one has a target there), then the tile actions core offers
 /// there ([`BattleState::actions_at`]: `Seize`, `Escape`, `Shop`, `Open`,
-/// `Evacuate`, `Talk`), `Skill` if the unit knows a non-combat active,
+/// `Evacuate`, `Talk`, `Dismount` or `Mount` unless a change is remembered
+/// already: 1455), `Skill` if the unit knows a non-combat active,
 /// `Item` and `Equip` (enabled when they can do something), `Wait`.
 /// `attacks` are the unit's from there and `arts` its arts menu's lines,
 /// worked out once for the menu (1247).
@@ -383,6 +403,10 @@ pub fn menu_entries(
         entries.push(MenuEntry::Magic);
     }
     for kind in state.actions_at(sel.unit, sel.dest()) {
+        let changes_mount = matches!(kind, ActionKind::Dismount | ActionKind::Mount);
+        if changes_mount && sel.mount.is_some() {
+            continue;
+        }
         if kind == ActionKind::Wait {
             if has_skill_menu(state, sel.unit) {
                 entries.push(MenuEntry::Skill);
@@ -397,7 +421,7 @@ pub fn menu_entries(
 /// [`menu_entries`] for `sel` in `state`.
 #[cfg(test)]
 pub fn entries_at(state: &BattleState, sel: &Selection) -> Vec<MenuEntry> {
-    let attacks = AttackFrom::new(state, sel.unit, sel.dest());
+    let attacks = sel.attacks(state);
     menu_entries(sel, (&attacks, &lines_from(&attacks)))
 }
 
@@ -537,6 +561,10 @@ pub enum Effect {
     /// `Talk`), then reopen the action menu for the unit, still at the end
     /// of the path.
     ApplyStay(Command, Box<Selection>),
+    /// Apply this command, which doesn't end the unit's action (a rider's
+    /// `SetMount` before moving, 1455), then select the unit again, with
+    /// the move range of the battle it leaves.
+    Reselect(Command, UnitId),
     /// Put the cursor on this tile.
     Cursor(Pos),
     /// Start the battle again (the map menu's `Restart Battle`, confirmed).
@@ -560,6 +588,9 @@ pub enum Effect {
         unit: UnitId,
         /// The shop's tile.
         dest: Pos,
+        /// Its change of mount after moving there (1455): the visit's
+        /// `Act` carries it.
+        mount: Option<bool>,
     },
 }
 
@@ -917,7 +948,7 @@ fn open_heals(sel: &Selection, state: &BattleState, words: Words<'_>) -> Option<
 
 /// The action menu for `sel`.
 pub(super) fn open_menu(sel: Selection, state: &BattleState) -> Mode {
-    let attacks = AttackFrom::new(state, sel.unit, sel.dest());
+    let attacks = sel.attacks(state);
     let arts = lines_from(&attacks);
     let entries = menu_entries(&sel, (&attacks, &arts));
     let weapons = weapons_from(&attacks);
@@ -1057,12 +1088,16 @@ pub fn step_with(
                 (Mode::default(), Effect::Cursor(origin))
             }
             Action::Info => (Mode::Selected(sel).open_info(cursor, state), Effect::None),
+            Action::ToggleMount => mount::toggle(Mode::Selected(sel), state),
             _ => (Mode::Selected(sel), Effect::None),
         },
         Mode::Moving { sel, .. } if action == Action::Confirm => walk_ended(sel, state, words),
         moving @ Mode::Moving { .. } => (moving, Effect::None),
         open @ Mode::ActionMenu { .. } if action == Action::Info => {
             (open.open_info(cursor, state), Effect::None)
+        }
+        open @ Mode::ActionMenu { .. } if action == Action::ToggleMount => {
+            mount::toggle(open, state)
         }
         Mode::ActionMenu {
             sel,
@@ -1217,15 +1252,17 @@ fn step_action_menu(
         Some(MenuEvent::Chosen(entry)) => {
             let action = match entry {
                 tile if let Some(action) = tile.kind().and_then(ActionKind::action) => action,
+                MenuEntry::Dismount => return mount::change(sel, true, state),
+                MenuEntry::Mount => return mount::change(sel, false, state),
                 MenuEntry::Shop => {
-                    let (unit, dest) = (sel.unit, sel.dest());
+                    let (unit, dest, mount) = (sel.unit, sel.dest(), sel.mount_flag());
                     let mode = Mode::ActionMenu {
                         sel,
                         menu,
                         weapons,
                         arts,
                     };
-                    return (mode, Effect::Shop { unit, dest });
+                    return (mode, Effect::Shop { unit, dest, mount });
                 }
                 MenuEntry::Talk => return choose_talk(sel, state),
                 MenuEntry::Attack => return choose_attack(sel, &weapons, state),
@@ -1235,13 +1272,15 @@ fn step_action_menu(
                 unit: sel.unit,
                 dest: sel.dest(),
                 action,
-                mount: None,
+                mount: sel.mount_flag(),
             };
             apply(cmd)
         }
         Some(MenuEvent::Cancelled) => {
+            // Back to steering the path: a change of mount is dropped.
             let mut sel = sel;
             sel.target = None;
+            sel.mount = None;
             (Mode::Selected(sel), Effect::None)
         }
         None => {
@@ -1393,7 +1432,7 @@ fn choose_line(
         // (The menu never chooses a dimmed, unusable art.)
         Line::Art(art) => match &art.technique {
             super::art_list::Technique::Art(id) if art.technique.is_action(state) => Some(apply(
-                super::art_list::action_art_command(sel.unit, sel.dest(), id, art.slot),
+                super::art_list::action_art_command(&sel, id, art.slot),
             )),
             _ => Targeting::art(state, s, m, art).map(|t| show_forecast(t, state)),
         },
@@ -2587,7 +2626,7 @@ mod tests {
         let s = skirmish(&ctx(), 20);
         let sel = Selection::new(&s, UnitId(1)).unwrap();
         // The lord where it starts reaches nobody: the lines are dimmed.
-        let lines = art_lines(&s, sel.unit, sel.dest());
+        let lines = super::super::art_list::art_lines(&s, sel.unit, sel.dest());
         assert_eq!(lines.len(), 2);
         assert!(!can_use_art(&lines));
         let (mode, effect) = open_list(MenuEntry::Arts, sel.clone(), (&s, Words::ENGLISH));

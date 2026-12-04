@@ -82,6 +82,10 @@
                 // the army, and the Find list. Their own key group.
                 "WorldArmy": ["c"],
                 "WorldFind": ["x"],
+                // Gets the selected rider off her horse or back on, as the
+                // action menu's Dismount (Mount) line (ticket 1455).
+                // Optional, and no default key (Nick).
+                "ToggleMount": [],
             },
         ),
         // W A S D steer; the right hand acts from the J K L ; row, a finger
@@ -117,6 +121,7 @@
                 "Options": [],
                 "WorldArmy": [","],
                 "WorldFind": ["."],
+                "ToggleMount": [],
             },
         ),
     ],
@@ -174,6 +179,8 @@
         // zone's buttons, which the world map doesn't use.
         "WorldArmy": ["North"],
         "WorldFind": ["West"],
+        // No default button (ticket 1455).
+        "ToggleMount": [],
     },
     // The Playdate's buttons (docs/design/playdate.md, Buttons and the
     // crank), in place of `pad` on a Playdate: the D-pad, A (East) and B
@@ -210,6 +217,7 @@
         "Options": [],
         "WorldArmy": [],
         "WorldFind": [],
+        "ToggleMount": [],
     },
     // Held cursor keys and buttons, in every layout and the layout picker:
     // first repeat after delay_ms, then every interval_ms.

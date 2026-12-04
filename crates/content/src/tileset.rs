@@ -82,8 +82,8 @@ pub struct Tileset {
     /// The picture of any unit with neither.
     pub fallback: Picture,
     /// Pictures of a mounted class's riders **on foot**, by class (ticket
-    /// 0499: a rider off the horse, decided in 0083). The map skin
-    /// doesn't pick them yet: ticket 0334 puts the state in the scene.
+    /// 0499: a rider off the horse, decided in 0083). The sprite skin
+    /// paints one for a unit the map scene says is on foot (1455).
     pub on_foot: BTreeMap<ClassId, Picture>,
     /// The images that are walking sheets ([`WALK_FRAMES`] frames of the
     /// picture's size from the image's top-left): a unit whose picture is

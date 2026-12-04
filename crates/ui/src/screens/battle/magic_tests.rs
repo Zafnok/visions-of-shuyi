@@ -12,7 +12,7 @@ use trpg_core::{
 };
 
 use super::art_list::Technique;
-use super::attack::{Targeting, aimed_options, attack_tile, can_hit};
+use super::attack::{AttackFrom, Targeting, aimed_options, attack_tile, can_hit};
 use super::items::{can_equip, equip_choices, equip_menu};
 use super::layout::{ABOVE_HELP_BAR, MAP_VIEW, MESSAGE_ROW, SIDE_PANEL, snap};
 use super::magic::{
@@ -238,7 +238,7 @@ fn a_spells_targets_are_what_the_core_accepts_in_reading_order() {
     let c = ctx();
     let s = field(&c, 18);
     let spell = |id: &str| c.game.content.spells.get(&sid(id)).unwrap();
-    let from = |dest, id| cast_targets(&s, MAGE, dest, spell(id));
+    let from = |dest, id| cast_targets(&AttackFrom::new(&s, MAGE, dest), spell(id));
     // Fire: the sea and the water above (it makes steam of them), the
     // enemies in range (never the knight), then the forests.
     assert_eq!(
@@ -285,7 +285,10 @@ fn a_spells_targets_are_what_the_core_accepts_in_reading_order() {
     assert_eq!(from(p(0, 3), "heal"), []);
     // A tile it can't move to, or another unit's spell: nothing.
     assert_eq!(from(p(13, 0), "fire"), []);
-    assert_eq!(cast_targets(&s, UnitId(1), p(3, 5), spell("fire")), []);
+    assert_eq!(
+        cast_targets(&AttackFrom::new(&s, UnitId(1), p(3, 5)), spell("fire")),
+        []
+    );
     // Where a target is: a unit's tile, or the tile.
     assert_eq!(target_pos(&s, on_unit(7)), Some(p(1, 4)));
     assert_eq!(target_pos(&s, on_tile(1, 5)), Some(p(1, 5)));
@@ -312,7 +315,7 @@ fn an_element_that_reacts_aims_at_tiles_without_a_terrain_effect() {
         ..fire.clone()
     };
     let tiles = |def: &SpellDef| {
-        cast_targets(&s, MAGE, p(0, 4), def)
+        cast_targets(&AttackFrom::new(&s, MAGE, p(0, 4)), def)
             .into_iter()
             .filter(|t| matches!(t, CastTarget::Tile(_)))
             .count()
@@ -1682,9 +1685,7 @@ fn a_spell_reaches_an_enemy_pointed_at_in_range_with_a_use_left() {
     let f = field(&c, 18);
     assert_eq!(
         cast_targets(
-            &f,
-            MAGE,
-            p(0, 4),
+            &AttackFrom::new(&f, MAGE, p(0, 4)),
             c.game.content.spells.get(&sid("heal")).unwrap()
         ),
         [on_unit(2)]
