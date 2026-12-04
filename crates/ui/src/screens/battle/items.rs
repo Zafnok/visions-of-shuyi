@@ -196,7 +196,7 @@ impl ItemTargeting {
                 pack_index: self.used().index,
                 target: self.target(),
             },
-            mount: None,
+            mount: self.sel.mount_flag(),
         }
     }
 

@@ -209,6 +209,21 @@ fn picture_ids(ctx: &Ctx, unit: &UnitView) -> Vec<CharacterId> {
     ids
 }
 
+/// The picture of `unit`, named by `ids` (its character's ids): its
+/// character's own, else for a rider on foot its class's picture on foot
+/// (0499, 1455) if the tileset names one, else its class's
+/// ([`Tileset::unit_picture`]).
+pub fn unit_picture(tileset: &Tileset, ids: &[CharacterId], unit: &UnitView) -> Picture {
+    let own = ids.iter().find_map(|c| tileset.characters.get(c)).copied();
+    let on_foot = || {
+        unit.on_foot
+            .then(|| tileset.on_foot_picture(&unit.class))
+            .flatten()
+    };
+    own.or_else(on_foot)
+        .unwrap_or_else(|| tileset.unit_picture(ids, &unit.class))
+}
+
 /// The frame of `picture` that `unit` shows: in a walking sheet, the one
 /// in its walking frame's column and its facing's row (down, left, right,
 /// up); any other picture as it is, whichever way the unit faces.
@@ -360,7 +375,7 @@ pub fn paint_pictures(
     for (unit, place) in units {
         let tile = place.tile;
         let zoomed = |art: PxRect| grid.zoomed((tile.x, tile.y), art);
-        let picture = tileset.unit_picture(&picture_ids(ctx, unit), &unit.class);
+        let picture = unit_picture(tileset, &picture_ids(ctx, unit), unit);
         let picture = unit_frame(tileset, picture, unit);
         let art = unit_dest(picture, grid.art_tile());
         let dest = zoomed(art);
@@ -827,9 +842,8 @@ mod tests {
 
     /// Ticket 0499: a mounted class's picture is the rider the tileset
     /// names for it, in frames of its own size (`MattWalkden`'s riders are
-    /// 24 × 24, the tileset's `unit_px` 16 × 20), centred on its tile. The
-    /// picture on foot the tileset names apart isn't picked until ticket
-    /// 0334 puts the rider's state in the scene.
+    /// 24 × 24, the tileset's `unit_px` 16 × 20), centred on its tile. Its
+    /// picture on foot is the next test's.
     #[test]
     fn a_mounted_class_is_its_rider_in_frames_of_the_riders_size() {
         let c = ctx();
@@ -865,6 +879,48 @@ mod tests {
                 assert_eq!((s.image, s.src), (image, src), "{facing:?} {frame}");
             }
         }
+    }
+
+    /// Ticket 1455: a rider on foot is painted as its class's picture on
+    /// foot, when the tileset names one; a named character keeps its own
+    /// picture; a rider on its horse, or a class with no picture on foot,
+    /// keeps its class's.
+    #[test]
+    fn a_rider_on_foot_is_its_classs_picture_on_foot_a_character_its_own() {
+        let c = ctx();
+        let mut tileset = c.game.content.tilesets["test_units"].clone();
+        let brigand = ClassId("brigand".into());
+        let riding = tileset.classes[&brigand];
+        // Another image's picture stands for the one on foot.
+        let walking = *tileset
+            .classes
+            .values()
+            .find(|p| p.image != riding.image)
+            .expect("another picture");
+        tileset.on_foot.insert(brigand.clone(), walking);
+        let mut rider = unit(1, p(1, 1));
+        assert_eq!(unit_picture(&tileset, &[], &rider), riding);
+        rider.on_foot = true;
+        assert_eq!(unit_picture(&tileset, &[], &rider), walking);
+        // Painted so, in the frame the unit shows.
+        let frame = |picture: Picture| {
+            let src = src_rect(unit_frame(&tileset, picture, &rider).rect);
+            (picture.image, src)
+        };
+        let skin = MapSkin::sprite(tileset.clone());
+        let mut scene = plains(&c);
+        scene.push_unit(rider.clone());
+        let drawn = painted(&c, &skin, &scene).sprites();
+        let shown: Vec<_> = drawn.iter().map(|s| (s.image, s.src)).collect();
+        assert!(shown.contains(&frame(walking)), "{drawn:?}");
+        assert!(!shown.contains(&frame(riding)), "{drawn:?}");
+        // A named character's own picture comes first.
+        let lord = CharacterId("test_lord".into());
+        tileset.characters.insert(lord.clone(), riding);
+        assert_eq!(unit_picture(&tileset, &[lord], &rider), riding);
+        // A class the tileset has no picture on foot for: its own.
+        tileset.on_foot.clear();
+        assert_eq!(unit_picture(&tileset, &[], &rider), riding);
     }
 
     #[test]

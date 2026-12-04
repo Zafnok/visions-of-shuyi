@@ -73,6 +73,7 @@ fn cast_unit(ctx: &Ctx, member: &CastMember, lead: &LeadProfile) -> UnitView {
         label,
         class: def.map_or_else(|| ClassId(String::new()), |d| d.class.clone()),
         character: Some(id.clone()),
+        on_foot: false,
         acted: false,
         fight: crate::map_view::scene::Fight::In,
         hp: (1, 1),

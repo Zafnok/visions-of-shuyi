@@ -49,6 +49,7 @@ pub mod loot;
 pub mod magic;
 pub mod map_menu;
 pub mod mode;
+pub mod mount;
 pub mod notes;
 pub mod objective;
 pub mod panel;
@@ -249,8 +250,8 @@ enum Opened {
     /// The rewind screen (0307).
     Rewind,
     /// The shop screen for this unit on this shop tile (0409), from its
-    /// action menu.
-    Shop(UnitId, Pos),
+    /// action menu, with its change of mount there (1455).
+    Shop(UnitId, Pos, Option<bool>),
 }
 
 /// The battle screen: the player browses the map with the cursor, selects
@@ -1150,7 +1151,7 @@ impl BattleScreen {
     pub fn hovered(&self) -> Option<&Unit> {
         let pos = self.cursor.pos;
         let unit = self
-            .state
+            .acting()
             .units()
             .iter()
             .find(|u| self.drawn_pos(u) == pos)?;
@@ -1183,6 +1184,21 @@ impl BattleScreen {
         let down = || self.state.down().iter().find(|u| u.pos == pos);
         let down = || down().filter(|u| self.shows(u.faction, pos));
         self.hovered().or_else(down)
+    }
+
+    /// The battle the selected unit acts in: with a rider's change of
+    /// mount after moving (1455) while it is remembered (the info screen
+    /// opened over its action menu too), else the battle. What the map,
+    /// the side panel, the info screen and the forecast show.
+    pub fn acting(&self) -> &BattleState {
+        let mode = match &self.mode {
+            Mode::Info {
+                back: Some(back), ..
+            } => back,
+            mode => mode,
+        };
+        mode.selection()
+            .map_or(&self.state, |sel| sel.acting(&self.state))
     }
 
     /// Where `unit` is drawn: its tile, or where it walks or stands before
@@ -1283,6 +1299,18 @@ impl BattleScreen {
         played
     }
 
+    /// Applies `cmd`, a rider's change of mount before moving (1455), and
+    /// selects `unit` again: its move range in the battle it leaves, its
+    /// path steered to the cursor.
+    fn reselect(&mut self, cmd: &Command, unit: UnitId) {
+        self.apply(cmd);
+        let ready = self.state.unit(unit).is_some_and(|u| self.is_ready(u));
+        if let Some(sel) = Selection::new(&self.state, unit).filter(|_| ready) {
+            self.mode = Mode::Selected(sel);
+            self.mode.cursor_moved(self.cursor.pos, &self.state);
+        }
+    }
+
     /// Applies `cmd`, which leaves the unit's action open (`Equip`), and
     /// reopens the action menu for the unit at the end of its path (its
     /// ranges recomputed: the weapon changed), on `Equip`.
@@ -1300,6 +1328,10 @@ impl BattleScreen {
             return;
         }
         fresh.path = sel.path;
+        // A change of mount after moving stays until the unit acts (1455).
+        if let Some(on_foot) = sel.mount.as_ref().map(|m| m.on_foot) {
+            fresh.remember_mount(&self.state, on_foot);
+        }
         self.mode = mode::back_to_entry(fresh, &self.state, entry);
     }
 
@@ -1454,6 +1486,7 @@ impl BattleScreen {
                 self.apply(&cmd);
             }
             Effect::ApplyStay(cmd, sel) => self.apply_stay(&cmd, *sel),
+            Effect::Reselect(cmd, unit) => self.reselect(&cmd, unit),
             Effect::Cursor(to) => {
                 self.cursor.jump(to);
                 self.follow(to);
@@ -1463,7 +1496,7 @@ impl BattleScreen {
             Effect::Options => return Some(Opened::Options),
             Effect::Guides => return Some(Opened::Guides),
             Effect::Press(action) => self.pressed = Some(action),
-            Effect::Shop { unit, dest } => return Some(Opened::Shop(unit, dest)),
+            Effect::Shop { unit, dest, mount } => return Some(Opened::Shop(unit, dest, mount)),
         }
         None
     }
@@ -1528,10 +1561,12 @@ impl BattleScreen {
             Opened::Options => Box::new(crate::screens::options::screen()),
             Opened::Guides => Box::new(GuidesScreen::new(&ctx.game.content)),
             Opened::Rewind => Box::new(self.rewind_screen(ctx)),
-            Opened::Shop(unit, dest) => match ShopScreen::new(&self.state, unit, dest) {
-                Some(shop) => Box::new(shop),
-                None => return Transition::None,
-            },
+            Opened::Shop(unit, dest, mount) => {
+                match ShopScreen::visited(&self.state, unit, (dest, mount)) {
+                    Some(shop) => Box::new(shop),
+                    None => return Transition::None,
+                }
+            }
         })
     }
 
@@ -1737,7 +1772,26 @@ impl BattleScreen {
                 }
             }
         };
-        (self.with_info_hint(ctx, ctx.text_styled(key, &[])), None)
+        let line = ctx.text_styled(key, &[]);
+        let line = match self.mount_hint(ctx) {
+            Some(hint) => join_hints([line, hint]),
+            None => line,
+        };
+        (self.with_info_hint(ctx, line), None)
+    }
+
+    /// The Toggle mount key's hint (1455), `x dismount` or `x mount`, while
+    /// it would do what the action menu's line does and it has a key or
+    /// button.
+    fn mount_hint(&self, ctx: &Ctx) -> Option<StyledText> {
+        if !ctx.keymap.has_input(Action::ToggleMount, ctx.device) {
+            return None;
+        }
+        let key = match mount::toggled(&self.mode, &self.state)? {
+            true => "battle.hint.dismount",
+            false => "battle.hint.mount",
+        };
+        Some(ctx.text_styled(key, &[]))
     }
 
     /// `line`, then the Info key's hint where Info opens a unit over the
@@ -2040,7 +2094,7 @@ impl BattleScreen {
     fn add_all_units(&self, scene: &mut MapScene, notes_t: f32) {
         if !self.playing() {
             let blink = self.notes_shown() && notes::blink_on(notes_t);
-            for unit in self.state.units().iter().chain(self.state.down()) {
+            for unit in self.acting().units().iter().chain(self.state.down()) {
                 let noted = blink && notes::is_noted(self.state.battle_notes(), unit.id);
                 let view = UnitView::of(unit).at(self.drawn_pos(unit));
                 scene.push_unit(view.highlighted(noted));
@@ -2118,11 +2172,11 @@ impl BattleScreen {
         };
         let faces = (&ctx.game.content.portraits, &ctx.game.lead);
         let info = match self.mode {
-            Mode::Info { unit, .. } => self.state.unit(unit).map(|u| InfoView {
+            Mode::Info { unit, .. } => self.acting().unit(unit).map(|u| InfoView {
                 page: self.info_page,
                 face: info::face(faces, u),
                 supports: info::supports(told, &ctx.game.content.names, u),
-                ..info::view(told, u)
+                ..info::view((self.acting(), words), u)
             }),
             _ => None,
         };
@@ -2130,7 +2184,8 @@ impl BattleScreen {
             let swap = t
                 .can_swap()
                 .then(|| Self::swap_hint(ctx, "battle.forecast.swap"));
-            forecast::view(told, t).map(|f| ForecastView { swap, ..f })
+            forecast::view((t.sel.acting(&self.state), words), t)
+                .map(|f| ForecastView { swap, ..f })
         });
         let progress = self
             .progress()
@@ -2270,7 +2325,7 @@ impl BattleScreen {
     /// combat numbers) where the skin paints them, the PC's (0484).
     fn panel_view(&self, words: Words<'_>, numbers: bool) -> PanelView {
         let pos = self.cursor.pos;
-        let told = (&self.state, words);
+        let told = (self.acting(), words);
         let selected = self.mode.selection().is_some();
         let mut view = if self.playing() {
             let shown = self.shown_units();
@@ -3132,6 +3187,8 @@ mod item_tests;
 
 #[cfg(test)]
 mod magic_tests;
+#[cfg(test)]
+mod mount_tests;
 
 #[cfg(test)]
 mod progress_tests;

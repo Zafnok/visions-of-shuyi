@@ -18,7 +18,7 @@ use trpg_core::{
 
 use super::attack::{AttackFrom, spell_uses_of, weapon_durability_of};
 use super::info::stat_name;
-use super::mode::Line;
+use super::mode::{Line, Selection};
 use super::skills::{effect_text, mods_text, skill_cost, skill_name, timed_text};
 use super::view::{MenuHeader, UsesView};
 use crate::screens::pad_cells;
@@ -336,13 +336,14 @@ fn action_art(art: &ArtId, slot: usize) -> UnitAction {
 }
 
 /// The command that uses the action art `art` (Overwatch) with the weapon
-/// in `slot`, for `unit` moved to `dest`.
-pub fn action_art_command(unit: UnitId, dest: Pos, art: &ArtId, slot: usize) -> Command {
+/// in `slot`, for `sel`'s unit moved to its path's end (with its change of
+/// mount there, 1455).
+pub fn action_art_command(sel: &Selection, art: &ArtId, slot: usize) -> Command {
     Command::Act {
-        unit,
-        dest,
+        unit: sel.unit,
+        dest: sel.dest(),
         action: action_art(art, slot),
-        mount: None,
+        mount: sel.mount_flag(),
     }
 }
 
@@ -944,7 +945,16 @@ mod tests {
         let overcast = Technique::Active(SkillId::new("overcast"));
         assert!(!attacks_with_art(&act(&overcast, &fire)));
         let overwatch = ArtId::new("overwatch");
-        let cmd = action_art_command(UnitId(1), Pos::new(0, 0), &overwatch, 0);
+        let cmd = act(&Technique::Art(overwatch), &sword);
+        let cmd = match cmd {
+            Command::Act { unit, dest, .. } => Command::Act {
+                unit,
+                dest,
+                action: action_art(&ArtId::new("overwatch"), 0),
+                mount: None,
+            },
+            other => other,
+        };
         assert!(!attacks_with_art(&cmd));
         assert!(!attacks_with_art(&Command::EndPhase));
     }

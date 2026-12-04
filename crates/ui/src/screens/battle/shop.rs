@@ -50,6 +50,9 @@ pub struct ShopVisit {
     pub dest: Pos,
     /// What was chosen, in order.
     pub txns: Vec<ShopTxn>,
+    /// The unit's change of mount after moving there (1455): the `Act`'s
+    /// `mount`.
+    pub mount: Option<bool>,
 }
 
 impl ShopVisit {
@@ -64,7 +67,7 @@ impl ShopVisit {
             unit: self.unit,
             dest: self.dest,
             action: UnitAction::Shop { txns },
-            mount: None,
+            mount: self.mount,
         }
     }
 }
@@ -251,6 +254,16 @@ impl ShopScreen {
     /// The shop on `dest` for `unit` of `state`, on its first tab; `None`
     /// if there is no shop there.
     pub fn new(state: &BattleState, unit: UnitId, dest: Pos) -> Option<Self> {
+        Self::visited(state, unit, (dest, None))
+    }
+
+    /// [`Self::new`], the unit changing its mount there (`mount`, the
+    /// visit's `Act`'s: 1455).
+    pub fn visited(
+        state: &BattleState,
+        unit: UnitId,
+        (dest, mount): (Pos, Option<bool>),
+    ) -> Option<Self> {
         let shop = state.map().shop(dest)?.clone();
         let picker = ShopPicker::new(shop.kind, ROWS);
         let trader = BattleTrader {
@@ -258,6 +271,7 @@ impl ShopScreen {
                 unit,
                 dest,
                 txns: vec![],
+                mount,
             },
             shop,
             base: state.clone(),

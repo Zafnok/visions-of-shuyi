@@ -146,6 +146,11 @@ pub struct UnitView {
     pub class: ClassId,
     /// The named character, or `None` for a generic unit.
     pub character: Option<CharacterId>,
+    /// Whether it is a rider off her horse (0334; with the change
+    /// remembered while its action menu is open, 1455). The sprite skin
+    /// paints its class's picture on foot; the glyph look and the combat
+    /// picture show nothing yet (0089).
+    pub on_foot: bool,
     /// Whether it has acted this phase.
     pub acted: bool,
     /// Whether it is in the fight or down (0319): a unit that can't be
@@ -196,6 +201,7 @@ impl UnitView {
             label: unit.map_label.clone(),
             class: unit.class.clone(),
             character: unit.character.clone(),
+            on_foot: unit.mount.on_foot,
             acted: unit.acted,
             fight: if unit.hp <= 0 && unit.defeat == Defeat::GoesDown {
                 Fight::Down

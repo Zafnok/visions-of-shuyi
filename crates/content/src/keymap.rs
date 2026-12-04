@@ -128,6 +128,11 @@ pub enum Action {
     /// Open the world map's Find list: jump to a kind of place and cycle
     /// through them (ticket 1007). Optional, in the [`KeyGroup::WorldMap`].
     WorldFind,
+    /// Get the selected rider off her horse, or back on: what the action
+    /// menu's Dismount (Mount) line does at that moment, when it is offered
+    /// (`docs/design/terrain.md`, *Getting off and back on a horse*, ticket
+    /// 1455). Optional, with no default key or button anywhere (Nick).
+    ToggleMount,
 }
 
 /// Which actions may share a key or button (`docs/design/controls.md`,
@@ -153,7 +158,7 @@ impl KeyGroup {
 
 impl Action {
     /// Every action, in declaration order.
-    pub const ALL: [Action; 26] = [
+    pub const ALL: [Action; 27] = [
         Self::CursorLeft,
         Self::CursorDown,
         Self::CursorUp,
@@ -180,6 +185,7 @@ impl Action {
         Self::Options,
         Self::WorldArmy,
         Self::WorldFind,
+        Self::ToggleMount,
     ];
 }
 
@@ -196,7 +202,7 @@ impl ActionSet for Action {
 
     /// The name used in keymap files (the variant name).
     fn name(self) -> &'static str {
-        const NAMES: [&str; 26] = [
+        const NAMES: [&str; 27] = [
             "CursorLeft",
             "CursorDown",
             "CursorUp",
@@ -223,6 +229,7 @@ impl ActionSet for Action {
             "Options",
             "WorldArmy",
             "WorldFind",
+            "ToggleMount",
         ];
         NAMES[self as usize]
     }
@@ -299,7 +306,8 @@ impl ActionSet for Action {
             | Self::RewindForward
             | Self::Options
             | Self::WorldArmy
-            | Self::WorldFind => None,
+            | Self::WorldFind
+            | Self::ToggleMount => None,
         }
     }
 
@@ -374,8 +382,9 @@ mod tests {
             (Action::WorldFind, vec![West]),
             // No button: the map menu, the optional split keys, the debug
             // keys (Debug, pause, step),
-            // the Playdate's crank and system menu.
+            // the Playdate's crank and system menu, Toggle mount (1455).
             (Action::Menu, vec![]),
+            (Action::ToggleMount, vec![]),
             (Action::Select, vec![]),
             (Action::ConfirmEndTurn, vec![]),
             (Action::Debug, vec![]),
@@ -573,9 +582,17 @@ mod tests {
             assert_eq!(log.map(|b| b.len()), Some(1), "{layout}");
             let world = k.bindings(layout, KeyGroup::WorldMap);
             assert_eq!(world.map(|b| b.len()), Some(2), "{layout}");
-            assert_eq!(k.layouts.get(&layout).map(BTreeMap::len), Some(26));
-            // The crank's and the system menu's actions: no key (1035).
-            for none in [Action::RewindBack, Action::RewindForward, Action::Options] {
+            assert_eq!(k.layouts.get(&layout).map(BTreeMap::len), Some(27));
+            // The crank's and the system menu's actions: no key (1035);
+            // Toggle mount: none by default (Nick, 1455).
+            let none = [
+                Action::RewindBack,
+                Action::RewindForward,
+                Action::Options,
+                Action::ToggleMount,
+            ];
+            assert!(!Action::ToggleMount.is_required());
+            for none in none {
                 assert_eq!(k.chords(layout, none), [], "{layout} {none}");
             }
             assert!(!Action::DialogueLog.is_required());

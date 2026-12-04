@@ -66,6 +66,7 @@ needed). Key choices are Nick's; the defaults below are his.
 | Rewind (ticket 0307) | `R` | `U` | Proposed by Claude, approved by Nick: `R` was already planned; `U` is its mirror |
 | Zoom map (ticket 0439) | `Q` | `P` | Nick, 2026-10-12: see *Zoom map* below |
 | Open the dialogue log (ticket 0729) | `B` | `N` | Nick, 2026-10-14: see *Dialogue log* below. In its own group: may share a key |
+| Dismount / mount (ticket 1455) | none | none | Nick, 2026-11-17 (0083): "optional, not bound by default key". Does what the action menu's Dismount (Mount) line does for the selected rider; `terrain.md`, *Getting off and back on a horse*. No controller or Playdate button either |
 | Map menu | `Cancel` with nothing to cancel, or `Confirm` on an empty tile | same | Unchanged from before |
 | Debug menu *(developer)* | `F2` | `F2` | Only in builds with debug tools; not rebindable |
 | Pause / run the game *(developer, ticket 1390)* | `F3` | `F3` | Nick, 2026-11-27. Only in builds with debug tools; not rebindable. Holds the whole game (its clock, walks, hits, cinematics, typing text) while the debug screens still run; pressed again, it runs on |
@@ -309,7 +310,7 @@ keys in its slots. Only one slot needs a key.
 | Cursor up, down, left, right | Select *(new, see below)* |
 | Confirm | Confirm end turn *(new, see below)* |
 | Cancel | Previous / next ready unit |
-| End turn | Unit info, danger zone, auto-end on/off, rewind, map menu, zoom map *(0439)*, open the dialogue log *(0729)* |
+| End turn | Unit info, danger zone, auto-end on/off, rewind, map menu, zoom map *(0439)*, open the dialogue log *(0729)*, dismount / mount *(1455, no default key)* |
 
 The developer's three keys are not on the screen: Debug (`F2`), and pause
 (`F3`) and step (`F4`), which hold the game and play it one frame at a time

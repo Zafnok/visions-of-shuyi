@@ -5,11 +5,11 @@ type: feature
 milestone: M3 Battle UI
 model: opus-5.5 / gpt-6.1-sol
 effort: high
-status: todo
+status: done
 blocked_by: ["0334"]
 blocks: ["1064"]
 nick_input: none
-completed:
+completed: 2026-12-03
 ---
 
 # 1455 — The action menu and an unbound key get a rider off and back on her horse
@@ -127,23 +127,23 @@ menu. With docs and this file, about 1,000 changed lines.
 
 ## Acceptance criteria
 
-- [ ] The action menu shows Dismount (Mount on foot) for a ready
+- [x] The action menu shows Dismount (Mount on foot) for a ready
       mounted unit, before and after moving, and not for a foot unit, an
       enemy, or once the unit changed this turn (tests through the
       battle screen).
-- [ ] Before moving, choosing it sends `SetMount` and the move range is
+- [x] Before moving, choosing it sends `SetMount` and the move range is
       a foot unit's (Tamsin: Mov 5) (test).
-- [ ] After moving, choosing it then attacking sends one `Act` with
+- [x] After moving, choosing it then attacking sends one `Act` with
       `mount: Some(true)`, and the forecast shows her on-foot Spd and
       no `!` from a spear (tests).
-- [ ] The new action has no default key, is on the key-binding screen,
+- [x] The new action has no default key, is on the key-binding screen,
       and `check-keys` passes; bound, it does what the menu line does
       (test).
-- [ ] The map scene's unit says it is on foot, and the sprite skin
+- [x] The map scene's unit says it is on foot, and the sprite skin
       paints the tileset's on-foot picture for it (tests reading the
       scene and the tileset).
-- [ ] The side panel shows Mov and Spd on foot (test).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] The side panel shows Mov and Spd on foot (test).
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -154,4 +154,75 @@ menu. With docs and this file, about 1,000 changed lines.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket.)*
+What was done (`crates/ui`, `crates/content`, `assets/`):
+
+- **The menu line** (`MenuEntry::Dismount` / `Mount`, in `TILE_ENTRIES`):
+  shown exactly when `actions_at` offers it, after the tile actions and
+  before Skill, Item, Equip and Wait. The screen's side is a new module,
+  `screens/battle/mount.rs`:
+  - **before moving** (the menu on her own tile): `Command::SetMount`,
+    then the unit is selected again with the new move range
+    (`Effect::Reselect`, a new effect: the command leaves the unit's
+    action open);
+  - **after moving**: `Selection.mount` remembers the change, with the
+    move planned in the battle as it stands and a copy of the battle with
+    her changed (`BattleState::with_mount`). The menu reopens without the
+    line; Cancel in the menu drops it; a list or forecast backed out of
+    keeps it; Equip and Talk keep it (`apply_stay`).
+- **Every `Act` the screen sends** carries `Selection::mount_flag()`:
+  attack and its forecast (`Targeting`), spells (`CastTargeting`), items,
+  skills (`use_command`), the action art (`action_art_command` now takes
+  the selection), the tile actions and Wait, and the shop visit
+  (`ShopVisit.mount`, through `Effect::Shop` and `ShopScreen::visited`).
+- **The forecasts and lists read her changed**: `Selection::attacks` is
+  an `AttackFrom` whose move is planned in the battle as it stands and
+  whose checks and previews run on the copy (as the core checks an `Act`
+  with a `mount`). `cast_targets` now takes an `AttackFrom` and checks
+  with `check_after` (the same check, without searching the path again).
+  The forecast, the side panel, the info screen over the menu and the
+  map scene read `BattleScreen::acting()`.
+- **`Action::ToggleMount`**, "Dismount / mount" on the Key bindings
+  screen (the PC's and the Playdate's), `[]` in both layouts, `pad` and
+  `playdate`: no default key anywhere. While a unit is selected it gets
+  her off or on before moving (whatever path the cursor steers); in the
+  action menu it does what the line does; elsewhere nothing. Bound, the
+  help line shows `<key> dismount` (`mount`) while it would do something.
+  `check-keys` passes; no engine change was needed (`[]` already says
+  "no key").
+- **The map scene**: `UnitView.on_foot`, from the unit or the selection's
+  remembered change. The sprite skin's `unit_picture` picks a named
+  character's own picture first, then `Tileset::on_foot_picture` for a
+  rider on foot, then the class's. The glyph look and the combat picture
+  show nothing new (0089).
+- Docs: `controls.md` (the new optional action, no default), `terrain.md`
+  (built by 1455), `playtesting.md` (the bots still never get off), the
+  module docs; 1411's Context got a dated line (its engine#3250 still
+  covers the picture lookup).
+
+Deviations: `Selection.mount` is an `Option<MountChange>` (the change, the
+move planned before it and the changed copy), not an `Option<bool>`: the
+core plans an after-move `Act` in the battle as it stands, and on the copy
+a far tile is out of a foot soldier's reach, so every check needs both.
+`ToggleMount` also had to join the battle screen's declared actions
+(`screens::actions::BATTLE`).
+
+Pictures for the PR are `frame-png` of Chapter 1 (Tamsin), cropped to the
+menu and the side panel (ADR-0118): `docs/screenshots/1455-*.png`.
+
+Engine friction: estimate 330 production lines (judged by 0409's tile
+actions and 0442's lists through `AttackFrom`), measured 238 (0.7×).
+
+### For the Act 1 playtest (1064)
+
+- **The key before moving** (*the agent's starting rule*): with a rider
+  selected, Dismount / mount gets her off at once, wherever the cursor
+  has steered her path; she is selected again with her foot range.
+- **After Dismount after moving** the action menu reopens on its usual
+  first choice (Attack if it reaches someone, else Wait), not on the line
+  (*the agent's starting rule*).
+- **The danger zone and the enemies' threat marks** read her as she
+  stands while an after-move change is only chosen (mounted until the
+  `Act` is sent); the forecast, the side panel, the info screen and the
+  map read her on foot.
+- **The help line** names the key only once the player binds it, so most
+  players will find Dismount only in the action menu.
