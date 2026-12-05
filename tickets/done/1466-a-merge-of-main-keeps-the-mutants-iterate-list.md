@@ -5,10 +5,10 @@ type: infra
 milestone: M0 Foundation
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: in-progress
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-04
 ---
 
 # 1466 — A merge of main keeps the mutants iterate list, and the append-only logs merge by union
@@ -68,10 +68,10 @@ None.
 - [ ] On a PR that merges `main`, the next Mutants run tests only the
       mutants in files the merge touched plus the PR's new ones (a run
       linked in the notes).
-- [ ] A local merge of two branches that each append a `friction.md` row
+- [x] A local merge of two branches that each append a `friction.md` row
       ends with both rows and no conflict.
-- [ ] `pwsh -File scripts/sync-agent-skills.ps1 -Check` passes.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] `pwsh -File scripts/sync-agent-skills.ps1 -Check` passes.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -102,5 +102,18 @@ None.
 - `workflow_guard::iterate_key_problems` checks the key's shape (PR and
   run, never the base, the exact restore prefix, a restore and a save
   step), with unit tests and a test on the real `mutants.yml`.
+
+- **First criterion not shown on this PR.** Its diff has no mutants
+  (`workflow_guard.rs` compiles only for its tests), so its Mutants run
+  ([47451710348](https://github.com/ibasho-corp/visions-of-shuyi/actions/runs/47451710348))
+  ran the new restore and trim steps (`Cache not found for input keys:
+  mutants-iterate-pr992-run47451710348, mutants-iterate-pr992-run`)
+  and saved nothing, and a merge of `main` here would have nothing to
+  keep. The trim itself was checked in a scratch repository: a moved
+  base drops only the mutants of the changed file (and not a
+  `a/x.rsz` beside `a/x.rs`), the same base keeps the list, and a
+  missing or unknown base empties it. The first PR with mutants that
+  merges `main` shows it in its plan job's log: `base moved <old> ->
+  <new>: N files changed, K of M caught mutants tested again`.
 
 Nothing for the playtest: CI and merge settings only.
