@@ -133,9 +133,9 @@ English. No bare `@word` anywhere (it goes on GitHub).
 
 First:
 
-- **Check the previous retro's tickets.** List which are done, which are
-  open, and which are superseded, and say so in the report. Close or merge
-  the stale ones before filing more, so the backlog stays clean.
+- **Check the previous retro's tickets and amendments.** Report which are
+  done, open or superseded, and each carried-over item with its age in
+  windows. Close or merge the stale ones before filing more.
 - **File every action item that survived** — ten or twenty is fine
   (Nick, 2026-11-17: as many as a hygienic process needs). Prefer amending
   an open ticket over a near-duplicate.
@@ -156,12 +156,12 @@ Then, for each surviving action item, in the report's order:
 - New work → a ticket with the `write-ticket` skill (check the number
   against open PRs too, tickets 0131 and 0144). Link the report from its
   Context.
-- Covered → amend the open ticket's scope and say so in the report.
-  **Hold an amendment of a ticket an open PR is working** (its branch is
-  `tNNNN-…`, or it moves the ticket to `done/`) until that PR merges, then
-  amend the done ticket or file a new one: CI's `id-check` warns on such
-  an edit (ticket 0144; #751 rescoped 0257 under #748 and took 5 merges
-  of `main`).
+- Covered → amend the open ticket's scope and say so in the report. A
+  one-line skill or workflow fix is never parked inside a larger ticket:
+  it gets a small ticket of its own. **Hold an amendment of a ticket an
+  open PR is working** (its branch is `tNNNN-…`, or it moves the ticket to
+  `done/`) until that PR merges, then amend the done ticket or file a new
+  one: CI's `id-check` warns on such an edit (ticket 0144).
 - A design question → a `00xx` ticket for `ask-nick`, never an answer.
 
 Fill the "ticket it became" column, then open **one PR** with the report

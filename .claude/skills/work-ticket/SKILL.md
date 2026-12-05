@@ -20,11 +20,10 @@ discipline here is the whole quality system.
 ## 1. Choose the ticket
 
 - If the user named a ticket, use it.
-- Otherwise list candidates: tickets in `tickets/open/` with `status: todo` whose
-  every `blocked_by` id exists in `tickets/done/` and that no open ticket
-  names in `blocks` (`tickets/README.md`). Prefer the lowest number on
-  the Act 1 critical path in `docs/ROADMAP.md`. Tell the user which one you
-  picked and why in one sentence.
+- Otherwise take the oldest ready ticket (`tickets/README.md`: `status:
+  todo`, every `blocked_by` in `tickets/done/`, in no open ticket's
+  `blocks`) with `blocks: ["1064"]` and `nick_input: none`, oldest by when
+  it became ready, until 0182's `next-tickets`. Say which and why.
 - **Balance upstream first** (ticket 0532, retro 2026-11-17 T2): a
   `tuning` ticket, or any ticket that re-records the winning playthroughs
   (`crates/ui/tests/it/fixtures/*_winning.ron`), lists in its PR the open
@@ -225,10 +224,11 @@ estimate:
   At 10× or more the fix comes first unless the review says why not.
 
 A finding never blocks the ticket: fix first, or ship and follow up.
-
-Run `cargo xtask pr-size` and compare it with your estimate (ADR-0101).
-Walk the ticket's **Acceptance criteria** and tick each box honestly. If one
-cannot be met, say so in the Completion notes and in the PR; don't hide it.
+Compare `cargo xtask pr-size` with your estimate (ADR-0101) and tick
+each **Acceptance criterion** honestly, or say why not in notes and PR.
+A change that decides when a sound, hint, highlight or mode starts or
+stops gives each way out (it ends, Cancel, pause, mode change, a screen
+over it, the trigger ending that frame) a Harness test or a PR line why not.
 
 A grep that proves something is gone searches for what the code does, in
 every spelling (`is_finite()` on a frame time, not `dt.is_finite()`, which
@@ -308,12 +308,12 @@ tickets anymore."
 - A `feature`, `bug`, `tuning` or `content` ticket is verified by its
   tests, `cargo shuyi frame-png` pictures in the PR and, where it
   touches play, the bots (`cargo xtask playtest`, `autobalance`).
-- Whatever is still left to judge by playing (a starting rule, a feel,
-  a look) goes in the Completion notes under `### For the Act 1
-  playtest (1064)`; the Act 1 playtest (1064) collects it with `cargo
-  xtask playtest-notes`. Don't send it to Nick.
-- If an older ticket still says "Sign-off" after merge, treat it
-  this way and say so in the PR.
+- Only taste (a starting rule, a feel) goes in the Completion notes'
+  `### For the Act 1 playtest (1064)` (`cargo xtask playtest-notes`),
+  never to Nick. A measurable layout fact gets a test first: whole on
+  screen, no overlap, the subject inside its crop at every box size its
+  data is used in; a new framed screen runs #982's `frames::guard_tests`.
+- An older ticket's "Sign-off" after merge is treated this way (say so).
 - Design questions are still asked, **before** building (§1b), with
   mockups when Nick judges pictures.
 
