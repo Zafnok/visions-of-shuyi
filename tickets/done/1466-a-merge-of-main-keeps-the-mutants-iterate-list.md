@@ -5,10 +5,10 @@ type: infra
 milestone: M0 Foundation
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-04
 ---
 
 # 1466 — A merge of main keeps the mutants iterate list, and the append-only logs merge by union
@@ -68,10 +68,10 @@ None.
 - [ ] On a PR that merges `main`, the next Mutants run tests only the
       mutants in files the merge touched plus the PR's new ones (a run
       linked in the notes).
-- [ ] A local merge of two branches that each append a `friction.md` row
+- [x] A local merge of two branches that each append a `friction.md` row
       ends with both rows and no conflict.
-- [ ] `pwsh -File scripts/sync-agent-skills.ps1 -Check` passes.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] `pwsh -File scripts/sync-agent-skills.ps1 -Check` passes.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -79,5 +79,41 @@ None.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done, deviations,
-follow-up tickets created, notes for Nick.)*
+- `mutants.yml`: the iterate cache's key is now
+  `mutants-iterate-pr<N>-run<run>-<attempt>` (restore prefix
+  `mutants-iterate-pr<N>-run`: the `-run` keeps PR 12 from restoring PR
+  123's). The cache also holds `base.txt`, the merge base the list was
+  made on. The plan job runs the new `scripts/mutants-iterate-trim.sh`
+  on what it restored: same base, the list stays; another base, each
+  mutant in a file `git diff --name-only <old> <new>` names is dropped
+  (tested again); no `base.txt` (a cache from before this change) or a
+  base the clone lacks, the list is emptied.
+- **Deviation:** the shards and the save job used to restore the cache
+  by the plan's exact key, which would hand them the untrimmed list. The
+  plan now uploads the trimmed list as a one-day artifact
+  (`mutants-iterate-<run>`, mutant names only, as the cache held) and
+  both download it, so all three read the same list and the save job
+  doesn't put the dropped mutants back.
+- `.gitattributes`: `merge=union` on `docs/engine/friction.md` and
+  `docs/engine/pins.md`. Checked in a scratch repository: two branches
+  that each insert a row after the log table's last row merge with both
+  rows and no conflict.
+- run-gates' mutation paragraph says what a merge of `main` now keeps.
+- `workflow_guard::iterate_key_problems` checks the key's shape (PR and
+  run, never the base, the exact restore prefix, a restore and a save
+  step), with unit tests and a test on the real `mutants.yml`.
+
+- **First criterion not shown on this PR.** Its diff has no mutants
+  (`workflow_guard.rs` compiles only for its tests), so its Mutants run
+  ([47451710348](https://github.com/ibasho-corp/visions-of-shuyi/actions/runs/47451710348))
+  ran the new restore and trim steps (`Cache not found for input keys:
+  mutants-iterate-pr992-run47451710348, mutants-iterate-pr992-run`)
+  and saved nothing, and a merge of `main` here would have nothing to
+  keep. The trim itself was checked in a scratch repository: a moved
+  base drops only the mutants of the changed file (and not a
+  `a/x.rsz` beside `a/x.rs`), the same base keeps the list, and a
+  missing or unknown base empties it. The first PR with mutants that
+  merges `main` shows it in its plan job's log: `base moved <old> ->
+  <new>: N files changed, K of M caught mutants tested again`.
+
+Nothing for the playtest: CI and merge settings only.

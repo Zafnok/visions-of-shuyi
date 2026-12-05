@@ -883,6 +883,16 @@ mod tests {
         }
     }
 
+    /// The cache of caught mutants is keyed by the PR and the run, not the
+    /// merge base, so a merge of main keeps it (ticket 1466).
+    #[test]
+    fn mutants_iterate_cache_is_keyed_by_pr() {
+        let text =
+            std::fs::read_to_string(repo_root().join(".github/workflows/mutants.yml")).unwrap();
+        let problems = workflow_guard::iterate_key_problems(&text);
+        assert!(problems.is_empty(), "{}", problems.join("\n"));
+    }
+
     /// A pull request's caches evicted `main`'s, past the 10 GB cap: every
     /// rust-cache step saves only on `main` and restores everywhere (ticket
     /// 0174).

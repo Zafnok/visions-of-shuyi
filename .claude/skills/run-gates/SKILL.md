@@ -148,8 +148,9 @@ the `mutants (diff)` job, and in the log of its red shard. `mutants
 red, the tests fail under nextest without any mutant. The shards start
 only once it and `mutants (diff, gate)` (fmt, clippy) pass, so a push
 whose tests fail runs no shard (ticket 0150). A later push of the same
-PR tests only the mutants no earlier push caught (`--iterate`); a
-rebase or a merge of `main` starts over.
+PR tests only the mutants no earlier push caught (`--iterate`); after a
+merge of `main` or a rebase, the mutants in files the base move changed
+are tested again, and the rest stay caught (ticket 1466).
 
 **Before the first push of a change to Rust code**, list its mutants.
 `--list` only reads the sources: it builds and runs nothing, so it is

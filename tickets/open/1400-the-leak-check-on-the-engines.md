@@ -43,6 +43,15 @@ its amendment (shuyi-engine PR 692, Nick's OK) passes the literal
 `save-if: false` and fails the pair, as here. Check that it merged
 before porting.
 
+2026-12-04 (game 1466): `workflow_guard.rs` gained
+`iterate_key_problems` and `ITERATE_PREFIX`, which check the key of
+`mutants.yml`'s cache of caught mutants (the PR and the run, never the
+merge base). It is no leak check and engine#3443 doesn't cover it, nor
+should it: it names this game's workflow. When 1400 deletes the file,
+it moves that function (and the `jobs`/`steps` readers it uses, and its
+tests and `main.rs`'s `mutants_iterate_cache_is_keyed_by_pr`) to
+`ci_rules.rs` instead of deleting it.
+
 2026-12-01 (pin move `4a7b556f` → `81ff016f`): engine 3443 (#701) and
 3499 (#712, the workflows half) are at the pin; PR 692 merged
 2026-11-29. The engine's check differs from the game's in what Scope
