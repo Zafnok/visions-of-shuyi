@@ -24,7 +24,7 @@ that `crates/ui/src/widgets/help.rs` is 193 production lines for about
 - Its `frame_widths` copies the engine's `pub(crate)`
   `KeyCaps::frame_widths`.
 
-Engine ticket 3251 (`Zafnok/shuyi-engine`) adds all of it to
+Engine ticket 3251 (`ibasho-corp/shuyi-engine`) adds all of it to
 `shuyi_ui`. The marked items carry
 `// engine-friction: engine#3251, moves (game 1412 deletes it)`.
 

@@ -28,7 +28,7 @@ checks, and the files they live in:
   an artifact (`crates/xtask/src/workflow_guard.rs`, 388 lines, compiled
   only for its tests).
 
-Engine ticket 3443 (`Zafnok/shuyi-engine`) adds `shuyi check-leaks`,
+Engine ticket 3443 (`ibasho-corp/shuyi-engine`) adds `shuyi check-leaks`,
 whose settings live in `shuyi.ron`'s `private_assets`. Each file this
 ticket deletes is marked
 `// engine-friction: engine#3443, moves (game 1400 deletes it)`.

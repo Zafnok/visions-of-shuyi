@@ -5,10 +5,10 @@ type: infra
 milestone: M0 Foundation
 model: sonnet-5 / gpt-6.1-terra
 effort: low
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-04
 ---
 
 # 1467 — Open tickets stop naming the old repository owner, and ticket-lint refuses it
@@ -57,11 +57,11 @@ None.
 
 ## Acceptance criteria
 
-- [ ] The grep above finds nothing (this ticket is in `tickets/done/` by
+- [x] The grep above finds nothing (this ticket is in `tickets/done/` by
       then, so its own quotes don't count).
-- [ ] A test shows ticket-lint refusing an open ticket with the old owner
+- [x] A test shows ticket-lint refusing an open ticket with the old owner
       and accepting a done one.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -69,5 +69,13 @@ None.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done, deviations,
-follow-up tickets created, notes for Nick.)*
+- Replaced the old owner with `ibasho-corp` in 40 open tickets (42
+  matches; repository names unchanged). No file under `.claude/skills/`
+  named it.
+- `cargo xtask ticket-lint` now errors on `Zafnok/visions-of-shuyi` or
+  `Zafnok/shuyi-engine` in an open ticket's text (beside the bare-mention
+  check) and in any file under `.claude/skills/` (`check_skills_old_owner`,
+  a missing folder is fine). Done tickets and `docs/` are not checked.
+- Tests: an open ticket with the old owner is refused, a done one is
+  accepted, a skill file with it is refused with its path.
+- No deviations, no follow-up tickets.

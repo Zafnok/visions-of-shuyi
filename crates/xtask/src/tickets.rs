@@ -150,6 +150,10 @@ pub fn lint(repo_root: &Path, pr_branch: Option<&str>, check_engine: bool) -> Fi
         }
     }
 
+    errors.extend(check_skills_old_owner(
+        &repo_root.join(".claude").join("skills"),
+        repo_root,
+    ));
     errors.extend(check_unique_ids(&tickets));
     errors.extend(check_blocked_by_exists(&tickets));
     errors.extend(check_blocks(&tickets));
@@ -347,6 +351,7 @@ fn parse_ticket(display_path: String, folder: Folder, filename: &str, content: &
                                  the at sign)"
                             ));
                         }
+                        errors.extend(old_owner_errors(content));
                     }
                 }
             }
@@ -360,6 +365,49 @@ fn parse_ticket(display_path: String, folder: Folder, filename: &str, content: &
         errors,
         warnings,
     }
+}
+
+/// The repositories' names under their old owner (ticket 1467). They moved
+/// to `ibasho-corp`; SSH doesn't follow the transfer's redirect, so a command
+/// copied from an open ticket or a skill with the old name fails.
+const OLD_OWNER_NAMES: &[&str] = &["Zafnok/visions-of-shuyi", "Zafnok/shuyi-engine"];
+
+/// An error for each old-owner repository name in `content`, for an open
+/// ticket or a skill (done tickets and reports are history and keep them).
+fn old_owner_errors(content: &str) -> Vec<String> {
+    OLD_OWNER_NAMES
+        .iter()
+        .filter(|name| content.contains(*name))
+        .map(|name| {
+            format!(
+                "names the old repository owner `{name}`; the repositories moved to \
+                 `ibasho-corp` (ticket 1467)"
+            )
+        })
+        .collect()
+}
+
+/// [`old_owner_errors`] for every file under `.claude/skills/` (a missing
+/// folder is fine), each prefixed with its path relative to `repo_root`.
+fn check_skills_old_owner(dir: &Path, repo_root: &Path) -> Vec<String> {
+    let mut errors = Vec::new();
+    let Ok(entries) = fs::read_dir(dir) else {
+        return errors;
+    };
+    let mut paths: Vec<_> = entries.filter_map(|e| e.ok().map(|e| e.path())).collect();
+    paths.sort();
+    for path in paths {
+        if path.is_dir() {
+            errors.extend(check_skills_old_owner(&path, repo_root));
+        } else if let Ok(content) = fs::read_to_string(&path) {
+            let shown = path.strip_prefix(repo_root).unwrap_or(&path);
+            let shown = shown.to_string_lossy().replace('\\', "/");
+            for err in old_owner_errors(&content) {
+                errors.push(format!("{shown}: {err}"));
+            }
+        }
+    }
+    errors
 }
 
 /// The rules of a ticket in `tickets/done/`, of type `kind`.
@@ -944,6 +992,64 @@ completed:
             .replace("completed:", "completed: 2026-11-01");
         let t = parse_ticket("p".to_string(), Folder::Done, "0106-x.md", &fm);
         assert_eq!(t.errors, Vec::<String>::new());
+    }
+
+    #[test]
+    fn open_ticket_naming_the_old_owner_is_an_error() {
+        let fm = format!(
+            "{VALID_FRONTMATTER}
+Run `gh pr view 1 -R Zafnok/visions-of-shuyi`.
+"
+        );
+        let t = parse_ticket("p".to_string(), Folder::Open, "0106-x.md", &fm);
+        assert!(
+            t.errors
+                .iter()
+                .any(|e| e.contains("old repository owner `Zafnok/visions-of-shuyi`")),
+            "{:?}",
+            t.errors
+        );
+    }
+
+    #[test]
+    fn done_ticket_naming_the_old_owner_is_not_an_error() {
+        let fm = VALID_FRONTMATTER
+            .replace("status: todo", "status: done")
+            .replace("completed:", "completed: 2026-11-01");
+        let fm = format!(
+            "{fm}
+See `repos/Zafnok/shuyi-engine/commits`.
+"
+        );
+        let t = parse_ticket("p".to_string(), Folder::Done, "0106-x.md", &fm);
+        assert_eq!(t.errors, Vec::<String>::new());
+    }
+
+    #[test]
+    fn skill_naming_the_old_owner_is_an_error() {
+        let root = std::env::temp_dir().join(format!("xtask-old-owner-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let skill = root.join(".claude/skills/demo");
+        fs::create_dir_all(&skill).unwrap();
+        fs::write(
+            skill.join("SKILL.md"),
+            "Clone Zafnok/shuyi-engine.
+",
+        )
+        .unwrap();
+        fs::write(
+            skill.join("ok.md"),
+            "Clone ibasho-corp/shuyi-engine.
+",
+        )
+        .unwrap();
+        let errors = check_skills_old_owner(&root.join(".claude/skills"), &root);
+        fs::remove_dir_all(&root).unwrap();
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert!(
+            errors[0].starts_with(".claude/skills/demo/SKILL.md: "),
+            "{errors:?}"
+        );
     }
 
     #[test]

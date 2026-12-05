@@ -21,7 +21,7 @@ import, an open-folder key, the "where the saves are" line and the
 "saved to" notice. It also keeps generic export plumbing in
 `save_files.rs` and `save_files/import.rs`. About 330 production lines
 do a job the game should cover in about 60, and none of them names a
-game concept. Engine ticket 3254 (`Zafnok/shuyi-engine`) puts these
+game concept. Engine ticket 3254 (`ibasho-corp/shuyi-engine`) puts these
 pieces on the engine's profiles screen and storage.
 
 ## Nick input

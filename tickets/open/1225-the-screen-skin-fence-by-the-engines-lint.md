@@ -26,7 +26,7 @@ battle files with no screen. Screens added since are not on it:
 `world_map.rs`'s `draw` (line 909) calls a bare `paint(ctx,
 &self.view(ctx), buf)`, which the test's string match would reject.
 
-[engine#2579](https://github.com/Zafnok/shuyi-engine/blob/main/tickets/open/2579-a-lint-that-a-screens-draw-only-paints-its-view.md)
+[engine#2579](https://github.com/ibasho-corp/shuyi-engine/blob/main/tickets/open/2579-a-lint-that-a-screens-draw-only-paints-its-view.md)
 makes the rule a `cargo shuyi lint` check (`SH2105`) that finds screens
 by `impl Screen<…> for`, configured by `shuyi.ron`'s `screen_skin`.
 

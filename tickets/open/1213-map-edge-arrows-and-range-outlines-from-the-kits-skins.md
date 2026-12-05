@@ -26,7 +26,7 @@ Playdate skin draws the danger zone as its outline in `OneBitUnits::paint_under`
 (`map_view/playdate/marks.rs`, `danger_edges`). None of this names a game
 concept.
 
-[engine#3203](https://github.com/Zafnok/shuyi-engine/blob/main/tickets/open/3203-the-kits-skins-paint-edge-arrows-and-a-range-as-its-outline.md)
+[engine#3203](https://github.com/ibasho-corp/shuyi-engine/blob/main/tickets/open/3203-the-kits-skins-paint-edge-arrows-and-a-range-as-its-outline.md)
 adds the painting to the kit: `GlyphStyle.edges` (`EdgeArrows`, `EdgeShow`),
 `SpriteSkin::with_edge_marks` (`EdgeMarks`) and `GlyphStyle.outline`
 (`RangeOutline`). This ticket moves the game onto them. Needed first.

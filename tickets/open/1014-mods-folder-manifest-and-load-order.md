@@ -21,7 +21,7 @@ before content loads. Where mods live, the manifest's fields and the load
 order file are 1011's ADR; the defaults below are its defaults.
 
 **Reading a folder into a layer is the engine's: engine#2207** (in
-[Shuyi Engine's tickets](https://github.com/Zafnok/shuyi-engine/tree/main/tickets)):
+[Shuyi Engine's tickets](https://github.com/ibasho-corp/shuyi-engine/tree/main/tickets)):
 the platform shell's `read_folder` reads every file under a folder into
 one bundle layer, with a size limit, on native builds only. Since the
 carve (1109, 1110) the player's data folder is the engine's too: its

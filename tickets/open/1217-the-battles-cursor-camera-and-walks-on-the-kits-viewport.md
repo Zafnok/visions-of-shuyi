@@ -37,7 +37,7 @@ and five places re-derive walk progress from `walk::steps`:
   82), `walk_on` (135 to 137).
 
 Engine 3206
-([link](https://github.com/Zafnok/shuyi-engine/blob/main/tickets/open/3206-a-grid-viewport-reading-order-cycling-and-walk-progress.md))
+([link](https://github.com/ibasho-corp/shuyi-engine/blob/main/tickets/open/3206-a-grid-viewport-reading-order-cycling-and-walk-progress.md))
 adds `grid::Viewport`, `grid::cycle`, `walk::{tile_at, arrived,
 entered}` and `UiAction::dir`. The engine's `MapUnit` has no facing, so
 the gait helper stays here.

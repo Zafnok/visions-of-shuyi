@@ -26,7 +26,7 @@ tests) names no game concept. It reads the engine's
 console (`credits.rs:60-66`). `docs/engine/boundary.md` lists
 `screens/credits` as game code with no reason given (line 208). Engine
 2223 had left an engine credits screen out "until a game asks".
-[engine#3201](https://github.com/Zafnok/shuyi-engine/blob/main/tickets/open/3201-a-credits-screen-the-rolling-list-of-a-games-credits.md)
+[engine#3201](https://github.com/ibasho-corp/shuyi-engine/blob/main/tickets/open/3201-a-credits-screen-the-rolling-list-of-a-games-credits.md)
 ports it to `shuyi_ui::screens::credits`, using the same text keys and
 the same rolling (Nick, PR 148: it auto-scrolls, and manual scrolling
 can be toggled on). This ticket deletes the game's copy

@@ -23,7 +23,7 @@ entry by entry (1013): a mod file here simply replaces the file at the same
 path, like the private art does today (ADR-0040).
 
 **The layers are the engine's: engine#2207** (in
-[Shuyi Engine's tickets](https://github.com/Zafnok/shuyi-engine/tree/main/tickets)).
+[Shuyi Engine's tickets](https://github.com/ibasho-corp/shuyi-engine/tree/main/tickets)).
 Since the carve (1103) the bundle's layering is Shuyi Engine's: a
 `Bundle` of `Layer`s read in order, installed once, with `&'static`
 reads. `crates/content/src/bundle.rs` gives it the game's layers

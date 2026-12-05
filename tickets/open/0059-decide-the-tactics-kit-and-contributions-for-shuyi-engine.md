@@ -18,11 +18,11 @@ completed:
 Ticket 1101 studied splitting an open-source engine out of the game
 (`docs/engine/feasibility.md`, ADR-0063). On 2026-10-14 Nick answered
 most of what this ticket first asked. His words are recorded in the
-engine repository's [`docs/decisions.md`](https://github.com/Zafnok/shuyi-engine/blob/main/docs/decisions.md):
+engine repository's [`docs/decisions.md`](https://github.com/ibasho-corp/shuyi-engine/blob/main/docs/decisions.md):
 
 - **Plan:** B.
 - **Name:** **Shuyi Engine**. It is not registered as a trademark.
-- **Repository:** `github.com/Zafnok/shuyi-engine`, **public** now.
+- **Repository:** `github.com/ibasho-corp/shuyi-engine`, **public** now.
 - **License:** **MIT OR Apache-2.0**.
 
 Two questions are still open. They decide what the carve (1103–1118)

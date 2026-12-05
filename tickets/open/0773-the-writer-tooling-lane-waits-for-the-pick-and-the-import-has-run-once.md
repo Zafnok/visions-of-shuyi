@@ -124,7 +124,7 @@ pull request: **Files changed** → **Review changes** → **Approve** →
    trailer). Check `cargo xtask lines` lists the same line ids before
    and after the pin move (save both outputs and diff them).
 5. After Nick merges both, confirm the sync closed the mirror's pull
-   request (`gh pr view <n> -R Zafnok/visions-of-shuyi-story --json
+   request (`gh pr view <n> -R ibasho-corp/visions-of-shuyi-story --json
    state`) and that the commit author in the assets repository is the
    helper.
 6. Each failure: fix it here with a test, or file a ticket.

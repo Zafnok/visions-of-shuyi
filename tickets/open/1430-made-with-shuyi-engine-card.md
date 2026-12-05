@@ -58,7 +58,7 @@ What is left to judge by playing goes on the Act 1 playtest's checklist
   wait 2 seconds each time.
 - **The credits name the engine:** an entry in `assets/data/credits.ron`,
   group `Software`, not hidden: title "Shuyi Engine", its source
-  `https://github.com/Zafnok/shuyi-engine`, license `MIT OR Apache-2.0`,
+  `https://github.com/ibasho-corp/shuyi-engine`, license `MIT OR Apache-2.0`,
   and the author as the engine's root `README.md` names its authors.
   Check the test that matches `THIRD_PARTY_ASSETS.md`'s rows against the
   credits (`trpg_content::credits`): if it wants a row for every entry

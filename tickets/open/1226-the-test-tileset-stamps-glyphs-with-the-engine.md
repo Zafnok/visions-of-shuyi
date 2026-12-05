@@ -26,7 +26,7 @@ same centring, but the engine's was private. One difference: on a clear
 pixel ours keeps the alpha (`stamp_at`: "A pixel that is clear stays
 clear"), and the engine's covers it.
 
-[engine#2580](https://github.com/Zafnok/shuyi-engine/blob/main/tickets/open/2580-glyph-stamping-onto-a-picture-public.md)
+[engine#2580](https://github.com/ibasho-corp/shuyi-engine/blob/main/tickets/open/2580-glyph-stamping-onto-a-picture-public.md)
 (after engine#2391, one RGBA `Image`) makes it public:
 `glyph_tiles::stamp_glyphs` with `Clear::Keep` for our rule,
 `glyph_tiles::centred`, and `Image::set_pixel`.
