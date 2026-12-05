@@ -105,6 +105,11 @@ None.
   really compared (the step's `Effective pin` line), not skipped by an
   error. To run it without GitHub, the step takes `PRIVATE_REPO_URL`, a
   local private repository, which CI never sets.
+- **With 1468's tileset pack** (merged meanwhile): when private-land.yml
+  packs a changed tileset onto the private main before folding, the fold's
+  tree differs from the effective pin's, so that fold (and a `[pin] Pack
+  the tileset` one) still runs everything: a real content change. A fold
+  whose pack is unchanged is docs.
 - **Not yet checked:** the first acceptance criterion (three `[pin] Land`
   runs under 10 job-minutes) can only be read after this merges, on the
   next folds; it is left unticked here.
