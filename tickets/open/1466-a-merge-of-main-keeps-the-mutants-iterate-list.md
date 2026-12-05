@@ -5,7 +5,7 @@ type: infra
 milestone: M0 Foundation
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: in-progress
 blocked_by: []
 nick_input: none
 completed:
@@ -79,5 +79,28 @@ None.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done, deviations,
-follow-up tickets created, notes for Nick.)*
+- `mutants.yml`: the iterate cache's key is now
+  `mutants-iterate-pr<N>-run<run>-<attempt>` (restore prefix
+  `mutants-iterate-pr<N>-run`: the `-run` keeps PR 12 from restoring PR
+  123's). The cache also holds `base.txt`, the merge base the list was
+  made on. The plan job runs the new `scripts/mutants-iterate-trim.sh`
+  on what it restored: same base, the list stays; another base, each
+  mutant in a file `git diff --name-only <old> <new>` names is dropped
+  (tested again); no `base.txt` (a cache from before this change) or a
+  base the clone lacks, the list is emptied.
+- **Deviation:** the shards and the save job used to restore the cache
+  by the plan's exact key, which would hand them the untrimmed list. The
+  plan now uploads the trimmed list as a one-day artifact
+  (`mutants-iterate-<run>`, mutant names only, as the cache held) and
+  both download it, so all three read the same list and the save job
+  doesn't put the dropped mutants back.
+- `.gitattributes`: `merge=union` on `docs/engine/friction.md` and
+  `docs/engine/pins.md`. Checked in a scratch repository: two branches
+  that each insert a row after the log table's last row merge with both
+  rows and no conflict.
+- run-gates' mutation paragraph says what a merge of `main` now keeps.
+- `workflow_guard::iterate_key_problems` checks the key's shape (PR and
+  run, never the base, the exact restore prefix, a restore and a save
+  step), with unit tests and a test on the real `mutants.yml`.
+
+Nothing for the playtest: CI and merge settings only.

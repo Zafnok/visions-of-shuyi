@@ -26,3 +26,10 @@ crates/bots/wins/*.ron                  linguist-generated
 assets-src/fonts/*.bdf                  linguist-generated
 # The engine's skill pack, copied at the pin (ADR-0097).
 .claude/skills/shuyi-*/**               linguist-generated
+
+# Append-only logs: two branches that each add a row at the end merge with
+# both rows and no conflict (ticket 1466). Git's union driver applies to
+# local merges, as sessions merge main; GitHub's merge button ignores it,
+# and its merges have no conflict to resolve.
+docs/engine/friction.md                 merge=union
+docs/engine/pins.md                     merge=union
