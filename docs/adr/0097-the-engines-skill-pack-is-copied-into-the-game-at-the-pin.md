@@ -1,6 +1,16 @@
 # ADR-0097: The engine's skill pack is copied into the game at the pin
 
-- **Status:** Accepted
+- **Status:** Accepted; re-checked 2026-12-04 (ticket 1471) and kept.
+  The pinned engine's MCP server now serves the same pack as resources
+  (`skill://<name>/<path>`) and through the MCP skills extension
+  (`io.modelcontextprotocol/skills`, engine 3434), but the copies stay:
+  Codex reads skills only from folders on disk and plugins, and
+  documents neither MCP skills nor MCP resources; Claude Code takes MCP
+  skills as a public beta only in an interactive session (not `claude
+  -p`, the Agent SDK, GitHub Actions or cloud sessions), names them
+  `shuyi:<skill>`, and ignores their `allowed-tools`, so the game's
+  skills' links to `../shuyi-input/SKILL.md` and `check-skills` (§1)
+  would lose the pack beside them. Revisit when Codex loads MCP skills.
 - **Date:** 2026-10-25
 - **Related tickets:** 1192 (this), engine#1134 (the pack), engine#2559
   and 1194 (`check-skills` as a gate); extends
