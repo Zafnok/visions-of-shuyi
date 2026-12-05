@@ -34,6 +34,15 @@ Engine ticket 3445 adds `pin_dir`, `--add`, `--resolve`, `--check` and
 `--fold` to `shuyi private-assets`. The files are marked
 `engine-friction: engine#3445, moves (game 1402 deletes it)`.
 
+2026-12-04, ticket 1464: `assets_pin.rs`'s `bash()` became `pub(crate)`
+for a test of `changes.yml`'s classifier (no behaviour change; engine#3445
+needn't cover it). The same PR added
+`.github/actions/private-assets/same-tree.sh`, which runs `resolve.sh` on
+both sides of a pins-only change so CI counts a `[pin] Land` fold as
+docs. engine#3445 has no such check: when 1402 moves `resolve.sh` to the
+engine, `same-tree.sh` and its call in `changes.yml` move to the engine's
+resolve too, or stay and call it.
+
 ## Nick input
 
 None.

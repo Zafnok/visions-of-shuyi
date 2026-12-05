@@ -10,9 +10,10 @@
 //! [`GATES`] to the jobs of [`GATE_WORKFLOWS`], so a job CI gains is a gate
 //! here, or a CI-only one with its reason.
 //!
-//! One rule of the classifier is CI's alone: a pin move of the private
-//! content to a commit with the same tree counts as docs only with the
-//! deploy key, so here, as on a fork, it counts as code.
+//! One rule of the classifier is CI's alone: a change to the private
+//! content's pins that keeps the effective pin's tree (a re-pin, a `[pin]
+//! Land` fold) counts as docs only with the deploy key, so here, as on a
+//! fork, it counts as code.
 //!
 //! The commands are the ones CI runs; the `run-gates` skill says what each
 //! gate means and this machine's environment.

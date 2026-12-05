@@ -26,9 +26,12 @@ name: Changes
 # true. Any `.github/**` change sets `workflows`, which the workflow scans
 # (zizmor, CodeQL's actions analysis) read.
 #
-# A pin move of the private content to a commit with the same root tree
-# (a re-pin of the same files: #725, #728, #731) counts as docs. Telling
-# needs the private repository's deploy key: without it (a fork) the move
+# A change to the private content's pins alone that keeps the effective
+# pin's root tree counts as docs: a re-pin of the same files (#725, #728,
+# #731), or private-land.yml's fold, `[pin] Land …`, which moves
+# assets-private.rev to the private main and deletes the pin files it holds
+# (ticket 1464; `.github/actions/private-assets/same-tree.sh`). Telling
+# needs the private repository's deploy key: without it (a fork) the change
 # is code.
 
 on:
@@ -118,41 +121,51 @@ jobs:
             esac
           done < <(git diff --name-only --no-renames "$base" "$head")
 
-          # A pin move alone: equal root trees are docs, anything else code.
+          # A change to the pins alone (assets-private.rev and the pin files in
+          # assets-private.d/, ADR-0135): an equal root tree of the effective
+          # pin before and after is docs, anything else code (ticket 1464).
+          # PRIVATE_REPO_URL, a local copy of the private repository, is for
+          # xtask's test of this step alone: CI never sets it.
           same_tree() {
-            local old new key known meta
-            old=$(git show "$base:assets-private.rev" | tr -d '[:space:]') || return 1
-            new=$(git show "$head:assets-private.rev" | tr -d '[:space:]') || return 1
-            if [ -z "$KEY" ]; then
-              echo "No PRIVATE_ASSETS_KEY (a fork): the pin move counts as code."
-              return 1
+            local origin=${PRIVATE_REPO_URL:-} key known meta
+            if [ -z "$origin" ]; then
+              if [ -z "$KEY" ]; then
+                echo "No PRIVATE_ASSETS_KEY (a fork): the pin change counts as code."
+                return 1
+              fi
+              key="$RUNNER_TEMP/changes-key"
+              known="$RUNNER_TEMP/changes-known-hosts"
+              meta="$RUNNER_TEMP/changes-meta.json"
+              # Expanded now: the locals are gone when the shell exits.
+              # shellcheck disable=SC2064
+              trap "rm -f '$key' '$known' '$meta'" EXIT
+              printf '%s\n' "$KEY" > "$key" && chmod 600 "$key" || return 1
+              curl -fsSL --retry 4 --retry-delay 5 --retry-all-errors \
+                -H "Authorization: Bearer $GH_TOKEN" -o "$meta" https://api.github.com/meta || return 1
+              jq -r '.ssh_keys[] | "github.com " + .' "$meta" > "$known" || return 1
+              export GIT_SSH_COMMAND="ssh -i '$key' -o IdentitiesOnly=yes -o UserKnownHostsFile='$known' -o StrictHostKeyChecking=yes"
+              origin=git@github.com:ibasho-corp/visions-of-shuyi-assets.git
             fi
-            key="$RUNNER_TEMP/changes-key"
-            known="$RUNNER_TEMP/changes-known-hosts"
-            meta="$RUNNER_TEMP/changes-meta.json"
-            # Expanded now: the locals are gone when the shell exits.
-            # shellcheck disable=SC2064
-            trap "rm -f '$key' '$known' '$meta'" EXIT
-            printf '%s\n' "$KEY" > "$key" && chmod 600 "$key" || return 1
-            curl -fsSL --retry 4 --retry-delay 5 --retry-all-errors \
-              -H "Authorization: Bearer $GH_TOKEN" -o "$meta" https://api.github.com/meta || return 1
-            jq -r '.ssh_keys[] | "github.com " + .' "$meta" > "$known" || return 1
             git init -q "$RUNNER_TEMP/pin" || return 1
-            # Commit objects only: the root tree's id is in the commit.
-            GIT_SSH_COMMAND="ssh -i '$key' -o IdentitiesOnly=yes -o UserKnownHostsFile='$known' -o StrictHostKeyChecking=yes" \
-              git -C "$RUNNER_TEMP/pin" fetch -q --depth=1 --filter=tree:0 \
-              git@github.com:ibasho-corp/visions-of-shuyi-assets.git "$old" "$new" || return 1
-            old_tree=$(git -C "$RUNNER_TEMP/pin" log -1 --format=%T "$old") || return 1
-            new_tree=$(git -C "$RUNNER_TEMP/pin" log -1 --format=%T "$new") || return 1
-            echo "Pin move $old ($old_tree) -> $new ($new_tree)"
-            [ "$old_tree" = "$new_tree" ]
+            git -C "$RUNNER_TEMP/pin" remote add origin "$origin" || return 1
+            bash .github/actions/private-assets/same-tree.sh . "$base" "$head" "$RUNNER_TEMP/pin"
           }
-          if [ "$code_paths" = " assets-private.rev" ]; then
+          pins_only=no
+          if [ -n "$code_paths" ]; then
+            pins_only=yes
+            for changed in $code_paths; do
+              case "$changed" in
+                assets-private.rev|assets-private.d/*) ;;
+                *) pins_only=no ;;
+              esac
+            done
+          fi
+          if [ "$pins_only" = yes ]; then
             if same_tree; then
-              echo "The pin moved to a commit with the same tree: docs."
+              echo "The pins changed, the private content didn't: docs."
               code=false
             else
-              echo "The pin moved to other files, or the trees couldn't be compared: code."
+              echo "The pins moved to other files, or the trees couldn't be compared: code."
             fi
           fi
 
