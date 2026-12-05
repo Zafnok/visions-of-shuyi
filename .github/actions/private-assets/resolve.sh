@@ -40,6 +40,15 @@ for commit in "$base" "$@"; do
   fi
 done
 
+# The packed tileset a session made to see the art (`cargo xtask
+# tileset-import`) is never committed on a branch: the land packs it on the
+# private main (ADR-0141). Put it back; the command makes it again.
+packed=(game/tilesets/tiny_tales.png game/tilesets/tiny_tales.ron)
+if ! g diff --quiet -- "${packed[@]}" 2> /dev/null; then
+  g checkout -q -- "${packed[@]}"
+  echo "put back the packed tileset (run cargo xtask tileset-import again to see the art)" >&2
+fi
+
 if [ -n "$(g status --porcelain --untracked-files=no)" ]; then
   echo "error: $dir/ has changes that aren't committed: commit and push them first" >&2
   exit 1

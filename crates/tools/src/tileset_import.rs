@@ -49,7 +49,12 @@
 //! crate.
 //!
 //! The output is bought art (ADR-0040): it goes to the private assets
-//! checkout, never into this repository.
+//! checkout, never into this repository. It is never committed on a
+//! private branch either (ADR-0141, ticket 1468): two changes that each
+//! packed it would conflict on the one image. A branch commits the bought
+//! pictures, the game's branch the mapping rows, and `private-land.yml`
+//! packs the sheet on the private `main` when they land; `--check` says
+//! whether the files in a checkout are what the mapping packs.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -70,14 +75,16 @@ use shuyi_assets::image::Image;
 use shuyi_cli::prelude::{decode_png, encode_png};
 
 /// Shown for `--help` and after a bad argument.
-pub const USAGE: &str = "usage: cargo xtask tileset-import [--list]\n\n\
+pub const USAGE: &str = "usage: cargo xtask tileset-import [--list | --check]\n\n\
 Packs the bought tiles named by assets-src/tilesets/tiny_tales.ron, from\n\
 assets-private/library/ (Tiny Tales' Tiled sets, other packs' plain sheets), into\n\
 assets-private/game/tilesets/tiny_tales.png, and writes tiny_tales.ron beside it:\n\
 the terrain looks, and the unit pictures of `map-sprite-import`'s table.\n\
---list  print which bought tiles each terrain and layer uses, and write nothing\n\n\
-Run `cargo shuyi private-assets --library` first. Afterwards commit and push in\n\
-assets-private/, then run `cargo xtask assets-pin --add`.";
+--list   print which bought tiles each terrain and layer uses, and write nothing\n\
+--check  fail when the two files there aren't what this would write; write nothing\n\n\
+Run `cargo shuyi private-assets --library` first. The two files are for seeing the\n\
+art: never commit them on a private branch. Commit the bought pictures and push;\n\
+the game's merge packs the sheet on the private main (private-land.yml, ADR-0141).";
 
 /// The sorted bought packs, relative to the repo root: a plain sheet
 /// (`….png`) of the mapping is named by its path under it.
@@ -2268,10 +2275,22 @@ pub fn read_mapping(root: &Path) -> Result<Mapping, String> {
     ron::from_str(&text).map_err(|e| format!("{MAPPING_PATH}: {e}"))
 }
 
-/// Runs the command under repo root `root`: imports the mapping's looks
-/// and writes the packed image and the tileset file naming them and
-/// `sprites`. Nothing is written unless everything was read.
-pub fn run(root: &Path, sprites: &[MapSprite]) -> Result<String, String> {
+/// The packed tileset's two files, by their path under [`GAME_DIR`]: the
+/// image and the tileset file. Both are made by this command, never
+/// committed on a private branch: `private-land.yml` packs them on the
+/// private `main` when a change lands (ADR-0141).
+pub fn packed_paths() -> [String; 2] {
+    [image_path(), format!("tilesets/{TILESET_ID}.ron")]
+}
+
+/// The packed files, each by its path under [`GAME_DIR`] with its bytes,
+/// and what to say of them.
+pub type Packed = (Vec<(String, Vec<u8>)>, String);
+
+/// Imports the mapping's looks under repo root `root`: the packed image
+/// and the tileset file naming them and `sprites`, by their path under
+/// [`GAME_DIR`] ([`packed_paths`]), and what to say of them.
+pub fn pack(root: &Path, sprites: &[MapSprite]) -> Result<Packed, String> {
     let library = root.join(LIBRARY_DIR);
     let game = root.join(GAME_DIR);
     if !library.is_dir() || !game.is_dir() {
@@ -2296,11 +2315,24 @@ pub fn run(root: &Path, sprites: &[MapSprite]) -> Result<String, String> {
     let imported = import(&packs, &mapping, &terrains, &|name| palette.get(name))?;
     let (width, height, rgba) = &imported.image;
     let png = encode_png(*width, *height, rgba)?;
-    let ron_path = format!("tilesets/{TILESET_ID}.ron");
-    let files = [
-        (image_path(), png),
-        (ron_path.clone(), tileset(&imported, sprites).into_bytes()),
+    let [image, ron_path] = packed_paths();
+    let said = format!(
+        "{GAME_DIR}/{image} ({width}×{height}) and {GAME_DIR}/{ron_path} ({} moving tiles)",
+        imported.moving.len()
+    );
+    let files = vec![
+        (image, png),
+        (ron_path, tileset(&imported, sprites).into_bytes()),
     ];
+    Ok((files, said))
+}
+
+/// Runs the command under repo root `root`: imports the mapping's looks
+/// and writes the packed image and the tileset file naming them and
+/// `sprites`. Nothing is written unless everything was read.
+pub fn run(root: &Path, sprites: &[MapSprite]) -> Result<String, String> {
+    let (files, said) = pack(root, sprites)?;
+    let game = root.join(GAME_DIR);
     for (bundle_path, bytes) in files {
         let path = game.join(&bundle_path);
         if let Some(dir) = path.parent() {
@@ -2308,12 +2340,32 @@ pub fn run(root: &Path, sprites: &[MapSprite]) -> Result<String, String> {
         }
         fs::write(&path, bytes).map_err(|e| format!("writing {}: {e}", path.display()))?;
     }
-    Ok(format!(
-        "tileset-import: wrote {GAME_DIR}/{} ({width}×{height}) and {GAME_DIR}/{ron_path} \
-         ({} moving tiles)",
-        image_path(),
-        imported.moving.len()
-    ))
+    Ok(format!("tileset-import: wrote {said}"))
+}
+
+/// `--check` under repo root `root` (ticket 1468): whether the packed
+/// files in the checkout are what [`run`] would write from the mapping,
+/// the bought packs and `sprites`. Writes nothing; an error names each
+/// file that differs.
+pub fn check_packed(root: &Path, sprites: &[MapSprite]) -> Result<String, String> {
+    let (files, said) = pack(root, sprites)?;
+    let game = root.join(GAME_DIR);
+    let stale: Vec<String> = files
+        .iter()
+        .filter(|(bundle_path, bytes)| {
+            fs::read(game.join(bundle_path)).ok().as_ref() != Some(bytes)
+        })
+        .map(|(bundle_path, _)| format!("{GAME_DIR}/{bundle_path}"))
+        .collect();
+    if stale.is_empty() {
+        Ok(format!("tileset-import: {said} match the mapping"))
+    } else {
+        Err(format!(
+            "not what the mapping packs: {}. Run `cargo xtask tileset-import` to see the art; \
+             the game's merge packs it on the private main (ADR-0141)",
+            stale.join(", ")
+        ))
+    }
 }
 
 mod sprites;

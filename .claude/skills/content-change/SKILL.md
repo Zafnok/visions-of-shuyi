@@ -2,7 +2,7 @@
 name: content-change
 description: This game's rules on top of the engine pack's shuyi-private-files for its content and story documents in the private assets repository — its names (`assets-private/content/`, `story/`, the base pin `assets-private.rev`), the ticket in each name, the change's own pin file `assets-private.d/<branch>.rev` (`cargo xtask assets-pin --add`) that the game's merge lands (ADR-0135), `check-leaks` and the dialogue pause. Read shuyi-private-files first for the steps (checkout, `--no-track` branch, the private pull request, never in public), then this for the game's names and for where its pin differs from the template's §4 and §5. Use when a ticket edits, adds, renames or removes a file in `assets-private/content/`, `assets-private/story/` or the bought art, when a pin file or `assets-private.rev` conflicts or fails CI, or when a `private-land` issue is open. Not for the engine (engine-change).
 metadata:
-  version: "3.0"
+  version: "3.1"
 ---
 
 # Change the private content
@@ -40,6 +40,35 @@ refuses a bought file without a credit (`--add` doesn't check it). Never put a c
 file in `game/`, or bought art in `content/`. The tools that read
 `assets/` from disk read the content over it too (`cargo xtask
 check-script`, `voice`, `cargo shuyi check-keys`, `lint`).
+
+## Art for the tileset: commit the sources, the land packs the sheet (ADR-0141)
+
+The packed tileset, `game/tilesets/tiny_tales.png` and `.ron`, is made by
+`cargo xtask tileset-import` from the mapping
+(`assets-src/tilesets/tiny_tales.ron`, in the game) and the bought
+pictures in `library/`. **No branch commits it**: two changes that each
+packed it would conflict on the one image (ticket 1468). So:
+
+1. Put the bought pictures in `library/` on the private branch, and
+   commit only them (`git -C assets-private add library`).
+2. Add the mapping rows in the game's branch.
+3. To see the art, run `cargo xtask tileset-import` and `cargo run -p
+   trpg-app --features private-assets`. Leave the two files it writes
+   uncommitted: `cargo xtask assets-pin --add` ignores them and refuses a
+   branch that commits them (put them back with `git -C assets-private
+   checkout origin/main -- game/tilesets/tiny_tales.png
+   game/tilesets/tiny_tales.ron`), and `--resolve` puts them back.
+   `cargo xtask tileset-import --check` says whether the checkout's sheet
+   is what the mapping packs.
+4. After the game's merge, `private-land.yml` lands the private pull
+   request, packs the sheet on the private `main` (`Pack the tileset for
+   the game's …`) and folds `assets-private.rev` to it. Until then a
+   fresh checkout's sheet lacks the new rows; no pull request's CI reads
+   it (ADR-0040 §5).
+
+A change to the importer, or a mapping row that uses art already in
+`library/`, has no private branch at all: the merge packs it the same
+way. If the pack fails, the `private-land` issue says so.
 
 ## The ticket in every name
 
@@ -110,7 +139,9 @@ flow: drop the branch's change to it, and `--add` instead.
 **An older ticket or doc that says "`cargo shuyi private-assets --pin`
 and commit `assets-private.rev`"** means these steps now: `--add` and
 commit the pin file. Don't wait for the private pull request to merge,
-since nobody merges it by hand. "`--pin` accepts the file" in an
+since nobody merges it by hand. One that says "re-import and push the
+private repository" means commit the bought pictures only: the land packs
+the sheet (above). "`--pin` accepts the file" in an
 acceptance criterion means the run-gates test
 `every_bought_file_has_a_credit` passes.
 

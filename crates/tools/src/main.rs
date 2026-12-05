@@ -56,7 +56,7 @@ lettering                          bake the chapter card's Cinzel sheets, assets
 title-art [--bought]               write the title logo and placeholder backdrops, assets/title/\n  \
 map-sprite-import [--list]         copy the bought map sprites the game uses into assets-private/game/\n  \
 battler-import [--list]            copy the bought combat pictures and backdrops into assets-private/game/\n  \
-tileset-import [--list]            pack the bought terrain tiles and write the game's tileset there\n  \
+tileset-import [--list|--check]    pack the bought terrain tiles and write the game's tileset there\n  \
 ui-import [--list]                 cut the bought UI kit's window frames into assets-private/game/ui/\n  \
 playtest <battle-id> [options]     a bot plays a battle many times and reports (playtest --help)\n  \
 bot-wins (<battle-id> | --all)     record the bots' own wins, the lines their armies come from (bot-wins --help)\n  \
@@ -427,10 +427,12 @@ fn tileset_import(args: &[String]) -> u8 {
 
 /// `tileset-import` with the repo at `root`.
 fn tileset_import_in(root: &Path, args: &[String]) -> u8 {
-    use tileset_import::{USAGE, list, read_mapping, run};
+    use tileset_import::{USAGE, check_packed, list, read_mapping, run};
+    let sprites = &map_sprite_import::SPRITES;
     let done = match args {
-        [] => run(root, &map_sprite_import::SPRITES).map(|summary| format!("{summary}\n")),
+        [] => run(root, sprites).map(|summary| format!("{summary}\n")),
         [flag] if flag == "--list" => read_mapping(root).map(|mapping| list(&mapping)),
+        [flag] if flag == "--check" => check_packed(root, sprites).map(|said| format!("{said}\n")),
         [flag] if flag == "--help" => Ok(format!("{USAGE}\n")),
         _ => {
             eprintln!("{USAGE}");
@@ -1033,6 +1035,7 @@ mod tests {
         let bare = std::env::temp_dir().join(format!("xtask-ti-bare-{}", std::process::id()));
         assert_eq!(tileset_import_in(&bare, &[]), 1);
         assert_eq!(tileset_import_in(&bare, &args(&["--list"])), 1);
+        assert_eq!(tileset_import_in(&bare, &args(&["--check"])), 1);
         assert!(!bare.exists());
         assert_eq!(
             dispatch(args(&["tileset-import", "--list", "x"]).into_iter()),
