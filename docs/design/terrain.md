@@ -1,8 +1,10 @@
 # Terrain
 
-Decided: 2026-09-26; building tiles, capturing and healing tiles 2026-10-22
+Decided: 2026-09-26; building tiles, capturing and healing tiles 2026-10-22;
+deep water and swimming 2026-12-05
 Source: ticket 0301 (Nick revisited the player-facing choices of that ticket);
-ticket 0037 (house, gate, throne; capturing; healing tiles)
+ticket 0037 (house, gate, throne; capturing; healing tiles); ticket 0099
+(deep water, who swims)
 
 ## Nick's words
 
@@ -78,7 +80,8 @@ question pop-up, mockups of each tile next to the fort in both looks):
 ### Movement types
 
 `foot`, `mounted`, `armored`, `flying` (Nick; the class list in
-`progression.md` uses these).
+`progression.md` uses these), and `swimming` for a rider on a swimming
+animal (Nick, ticket 0099; *Deep water and who swims*, below).
 
 ### Movement costs
 
@@ -87,17 +90,20 @@ style: terrain shapes routes (Nick, Q1). Numbers Nick set are **bold**; the
 rest are FE GBA values Nick accepted ("rest of numbers seem ok"). All
 *tunable*.
 
-| Terrain | Foot | Mounted | Armored | Flying |
-| ------- | ---- | ------- | ------- | ------ |
-| plain, road, bridge, floor | 1 | 1 | 1 | 1 |
-| forest | 2 | 3 | 2 | 1 |
-| mountain | **3** | **5** | – | 1 |
-| peak | – | – | – | **3** |
-| fort | 2 | 2 | 2 | 1 |
-| house, gate, throne | 1 | 1 | 1 | 1 |
-| water (river, shallow) | 5 | – | – | 1 |
-| sea | – | – | – | 1 |
-| thicket, wall, door | – | – | – | – |
+| Terrain | Foot | Mounted | Armored | Flying | Swimming |
+| ------- | ---- | ------- | ------- | ------ | -------- |
+| plain, road, bridge, floor | 1 | 1 | 1 | 1 | 1 |
+| forest | 2 | 3 | 2 | 1 | 3 |
+| mountain | **3** | **5** | – | 1 | 5 |
+| peak | – | – | – | **3** | – |
+| fort | 2 | 2 | 2 | 1 | 2 |
+| house, gate, throne | 1 | 1 | 1 | 1 | 1 |
+| water (shallow) | 5 | – | – | 1 | **1** |
+| deep water | – | – | – | 1 | **2** |
+| thicket, wall, door | – | – | – | – | – |
+
+The `swimming` column on land is the `mounted` column (it is a rider;
+*the agent's starting rule*); its two water costs are Nick's.
 
 - **Horses are not better everywhere** (Nick): mounted units are fastest on
   open ground but pay more than foot units in forest (3 vs 2) and mountains
@@ -180,6 +186,95 @@ mechanic on it."**, and yes to MattWalkden's riders on the map.
   on foot looks the same as one on a horse in the glyph look and in
   combat.
 
+### Deep water and who swims
+
+Decided: 2026-12-05
+Source: ticket 0099 (Nick, after watching a new player play Chapter 1,
+2026-11-22); built by 0336
+
+**Nick's words:**
+
+> "We should probably have both shallow and deep water. Shallow crossable
+> by what can cross it now w same movement penalties. And deep only by
+> flying or swimming units."
+
+Asked on a page with renders of a river with deep stretches, a shallow
+ford and a bridge, in the picture look (five questions):
+
+> 1. "new tile, but ch1 keeps the shallow water. and anyway, we would have
+>    animated sea too so ch2-5 would also have diff tile"
+> 2. "could be another class is mounted / swimming class, this would be a
+>    promotion for the base mounted class, maybe it's avail in jade reach
+>    for instance, like normally in FE some rider class can choose either
+>    flying or more normal riding. the choice would be flying or normal
+>    riding + swimming. flying can still cover all terrain but probably
+>    normal riding / swimming has some armor advantage or something"
+> 3. "I don't like you saying "sea" vs "deep river", sea to me represents
+>    deep water in the real world [...] For deep water, I guess, freeze
+>    can work same as shallow for now, but I may revisit it"
+> 4. "A and some later act 1 and act 2 and act 3 maps" (A: Chapter 2 and
+>    the ford skirmish)
+> 5. Currents: "probably yes, but not on ch1, at least not yet. Probably
+>    better on some real setpiece map like in OoT's Zora River setpiece"
+
+Follow-ups, in the question pop-up: one deep water tile ("the look will be
+determined based on the map but should always be animated"); the swimmer
+is today's High Lancer ("what is currently known as high lancer can swim
+yes. but likely will get a name change to something more thematic like
+frog rider or something weird. dont know specifics yet"); its costs ("it
+will be riding a swimming animal. so probably shallow 1 / deep 2 makes
+most sense").
+
+**The rules:**
+
+- **Two kinds of water, shallow and deep.** Shallow water (`water`) keeps
+  every rule it has: foot units wade it at 5, mounted and armored units
+  can't enter, fliers pay 1. **Deep water** is one tile wherever it lies,
+  a river, a lake, a harbor or open water: only fliers (1) and swimmers
+  (2) enter it, +10 avoid, no Def bonus. The tile today called `sea`
+  becomes deep water (Nick: sea *is* deep water); there is no separate
+  "deep river".
+- **Its look is always animated**, and each map's look draws it in its
+  own set (Nick). It must read as clearly deeper than shallow water next
+  to it. In the glyph look it is drawn as the old sea was, `≈` on the
+  darker ground (*the agent's starting rule*; Nick didn't ask for glyph
+  renders).
+- **Who swims: the High Lancer.** The Lancer's tier-3 choice stays
+  **Flier** (flies over everything, Leather armor) or **High Lancer**,
+  which now rides a swimming animal: movement type `swimming`, shallow
+  water 1, deep water 2, land as a mounted unit. It keeps its Chain armor,
+  the armor edge over the Flier Nick asked for. Its name and mount will
+  likely change to something more thematic ("frog rider or something
+  weird", Nick); open, see below. No Act 1 unit swims or flies, so in
+  Act 1 deep water is a wall for the whole army.
+- **It is still a rider** (*the agent's starting rules*): it keeps the
+  `Mounted` tag (spears and Unhorse are effective), and it can get off
+  its mount by the rules above, as a foot unit. It can't get off on deep
+  water, where a foot unit can't stand.
+- **Ice freezes deep water as it freezes shallow water** (Nick: "for
+  now, but I may revisit it"): at once and for the battle, walkable as
+  plain by every ground unit; fire melts it back, and a unit that can't
+  stand there is bumped off (`magic.md`). A swimmer stays where it is.
+- **Where deep water goes** (Nick, Q4):
+  - **Chapter 1 keeps its shallow river**, unchanged.
+  - **Chapter 2 (Kell's Ford) and the ford skirmish
+    (`act1_skirmish_ford`)**: the river is deep except at the ford and
+    the bridge, so the ford is the way across on foot.
+  - Chapters 3 to 5's open water is deep water already (the renamed
+    tile).
+  - **Some later Act 1, Act 2 and Act 3 maps**: each map's own ticket
+    chooses, with Nick.
+- **Currents** (Nick: "probably yes"): river water with a direction that
+  carries a unit downstream. **Not on Chapter 1**; kept for a set-piece
+  river map, like Ocarina of Time's Zora's River. How far it carries and
+  when are decided with that map; it would use the one-way tile rule of
+  0338.
+
+**Open, for later:** the High Lancer's new name, mount and look (Nick:
+"dont know specifics yet"; ticket 0611); whether ice on deep water
+changes (Nick "may revisit"); the currents' rules, with their map
+(ticket 0339).
+
 ### Terrain combat bonuses
 
 Fire Emblem GBA style (Nick, Q4): good terrain makes a unit harder to hit
@@ -193,7 +288,7 @@ Numbers are FE GBA values, *tunable*:
 | forest | +1 | +20 |
 | mountain | +2 | +30 |
 | peak | +2 | +40 |
-| water, sea | 0 | +10 |
+| water, deep water | 0 | +10 |
 | fort | +2 | +20 |
 | house | 0 | +10 |
 | gate | +3 | +20 |
