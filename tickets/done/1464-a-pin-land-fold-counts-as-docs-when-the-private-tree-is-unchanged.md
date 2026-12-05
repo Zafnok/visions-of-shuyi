@@ -5,10 +5,10 @@ type: infra
 milestone: M0 Foundation
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-04
 ---
 
 # 1464 — A pin Land fold counts as docs when the private tree is unchanged
@@ -71,9 +71,9 @@ None.
 
 - [ ] A `[pin] Land` commit's CI run is docs-only: under 10 job-minutes in
       all workflows (3 runs listed in the notes).
-- [ ] A pin change whose tree differs still runs the full set (the guard
+- [x] A pin change whose tree differs still runs the full set (the guard
       test shows both cases).
-- [ ] All gates in the `run-gates` skill pass.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -82,5 +82,44 @@ None.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done, deviations,
-follow-up tickets created, notes for Nick.)*
+- **What changed.** The tree comparison moved out of `changes.yml` into
+  `.github/actions/private-assets/same-tree.sh <game> <base> <head>
+  <private>`: it reads `assets-private.rev` and the pin files at both
+  commits, resolves each side's effective pin with `resolve.sh` (pin files
+  in file-name order, as the private-assets action does) and compares the
+  root trees. With no pin files on either side it keeps the old cheap fetch
+  (commit objects only, `--filter=tree:0`); otherwise it fetches the
+  commits' history without file contents (`--filter=blob:none`) and merges
+  in a sparse checkout of no files, so only a merge's own files are
+  fetched. `changes.yml` now calls it whenever every non-docs path is
+  `assets-private.rev` or under `assets-private.d/` (was: exactly
+  `assets-private.rev`), and still counts any error, or no key, as code.
+  ADR-0014's pin bullet and the note in `gates.rs` say so.
+- **The test** is in `crates/xtask/src/gates/tests.rs` (`pin_fold`), next
+  to the classifier's other tests, rather than `workflow_guard` or
+  `ci_rules`: it runs `changes.yml`'s whole `classify` step with bash on
+  scratch repositories (a private one with a base, a branch and the
+  merge-commit landing private-land.yml makes; a game one with a merged pin
+  file then the fold) and checks `code=false` for the fold and `code=true`
+  for a fold to a main that holds more. It also checks the trees were
+  really compared (the step's `Effective pin` line), not skipped by an
+  error. To run it without GitHub, the step takes `PRIVATE_REPO_URL`, a
+  local private repository, which CI never sets.
+- **With 1468's tileset pack** (merged meanwhile): when private-land.yml
+  packs a changed tileset onto the private main before folding, the fold's
+  tree differs from the effective pin's, so that fold (and a `[pin] Pack
+  the tileset` one) still runs everything: a real content change. A fold
+  whose pack is unchanged is docs.
+- **Not yet checked:** the first acceptance criterion (three `[pin] Land`
+  runs under 10 job-minutes) can only be read after this merges, on the
+  next folds; it is left unticked here.
+- The classifier's mirror in xtask (`gates.rs`) reads every `<name>=false`
+  line as an output, so the new flag takes `yes`/`no`.
+- Engine friction: estimate 70 production lines; measured about 120 (80
+  in `same-tree.sh`, the rest `changes.yml`; 1 Rust line), 1.7×, under 2×.
+- `assets_pin.rs` is marked for engine#3445: its `bash()` became
+  `pub(crate)` for the test, noted with `same-tree.sh` in 1402's Context.
+
+### For the Act 1 playtest (1064)
+
+Nothing for the playtest: CI only, nothing a player sees.

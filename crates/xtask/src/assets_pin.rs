@@ -411,7 +411,7 @@ pub fn run_resolve(
 }
 
 /// Bash: Git's own on Windows, where a bare `bash` may be WSL's.
-fn bash() -> Command {
+pub(crate) fn bash() -> Command {
     if cfg!(windows) {
         let exec_path = Command::new("git").arg("--exec-path").output();
         if let Ok(out) = exec_path {

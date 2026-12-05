@@ -679,3 +679,177 @@ mod push_guard {
         assert!(parse_pr(r#"{"state":"OPEN"}"#).is_err());
     }
 }
+
+/// Ticket 1464: `changes.yml`'s classifier, run whole on scratch
+/// repositories, counts a pins-only change as docs when the effective pin's
+/// tree stays (private-land.yml's fold) and as code when it changes.
+mod pin_fold {
+    use std::path::{Path, PathBuf};
+    use std::process::{Command, Stdio};
+
+    use super::{classifier, read, repo};
+
+    /// A scratch folder that is deleted when the test ends.
+    struct Scratch(PathBuf);
+
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn slashes(path: &Path) -> String {
+        path.to_string_lossy().replace('\\', "/")
+    }
+
+    /// `git <args>` in `dir`, as a test user; its output.
+    fn git(dir: &Path, args: &[&str]) -> String {
+        let out = Command::new("git")
+            .args(["-c", "user.name=t", "-c", "user.email=t@t"])
+            .args([
+                "-c",
+                "commit.gpgsign=false",
+                "-c",
+                "init.defaultBranch=main",
+            ])
+            .args(args)
+            .current_dir(dir)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{args:?}: {out:?}");
+        String::from_utf8(out.stdout).unwrap().trim().to_owned()
+    }
+
+    /// Writes each `(path, text)` in `dir` (an empty text deletes it) and
+    /// commits them; the new commit.
+    fn commit(dir: &Path, files: &[(&str, &str)]) -> String {
+        for (path, text) in files {
+            let path = dir.join(path);
+            if text.is_empty() {
+                std::fs::remove_file(path).unwrap();
+            } else {
+                std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+                std::fs::write(path, text).unwrap();
+            }
+        }
+        git(dir, &["add", "-A"]);
+        git(dir, &["commit", "-qm", "c"]);
+        git(dir, &["rev-parse", "HEAD"])
+    }
+
+    /// Runs the classifier as on a pull request whose base is `HEAD^1` in
+    /// `game`, with `private` as the private repository; its `code` output
+    /// and the line that compared the effective pins' trees.
+    fn code(scratch: &Path, game: &Path, private: &Path, run: &str) -> (String, String) {
+        let temp = scratch.join(format!("runner-{run}"));
+        std::fs::create_dir_all(&temp).unwrap();
+        let output = temp.join("output");
+        let script = classifier(&read(".github/workflows/changes.yml")).unwrap();
+        let out = crate::assets_pin::bash()
+            .args(["-c", &script])
+            .current_dir(game)
+            .env("EVENT_NAME", "pull_request")
+            .env("KEY", "")
+            .env("GH_TOKEN", "")
+            .env("RUNNER_TEMP", slashes(&temp))
+            .env("GITHUB_OUTPUT", slashes(&output))
+            .env("PRIVATE_REPO_URL", slashes(private))
+            .stdin(Stdio::null())
+            .output()
+            .unwrap();
+        let log = format!(
+            "{}{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+        assert!(out.status.success(), "{log}");
+        let outputs = std::fs::read_to_string(output).unwrap();
+        let code = outputs
+            .lines()
+            .find_map(|line| line.strip_prefix("code="))
+            .unwrap_or_else(|| panic!("no code= in {outputs}\n{log}"))
+            .to_owned();
+        let compared = log
+            .lines()
+            .find(|line| line.starts_with("Effective pin "))
+            .unwrap_or_else(|| panic!("the trees weren't compared:\n{log}"))
+            .to_owned();
+        (code, compared)
+    }
+
+    #[test]
+    fn a_fold_that_keeps_the_tree_is_docs_and_another_tree_is_code() {
+        let dir = std::env::temp_dir().join(format!("xtask-pin-fold-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let scratch = Scratch(dir);
+
+        // The private repository: a base, a change's branch from it, and the
+        // main that landed it with a merge commit, as private-land.yml does.
+        let private = scratch.0.join("private");
+        std::fs::create_dir_all(&private).unwrap();
+        git(&private, &["init", "-q"]);
+        git(&private, &["config", "uploadpack.allowFilter", "true"]);
+        git(
+            &private,
+            &["config", "uploadpack.allowAnySHA1InWant", "true"],
+        );
+        let base = commit(&private, &[("content/a.ron", "a\n")]);
+        git(&private, &["switch", "-q", "-c", "t1-change"]);
+        let pin = commit(&private, &[("content/b.ron", "b\n")]);
+        git(&private, &["switch", "-q", "main"]);
+        git(
+            &private,
+            &["merge", "-q", "--no-ff", "--no-edit", "t1-change"],
+        );
+        let landed = git(&private, &["rev-parse", "HEAD"]);
+        let other = commit(&private, &[("content/c.ron", "c\n")]);
+
+        // The game: a merged change with its pin file, then the fold.
+        let game = scratch.0.join("game");
+        std::fs::create_dir_all(&game).unwrap();
+        git(&game, &["init", "-q"]);
+        let pin_file = "assets-private.d/t1-change.rev";
+        commit(
+            &game,
+            &[
+                ("assets-private.rev", &format!("{base}\n")),
+                (pin_file, &format!("{pin}\n")),
+            ],
+        );
+        commit(
+            &game,
+            &[
+                ("assets-private.rev", &format!("{landed}\n")),
+                (pin_file, ""),
+            ],
+        );
+        // The step runs the scripts from the game's checkout, uncommitted.
+        std::fs::write(game.join(".git/info/exclude"), ".github/\n").unwrap();
+        let actions = game.join(".github/actions/private-assets");
+        std::fs::create_dir_all(&actions).unwrap();
+        for script in ["resolve.sh", "same-tree.sh"] {
+            let from = repo().join(".github/actions/private-assets").join(script);
+            std::fs::copy(from, actions.join(script)).unwrap();
+        }
+        let (fold, compared) = code(&scratch.0, &game, &private, "fold");
+        assert_eq!(fold, "false", "{compared}");
+        assert!(
+            compared.contains(&pin) && compared.contains(&landed),
+            "{compared}"
+        );
+
+        // A fold to a main that holds more than the pin is a real change.
+        git(&game, &["reset", "-q", "--hard", "HEAD^"]);
+        commit(
+            &game,
+            &[
+                ("assets-private.rev", &format!("{other}\n")),
+                (pin_file, ""),
+            ],
+        );
+        let (moved, compared) = code(&scratch.0, &game, &private, "other");
+        assert_eq!(moved, "true", "{compared}");
+        assert!(compared.contains(&other), "{compared}");
+    }
+}

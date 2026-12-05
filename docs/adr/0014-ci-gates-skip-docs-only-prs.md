@@ -136,11 +136,16 @@ couldn't fail (the retro of PRs #616–#735, T11). `changes.yml` now:
   tests parse every workflow. xtask's
   `light_workflows_are_called_by_no_pull_request_workflow` keeps the list
   true (it dropped the butler action, which `demo.yml` runs on PRs);
-- counts a **pin move** as docs when `assets-private.rev` is the only
-  non-docs path and its old and new commits have the same root tree
-  (commit objects fetched with `--filter=tree:0` and the deploy key, which
-  the four callers pass as the optional `PRIVATE_ASSETS_KEY` secret). No
-  key (a fork) or any error counts as code.
+- counts a **pin change** as docs when `assets-private.rev` and the pin
+  files in `assets-private.d/` (ADR-0135) are the only non-docs paths and
+  the effective pin before and after has the same root tree: a re-pin of
+  the same files, or `private-land.yml`'s fold, `[pin] Land …` (ticket
+  1464). `.github/actions/private-assets/same-tree.sh` compares them, with
+  the deploy key, which the four callers pass as the optional
+  `PRIVATE_ASSETS_KEY` secret: commit objects only (`--filter=tree:0`)
+  when there are no pin files, otherwise the history without file
+  contents and `resolve.sh`'s merges in a checkout of no files. No key (a
+  fork) or any error counts as code.
 
 A **draft** pull request (`types: [opened, synchronize, reopened,
 ready_for_review]` on `ci.yml`, `codeql.yml`, `mutants.yml`,
