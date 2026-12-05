@@ -8,7 +8,9 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use trpg_content::bundle::{self, Bundle, CONTENT_DISPLAY_ROOT, Layer};
+use trpg_content::bundle::{
+    self, Bundle, CONTENT_DISPLAY_ROOT, Layer, PRIVATE_DISPLAY_ROOT, PRIVATE_TEST_DISPLAY_ROOT,
+};
 
 /// The files of `dir` and below, by `/`-separated path, but the READMEs,
 /// which no build embeds (ADR-0105): what `build.rs` reads into the table.
@@ -25,6 +27,20 @@ fn read_folder(dir: &Path, prefix: &str, files: &mut BTreeMap<String, Vec<u8>>) 
             files.insert(path, bytes);
         }
     }
+}
+
+/// The build's layers with `content` as the content's, but none of the
+/// private checkout's bought art (`assets-private/game/` and `test/`): the
+/// art comes from the same checkout as the content and names its
+/// characters (`tiny_tales.ron`'s `defector`), so a build has both or
+/// neither (ticket 1469). Without this, a run with `--features
+/// private-assets` lays the real art over a content that isn't the game's.
+fn without_the_checkout(content: Option<Layer>) -> &'static Bundle {
+    let layers = bundle::layers_with(content)
+        .into_iter()
+        .filter(|layer| ![PRIVATE_DISPLAY_ROOT, PRIVATE_TEST_DISPLAY_ROOT].contains(&layer.name))
+        .collect();
+    Box::leak(Box::new(Bundle::new(layers)))
 }
 
 /// A content folder with its own palette, whose `player` colour differs
@@ -48,8 +64,7 @@ fn a_file_in_the_content_replaces_the_assets_file_at_its_path() {
     std::fs::remove_dir_all(&dir).unwrap();
     assert_eq!(files.keys().collect::<Vec<_>>(), ["data/palette.ron"]);
     let layer = Layer::owned(CONTENT_DISPLAY_ROOT.to_owned(), files).unwrap();
-    let layered: &'static Bundle =
-        Box::leak(Box::new(Bundle::new(bundle::layers_with(Some(layer)))));
+    let layered = without_the_checkout(Some(layer));
 
     let (content, shown, other) = bundle::reading(layered, || {
         (
@@ -75,7 +90,7 @@ fn a_file_in_the_content_replaces_the_assets_file_at_its_path() {
 /// starts the test chapter with the lead and the test knight.
 #[test]
 fn without_the_content_new_game_starts_the_test_chapter() {
-    let public: &'static Bundle = Box::leak(Box::new(Bundle::new(bundle::layers_with(None))));
+    let public = without_the_checkout(None);
     let (content, has_the_game) = bundle::reading(public, || {
         (trpg_content::load_embedded(), bundle::has_the_game())
     });

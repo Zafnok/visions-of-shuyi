@@ -37,7 +37,7 @@
 //! bought art over both (ticket 1061).
 //!
 //! The **demo edition** (ticket 0914, ADR-0119) embeds the demo's tables
-//! in place of `assets/`, the content and the bought art ([`demo_layers`]):
+//! in place of `assets/`, the content and the bought art (`demo_layers`):
 //! what `crates/content/demo/bundle.txt` keeps of them, the shared files
 //! cut to what Chapter 1 names, and a file saying it is the demo
 //! ([`is_demo`]). It has the `demo_edition` cfg, which `build.rs` sets when
@@ -149,7 +149,7 @@ pub const PRIVATE_TEST_DISPLAY_ROOT: &str = "assets-private/test";
 /// the bought art, the content, `assets/`, then the test files' bought art
 /// and the test files, each when this build has it. Without `std`, the
 /// Playdate's (`playdate_layers`); in the demo edition, the demo's
-/// ([`demo_layers`]).
+/// (`demo_layers`).
 pub fn layers() -> Vec<Layer> {
     #[cfg(demo_edition)]
     let mut layers = demo_layers();
