@@ -138,8 +138,9 @@ fn a_blast_spills_oil_and_burns_forest() {
 
 #[test]
 fn a_fuse_counts_enemy_actions() {
-    // Frost lights the keg at (4,2); the player's own actions don't count,
-    // each enemy action after does: the third blows it, in that action.
+    // Frost lights the keg at (4,2) (the second of the map's: an unlit
+    // one waits at (0,4)); the player's own actions don't count, each
+    // enemy action after does: the third blows it, in that action.
     let units = vec![
         Unit {
             is_lord: true,
@@ -150,7 +151,7 @@ fn a_fuse_counts_enemy_actions() {
         unit(6, Faction::Enemy, p(7, 1)),
         tough(unit(7, Faction::Enemy, p(4, 4)), 30),
     ];
-    let mut s = field(kegged(emap(&FIELD), &[p(4, 2)]), units);
+    let mut s = field(kegged(emap(&FIELD), &[p(0, 4), p(4, 2)]), units);
     let lit = cast_at(&mut s, 1, "frost", p(4, 2));
     assert!(lit.contains(&Event::KegLit {
         pos: p(4, 2),
@@ -170,7 +171,7 @@ fn a_fuse_counts_enemy_actions() {
     };
     assert_eq!(fuse(&act(&mut s, 5, p(7, 0), UnitAction::Wait)), [2]);
     assert_eq!(fuse(&act(&mut s, 6, p(7, 1), UnitAction::Wait)), [1]);
-    assert_eq!(s.kegs()[0].fuse, Some(1));
+    assert_eq!(s.kegs()[1].fuse, Some(1));
     let third = act(&mut s, 7, p(4, 4), UnitAction::Wait);
     assert_eq!(fuse(&third), [0]);
     assert_eq!(blew(&third).len(), 1);
@@ -183,7 +184,44 @@ fn a_fuse_counts_enemy_actions() {
         .position(|e| *e == Event::UnitActed { unit: UnitId(7) });
     assert!(blast < acted, "{third:?}");
     assert_eq!(s.unit(UnitId(7)).unwrap().hp, 20);
-    assert_eq!(s.kegs(), []);
+    assert_eq!(kegs_at(&s), [p(0, 4)]);
+    assert_eq!(s.kegs()[0].fuse, None);
+}
+
+#[test]
+fn an_enemy_action_that_lights_or_sets_off_a_keg_burns_no_fuse_for_it() {
+    // Enemy mage 2 lights the keg at (4,2): its own action doesn't count.
+    let units = vec![
+        lord(1, p(0, 0)),
+        tough(mage(2, Faction::Enemy, p(6, 2)), 30),
+        tough(mage(3, Faction::Enemy, p(4, 4)), 30),
+    ];
+    let mut s = field(kegged(emap(&FIELD), &[p(4, 2), p(0, 4)]), units);
+    end(&mut s);
+    let lit = cast_at(&mut s, 2, "frost", p(4, 2));
+    assert!(!lit.iter().any(|e| matches!(e, Event::KegFuse { .. })));
+    assert_eq!(s.kegs()[0].fuse, Some(3));
+    // Lit already: Frost again doesn't light it anew.
+    let again = cast_at(&mut s, 3, "frost", p(4, 2));
+    assert!(!again.iter().any(|e| matches!(e, Event::KegLit { .. })));
+    assert_eq!(s.kegs()[0].fuse, Some(2));
+    assert_eq!(s.kegs()[1].fuse, None);
+    // Fire from an enemy on a lit keg: it goes off in that action.
+    end(&mut s);
+    end(&mut s);
+    end(&mut s);
+    end(&mut s);
+    let fire = cast_at(&mut s, 2, "fire", p(4, 2));
+    assert_eq!(blew(&fire).len(), 1, "{fire:?}");
+}
+
+#[test]
+fn a_command_errors_message_names_the_keg() {
+    assert_eq!(CommandError::NoKeg(p(3, 4)).to_string(), "no keg at (3, 4)");
+    assert_eq!(
+        CommandError::KegTooFar(p(3, 4)).to_string(),
+        "the keg at (3, 4) isn't next"
+    );
 }
 
 #[test]
@@ -299,6 +337,17 @@ fn the_ai_keeps_out_of_a_lit_kegs_blast() {
         panic!("enemy 3 acts: {next:?}");
     };
     assert!(!s.blast_area().contains(&dest), "{dest:?}");
+    let cross = [
+        p(4, 2),
+        p(5, 2),
+        p(6, 2),
+        p(4, 3),
+        p(4, 4),
+        p(3, 2),
+        p(2, 2),
+    ];
+    let up = [p(4, 1), p(4, 0)];
+    assert_eq!(s.blast_area(), cross.into_iter().chain(up).collect());
 }
 
 // ---- Properties ---------------------------------------------------------

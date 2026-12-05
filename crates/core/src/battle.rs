@@ -3588,7 +3588,7 @@ impl BattleState {
             self.offer_move_after(id, move_after, events);
         }
         let waits = self.pending_move.is_some();
-        if let Some(art) = again.filter(|_| outcome.is_none() && self.unit(id).is_some()) {
+        if let Some(art) = again.filter(|_| outcome.is_none()) {
             self.act_again(id, art, events);
         } else if let Some(u) = self.unit_mut(id) {
             u.acted = true;
