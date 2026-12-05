@@ -123,7 +123,7 @@ pub fn bursts(ctx: &Ctx, pb: &Playback, left: usize) -> Vec<BurstView> {
                 continue;
             };
             // The blows take the artist's takes in turn.
-            let takes = u32::try_from(sheet.book.rows.len()).unwrap_or(1).max(1);
+            let takes = u32::try_from(sheet.book.clips.len()).unwrap_or(1).max(1);
             let row = u32::try_from(k).unwrap_or(0) % takes;
             let at = match burst.at {
                 Spot::Edge => Place::Edge,

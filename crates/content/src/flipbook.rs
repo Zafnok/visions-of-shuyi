@@ -1,10 +1,11 @@
-// engine-friction: engine#2231 (AnimationClip and frame_at: a sheet's frame size, frame time and anchor, and the frame at a time from its start; the tileset's frames and trees write it too, sweep 1397)
 //! A flipbook (ticket 1333): a sheet of frames an artist drew, one row per
 //! take or direction, each frame shown for the same time, played once
 //! from its start (or looping), placed by its anchor. The game draws none
-//! of its pixels (ADR-0038); which frame shows is [`Flipbook::frame_at`],
-//! a pure function of the time since it started (the `shuyi-animate`
-//! skill). The hits' bursts read it ([`crate::effect::bursts`]), and the
+//! of its pixels (ADR-0038); each row is one of the engine's
+//! [`AnimationClip`]s, and which frame shows is [`Flipbook::frame_at`], a
+//! pure function of the time since it started (the `shuyi-animate`
+//! skill). A row that doesn't loop is gone once its clip has ended (the
+//! engine's clip holds its end frame). The hits' bursts read it ([`crate::effect::bursts`]), and the
 //! map's touches (1334) will.
 //!
 //! As written, the numbers of the pack's own `.json` beside the sheet
@@ -17,6 +18,7 @@
 use crate::prelude::*;
 
 use serde::Deserialize;
+use shuyi_assets::anim::{AnimationClip, ClipFrame, Repeat};
 
 use crate::image::{ImageId, ImageTable};
 use crate::tileset::ImageRect;
@@ -41,49 +43,34 @@ pub struct Flipbook {
     pub image: Option<ImageId>,
     /// A frame's size, across × down.
     pub frame_px: (u32, u32),
-    /// How long each frame shows, in ms (at least 1).
-    pub ms: u32,
     /// The pixel of a frame placed on the point it plays at.
     pub anchor: (u32, u32),
-    /// How many frames each row has, top to bottom (each at least 1).
-    pub rows: Vec<u32>,
-    /// Whether a row starts again when it ends; else it is gone.
-    pub loops: bool,
+    /// Each row's clip, top to bottom: its frames left to right, played
+    /// once or in a loop.
+    pub clips: Vec<AnimationClip<ImageRect>>,
 }
 
 impl Flipbook {
+    fn clip(&self, row: u32) -> Option<&AnimationClip<ImageRect>> {
+        self.clips.get(usize::try_from(row).ok()?)
+    }
+
     /// The frame of row `row` shown `t_ms` after it started: `None` for a
     /// row the sheet hasn't, or once a row that doesn't loop has ended.
     pub fn frame_at(&self, row: u32, t_ms: u64) -> Option<u32> {
-        let frames = u64::from(*self.rows.get(usize::try_from(row).ok()?)?);
-        let n = t_ms / u64::from(self.ms.max(1));
-        let frame = if self.loops {
-            n.checked_rem(frames)?
-        } else {
-            n
-        };
-        u32::try_from(frame).ok().filter(|&f| u64::from(f) < frames)
+        let clip = self.clip(row).filter(|c| !c.ended(t_ms))?;
+        u32::try_from(clip.index_at(t_ms)?).ok()
     }
 
     /// How long row `row` plays once, in ms (0 for a row it hasn't).
     pub fn length_ms(&self, row: u32) -> u64 {
-        let frames = usize::try_from(row)
-            .ok()
-            .and_then(|r| self.rows.get(r))
-            .copied()
-            .unwrap_or(0);
-        u64::from(frames) * u64::from(self.ms)
+        self.clip(row).map_or(0, AnimationClip::cycle_ms)
     }
 
     /// The part of the sheet frame `frame` of row `row` is.
-    pub fn rect(&self, row: u32, frame: u32) -> ImageRect {
-        let (w, h) = self.frame_px;
-        ImageRect {
-            x: frame.saturating_mul(w),
-            y: row.saturating_mul(h),
-            w,
-            h,
-        }
+    pub fn rect(&self, row: u32, frame: u32) -> Option<ImageRect> {
+        let frames = &self.clip(row)?.frames;
+        Some(frames.get(usize::try_from(frame).ok()?)?.show)
     }
 }
 
@@ -122,13 +109,24 @@ pub fn read(file: FlipbookFile, images: &ImageTable) -> Result<Flipbook, Vec<Str
     if !problems.is_empty() {
         return Err(problems);
     }
+    let repeat = if file.loops {
+        Repeat::Loop
+    } else {
+        Repeat::Once
+    };
+    let clip = |(row, frames): (u32, u32)| {
+        let show = |frame| ImageRect::cell((frame, row), file.frame_px, (0, 0));
+        let frames = (0..frames).map(|f| ClipFrame {
+            show: show(f),
+            ms: file.ms,
+        });
+        AnimationClip::new(frames.collect()).with_repeat(repeat)
+    };
     Ok(Flipbook {
         image,
         frame_px: file.frame_px,
-        ms: file.ms,
         anchor: file.anchor,
-        rows: file.rows,
-        loops: file.loops,
+        clips: (0..).zip(file.rows).map(clip).collect(),
     })
 }
 
@@ -169,21 +167,40 @@ mod tests {
         );
         assert_eq!(
             book.rect(2, 1),
-            ImageRect {
+            Some(ImageRect {
                 x: 32,
                 y: 32,
                 w: 32,
                 h: 16
-            }
+            })
         );
+        assert_eq!([book.rect(2, 3), book.rect(3, 0)], [None, None]);
+    }
+
+    #[test]
+    fn a_once_row_past_its_end_is_gone_for_good() {
+        let book = read(file(BOOK), &sheet(128, 48)).expect("it loads");
+        assert_eq!(book.frame_at(1, 199), Some(3));
+        for t in [200, 201, 400, 10_000, u64::MAX] {
+            assert_eq!(book.frame_at(1, t), None, "{t} ms");
+        }
     }
 
     #[test]
     fn a_looping_row_starts_again() {
         let looping = BOOK.replace("[4, 4, 3])", "[4, 4, 3], loops: true)");
         let book = read(file(&looping), &sheet(128, 48)).expect("it loads");
-        assert_eq!(book.frame_at(0, 200), Some(0));
+        // The wrap: the last frame, then the first again.
+        assert_eq!(
+            [book.frame_at(0, 199), book.frame_at(0, 200)],
+            [Some(3), Some(0)]
+        );
+        assert_eq!(
+            [book.frame_at(2, 149), book.frame_at(2, 150)],
+            [Some(2), Some(0)]
+        );
         assert_eq!(book.frame_at(2, 160), Some(0));
+        assert_eq!(book.length_ms(0), 200);
         assert_eq!(
             book.frame_at(0, u64::MAX),
             Some(u32::try_from(u64::MAX / 50 % 4).unwrap())

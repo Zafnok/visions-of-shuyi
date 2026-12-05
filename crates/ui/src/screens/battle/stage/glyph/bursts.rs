@@ -90,7 +90,7 @@ pub fn sprite(view: &StageView, b: &BurstView, sheet: &Sheet) -> Option<Sprite> 
         width * zoom,
         height * zoom,
     );
-    let cell = book.rect(b.row, b.frame);
+    let cell = book.rect(b.row, b.frame)?;
     let src = PxRect::new(int(cell.x), int(cell.y), int(cell.w), int(cell.h));
     let mut sprite = Sprite::new(book.image?, src, dest, Layer::Under);
     sprite.clip = dest.intersect(&scene_px())?;

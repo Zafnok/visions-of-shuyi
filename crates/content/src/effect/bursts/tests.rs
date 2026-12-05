@@ -1,6 +1,7 @@
 use super::*;
 
 use crate::motion::{Drawn, GraphicsTier, Show};
+use shuyi_assets::anim::Repeat;
 
 /// The game's own table, without its pictures (the gates never read the
 /// bought art).
@@ -52,13 +53,24 @@ fn the_sheets_carry_the_packs_numbers_and_play_at_full_only() {
     let spark = &t.sheets["spark"];
     assert_eq!(spark.book.image, None);
     assert_eq!(
-        (spark.book.frame_px, spark.book.ms, spark.book.anchor),
-        ((64, 64), 50, (32, 32))
+        (spark.book.frame_px, spark.book.anchor),
+        ((64, 64), (32, 32))
     );
     // A dense shower of sparks: 12 frames of 50 ms, three takes.
-    assert_eq!(spark.book.rows, [12, 12, 12]);
+    let clips = &spark.book.clips;
+    assert_eq!(
+        clips.iter().map(|c| c.frames.len()).collect::<Vec<_>>(),
+        [12, 12, 12]
+    );
+    assert!(clips.iter().flat_map(|c| &c.frames).all(|f| f.ms == 50));
     assert_eq!(spark.book.length_ms(0), 600);
-    assert!(t.sheets["arrow"].book.loops);
+    assert!(
+        t.sheets["arrow"]
+            .book
+            .clips
+            .iter()
+            .all(|c| c.repeat == Repeat::Loop)
+    );
     assert_eq!(spark.glyph.marks, "*+");
     for (name, motion) in moving_rows(&t) {
         assert_eq!(motion.drawn(GraphicsTier::Full), Drawn::Moving, "{name}");
