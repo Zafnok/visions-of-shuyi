@@ -40,8 +40,11 @@ pins_at() {
 
 old_pins=$(pins_at "$base")
 new_pins=$(pins_at "$head")
-mapfile -t old <<< "$old_pins"
-mapfile -t new <<< "$new_pins"
+# Read loops, not mapfile: macOS's bash 3.2 has none (the tests run there).
+old=()
+while IFS= read -r line; do old+=("$line"); done <<< "$old_pins"
+new=()
+while IFS= read -r line; do new+=("$line"); done <<< "$new_pins"
 for commit in "${old[@]}" "${new[@]}"; do
   if [ -z "$commit" ]; then
     echo "An empty pin in $base or $head: can't compare." >&2
