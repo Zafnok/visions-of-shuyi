@@ -177,7 +177,7 @@ jobs:
           art: "false"
           content: "true"
           required: "true"
-      - run: rustup show
+      - uses: ./.github/actions/rust-toolchain
       # No target/ in the cache (ticket 0171): this job checks out the private
       # content (ADR-0117), a build here embeds it, and a fork's pull request
       # can restore main's cache.
@@ -222,7 +222,7 @@ jobs:
           art: "false"
           content: "true"
           required: "true"
-      - run: rustup show
+      - uses: ./.github/actions/rust-toolchain
       # No target/ in the cache (ticket 0171): this job checks out the private
       # content (ADR-0117), a build here embeds it, and a fork's pull request
       # can restore main's cache.
@@ -263,7 +263,7 @@ jobs:
           art: "false"
           content: "true"
           required: "true"
-      - run: rustup show
+      - uses: ./.github/actions/rust-toolchain
       # No target/ in the cache (ticket 0171): this job checks out the private
       # content (ADR-0117), a build here embeds it, and a fork's pull request
       # can restore main's cache.
@@ -480,7 +480,7 @@ jobs:
           art: "false"
           content: "true"
           required: "true"
-      - run: rustup show
+      - uses: ./.github/actions/rust-toolchain
       # No target/ in the cache (ticket 0171): this job checks out the private
       # content (ADR-0117), a build here embeds it, and a fork's pull request
       # can restore main's cache.
@@ -518,7 +518,7 @@ jobs:
           art: "false"
           content: "true"
           required: "true"
-      - run: rustup show
+      - uses: ./.github/actions/rust-toolchain
       # No target/ in the cache (ticket 0171): this job checks out the private
       # content (ADR-0117), a build here embeds it, and a fork's pull request
       # can restore main's cache.

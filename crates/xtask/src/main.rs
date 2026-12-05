@@ -910,6 +910,23 @@ mod tests {
         assert!(problems.is_empty(), "{}", problems.join("\n"));
     }
 
+    /// The runner images preinstall different toolchains, which rust-cache
+    /// hashes into its key: every rust-cache step comes after the step that
+    /// keeps only the pinned one (ticket 1465).
+    #[test]
+    fn every_rust_cache_step_follows_the_pinned_toolchain() {
+        let mut problems = Vec::new();
+        let mut steps = 0;
+        for file in workflow_files() {
+            let text = std::fs::read_to_string(&file).unwrap();
+            let name = file.file_name().unwrap().to_string_lossy().into_owned();
+            steps += text.matches("uses: Swatinem/rust-cache@").count();
+            problems.extend(workflow_guard::cache_without_pinned_toolchain(&name, &text));
+        }
+        assert!(steps >= 20, "{steps}");
+        assert!(problems.is_empty(), "{}", problems.join("\n"));
+    }
+
     /// Every module file behind a compound `cfg(all(test, …))`, which
     /// `cargo mutants` still mutates, is in `mutants.toml`'s
     /// `exclude_globs` (ticket 0199).

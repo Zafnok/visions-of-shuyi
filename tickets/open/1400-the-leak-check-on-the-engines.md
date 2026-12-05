@@ -64,6 +64,14 @@ one under `target/` or `dist/`); and it doesn't read
 `cache-workspace-crates`. `content_layer.rs` and `workflow_guard.rs`
 have other users (below).
 
+2026-12-04 (game 1465): `workflow_guard.rs` gains
+`cache_without_pinned_toolchain` and its test (every rust-cache step
+comes after `./.github/actions/rust-toolchain`, so the runner image's
+toolchains don't change the key), and `main.rs` the test
+`every_rust_cache_step_follows_the_pinned_toolchain`. It is not a
+private-files check, so engine#3443 doesn't need it: it stays with
+`pushes_not_by_hand` in the file of their own (Scope below).
+
 ## Nick input
 
 None.
@@ -100,7 +108,8 @@ None.
   their tests, and `main.rs`'s test
   `no_job_with_private_files_caches_or_uploads_a_build`.
   `PUSH_BY_HAND_ONLY` and `pushes_not_by_hand` (ticket 0778,
-  `story_kit_pushes_to_itch_only_by_hand`) stay, with the parser they
+  `story_kit_pushes_to_itch_only_by_hand`), and
+  `cache_without_pinned_toolchain` (ticket 1465) stay, with the parser they
   use (`jobs`, `steps`, `Step`, `uncomment`), in a file of their own
   name, without the marker.
 - `content_layer.rs` is re-exported by `crates/tools/src/content_layer.rs`

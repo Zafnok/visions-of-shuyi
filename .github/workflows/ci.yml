@@ -46,7 +46,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: rustup show
+      - uses: ./.github/actions/rust-toolchain
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           # Restore only, except on main: a pull request's caches evicted
@@ -71,7 +71,7 @@ jobs:
           art: "false"
           content: "true"
           required: "true"
-      - run: rustup show
+      - uses: ./.github/actions/rust-toolchain
       # No target/ in the cache (ticket 0171): this job checks out the private
       # content (ADR-0117), a build here embeds it, and a fork's pull request
       # can restore main's cache.
@@ -128,7 +128,7 @@ jobs:
           art: "false"
           content: "true"
           required: "true"
-      - run: rustup show
+      - uses: ./.github/actions/rust-toolchain
       # Restore only, always (ticket 0198): this job checks out the private
       # content (ADR-0117), a build here embeds it, and a fork's pull request
       # can restore main's cache. The dependencies' builds come from
@@ -181,8 +181,9 @@ jobs:
   # holds the content, and rust-cache deletes the workspace's own builds
   # before the save besides. It saves on main only, and only when the key
   # (toolchain, Cargo.lock, manifests) is new: then it builds what those
-  # jobs build, on the public files. A pull request that changes a workflow
-  # runs it too, to check the builds, and saves nothing.
+  # jobs build, on the public files, from the newest cache it replaces
+  # (ticket 1465), which this job saved too. A pull request that changes a
+  # workflow runs it too, to check the builds, and saves nothing.
   deps-cache:
     name: deps-cache
     needs: changes
@@ -200,14 +201,24 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: rustup show
-      # The same inputs as the jobs that restore it, so the keys match.
+      - uses: ./.github/actions/rust-toolchain
+      # The same inputs as the jobs that restore it, so the keys match. A
+      # look only: on a hit there is nothing to build or save.
       - id: cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: deps-${{ matrix.deps }}
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: false
           lookup-only: true
+      # On a miss (Cargo.lock or a manifest changed), restore the newest
+      # cache of the same toolchain, so the build below redoes only the
+      # dependencies that changed instead of all of them (ticket 1465: three
+      # cold rebuilds of 12 to 38 job-minutes). It saves under the new key.
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: deps-${{ matrix.deps }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install macroquad system libraries
         if: steps.cache.outputs.cache-hit != 'true' && matrix.os == 'ubuntu-latest'
         run: sudo apt-get update && sudo apt-get install -y libasound2-dev libx11-dev libxi-dev libgl1-mesa-dev libudev-dev
@@ -263,7 +274,7 @@ jobs:
           art: "false"
           content: "true"
           required: "true"
-      - run: rustup show
+      - uses: ./.github/actions/rust-toolchain
       # No target/ in the cache (ticket 0171): this job checks out the private
       # content (ADR-0117), a build here embeds it, and a fork's pull request
       # can restore main's cache.
@@ -298,7 +309,7 @@ jobs:
           art: "false"
           content: "true"
           required: "true"
-      - run: rustup show
+      - uses: ./.github/actions/rust-toolchain
       # No target/ in the cache (ticket 0171): this job checks out the private
       # content (ADR-0117), a build here embeds it, and a fork's pull request
       # can restore main's cache.
@@ -335,7 +346,7 @@ jobs:
           art: "false"
           content: "true"
           required: "true"
-      - run: rustup show
+      - uses: ./.github/actions/rust-toolchain
       - run: rustup target add thumbv7em-none-eabihf
       # No target/ in the cache (ticket 0171): this job checks out the private
       # content (ADR-0117), a build here embeds it, and a fork's pull request
@@ -378,7 +389,7 @@ jobs:
           art: "false"
           content: "true"
           required: "true"
-      - run: rustup show
+      - uses: ./.github/actions/rust-toolchain
       - run: rustup target add thumbv7em-none-eabihf
       # No target/ in the cache (ticket 0171): this job checks out the private
       # content (ADR-0117), a build here embeds it, and a fork's pull request
@@ -486,7 +497,7 @@ jobs:
           art: "false"
           content: "true"
           required: "true"
-      - run: rustup show
+      - uses: ./.github/actions/rust-toolchain
       # No target/ in the cache (ticket 0171): this job checks out the private
       # content (ADR-0117), a build here embeds it, and a fork's pull request
       # can restore main's cache.
@@ -562,7 +573,7 @@ jobs:
           content: "true"
           required: "true"
           history: "true"
-      - run: rustup show
+      - uses: ./.github/actions/rust-toolchain
       # No target/ in the cache (ticket 0171): this job checks out the private
       # content (ADR-0117). xtask embeds none of it (ADR-0129), but the cache
       # rule is per job, and xtask builds in seconds without one.
@@ -659,7 +670,7 @@ jobs:
           art: "false"
           content: "true"
           required: "true"
-      - run: rustup show
+      - uses: ./.github/actions/rust-toolchain
       # No target/ in the cache (ticket 0171): this job checks out the private
       # content (ADR-0117), a build here embeds it, and a fork's pull request
       # can restore main's cache.
@@ -708,7 +719,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: rustup show
+      - uses: ./.github/actions/rust-toolchain
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           # Restore only, except on main: a pull request's caches evicted
@@ -760,7 +771,7 @@ jobs:
           art: "false"
           content: "true"
           required: "true"
-      - run: rustup show
+      - uses: ./.github/actions/rust-toolchain
       - name: Install macroquad system libraries and Valgrind
         run: |
           sudo apt-get update

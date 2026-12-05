@@ -238,6 +238,31 @@ pub fn check(file: &str, text: &str) -> Vec<String> {
     problems
 }
 
+/// The steps of the workflow `file` with text `text` that use rust-cache
+/// with no `./.github/actions/rust-toolchain` step before them in their job:
+/// one line per step. rust-cache hashes every installed toolchain into its
+/// key, and the runner images preinstall different ones, so without it two
+/// runs of one commit miss each other's cache (ticket 1465).
+pub fn cache_without_pinned_toolchain(file: &str, text: &str) -> Vec<String> {
+    let mut problems = Vec::new();
+    for (job, lines) in jobs(text) {
+        let mut pinned = false;
+        for step in steps(&lines) {
+            match step.uses() {
+                Some("./.github/actions/rust-toolchain") => pinned = true,
+                Some("Swatinem/rust-cache") if !pinned => problems.push(format!(
+                    "{file}: job `{job}`: step `{}`: rust-cache without \
+                     `./.github/actions/rust-toolchain` before it, so the runner \
+                     image's own toolchains change its key (ticket 1465)",
+                    step.label
+                )),
+                _ => {}
+            }
+        }
+    }
+    problems
+}
+
 /// The workflows whose itch.io pushes run only by hand (ticket 0778): the
 /// writer trial's preview page changes only when Nick runs Story kit.
 pub const PUSH_BY_HAND_ONLY: &[&str] = &["story-kit.yml"];
@@ -446,6 +471,23 @@ mod tests {
         let in_playtest = check("playtest.yml", &allowed);
         assert_eq!(in_playtest.len(), 2, "{in_playtest:#?}");
         assert_eq!(check("other.yml", &allowed).len(), 3);
+    }
+
+    #[test]
+    fn a_rust_cache_before_the_pinned_toolchain_fails() {
+        let cache = "      - uses: Swatinem/rust-cache@abc # v2\n        with:\n          \
+                     save-if: false\n";
+        let pin = "      - uses: ./.github/actions/rust-toolchain\n";
+        let text = format!(
+            "{HEAD}  good:\n    steps:\n{pin}{cache}  bad:\n    steps:\n      \
+             - run: rustup show\n{cache}{pin}  none:\n    steps:\n      - run: echo\n"
+        );
+        let problems = cache_without_pinned_toolchain("x.yml", &text);
+        assert_eq!(problems.len(), 1, "{problems:#?}");
+        assert!(
+            problems[0].starts_with("x.yml: job `bad`: step `Swatinem/rust-cache@abc`"),
+            "{problems:#?}"
+        );
     }
 
     #[test]
