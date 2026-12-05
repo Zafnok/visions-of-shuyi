@@ -116,7 +116,7 @@ jobs:
         with:
           persist-credentials: false
       - if: steps.check.outputs.go == 'true'
-        run: rustup show
+        uses: ./.github/actions/rust-toolchain
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           # Restore only, except on main: a pull request's caches evicted

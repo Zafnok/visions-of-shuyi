@@ -46,7 +46,7 @@ jobs:
           art: "false"
           content: "true"
           required: "true"
-      - run: rustup show
+      - uses: ./.github/actions/rust-toolchain
       # No target/ in the cache (ticket 0171): a build here embeds the
       # private content (ADR-0117).
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
