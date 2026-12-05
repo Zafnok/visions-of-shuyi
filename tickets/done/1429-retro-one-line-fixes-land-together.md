@@ -5,10 +5,10 @@ type: infra
 milestone: M0 Foundation
 model: sonnet-5 / gpt-6.1-terra
 effort: low
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-04
 ---
 
 # 1429 — The retros' one-line process fixes land together, with no net growth of the skills
@@ -101,13 +101,13 @@ None.
 
 ## Acceptance criteria
 
-- [ ] The four skills' total `wc -l` is no higher than before (both
+- [x] The four skills' total `wc -l` is no higher than before (both
       numbers in the notes).
-- [ ] `grep -n "oldest ready" .claude/skills/work-ticket/SKILL.md` finds
+- [x] `grep -n "oldest ready" .claude/skills/work-ticket/SKILL.md` finds
       the §1 line.
-- [ ] `grep -n "schedule:" .github/workflows/mutants.yml` finds nothing.
-- [ ] `pwsh -File scripts/sync-agent-skills.ps1 -Check` passes.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] `grep -n "schedule:" .github/workflows/mutants.yml` finds nothing.
+- [x] `pwsh -File scripts/sync-agent-skills.ps1 -Check` passes.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -117,4 +117,32 @@ None.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket.)*
+Done in one PR, each rule in a sentence of an existing paragraph:
+
+- `work-ticket` §1: the oldest ready ticket with `blocks: ["1064"]` and
+  `nick_input: none` replaces "the lowest number on the Act 1 critical
+  path", until 0182's `next-tickets`. §4: a change that decides when
+  something starts or stops gives each way out a Harness test or a PR
+  line (merged into the pr-size and acceptance paragraph). §5b: only
+  taste goes to 1064; a measurable layout fact gets a test, and a new
+  framed screen runs `frames::guard_tests`.
+- `run-gates`: push tests for misses only after `mutants (diff)` reports
+  every shard, all `MISSED` lines in one push (merged into the 0199
+  sentence).
+- `engine-friction` step 3: check the engine's and the game's open
+  tickets.
+- `retro` §5: the previous retro's amendments are counted too, with each
+  carried-over item's age; a one-line fix gets a small ticket of its own.
+- `mutants.yml`: the `schedule:` trigger is gone; the weekly jobs'
+  condition is now `workflow_dispatch` alone. A dated line in 0155's
+  Context says it puts the schedule back. ADR-0014's gate table still
+  says "weekly"; 0155 restores that, so it was left.
+
+The four skills' total `wc -l`: 1,088 before, 1,088 after (374, 186, 359,
+169 each, unchanged). Lines out to pay for the rules in: the §1 candidate
+list folded into one sentence, the §5b "Sign-off" bullet to one line, the
+retro's #751 example and "so the backlog stays clean".
+
+`workflow_guard` has no rule about the schedule; nothing to update.
+
+Nothing for the playtest: process text only.
