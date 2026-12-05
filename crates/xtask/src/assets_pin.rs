@@ -36,6 +36,15 @@ pub const PIN_DIR: &str = "assets-private.d";
 const MAIN: &str = "origin/main";
 /// The script that merges the pin files, shared with CI.
 const RESOLVE: &str = ".github/actions/private-assets/resolve.sh";
+/// The packed tileset, in the checkout: `tileset-import` writes it for a
+/// session to see the art, and only `private-land.yml` commits it, on the
+/// private `main` (ADR-0141, ticket 1468), so two changes never conflict
+/// on the one image. The game's tool program names them too
+/// (`tileset_import::packed_paths`); xtask builds without it (ADR-0129).
+pub const PACKED: [&str; 2] = [
+    "game/tilesets/tiny_tales.png",
+    "game/tilesets/tiny_tales.ron",
+];
 
 /// What the private repository's history says of commits and branches.
 pub trait History {
@@ -301,7 +310,14 @@ pub fn check(root: &Path, base: &str) -> Result<String, String> {
 pub fn add(root: &Path) -> Result<String, String> {
     let checkout = checkout(root)?;
     let git = Git(&checkout);
-    let changes = git.read(&["status", "--porcelain"])?;
+    let changes = git.read(&["status", "--porcelain", "--untracked-files=all"])?;
+    // A sheet packed to see the art stays out of the commit, and out of
+    // the way.
+    let changes: Vec<&str> = changes
+        .lines()
+        .filter(|line| !PACKED.iter().any(|p| line.get(3..) == Some(*p)))
+        .collect();
+    let changes = changes.join("\n");
     if !changes.is_empty() {
         return Err(format!(
             "{CHECKOUT}/ has changes that aren't committed:\n{changes}\ncommit and push \
@@ -323,6 +339,18 @@ pub fn add(root: &Path) -> Result<String, String> {
     git.read(&["fetch", "-q", "origin"])
         .map_err(|e| format!("fetch the private repository: {e}"))?;
     let head = git.read(&["rev-parse", "HEAD"])?;
+    let mut diff = vec!["diff", "--name-only", "origin/main...HEAD", "--"];
+    diff.extend(PACKED);
+    let packed = git.read(&diff)?;
+    if !packed.is_empty() {
+        return Err(format!(
+            "the private branch {branch} commits the packed tileset ({}): the game's merge \
+             packs it on the private main (ADR-0141). Put it back as the private main has it \
+             (`git -C {CHECKOUT} checkout origin/main -- {}`), commit, push, then run this again",
+            packed.lines().collect::<Vec<_>>().join(", "),
+            PACKED.join(" ")
+        ));
+    }
     if git.branch_head(&branch).as_deref() != Some(head.as_str()) {
         return Err(format!(
             "{head} isn't pushed as the private branch {branch}: push it first \
@@ -609,6 +637,10 @@ mod tests {
         let dir = &scratch.0;
         git(dir, &["init", "-q"]);
         std::fs::write(dir.join("shared"), "one\n").unwrap();
+        std::fs::create_dir_all(dir.join("game/tilesets")).unwrap();
+        for packed in PACKED {
+            std::fs::write(dir.join(packed), "landed\n").unwrap();
+        }
         let base = commit_file(dir, "base", "base\n");
         let branch = |name: &str, path: &str, text: &str| {
             git(dir, &["switch", "-q", "-c", name, &base]);
@@ -643,6 +675,12 @@ mod tests {
             Ok(first.clone()),
             "a held pin is skipped"
         );
+        // Ticket 1468: a sheet packed to see the art is put back, not a
+        // change that stops the switch.
+        std::fs::write(dir.join(PACKED[0]), "packed here\n").unwrap();
+        assert_eq!(resolve(&[&second]), Ok(second.clone()));
+        let sheet = std::fs::read_to_string(dir.join(PACKED[0])).unwrap();
+        assert_eq!(sheet.trim_end(), "landed");
 
         assert!(resolve(&[&left, &right]).is_err());
         assert_eq!(
@@ -686,6 +724,28 @@ mod tests {
         std::fs::write(checkout.join("change"), "edited\n").unwrap();
         assert!(add(root).unwrap_err().contains("aren't committed"));
         git(&checkout, &["checkout", "--", "change"]);
+
+        // Ticket 1468: a sheet packed to see the art may sit there
+        // uncommitted, but a branch that commits it is refused.
+        let sheet = checkout.join(PACKED[0]);
+        std::fs::create_dir_all(sheet.parent().unwrap()).unwrap();
+        std::fs::write(&sheet, "packed\n").unwrap();
+        add(root).unwrap();
+        commit_file(&checkout, PACKED[0], "packed\n");
+        git(
+            &checkout,
+            &["push", "-q", "origin", "HEAD:refs/heads/t0001-test"],
+        );
+        let e = add(root).unwrap_err();
+        assert!(
+            e.contains("commits the packed tileset (game/tilesets/tiny_tales.png)"),
+            "{e}"
+        );
+        assert_eq!(
+            read_pins(root),
+            Ok(vec![("t0001-test".to_owned(), head.clone())]),
+            "the pin file stays"
+        );
         git(&checkout, &["switch", "-q", "--detach"]);
         assert!(add(root).unwrap_err().contains("on no branch"));
     }

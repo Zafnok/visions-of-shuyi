@@ -336,7 +336,10 @@ table):
   `tiny_tales.ron`: the looks, from the mapping
   `assets-src/tilesets/tiny_tales.ron` (which bought tile or Tiled terrain
   stands for each of ours) and the bought sets' own `.tsx` corner tables,
-  then the unit pictures of the table above. Run it after either changes.
+  then the unit pictures of the table above. Run it after either changes
+  to see the art, but never commit what it writes on a branch: the game's
+  merge packs it on the private `main` (`private-land.yml`, ADR-0141), and
+  `--check` says whether a checkout's sheet is what the mapping packs.
   A tile it packs that the `.tsx` animates (Tiled's `<animation>`) gets
   its frames in `frames`, each still on a lesser tier (`Minimal` with a
   `todo`); a loop whose frames are all one picture is left out (Tiny

@@ -1,6 +1,6 @@
 # ADR-0052: Terrain is painted in layers of pictures drawn between tiles, chosen from the terrain grid; a map file names its look
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by ADR-0141 (the land packs the tileset)
 - **Date:** 2026-10-03
 - **Related tickets:** 0437, 0433, 0436, 0438, 0439, 0510, 0803
 - **Extends:** ADR-0038 (§3: what a tileset file names and how a sprite skin
