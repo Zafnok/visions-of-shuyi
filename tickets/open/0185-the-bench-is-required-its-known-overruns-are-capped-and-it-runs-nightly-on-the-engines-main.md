@@ -108,7 +108,7 @@ tests, the rest docs).
    hour) and `workflow_dispatch`, with `permissions: contents: read,
    issues: write`.
    - Stop early if the engine's `main` (`gh api
-     repos/Zafnok/shuyi-engine/commits/main --jq .sha`) is the pin. Else
+     repos/ibasho-corp/shuyi-engine/commits/main --jq .sha`) is the pin. Else
      check out the content, install Valgrind as `bench` does, and run
      `cargo xtask engine` (clones the pin, writes the patch).
    - Run `cargo shuyi bench --out dist/bench-pin`. Then
@@ -122,7 +122,7 @@ tests, the rest docs).
    - If any key moved, create or edit the one open issue labeled
      `engine-bench` (create the label if it is missing). Its body is the
      table, both SHAs, the compare link
-     `https://github.com/Zafnok/shuyi-engine/compare/<pin>...<main>` and
+     `https://github.com/ibasho-corp/shuyi-engine/compare/<pin>...<main>` and
      `git log --oneline <pin>..origin/main` (the subjects carry the engine
      PR numbers). Close the issue when nothing moved.
    - If the game doesn't build on `main`, write a notice and exit 0. API

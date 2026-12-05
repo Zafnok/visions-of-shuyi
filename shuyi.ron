@@ -124,12 +124,14 @@
 
     // The web build (tickets 0206, 0207, 0219): `--debug-tools` for the
     // playtest page's build (ADR-0023), `--private-assets` for the bought art
-    // (ADR-0040). Music (ADR-0026) and voices (ADR-0046) ship beside it.
+    // (ADR-0040), `--link` for an agent to attach to the page (ticket 1471,
+    // `docs/playtesting.md`; never in a build that ships). Music (ADR-0026)
+    // and voices (ADR-0046) ship beside it.
     web: (
         package: "trpg-app",
         bin: "visions-of-shuyi",
         title: "Visions of Shuyi",
-        features: ["debug-tools", "private-assets"],
+        features: ["debug-tools", "private-assets", "link"],
         music: "music",
         voice: "voice",
         dist: "dist/web",

@@ -46,7 +46,7 @@ minute frame/stack report and bench-phase observations. Do not delete or
 silently disable those to make this port fit. That report sat inside
 engine 3011, a device research ticket for After MVP; the game/engine
 boundary audit of 2026-11-03 split it into
-[engine#3090](https://github.com/Zafnok/shuyi-engine/blob/main/tickets/open/3090-the-playdate-backends-opt-in-run-report.md),
+[engine#3090](https://github.com/ibasho-corp/shuyi-engine/blob/main/tickets/open/3090-the-playdate-backends-opt-in-run-report.md),
 tested on the fake SDK and clock, so this ticket no longer waits for a
 device run. 1175, 1203, engine 3010, 3029, 3028 and 2410 are done and at
 the pin. Crash reports (engine 3076) and voice baking (3078) are absent

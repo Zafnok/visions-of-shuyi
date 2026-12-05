@@ -32,7 +32,7 @@ engine 3256 already ports the camera on `Lerp`, so it covers this.
 doesn't move (how far it moves is the map skin's, and a skin must not
 move a sound), and the cursor marks the unit from the start when the
 camera stays. Engine 3256 now covers it (a Scope line and an acceptance
-criterion, added by Zafnok/shuyi-engine#741).
+criterion, added by ibasho-corp/shuyi-engine#741).
 
 2026-12-04, the pin move to `0839c3e5` (engine 3556): `advanced` builds
 its two hurry clocks as `HurryClock::new().with_delay(0.0)

@@ -46,7 +46,7 @@ has them as its menu painter's `MenuFrame` (`with_title`,
 `with_footer`, `fitting(rows)`, scrolled by `Scroll::Centred`, the rule
 1077 moves these menus onto first), and its status is `todo` (its old
 blocker, engine 3053, is done). See
-[engine#2371](https://github.com/Zafnok/shuyi-engine/blob/main/tickets/open/2371-a-one-bit-look-for-the-engines-screens-and-widgets.md).
+[engine#2371](https://github.com/ibasho-corp/shuyi-engine/blob/main/tickets/open/2371-a-one-bit-look-for-the-engines-screens-and-widgets.md).
 
 ## Nick input
 

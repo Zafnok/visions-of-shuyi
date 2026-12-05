@@ -55,7 +55,7 @@ Ask also whether the answer is the same for the demo and the full game. The full
 
 ## Implementation steps
 
-1. Read `death-and-difficulty.md` (*Saving*), `demo.md`, `title.rs`'s `build`, `save_files.rs`'s `hear`, and engine#3043 in Zafnok/shuyi-engine.
+1. Read `death-and-difficulty.md` (*Saving*), `demo.md`, `title.rs`'s `build`, `save_files.rs`'s `hear`, and engine#3043 in ibasho-corp/shuyi-engine.
 2. Ask Nick with the `ask-nick` skill, in plain player situations ("you press F5 on turn 6 of the bandit fight: what happens?"), with each option's consequence spelled out.
 3. Record his words and the rules in the design docs.
 4. Write the build ticket(s) for his answer, with their `blocked_by` (engine#3043 for the web save), and add them to 1064's `blocked_by` if they touch the full game's rules. Ask Nick before filing any engine ticket (option 2's web warning), and file it through the `engine-change` skill only after he says yes.

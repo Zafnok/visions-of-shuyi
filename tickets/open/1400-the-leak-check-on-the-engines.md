@@ -28,7 +28,7 @@ checks, and the files they live in:
   an artifact (`crates/xtask/src/workflow_guard.rs`, 388 lines, compiled
   only for its tests).
 
-Engine ticket 3443 (`Zafnok/shuyi-engine`) adds `shuyi check-leaks`,
+Engine ticket 3443 (`ibasho-corp/shuyi-engine`) adds `shuyi check-leaks`,
 whose settings live in `shuyi.ron`'s `private_assets`. Each file this
 ticket deletes is marked
 `// engine-friction: engine#3443, moves (game 1400 deletes it)`.
@@ -43,6 +43,15 @@ its amendment (shuyi-engine PR 692, Nick's OK) passes the literal
 `save-if: false` and fails the pair, as here. Check that it merged
 before porting.
 
+2026-12-04 (game 1466): `workflow_guard.rs` gained
+`iterate_key_problems` and `ITERATE_PREFIX`, which check the key of
+`mutants.yml`'s cache of caught mutants (the PR and the run, never the
+merge base). It is no leak check and engine#3443 doesn't cover it, nor
+should it: it names this game's workflow. When 1400 deletes the file,
+it moves that function (and the `jobs`/`steps` readers it uses, and its
+tests and `main.rs`'s `mutants_iterate_cache_is_keyed_by_pr`) to
+`ci_rules.rs` instead of deleting it.
+
 2026-12-01 (pin move `4a7b556f` → `81ff016f`): engine 3443 (#701) and
 3499 (#712, the workflows half) are at the pin; PR 692 merged
 2026-11-29. The engine's check differs from the game's in what Scope
@@ -54,6 +63,14 @@ private job that `leaks.uploads` doesn't allow (the game's fails only
 one under `target/` or `dist/`); and it doesn't read
 `cache-workspace-crates`. `content_layer.rs` and `workflow_guard.rs`
 have other users (below).
+
+2026-12-04 (game 1465): `workflow_guard.rs` gains
+`cache_without_pinned_toolchain` and its test (every rust-cache step
+comes after `./.github/actions/rust-toolchain`, so the runner image's
+toolchains don't change the key), and `main.rs` the test
+`every_rust_cache_step_follows_the_pinned_toolchain`. It is not a
+private-files check, so engine#3443 doesn't need it: it stays with
+`pushes_not_by_hand` in the file of their own (Scope below).
 
 ## Nick input
 
@@ -91,7 +108,8 @@ None.
   their tests, and `main.rs`'s test
   `no_job_with_private_files_caches_or_uploads_a_build`.
   `PUSH_BY_HAND_ONLY` and `pushes_not_by_hand` (ticket 0778,
-  `story_kit_pushes_to_itch_only_by_hand`) stay, with the parser they
+  `story_kit_pushes_to_itch_only_by_hand`), and
+  `cache_without_pinned_toolchain` (ticket 1465) stay, with the parser they
   use (`jobs`, `steps`, `Step`, `uncomment`), in a file of their own
   name, without the marker.
 - `content_layer.rs` is re-exported by `crates/tools/src/content_layer.rs`

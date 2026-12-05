@@ -26,7 +26,7 @@ production lines, for about 40 of the game's own (5.7×):
 - **sound cues due after a delay**: `CueQueue` in
   `screens/battle/event_sounds.rs`.
 
-Engine ticket 3253 (`Zafnok/shuyi-engine`) builds them as
+Engine ticket 3253 (`ibasho-corp/shuyi-engine`) builds them as
 `audio::SoundBed`, `audio::Rotation` and `audio::CueQueue`. The marked
 items carry `// engine-friction: engine#3253, moves (game 1414 deletes it)`.
 

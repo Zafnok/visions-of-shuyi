@@ -261,9 +261,9 @@ ticket written later for that block adds itself to the sweep's
    signals and asked for file and line evidence. Check what they report
    before you file it.
 3. **Review** every candidate at 3× or more, or with a signal (steps
-   4–5), and **check the engine's open tickets first**: a finding an
-   engine ticket already holds gets a note on that ticket, not a new
-   one.
+   4–5), and **check the engine's and the game's open tickets first**
+   (grep `tickets/open` for each symbol or file a finding names): amend
+   the ticket that holds it, or write "either order with NNNN".
 4. **Log**: a row per candidate in the table, `(sweep)` after the
    ticket id, with its Area and `—` for Net, including those under 2×
    (they are the next sweep's baseline); then a section for the sweep under *Sweeps* with the

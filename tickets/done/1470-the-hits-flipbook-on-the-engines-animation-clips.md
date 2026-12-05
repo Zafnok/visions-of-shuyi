@@ -5,10 +5,10 @@ type: feature
 milestone: "Engine: carve"
 model: sonnet-5 / gpt-6.1-terra
 effort: low
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-04
 ---
 
 # 1470 — The hits' flipbook on the engine's animation clips
@@ -74,11 +74,11 @@ None. Nothing the player sees changes.
 
 ## Acceptance criteria
 
-- [ ] `grep -rn "engine#2231" crates/` finds nothing.
-- [ ] The flipbook's and the bursts' tests pass unchanged in what they
+- [x] `grep -rn "engine#2231" crates/` finds nothing.
+- [x] The flipbook's and the bursts' tests pass unchanged in what they
       check (the frame at each time, `None` after a once row ends).
-- [ ] The fight's snapshots don't change.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] The fight's snapshots don't change.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -87,5 +87,25 @@ None. Nothing the player sees changes.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done, deviations,
-follow-up tickets created, notes for Nick.)*
+- `Flipbook` keeps `image`, `frame_px` and `anchor`; its `rows`, `ms` and
+  `loops` became `clips`, one engine `AnimationClip<ImageRect>` per row
+  built in `read` (`ImageRect::cell`, `Repeat::Loop` or `Repeat::Once`).
+- `frame_at` is the clip's `index_at`, `None` once a once clip has
+  `ended` (the engine's clip holds its end frame; the game's is gone);
+  `length_ms` is the clip's `cycle_ms` (one pass, for a looping row too,
+  as before); `rect` reads the clip's frame and now gives an
+  `Option<ImageRect>` (`None` for a row or frame the sheet hasn't). Its
+  one caller, the picture look's burst sprite, returns `None` with it.
+- The bursts' content test checks the same numbers through the clips
+  (12 frames each, 50 ms each, the arrow's rows looping).
+- New tests: a looping row's wrap (last frame, then the first), and a once
+  row past its end at several times up to `u64::MAX`.
+- The `engine-friction: engine#2231` marker is gone; the gates pass and
+  no snapshot changed.
+- Friction: estimate 20 added, measured 27 (1.35×), under 2×.
+
+No deviations, no follow-up tickets.
+
+### For the Act 1 playtest (1064)
+
+Nothing for the playtest: no change to which frame shows when.

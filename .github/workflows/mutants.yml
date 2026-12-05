@@ -5,8 +5,6 @@ on:
     # ready_for_review: a draft skips the heavy jobs, so marking it ready
     # starts the full run (ticket 0174).
     types: [opened, synchronize, reopened, ready_for_review]
-  schedule:
-    - cron: "0 6 * * 1" # Monday 06:00 UTC
   workflow_dispatch:
 
 permissions:
@@ -39,13 +37,16 @@ jobs:
   # here: `--list` only reads the sources.
   #
   # What earlier pushes caught (ticket 0150, ADR-0100's notes) is one
-  # Actions cache per run, `mutants-iterate-pr<N>-<base>-<run>`, holding
-  # only the lists `cargo mutants --iterate` reads (caught, unviable,
-  # previously caught: mutant names, from the public sources), never
-  # `mutants.out`'s logs, which can quote the private content (ADR-0117,
-  # ticket 0171). `<base>` is the merge base of the PR's head with its
-  # base branch, so a rebase or a merge of main drops it, and the next
-  # run tests every mutant again.
+  # Actions cache per run, `mutants-iterate-pr<N>-run<run>-<attempt>`,
+  # holding only the list `cargo mutants --iterate` reads (caught,
+  # unviable, previously caught: mutant names, from the public sources)
+  # and the merge base it was made on, never `mutants.out`'s logs, which
+  # can quote the private content (ADR-0117, ticket 0171). The key names
+  # the PR, not its base (ticket 1466): after a merge of main or a
+  # rebase, `scripts/mutants-iterate-trim.sh` drops only the mutants in
+  # files the base move changed, so those and the PR's new ones are
+  # tested again. The plan hands the trimmed list to the shards and the
+  # save job as an artifact, so all three read the same one.
   plan:
     needs: changes
     # A draft waits for "Ready for review" (ticket 0174).
@@ -58,7 +59,7 @@ jobs:
       shards: ${{ steps.count.outputs.shards }}
       of: ${{ steps.count.outputs.of }}
       base: ${{ steps.base.outputs.base }}
-      iterate-key: ${{ steps.iterate.outputs.cache-matched-key }}
+      iterate: ${{ steps.trim.outputs.iterate }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -86,22 +87,37 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: echo "base=$(git merge-base "origin/$BASE_REF" "$HEAD_SHA")" >> "$GITHUB_OUTPUT"
-      # The latest list this PR saved on this base, if any. The key itself
-      # never exists yet: only the prefix can match.
+      # The latest list this PR saved, if any. The key itself never exists
+      # yet: only the prefix can match, and `-run` ends the PR's number,
+      # so PR 12 never restores PR 123's.
       - name: Restore what earlier pushes caught
-        id: iterate
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: mutants-iterate
-          key: mutants-iterate-pr${{ github.event.pull_request.number }}-${{ steps.base.outputs.base }}-${{ github.run_id }}
-          restore-keys: mutants-iterate-pr${{ github.event.pull_request.number }}-${{ steps.base.outputs.base }}-
-      - name: Hand them to cargo mutants
+          key: mutants-iterate-pr${{ github.event.pull_request.number }}-run${{ github.run_id }}
+          restore-keys: mutants-iterate-pr${{ github.event.pull_request.number }}-run
+      # Mutants in files a merge of main (or a rebase) changed are tested
+      # again; the rest stay caught (ticket 1466).
+      - name: Keep what the base move left alone
+        id: trim
+        env:
+          BASE: ${{ steps.base.outputs.base }}
         run: |
-          if [ -f mutants-iterate/previously_caught.txt ]; then
+          set -euo pipefail
+          bash scripts/mutants-iterate-trim.sh mutants-iterate "$BASE"
+          if [ -s mutants-iterate/previously_caught.txt ]; then
             mkdir -p mutants.out
             cp mutants-iterate/previously_caught.txt mutants.out/
             echo "$(wc -l < mutants.out/previously_caught.txt) mutants caught by earlier pushes"
+            echo "iterate=true" >> "$GITHUB_OUTPUT"
           fi
+      - name: Hand the list to the shards and the save job
+        if: steps.trim.outputs.iterate == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutants-iterate-${{ github.run_id }}
+          path: mutants-iterate/previously_caught.txt
+          retention-days: 1
       # 1 shard up to 40 mutants, 4 up to 160, 8 up to 480, then one shard
       # per 60 mutants, at most 20 (ADR-0100): every shard pays for its own
       # setup and first full build, so a small diff gets one, and a shard
@@ -159,7 +175,7 @@ jobs:
           art: "false"
           content: "true"
           required: "true"
-      - run: rustup show
+      - uses: ./.github/actions/rust-toolchain
       # No target/ in the cache (ticket 0171): this job checks out the private
       # content (ADR-0117), a build here embeds it, and a fork's pull request
       # can restore main's cache.
@@ -204,7 +220,7 @@ jobs:
           art: "false"
           content: "true"
           required: "true"
-      - run: rustup show
+      - uses: ./.github/actions/rust-toolchain
       # No target/ in the cache (ticket 0171): this job checks out the private
       # content (ADR-0117), a build here embeds it, and a fork's pull request
       # can restore main's cache.
@@ -245,7 +261,7 @@ jobs:
           art: "false"
           content: "true"
           required: "true"
-      - run: rustup show
+      - uses: ./.github/actions/rust-toolchain
       # No target/ in the cache (ticket 0171): this job checks out the private
       # content (ADR-0117), a build here embeds it, and a fork's pull request
       # can restore main's cache.
@@ -264,14 +280,14 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: git diff "origin/$BASE_REF...HEAD" -- '*.rs' > git.diff
-      # The list the plan job restored, by its exact key, so every shard
-      # leaves out the same mutants and the round-robin split is the plan's.
-      - name: Restore what earlier pushes caught
-        if: needs.plan.outputs.iterate-key != ''
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # The list the plan job restored and trimmed, so every shard leaves
+      # out the same mutants and the round-robin split is the plan's.
+      - name: Fetch what earlier pushes caught
+        if: needs.plan.outputs.iterate == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
+          name: mutants-iterate-${{ github.run_id }}
           path: mutants-iterate
-          key: ${{ needs.plan.outputs.iterate-key }}
       - name: Hand them to cargo mutants
         run: |
           if [ -f mutants-iterate/previously_caught.txt ]; then
@@ -347,14 +363,17 @@ jobs:
         with:
           pattern: mutants-outcomes-*-${{ github.run_id }}
           path: outcomes
-      - name: Restore what earlier pushes caught
-        if: needs.plan.outputs.iterate-key != ''
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Fetch what earlier pushes caught
+        if: needs.plan.outputs.iterate == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
+          name: mutants-iterate-${{ github.run_id }}
           path: mutants-iterate
-          key: ${{ needs.plan.outputs.iterate-key }}
+      # With the base the list was made on, for the next push's trim.
       - name: Join the lists
         id: join
+        env:
+          BASE: ${{ needs.plan.outputs.base }}
         run: |
           # One shard's artifact lands in outcomes/ itself, several each
           # in a folder of its own: find reads both.
@@ -366,6 +385,7 @@ jobs:
               -exec cat {} +
           } | sort -u > joined.txt
           mv joined.txt mutants-iterate/previously_caught.txt
+          echo "$BASE" > mutants-iterate/base.txt
           count=$(wc -l < mutants-iterate/previously_caught.txt)
           echo "$count mutants caught or unviable so far"
           echo "count=$count" >> "$GITHUB_OUTPUT"
@@ -374,7 +394,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: mutants-iterate
-          key: mutants-iterate-pr${{ github.event.pull_request.number }}-${{ needs.plan.outputs.base }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: mutants-iterate-pr${{ github.event.pull_request.number }}-run${{ github.run_id }}-${{ github.run_attempt }}
 
   # Single required check for the PR run (ADR-0014): the shards are matrix
   # legs, so branch protection requires this job. It keeps the name the
@@ -443,7 +463,7 @@ jobs:
         run: bash scripts/ci-result.sh
 
   weekly-baseline:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch'
     name: mutants (full, baseline)
     runs-on: ubuntu-latest
     steps:
@@ -458,7 +478,7 @@ jobs:
           art: "false"
           content: "true"
           required: "true"
-      - run: rustup show
+      - uses: ./.github/actions/rust-toolchain
       # No target/ in the cache (ticket 0171): this job checks out the private
       # content (ADR-0117), a build here embeds it, and a fork's pull request
       # can restore main's cache.
@@ -496,7 +516,7 @@ jobs:
           art: "false"
           content: "true"
           required: "true"
-      - run: rustup show
+      - uses: ./.github/actions/rust-toolchain
       # No target/ in the cache (ticket 0171): this job checks out the private
       # content (ADR-0117), a build here embeds it, and a fork's pull request
       # can restore main's cache.

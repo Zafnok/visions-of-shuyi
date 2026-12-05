@@ -5,10 +5,10 @@ type: bug
 milestone: M0 Foundation
 model: sonnet-5 / gpt-6.1-terra
 effort: medium
-status: todo
+status: done
 blocked_by: []
 nick_input: none
-completed:
+completed: 2026-12-04
 ---
 
 # 1469 — Two private content tests fail with the bought art checked out
@@ -58,11 +58,11 @@ None.
 
 ## Acceptance criteria
 
-- [ ] Both named tests pass with the art checked out (the command's output
+- [x] Both named tests pass with the art checked out (the command's output
       in the notes).
-- [ ] `cargo doc -p trpg-content --no-deps` finishes with no warning on
+- [x] `cargo doc -p trpg-content --no-deps` finishes with no warning on
       `demo_layers`.
-- [ ] All gates in the `run-gates` skill pass.
+- [x] All gates in the `run-gates` skill pass.
 
 ## Tests required
 
@@ -70,5 +70,33 @@ None.
 
 ## Completion notes
 
-*(Filled in by the session that completes the ticket: what was done, deviations,
-follow-up tickets created, notes for Nick.)*
+- **Cause:** the tests, not the art. `tiny_tales.ron`'s units part names
+  `defector`, a character of the content's `characters.ron`; the art and
+  the content come from the same private checkout, so no build has one
+  without the other. Both tests built their bundle from
+  `bundle::layers_with`, which with `--features private-assets` lays the
+  real art over a content that isn't the game's (none, or a folder with
+  one palette), and the art's check then fails.
+- **Fix:** `private_content.rs` gets `without_the_checkout(content)`, the
+  build's layers with that content but without the checkout's bought art
+  (`assets-private/game` and `assets-private/test`), and both tests use it.
+  Their meaning is unchanged: a build without the checkout has no art
+  either, and the layering test is about the content over `assets/`.
+- **Run with the art** (`cargo test -p trpg-content --features
+  private-assets --test it private_content::`):
+
+  ```
+  test private_content::without_the_content_new_game_starts_the_test_chapter ... ok
+  test private_content::a_file_in_the_content_replaces_the_assets_file_at_its_path ... ok
+  test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 88 filtered out
+  ```
+
+  Without the feature they pass too (2 passed, 72 filtered out).
+- **`cargo doc -p trpg-content --no-deps`:** failed with two
+  `unresolved link to demo_layers` warnings (`bundle.rs:40` and `:152`):
+  `demo_layers` exists only in the demo edition, the `demo-bundle` feature
+  and tests. Both are now plain code, as `playdate_layers` beside them is;
+  the doc builds with no warning.
+- No follow-up tickets.
+
+Nothing for the playtest: tests and doc comments only.

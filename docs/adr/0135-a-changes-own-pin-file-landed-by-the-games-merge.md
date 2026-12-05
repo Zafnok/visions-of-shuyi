@@ -1,6 +1,6 @@
 # ADR-0135: A change's own pin file, landed by the game's merge
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by ADR-0141 (the land packs the tileset)
 - **Date:** 2026-11-27
 - **Related tickets:** 0195; amends ADR-0117 (the pin) and ticket 0194's rule
 

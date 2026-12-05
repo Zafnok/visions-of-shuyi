@@ -238,6 +238,31 @@ pub fn check(file: &str, text: &str) -> Vec<String> {
     problems
 }
 
+/// The steps of the workflow `file` with text `text` that use rust-cache
+/// with no `./.github/actions/rust-toolchain` step before them in their job:
+/// one line per step. rust-cache hashes every installed toolchain into its
+/// key, and the runner images preinstall different ones, so without it two
+/// runs of one commit miss each other's cache (ticket 1465).
+pub fn cache_without_pinned_toolchain(file: &str, text: &str) -> Vec<String> {
+    let mut problems = Vec::new();
+    for (job, lines) in jobs(text) {
+        let mut pinned = false;
+        for step in steps(&lines) {
+            match step.uses() {
+                Some("./.github/actions/rust-toolchain") => pinned = true,
+                Some("Swatinem/rust-cache") if !pinned => problems.push(format!(
+                    "{file}: job `{job}`: step `{}`: rust-cache without \
+                     `./.github/actions/rust-toolchain` before it, so the runner \
+                     image's own toolchains change its key (ticket 1465)",
+                    step.label
+                )),
+                _ => {}
+            }
+        }
+    }
+    problems
+}
+
 /// The workflows whose itch.io pushes run only by hand (ticket 0778): the
 /// writer trial's preview page changes only when Nick runs Story kit.
 pub const PUSH_BY_HAND_ONLY: &[&str] = &["story-kit.yml"];
@@ -265,6 +290,62 @@ pub fn pushes_not_by_hand(file: &str, text: &str) -> Vec<String> {
                 ));
             }
         }
+    }
+    problems
+}
+
+/// The prefix of every key of the cache of caught mutants (ticket 1466):
+/// the PR, then `-run`, so PR 12's prefix never matches PR 123's keys.
+pub const ITERATE_PREFIX: &str = "mutants-iterate-pr${{ github.event.pull_request.number }}-run";
+
+/// What is wrong with the keys of `mutants.yml`'s cache of caught mutants
+/// (the `actions/cache` steps whose `path` is `mutants-iterate`), with
+/// text `text`: each key names the PR and the run, never the merge base,
+/// which a merge of main moves (ticket 1466); there is a step that
+/// restores and one that saves.
+pub fn iterate_key_problems(text: &str) -> Vec<String> {
+    let mut problems = Vec::new();
+    let (mut restores, mut saves) = (0, 0);
+    for (job, lines) in jobs(text) {
+        for step in steps(&lines) {
+            let cache = matches!(
+                step.uses(),
+                Some("actions/cache/restore" | "actions/cache/save")
+            );
+            if !cache || step.value("path") != Some("mutants-iterate") {
+                continue;
+            }
+            if step.uses() == Some("actions/cache/save") {
+                saves += 1;
+            } else {
+                restores += 1;
+            }
+            let mut problem = |what: String| {
+                problems.push(format!("job `{job}`: step `{}`: {what}", step.label));
+            };
+            let key = step.value("key").unwrap_or_default();
+            if !key.starts_with(&format!("{ITERATE_PREFIX}${{{{ github.run_id }}}}")) {
+                problem(format!(
+                    "key `{key}` doesn't start `{ITERATE_PREFIX}` and the run id"
+                ));
+            }
+            if key.contains("base") {
+                problem(format!(
+                    "key `{key}` names the base, which a merge of main moves (ticket 1466)"
+                ));
+            }
+            if let Some(prefix) = step.value("restore-keys")
+                && prefix != ITERATE_PREFIX
+            {
+                problem(format!("restore-keys `{prefix}` isn't `{ITERATE_PREFIX}`"));
+            }
+        }
+    }
+    if restores == 0 || saves == 0 {
+        problems.push(format!(
+            "{restores} step(s) restore and {saves} save the cache of caught mutants; \
+             want one of each at least"
+        ));
     }
     problems
 }
@@ -393,6 +474,23 @@ mod tests {
     }
 
     #[test]
+    fn a_rust_cache_before_the_pinned_toolchain_fails() {
+        let cache = "      - uses: Swatinem/rust-cache@abc # v2\n        with:\n          \
+                     save-if: false\n";
+        let pin = "      - uses: ./.github/actions/rust-toolchain\n";
+        let text = format!(
+            "{HEAD}  good:\n    steps:\n{pin}{cache}  bad:\n    steps:\n      \
+             - run: rustup show\n{cache}{pin}  none:\n    steps:\n      - run: echo\n"
+        );
+        let problems = cache_without_pinned_toolchain("x.yml", &text);
+        assert_eq!(problems.len(), 1, "{problems:#?}");
+        assert!(
+            problems[0].starts_with("x.yml: job `bad`: step `Swatinem/rust-cache@abc`"),
+            "{problems:#?}"
+        );
+    }
+
+    #[test]
     fn an_itch_push_outside_a_run_by_hand_fails() {
         let push = |cond: &str| {
             format!(
@@ -422,5 +520,68 @@ mod tests {
         assert_eq!(problems.len(), 2, "{problems:#?}");
         assert!(problems[0].starts_with("x.yml: job `web`: step `./.github/actions/butler`"));
         assert!(problems[1].starts_with("x.yml: job `web`: step `Push`: pushes to itch.io"));
+    }
+
+    const ITERATE_JOBS: &str = r"jobs:
+  plan:
+    steps:
+      - name: Restore
+        uses: actions/cache/restore@abc # v6
+        with:
+          path: mutants-iterate
+          key: mutants-iterate-pr${{ github.event.pull_request.number }}-run${{ github.run_id }}
+          restore-keys: mutants-iterate-pr${{ github.event.pull_request.number }}-run
+      - uses: actions/cache/restore@abc # v6
+        with:
+          path: other
+          key: anything-${{ steps.base.outputs.base }}
+  save:
+    steps:
+      - name: Save
+        uses: actions/cache/save@abc # v6
+        with:
+          path: mutants-iterate
+          key: mutants-iterate-pr${{ github.event.pull_request.number }}-run${{ github.run_id }}-${{ github.run_attempt }}
+";
+
+    #[test]
+    fn iterate_keys_by_pr_and_run_pass() {
+        assert_eq!(iterate_key_problems(ITERATE_JOBS), Vec::<String>::new());
+    }
+
+    #[test]
+    fn an_iterate_key_by_base_or_a_loose_prefix_fails() {
+        let by_base = ITERATE_JOBS.replace(
+            "-run${{ github.run_id }}-${{",
+            "-${{ needs.plan.outputs.base }}-${{ github.run_id }}-${{",
+        );
+        let problems = iterate_key_problems(&by_base);
+        assert_eq!(problems.len(), 2, "{problems:#?}");
+        assert!(
+            problems[0].starts_with("job `save`: step `Save`: key `"),
+            "{problems:#?}"
+        );
+        assert!(problems[1].contains("names the base"), "{problems:#?}");
+
+        let loose = ITERATE_JOBS.replace(
+            "restore-keys: mutants-iterate-pr${{ github.event.pull_request.number }}-run",
+            "restore-keys: mutants-iterate-pr${{ github.event.pull_request.number }}",
+        );
+        let problems = iterate_key_problems(&loose);
+        assert_eq!(problems.len(), 1, "{problems:#?}");
+        assert!(problems[0].starts_with("job `plan`: step `Restore`: restore-keys"));
+    }
+
+    #[test]
+    fn no_save_of_the_iterate_cache_fails() {
+        let text = ITERATE_JOBS.replace("actions/cache/save", "actions/cache/restore");
+        assert_eq!(
+            iterate_key_problems(&text),
+            vec![
+                "2 step(s) restore and 0 save the cache of caught mutants; \
+                 want one of each at least"
+                    .to_string()
+            ]
+        );
     }
 }

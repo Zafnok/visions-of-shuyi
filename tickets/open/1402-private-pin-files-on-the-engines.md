@@ -43,6 +43,15 @@ docs. engine#3445 has no such check: when 1402 moves `resolve.sh` to the
 engine, `same-tree.sh` and its call in `changes.yml` move to the engine's
 resolve too, or stay and call it.
 
+2026-12-04, ticket 1468 (ADR-0141): `assets_pin.rs`'s `--add` now ignores
+the packed tileset (`PACKED`: `game/tilesets/tiny_tales.png` and `.ron`)
+when uncommitted and refuses a private branch that commits it, and
+`resolve.sh` puts it back before switching; `private-land.yml` gained a
+pack step before the fold. engine#3445 doesn't cover this and needn't:
+it names game files. When 1402 deletes the game's copies, keep the rule
+game-side (a check before `--add`, or a generated-files list in
+`shuyi.ron` if engine#3445 grows one), and keep the pack step.
+
 ## Nick input
 
 None.

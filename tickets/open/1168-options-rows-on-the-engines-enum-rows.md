@@ -22,7 +22,7 @@ and its one-bit skin) at 519 production lines against an estimate of
 
 - the `Named` trait, its five impls and `choice()` (84 lines) exist
   because the engine's `RowValue::Choice` takes plain function pointers
-  by index. Engine ticket 2314 (`Zafnok/shuyi-engine`) adds a
+  by index. Engine ticket 2314 (`ibasho-corp/shuyi-engine`) adds a
   `ChoiceSetting` trait and `OptionRow::choice::<T>`;
 - `Row::is_setting` repeats the engine's `OptionRow::is_setting`, and
   it and `Row::from_key` are used only by tests; the restore-defaults

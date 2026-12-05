@@ -28,7 +28,7 @@ cache.
 
 Engine#3547 makes the engine's workflow one a game calls, as its
 template's `playtest.yml` already calls
-`Zafnok/shuyi-engine/.github/workflows/playtest.yml@<commit>`, with the
+`ibasho-corp/shuyi-engine/.github/workflows/playtest.yml@<commit>`, with the
 game's extra jobs as inputs.
 
 **Expected size:** about 450 workflow lines removed and about 60 added.

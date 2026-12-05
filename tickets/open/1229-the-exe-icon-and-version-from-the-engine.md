@@ -25,7 +25,7 @@ PNG-in-ICO writer (`fn ico` in `crates/tools/src/icon.rs`, lines
 `shuyi.ron`'s `app.name`. None of it is the game's own.
 
 The game/engine boundary audit of 2026-11-03 found that
-[engine#3049](https://github.com/Zafnok/shuyi-engine/blob/main/tickets/open/3049-the-games-identity-in-every-package.md)
+[engine#3049](https://github.com/ibasho-corp/shuyi-engine/blob/main/tickets/open/3049-the-games-identity-in-every-package.md)
 writes the same into every `shuyi export windows` package: an `app.ico`
 from `shuyi.ron`'s `app.icon` (16 to 256 px), a `VERSIONINFO` from the
 `app` part, compiled by `windres` and linked into the game's binary

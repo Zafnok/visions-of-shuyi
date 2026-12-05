@@ -148,8 +148,9 @@ the `mutants (diff)` job, and in the log of its red shard. `mutants
 red, the tests fail under nextest without any mutant. The shards start
 only once it and `mutants (diff, gate)` (fmt, clippy) pass, so a push
 whose tests fail runs no shard (ticket 0150). A later push of the same
-PR tests only the mutants no earlier push caught (`--iterate`); a
-rebase or a merge of `main` starts over.
+PR tests only the mutants no earlier push caught (`--iterate`); after a
+merge of `main` or a rebase, the mutants in files the base move changed
+are tested again, and the rest stay caught (ticket 1466).
 
 **Before the first push of a change to Rust code**, list its mutants.
 `--list` only reads the sources: it builds and runs nothing, so it is
@@ -166,9 +167,9 @@ fails under it (`replace f -> bool with true`: the assert that `f` is
 false for some input). One you can't name is a missed mutant in CI: add
 the assertion before pushing. A new guard, negation or comparison in
 `crates/ui/src/screens/battle/mod.rs` or `battle/glyph.rs` (9 of about 30
-misses in the 2026-11-28 retro) gets a unit test in that module's tests,
-and nobody pushes again while a `MISSED` line from the last run is
-unaddressed (ticket 0199).
+misses in the 2026-11-28 retro) gets a unit test in that module's tests.
+Push tests for misses only after `mutants (diff)` has reported every
+shard, fixing every `MISSED` line in one push (tickets 0199, 1429).
 CI runs the tests with `cargo-nextest`, which does not run doc tests: a
 mutant only a doc test would catch counts as missed, so cover it with a
 unit test. A new test that takes 5 s or more goes in the slow list of

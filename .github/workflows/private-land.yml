@@ -9,6 +9,13 @@ name: Private land
 # Nick merges only the game's pull requests, in any order; nothing waits on
 # another change (the content-change skill).
 #
+# Between the two, it packs the tileset (ADR-0141, ticket 1468): no branch
+# commits the packed sheet, which two art changes would conflict on, so this
+# run packs it from main's mapping and the private main's bought pictures
+# with `cargo xtask tileset-import`, and commits it to the private main when
+# it changed. It also runs when a merge changes the mapping or the importer
+# without a pin file.
+#
 # PRIVATE_LAND_TOKEN is a fine-grained token of Nick's: contents read and
 # write on both repositories, pull requests read and write on the assets
 # repository. It is a secret of the environment private-land, which only
@@ -23,6 +30,12 @@ on:
     branches: [main]
     paths:
       - assets-private.d/**
+      # What the packed tileset is made from (ticket 1468).
+      - assets-src/tilesets/**
+      - crates/tools/src/tileset_import.rs
+      - crates/tools/src/tileset_import/**
+      - crates/tools/src/tileset_ron.rs
+      - crates/tools/src/map_sprite_import.rs
   workflow_dispatch:
 
 permissions:
@@ -145,8 +158,45 @@ jobs:
             printf '%s' "$failed"
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
+      # After the landings, so the bought pictures they bring are there.
+      # The checkout keeps no credentials: the token is given to the fetch
+      # and the push alone, never to the build, which runs main's code.
+      - name: Pack the tileset on the private main
+        id: pack
+        if: steps.token.outputs.ok == 'true'
+        continue-on-error: true
+        env:
+          TOKEN: ${{ secrets.PRIVATE_LAND_TOKEN }}
+        run: |
+          set -euo pipefail
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          header="http.https://github.com/.extraheader=AUTHORIZATION: basic $auth"
+          a() { git -C assets-private "$@"; }
+          git init -q -b pack assets-private
+          a remote add origin "https://github.com/$ASSETS.git"
+          # What tileset-import reads: the bought packs, the game folder it
+          # writes to, and the content the build lays over assets/.
+          a sparse-checkout set game library content
+          a -c "$header" fetch -q --depth=1 origin main
+          a switch -q -c main FETCH_HEAD
+          sudo apt-get update -q && sudo apt-get install -y -q libasound2-dev libx11-dev libxi-dev libgl1-mesa-dev libudev-dev
+          rustup show > /dev/null
+          if cargo xtask tileset-import --check; then
+            echo "packed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          cargo xtask tileset-import
+          a add game/tilesets/tiny_tales.png game/tilesets/tiny_tales.ron
+          a -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Pack the tileset for the game's ${GITHUB_SHA:0:10}" \
+            -m "From the game's assets-src/tilesets/tiny_tales.ron and the bought pictures here (private-land.yml, ADR-0141)."
+          a -c "$header" push -q origin HEAD:refs/heads/main
+          a log -1 --stat --format='%H%n%B'
+          echo "packed=true" >> "$GITHUB_OUTPUT"
       - name: Fold the landed pins into assets-private.rev
-        if: steps.token.outputs.ok == 'true' && steps.land.outputs.landed != ''
+        if: steps.token.outputs.ok == 'true' && (steps.land.outputs.landed != '' || steps.pack.outputs.packed == 'true')
         env:
           LANDED: ${{ steps.land.outputs.landed }}
           TOKEN: ${{ secrets.PRIVATE_LAND_TOKEN }}
@@ -181,6 +231,10 @@ jobs:
               echo "Nothing to fold."
               return 0
             fi
+            if [ -z "$gone" ]; then
+              git commit -q -m "[pin] Pack the tileset" -m "assets-private.rev moves to the private main, $main, which packed it (private-land.yml, ADR-0141)."
+              return 0
+            fi
             git commit -q -m "[pin] Land ${gone#, }" -m "assets-private.rev moves to the private main, $main, which holds them (private-land.yml, ADR-0135)."
           }
           fold
@@ -197,13 +251,17 @@ jobs:
           echo "::error::Couldn't push the fold to main after three tries."
           exit 1
       - name: Say what failed
-        if: steps.token.outputs.ok == 'true' && steps.land.outputs.failed != ''
+        if: steps.token.outputs.ok == 'true' && (steps.land.outputs.failed != '' || steps.pack.outcome == 'failure')
         env:
           GH_TOKEN: ${{ github.token }}
           FAILED: ${{ steps.land.outputs.failed }}
+          PACK: ${{ steps.pack.outcome }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
+          if [ "$PACK" = "failure" ]; then
+            FAILED="$FAILED- The tileset wasn't packed on the private main (its step's log says why): until it is, the art of the mapping's new rows is missing from builds. Fix it on main, then run this workflow again (Actions, Private land, Run workflow); locally, cargo xtask tileset-import shows the art (ADR-0141)."$'\n'
+          fi
           body=$(printf 'private-land.yml could not land these pin files (ADR-0135). Every build still reads them, merged by the private-assets action, so main builds with their content; fix each one as it says, and the next push to main, or a run by hand, lands it.\n\n%s\nRun: %s\n' "$FAILED" "$RUN")
           gh label create private-land -R "$GITHUB_REPOSITORY" --color B60205 \
             --description "private-land.yml could not land a pin file" 2> /dev/null || true

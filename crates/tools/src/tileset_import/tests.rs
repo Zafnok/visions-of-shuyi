@@ -2751,3 +2751,57 @@ fn two_sprites_layers_laid_out_alike_share_their_pictures() {
     // Each layout moves once.
     assert_eq!(imported.moving.len(), 2);
 }
+
+/// Ticket 1468: two changes that each add a row to the mapping merge as
+/// text, and the sheet packed from the merged mapping holds both rows;
+/// `--check` passes on exactly what `tileset-import` writes and names the
+/// files when the checkout's sheet was packed from one change alone.
+#[test]
+fn the_sheet_packed_from_a_merged_mapping_holds_both_rows_and_check_matches_it() {
+    let temp = Temp::new("check").with_sheet(LIBRARIES_DIR);
+    let root = &temp.0;
+    fs::create_dir_all(root.join(GAME_DIR)).unwrap();
+    let with_props = |props: &str| {
+        let looks = LOOKS.replace(
+            r#"layers: ["mud", "span", "fort"])"#,
+            &format!(r#"layers: ["mud", "span", "fort"], props: {{ {props} }})"#),
+        );
+        mapping_text(LAYERS, &looks)
+    };
+    let lamp = r#""lamp": ("set/Made", 0),"#;
+    let well = r#""well": ("set/Made", 1),"#;
+    // One change's row alone, packed and written as a session sees it.
+    temp.write(MAPPING_PATH, with_props(lamp).as_bytes());
+    run(root, &UNITS).unwrap();
+    assert!(
+        check_packed(root, &UNITS)
+            .unwrap()
+            .ends_with("match the mapping")
+    );
+    // Both changes' rows: the sheet in the checkout is now stale.
+    temp.write(
+        MAPPING_PATH,
+        with_props(&format!("{lamp} {well}")).as_bytes(),
+    );
+    let err = check_packed(root, &UNITS).unwrap_err();
+    assert!(
+        err.contains("assets-private/game/tilesets/tiny_tales.png")
+            && err.contains("assets-private/game/tilesets/tiny_tales.ron"),
+        "{err}"
+    );
+    // Packed again, as the land does: it matches, and holds both props.
+    run(root, &UNITS).unwrap();
+    assert!(check_packed(root, &UNITS).is_ok());
+    let text = fs::read_to_string(root.join(GAME_DIR).join("tilesets/tiny_tales.ron")).unwrap();
+    assert!(
+        text.contains("\"lamp\"") && text.contains("\"well\""),
+        "{text}"
+    );
+    let (files, _) = pack(root, &UNITS).unwrap();
+    let names: Vec<&str> = files.iter().map(|(path, _)| path.as_str()).collect();
+    assert_eq!(names, packed_paths());
+    // A missing file is stale too.
+    fs::remove_file(root.join(GAME_DIR).join("tilesets/tiny_tales.png")).unwrap();
+    let err = check_packed(root, &UNITS).unwrap_err();
+    assert!(!err.contains(".ron"), "{err}");
+}

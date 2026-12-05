@@ -28,6 +28,10 @@ the shards with nextest; ADR-0100 limits a shard to at most 60 mutants and
 `cargo mutants --shard N/4 --baseline=skip` over the whole workspace, with
 no nextest, no timeout and no plan.
 
+2026-12-04: 1429 deleted the `schedule:` trigger, so the weekly jobs now
+run only by hand (`workflow_dispatch`). This ticket puts the schedule back
+with the sharded run.
+
 The repository is public, so the minutes are free today. The wasted hours
 still hold 4 of the 40 concurrent jobs every Monday morning.
 

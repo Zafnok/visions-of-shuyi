@@ -21,7 +21,7 @@ our own, `cargo xtask skill-pack [--check]`
 (`crates/tools/src/skill_pack.rs`, 114 production lines and about 130 of
 tests); 1194 added `check-skills` beside it. Every game on Shuyi needs the
 same after a pin move, so the engine now does it:
-[engine#2578](https://github.com/Zafnok/shuyi-engine/blob/main/tickets/open/2578-shuyi-skills-write-and-check-a-games-copy-of-the-skill-pack.md)
+[engine#2578](https://github.com/ibasho-corp/shuyi-engine/blob/main/tickets/open/2578-shuyi-skills-write-and-check-a-games-copy-of-the-skill-pack.md)
 adds `shuyi skills [--check]`. `cargo shuyi` runs `shuyi-cli` at the pin,
 so the copy stays the pin's, as ADR-0097 §2 requires.
 

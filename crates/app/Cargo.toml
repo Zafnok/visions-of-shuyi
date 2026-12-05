@@ -31,6 +31,14 @@ private-assets = ["trpg-content/private-assets"]
 # --release` turns it on for the desktops and the web, and bakes the pack
 # with the game's tools. Never on in a debug build, the tests or the Playdate.
 packed = ["trpg-content/packed"]
+# The live link (engine ADR-0047, ADR-0190; ticket 1471), so `cargo shuyi
+# attach` and the MCP session's `start` with `link` drive a running debug
+# build: `SHUYI_LINK=0 cargo run -p trpg-app --features link` on the
+# desktop, `cargo shuyi web --debug-tools --link` for the browser
+# (`docs/playtesting.md`). It listens or dials only in a build with debug
+# tools; `cargo shuyi export` refuses it (engine 3085), and no CI build
+# turns it on, the playtest page's included.
+link = ["shuyi-app/link"]
 
 [dependencies]
 trpg-core = { path = "../core" }

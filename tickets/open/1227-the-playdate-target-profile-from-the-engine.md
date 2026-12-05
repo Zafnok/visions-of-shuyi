@@ -24,7 +24,7 @@ can't `include_str!` a file of a git dependency.
 parses it, and `the_playdates_facts_are_the_engines`
 (`crates/tools/src/game_tools/tests.rs`) exists only to keep the copy
 equal to the engine's at the pin.
-[engine#3091](https://github.com/Zafnok/shuyi-engine/blob/main/tickets/open/3091-built-in-target-profiles-readable-from-no-std.md)
+[engine#3091](https://github.com/ibasho-corp/shuyi-engine/blob/main/tickets/open/3091-built-in-target-profiles-readable-from-no-std.md)
 adds `shuyi_assets::target::builtin(id)` and
 `shuyi_ui::PlatformFacts::builtin(id)`, readable from `no_std`.
 

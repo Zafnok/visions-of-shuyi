@@ -883,6 +883,16 @@ mod tests {
         }
     }
 
+    /// The cache of caught mutants is keyed by the PR and the run, not the
+    /// merge base, so a merge of main keeps it (ticket 1466).
+    #[test]
+    fn mutants_iterate_cache_is_keyed_by_pr() {
+        let text =
+            std::fs::read_to_string(repo_root().join(".github/workflows/mutants.yml")).unwrap();
+        let problems = workflow_guard::iterate_key_problems(&text);
+        assert!(problems.is_empty(), "{}", problems.join("\n"));
+    }
+
     /// A pull request's caches evicted `main`'s, past the 10 GB cap: every
     /// rust-cache step saves only on `main` and restores everywhere (ticket
     /// 0174).
@@ -895,6 +905,23 @@ mod tests {
             let name = file.file_name().unwrap().to_string_lossy().into_owned();
             steps += text.matches("uses: Swatinem/rust-cache@").count();
             problems.extend(ci_rules::caches_saving_off_main(&name, &text));
+        }
+        assert!(steps >= 20, "{steps}");
+        assert!(problems.is_empty(), "{}", problems.join("\n"));
+    }
+
+    /// The runner images preinstall different toolchains, which rust-cache
+    /// hashes into its key: every rust-cache step comes after the step that
+    /// keeps only the pinned one (ticket 1465).
+    #[test]
+    fn every_rust_cache_step_follows_the_pinned_toolchain() {
+        let mut problems = Vec::new();
+        let mut steps = 0;
+        for file in workflow_files() {
+            let text = std::fs::read_to_string(&file).unwrap();
+            let name = file.file_name().unwrap().to_string_lossy().into_owned();
+            steps += text.matches("uses: Swatinem/rust-cache@").count();
+            problems.extend(workflow_guard::cache_without_pinned_toolchain(&name, &text));
         }
         assert!(steps >= 20, "{steps}");
         assert!(problems.is_empty(), "{}", problems.join("\n"));

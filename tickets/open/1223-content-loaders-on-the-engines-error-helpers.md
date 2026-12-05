@@ -39,7 +39,7 @@ call, and drops the engine's problem codes on the way:
   `map::light_error`, which calls it; both build "is not a light; the
   lights are …".
 
-[engine#2247](https://github.com/Zafnok/shuyi-engine/blob/main/tickets/open/2247-loader-errors-in-one-call-each.md)
+[engine#2247](https://github.com/ibasho-corp/shuyi-engine/blob/main/tickets/open/2247-loader-errors-in-one-call-each.md)
 adds `Bundle::source`, `ContentError::near` and an `Entries` helper with
 `insert_unique`. `ContentError::not_found` and `header_position` are
 already at the pin.
